@@ -268,6 +268,8 @@ S15 执行降级交付：系统提示推送 + 手动执行引导 + 成交回填 
 □ 预警/校验降级须显式告知（如实时源限频降级），绝不静默失效
 ```
 
+> **Git 落地说明（2026-11-23）**：以上 Sprint 纪律中的"提交"条目对应真实 git 流程——项目已纳入 Gitee 私有远端（SSH 免密，remote=origin/master），提交单位=一张任务单、复核放行时提交；数据层（`data/`）与凭证（`config/*_connector.json`）不入 git（`.gitignore` 排除，靠 `.bak` 备份流程管理）；多角色并行须"先 `git pull --rebase`、显式 add、冲突报 PM 不 force"。各角色交付时的具体操作以 `.workbuddy/STARTUP_INSTRUCTIONS.md` 第 8 节「Git 提交规范」为准。
+
 ---
 
 ## 三、七个必须内建的业界标准机制
