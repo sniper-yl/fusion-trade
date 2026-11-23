@@ -1,0 +1,7 @@
+{
+  "rejected": [],
+  "kept_with_caveat": [],
+  "note": "当前 DolphinDB gtja191Alpha 实现 191 因子均为日频可算；原研报表 6 无纯日内不可实现标注。如后续发现纯日内不可实现，按 Alpha101 先例处置（KEPT_WITH_CAVEAT + lag=1）。",
+  "source": "DolphinDB gtja191Alpha 模块核对（2023-01-17 版本），国泰君安研报 Table 6（PDF 11–17 页）。",
+  "last_verified": "2026-11-18"
+}

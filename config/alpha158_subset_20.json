@@ -1,0 +1,199 @@
+{
+  "task": "SL-DEV-011",
+  "title": "Alpha158 收敛 20 个 · 事前锁定白名单",
+  "locked": true,
+  "locked_at": "2026-11-14 00:59:07",
+  "locked_at_meaning": "20 个成员与 whitelist_sha256 定稿的时点（文件系统 mtime 同值）。此后本单仅修正过本时间戳字段本身（原写 01:03:00 与实测 mtime 不符），成员与理由零改动",
+  "locked_by": "策略线 · 开发（承接角色独立执行）",
+  "authority": "用户 2026-11-13 23:14 裁定 + 2026-11-14 00:4x 重新拍板「维持只留约 20 个」；派单 派单-SL-DEV-011-Alpha158收敛20个落地-开发.md §二 五约束",
+  "nature": "用户裁定（2026-11-13 23:14「只留约 20 个」+ 2026-11-14 00:4x 重新拍板维持），具约束力——收敛到 20 既是降低过拟合入口的策略取舍、也是用户硬约束，非「可选」；架构 R6 判定认定 Alpha158 归第三类外部标准因子库、不占 20 自定义因子上限，但活跃数 ≤20 为用户裁定（红线已同步：引入上限 200 ≠ 活跃数上限 20，不得以「红线允许引入 200」为由恢复 deprecated 成员）",
+  "selection_rule": [
+    "结构性分层：kbar 2~3 个 + price 1~2 个 + rolling 五个窗口（5/10/20/30/60）各 3 个",
+    "算子基名互不重复：20 个因子的算子基名（klen/kmid2/klow/vwap/high/ma/std/roc/rank/corr/qtlu/beta/rsv/vma/resi/imxd/vsump/rsqr/max/wvma）全部唯一，最大化算子覆盖而非重复同一算子",
+    "覆盖稀有算子：Less() 全库仅 kbar 组使用、$vwap 全库仅 price 组一个入口，二者为字段/算子覆盖的必需样本",
+    "严禁引用任何业绩指标（IC / ICIR / t / p / 收益 / 胜率 / 夏普等）作为筛选依据"
+  ],
+  "no_performance_basis": true,
+  "counts": {
+    "total": 20,
+    "by_group": {
+      "kbar": 3,
+      "price": 2,
+      "rolling": 15
+    },
+    "by_window": {
+      "0": 5,
+      "5": 3,
+      "10": 3,
+      "20": 3,
+      "30": 3,
+      "60": 3
+    },
+    "distinct_bases": 20
+  },
+  "factors": [
+    {
+      "factor_id": "alpha158_kbar_0_klen",
+      "group": "kbar",
+      "window": 0,
+      "base": "klen",
+      "qlib_expr": "($high-$low)/$open",
+      "reason": "最基础 K 线形态：纯 OHLC 四字段算术比值，无任何附加函数，是全库最低阶表达式的样本"
+    },
+    {
+      "factor_id": "alpha158_kbar_0_kmid2",
+      "group": "kbar",
+      "window": 0,
+      "base": "kmid2",
+      "qlib_expr": "($close-$open)/($high-$low+1e-12)",
+      "reason": "覆盖分母加防零常量的写法（+1e-12），且为区间归一化实体，与 klen 的 open 归一化形成两种归一方法对照"
+    },
+    {
+      "factor_id": "alpha158_kbar_0_klow",
+      "group": "kbar",
+      "window": 0,
+      "base": "klow",
+      "qlib_expr": "(Less($open, $close)-$low)/$open",
+      "reason": "覆盖 Less() 条件函数——该算子在全库 158 条中仅 kbar 组使用，不选则 DSL 条件算子无样本"
+    },
+    {
+      "factor_id": "alpha158_price_0_vwap",
+      "group": "price",
+      "window": 0,
+      "base": "vwap",
+      "qlib_expr": "$vwap/$close",
+      "reason": "覆盖 $vwap 字段——该字段在全库仅此一个表达式入口，属字段覆盖的唯一必需样本"
+    },
+    {
+      "factor_id": "alpha158_price_0_high",
+      "group": "price",
+      "window": 0,
+      "base": "high",
+      "qlib_expr": "$high/$close",
+      "reason": "当日极值相对收盘的位置，与 rolling 组的区间极值（max）构成「日内 vs 区间」对照，用于验证同字段跨窗口两种口径"
+    },
+    {
+      "factor_id": "alpha158_rolling_5_ma",
+      "group": "rolling",
+      "window": 5,
+      "base": "ma",
+      "qlib_expr": "Mean($close, 5)/$close",
+      "reason": "最低阶时间序列算子：单个 Mean() 加一次标量除法，作为滑窗均值类表达式的基准样本"
+    },
+    {
+      "factor_id": "alpha158_rolling_5_std",
+      "group": "rolling",
+      "window": 5,
+      "base": "std",
+      "qlib_expr": "Std($close, 5)/$close",
+      "reason": "覆盖 Std() 离散度算子，且用 /close 做量纲归一，与 ma 同窗同字段构成「一阶矩 vs 二阶矩」配对"
+    },
+    {
+      "factor_id": "alpha158_rolling_5_roc",
+      "group": "rolling",
+      "window": 5,
+      "base": "roc",
+      "qlib_expr": "Ref($close, 5)/$close",
+      "reason": "覆盖 Ref() 滞后算子，全库最短表达式（单算子加一次除法），用于验证最小语法树"
+    },
+    {
+      "factor_id": "alpha158_rolling_10_rank",
+      "group": "rolling",
+      "window": 10,
+      "base": "rank",
+      "qlib_expr": "Rank($close, 10)",
+      "reason": "覆盖 Rank() 时序分位秩算子，输出天然落在 [0,1] 无量纲，是全库少数不需额外归一的表达式"
+    },
+    {
+      "factor_id": "alpha158_rolling_10_corr",
+      "group": "rolling",
+      "window": 10,
+      "base": "corr",
+      "qlib_expr": "Corr($close, Log($volume+1), 10)",
+      "reason": "唯一的双变量相关表达式，同时覆盖 Corr() 与 Log() 两个算子，用于验证双序列对齐与对数变换"
+    },
+    {
+      "factor_id": "alpha158_rolling_10_qtlu",
+      "group": "rolling",
+      "window": 10,
+      "base": "qtlu",
+      "qlib_expr": "Quantile($close, 10, 0.8)/$close",
+      "reason": "覆盖 Quantile() 分位值算子（带百分比参数），与同窗 rank 的分位秩构成「分位值 vs 分位秩」对照"
+    },
+    {
+      "factor_id": "alpha158_rolling_20_beta",
+      "group": "rolling",
+      "window": 20,
+      "base": "beta",
+      "qlib_expr": "Slope($close, 20)/$close",
+      "reason": "覆盖 Slope() 线性回归斜率算子，是回归族三算子（slope/resi/rsquare）中最基础的一个"
+    },
+    {
+      "factor_id": "alpha158_rolling_20_rsv",
+      "group": "rolling",
+      "window": 20,
+      "base": "rsv",
+      "qlib_expr": "($close-Min($low, 20))/(Max($high, 20)-Min($low, 20)+1e-12)",
+      "reason": "覆盖 Min()/Max() 双极值组合，且分子分母用不同字段（low 与 high），验证跨字段区间位置写法"
+    },
+    {
+      "factor_id": "alpha158_rolling_20_vma",
+      "group": "rolling",
+      "window": 20,
+      "base": "vma",
+      "qlib_expr": "Mean($volume, 20)/($volume+1e-12)",
+      "reason": "成交量域的均值比值代表，覆盖 volume 字段入口与分母防零写法，是 20 窗上唯一的纯量能表达式"
+    },
+    {
+      "factor_id": "alpha158_rolling_30_resi",
+      "group": "rolling",
+      "window": 30,
+      "base": "resi",
+      "qlib_expr": "Resi($close, 30)/$close",
+      "reason": "覆盖 Resi() 回归残差算子——与 beta 同属回归族但输出形态完全不同，用于验证同族算子不可互相替代"
+    },
+    {
+      "factor_id": "alpha158_rolling_30_imxd",
+      "group": "rolling",
+      "window": 30,
+      "base": "imxd",
+      "qlib_expr": "(IdxMax($high, 30)-IdxMin($low, 30))/30",
+      "reason": "覆盖 IdxMax()/IdxMin() 位置类算子，输出为两个时间位置的差值，是全库唯一以「位置」而非「价格」为输出的表达式"
+    },
+    {
+      "factor_id": "alpha158_rolling_30_vsump",
+      "group": "rolling",
+      "window": 30,
+      "base": "vsump",
+      "qlib_expr": "Sum(Greater($volume-Ref($volume, 1), 0), 30)/(Sum(Abs($volume-Ref($volume, 1)), 30)+1e-12)",
+      "reason": "四层嵌套：Greater() 布尔聚合套 Sum()、分母用 Abs() 归一，是全库算子嵌套深度最大的表达式之一，DSL 递归能力的关键样本"
+    },
+    {
+      "factor_id": "alpha158_rolling_60_rsqr",
+      "group": "rolling",
+      "window": 60,
+      "base": "rsqr",
+      "qlib_expr": "Rsquare($close, 60)",
+      "reason": "覆盖 Rsquare() 拟合优度算子，回归族第三个算子；60 长为全库最长窗口，用于验证长窗口回归稳定性"
+    },
+    {
+      "factor_id": "alpha158_rolling_60_max",
+      "group": "rolling",
+      "window": 60,
+      "base": "max",
+      "qlib_expr": "Max($high, 60)/$close",
+      "reason": "覆盖 Max() 单算子与长窗口极值，与 price 组当日 high 构成同一字段的「区间 vs 日内」对照"
+    },
+    {
+      "factor_id": "alpha158_rolling_60_wvma",
+      "group": "rolling",
+      "window": 60,
+      "base": "wvma",
+      "qlib_expr": "Std(Abs($close/Ref($close, 1)-1)*$volume, 60)/(Mean(Abs($close/Ref($close, 1)-1)*$volume, 60)+1e-12)",
+      "reason": "算子复合最深：Abs() 套 Ref() 比值再乘 volume，外层再套 Std() 与 Mean() 比值，用于验证同一子表达式在多个父节点复用的解析"
+    }
+  ],
+  "hash_scope": "sha256( '\\n'.join(sorted(factor_id)) )，UTF-8 无 BOM；用于检测锁后篡改",
+  "whitelist_sha256": "ff72621aea8cdc548aa5878cdaaa829a8948ecc76eb0ab6dbcdee4329631b6b3",
+  "lock_note": "本文件一经锁定不得替换成员；确需调整须守门人另立单说明理由（派单 §二 约束 5）。mtime 须早于任何针对这 20 个因子产生的有效性检验产物（派单 §二 约束 1） 【守门人裁定 2026-11-14】alpha158_rolling_5_roc 兼任 SL-DEV-009 验收脚本的测试对象（test_alpha158.py CRUD 冒烟 + 覆盖负向、test_alpha158_subset.py D4 保护负向用例），属双重角色；其入白名单的独立结构性理由＝全库最短表达式 Ref($close,5)/$close、覆盖 Ref() 滞后算子/最小语法树。裁定：有条件接受保留，无需换因子、无需改 SL-DEV-009 验收脚本；条件＝本条显式登记双重角色，防后人误判为纯因子价值入选。"
+}

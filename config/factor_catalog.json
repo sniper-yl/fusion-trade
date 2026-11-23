@@ -1,0 +1,3899 @@
+{
+ "generated_at": "2026-11-13",
+ "generator": "scripts/build_factor_catalog.py",
+ "purpose": "可指认的因子清单：注册表种子，注册必须覆盖全部条目（缺项即失败）",
+ "counts": {
+  "total": 185,
+  "by_family": {
+   "builtin_indicator": 23,
+   "margin": 4,
+   "alpha158": 158
+  },
+  "by_tier": {
+   "原创": 27,
+   "照搬": 158
+  }
+ },
+ "families": {
+  "builtin_indicator": "src/indicators 的 23 个指标因子（由 factors.pipeline 统一入口输出）",
+  "margin": "4 个两融因子（SL-DEV-005/007 事前锁定公式，逐字迁入）",
+  "alpha158": "Qlib Alpha158 的 158 个价量因子（MIT，纯 pandas 移植）"
+ },
+ "source_tiers": {
+  "原创": "本项目自研或研究脚本既有公式",
+  "照搬": "外部公式原文移植（Alpha158）",
+  "适配": "外部公式改写口径后使用（本清单暂无）"
+ },
+ "factors": [
+  {
+   "factor_id": "ma_5",
+   "name": "5 日均线",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 14,
+   "source_symbol": "ma_system",
+   "formula": "close.rolling(5).mean()",
+   "params": {
+    "window": 5
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "ma_10",
+   "name": "10 日均线",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 14,
+   "source_symbol": "ma_system",
+   "formula": "close.rolling(10).mean()",
+   "params": {
+    "window": 10
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "ma_20",
+   "name": "20 日均线",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 14,
+   "source_symbol": "ma_system",
+   "formula": "close.rolling(20).mean()",
+   "params": {
+    "window": 20
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "ma_60",
+   "name": "60 日均线",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 14,
+   "source_symbol": "ma_system",
+   "formula": "close.rolling(60).mean()",
+   "params": {
+    "window": 60
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "ma_bias_20",
+   "name": "20 日乖离率",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 14,
+   "source_symbol": "ma_system",
+   "formula": "(close / close.rolling(20).mean() - 1) * 100",
+   "params": {
+    "window": 20
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "macd_dif",
+   "name": "MACD DIF",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 24,
+   "source_symbol": "macd",
+   "formula": "EMA(close,12) - EMA(close,26)",
+   "params": {
+    "fast": 12,
+    "slow": 26
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "macd_dea",
+   "name": "MACD DEA",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 24,
+   "source_symbol": "macd",
+   "formula": "EMA(macd_dif,9)",
+   "params": {
+    "signal": 9
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "macd_hist",
+   "name": "MACD 柱",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 24,
+   "source_symbol": "macd",
+   "formula": "(macd_dif - macd_dea) * 2",
+   "params": {
+    "fast": 12,
+    "slow": 26,
+    "signal": 9
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "rsi_14",
+   "name": "RSI 14",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 34,
+   "source_symbol": "rsi",
+   "formula": "100 - 100 / (1 + RS(14))",
+   "params": {
+    "period": 14
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "boll_mid",
+   "name": "布林中轨",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 44,
+   "source_symbol": "bollinger",
+   "formula": "close.rolling(20).mean()",
+   "params": {
+    "period": 20
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "boll_upper",
+   "name": "布林上轨",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 44,
+   "source_symbol": "bollinger",
+   "formula": "mid + 2 * std(close,20)",
+   "params": {
+    "period": 20,
+    "k": 2
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "boll_lower",
+   "name": "布林下轨",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 44,
+   "source_symbol": "bollinger",
+   "formula": "mid - 2 * std(close,20)",
+   "params": {
+    "period": 20,
+    "k": 2
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "boll_width",
+   "name": "布林带宽",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 44,
+   "source_symbol": "bollinger",
+   "formula": "(upper - lower) / mid",
+   "params": {
+    "period": 20,
+    "k": 2
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "boll_pctb",
+   "name": "布林 %B",
+   "family": "builtin_indicator",
+   "category": "technical",
+   "source_tier": "原创",
+   "source_file": "src/indicators/technical.py",
+   "source_line": 44,
+   "source_symbol": "bollinger",
+   "formula": "(close - lower) / (upper - lower)",
+   "params": {
+    "period": 20,
+    "k": 2
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "dollar_volume_proxy",
+   "name": "成交额代理（close×volume）",
+   "family": "builtin_indicator",
+   "category": "volume",
+   "source_tier": "原创",
+   "source_file": "src/indicators/fundamental.py",
+   "source_line": 13,
+   "source_symbol": "compute_all",
+   "formula": "close * volume",
+   "params": {},
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "amount_ma5",
+   "name": "成交额 5 日均",
+   "family": "builtin_indicator",
+   "category": "volume",
+   "source_tier": "原创",
+   "source_file": "src/indicators/flow.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "amount.rolling(5).mean()",
+   "params": {
+    "window": 5
+   },
+   "dependencies": [
+    "amount"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "amount_ratio",
+   "name": "成交额比（/20 日均）",
+   "family": "builtin_indicator",
+   "category": "volume",
+   "source_tier": "原创",
+   "source_file": "src/indicators/flow.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "amount / amount.rolling(20).mean()",
+   "params": {
+    "window": 20
+   },
+   "dependencies": [
+    "amount"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "vol_ma5",
+   "name": "成交量 5 日均",
+   "family": "builtin_indicator",
+   "category": "volume",
+   "source_tier": "原创",
+   "source_file": "src/indicators/flow.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "volume.rolling(5).mean()",
+   "params": {
+    "window": 5
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "vol_ratio",
+   "name": "量比（/20 日均）",
+   "family": "builtin_indicator",
+   "category": "volume",
+   "source_tier": "原创",
+   "source_file": "src/indicators/flow.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "volume / volume.rolling(20).mean()",
+   "params": {
+    "window": 20
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "flow_proxy",
+   "name": "主力净流入代理",
+   "family": "builtin_indicator",
+   "category": "volume",
+   "source_tier": "原创",
+   "source_file": "src/indicators/flow.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "close.pct_change() * volume",
+   "params": {},
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "limit_up_flag",
+   "name": "涨停标记（≥9.5%）",
+   "family": "builtin_indicator",
+   "category": "alternative",
+   "source_tier": "原创",
+   "source_file": "src/indicators/sentiment.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "(close.pct_change() >= 0.095).astype(int)",
+   "params": {
+    "threshold": 0.095
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "turnover_anomaly",
+   "name": "换手异动（量比 20 日）",
+   "family": "builtin_indicator",
+   "category": "alternative",
+   "source_tier": "原创",
+   "source_file": "src/indicators/sentiment.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "volume / volume.rolling(20).mean()",
+   "params": {
+    "window": 20
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "limit_streak",
+   "name": "连板天数",
+   "family": "builtin_indicator",
+   "category": "alternative",
+   "source_tier": "原创",
+   "source_file": "src/indicators/sentiment.py",
+   "source_line": 9,
+   "source_symbol": "compute_all",
+   "formula": "连续满足 close.pct_change() >= 0.095 的天数",
+   "params": {
+    "threshold": 0.095
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.indicators.compute_all"
+  },
+  {
+   "factor_id": "A3_short_ratio",
+   "name": "融券余额占比",
+   "family": "margin",
+   "category": "margin",
+   "source_tier": "原创",
+   "source_file": "src/factors/margin.py",
+   "source_line": 33,
+   "source_symbol": "short_ratio",
+   "formula": "rqye / rzrqye",
+   "params": {},
+   "dependencies": [
+    "rqye",
+    "rzrqye"
+   ],
+   "compute_entry": "src.factors.margin.compute_all"
+  },
+  {
+   "factor_id": "A5_buy_turnover",
+   "name": "融资买入占成交额",
+   "family": "margin",
+   "category": "margin",
+   "source_tier": "原创",
+   "source_file": "src/factors/margin.py",
+   "source_line": 38,
+   "source_symbol": "buy_turnover",
+   "formula": "rzmre_T / stock_daily.amount_T",
+   "params": {},
+   "dependencies": [
+    "rzmre",
+    "amount"
+   ],
+   "compute_entry": "src.factors.margin.compute_all"
+  },
+  {
+   "factor_id": "A6_buy_to_balance",
+   "name": "融资买入占融资余额",
+   "family": "margin",
+   "category": "margin",
+   "source_tier": "原创",
+   "source_file": "src/factors/margin.py",
+   "source_line": 43,
+   "source_symbol": "buy_to_balance",
+   "formula": "rzmre_T / rzye_T",
+   "params": {},
+   "dependencies": [
+    "rzmre",
+    "rzye"
+   ],
+   "compute_entry": "src.factors.margin.compute_all"
+  },
+  {
+   "factor_id": "A7_short_to_mv",
+   "name": "融券余额占流通市值",
+   "family": "margin",
+   "category": "margin",
+   "source_tier": "原创",
+   "source_file": "src/factors/margin.py",
+   "source_line": 48,
+   "source_symbol": "short_to_mv",
+   "formula": "rqye_T / circulating_mv_T",
+   "params": {},
+   "dependencies": [
+    "rqye",
+    "circulating_mv"
+   ],
+   "compute_entry": "src.factors.margin.compute_all"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_klen",
+   "name": "Alpha158 KLEN",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 166,
+   "source_symbol": "alpha158_kbar_0_klen",
+   "formula": "($high-$low)/$open",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "high",
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_klow",
+   "name": "Alpha158 KLOW",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 190,
+   "source_symbol": "alpha158_kbar_0_klow",
+   "formula": "(Less($open, $close)-$low)/$open",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_klow2",
+   "name": "Alpha158 KLOW2",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 196,
+   "source_symbol": "alpha158_kbar_0_klow2",
+   "formula": "(Less($open, $close)-$low)/($high-$low+1e-12)",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_kmid",
+   "name": "Alpha158 KMID",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 160,
+   "source_symbol": "alpha158_kbar_0_kmid",
+   "formula": "($close-$open)/$open",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_kmid2",
+   "name": "Alpha158 KMID2",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 172,
+   "source_symbol": "alpha158_kbar_0_kmid2",
+   "formula": "($close-$open)/($high-$low+1e-12)",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_ksft",
+   "name": "Alpha158 KSFT",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 202,
+   "source_symbol": "alpha158_kbar_0_ksft",
+   "formula": "(2*$close-$high-$low)/$open",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_ksft2",
+   "name": "Alpha158 KSFT2",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 208,
+   "source_symbol": "alpha158_kbar_0_ksft2",
+   "formula": "(2*$close-$high-$low)/($high-$low+1e-12)",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_kup",
+   "name": "Alpha158 KUP",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 178,
+   "source_symbol": "alpha158_kbar_0_kup",
+   "formula": "($high-Greater($open, $close))/$open",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "high",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_kbar_0_kup2",
+   "name": "Alpha158 KUP2",
+   "family": "alpha158",
+   "subfamily": "kbar",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 184,
+   "source_symbol": "alpha158_kbar_0_kup2",
+   "formula": "($high-Greater($open, $close))/($high-$low+1e-12)",
+   "params": {
+    "window": 0,
+    "qlib_group": "kbar"
+   },
+   "dependencies": [
+    "open",
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_price_0_high",
+   "name": "Alpha158 HIGH",
+   "family": "alpha158",
+   "subfamily": "price",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 224,
+   "source_symbol": "alpha158_price_0_high",
+   "formula": "$high/$close",
+   "params": {
+    "window": 0,
+    "qlib_group": "price"
+   },
+   "dependencies": [
+    "high",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_price_0_low",
+   "name": "Alpha158 LOW",
+   "family": "alpha158",
+   "subfamily": "price",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 230,
+   "source_symbol": "alpha158_price_0_low",
+   "formula": "$low/$close",
+   "params": {
+    "window": 0,
+    "qlib_group": "price"
+   },
+   "dependencies": [
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_price_0_open",
+   "name": "Alpha158 OPEN",
+   "family": "alpha158",
+   "subfamily": "price",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 218,
+   "source_symbol": "alpha158_price_0_open",
+   "formula": "$open/$close",
+   "params": {
+    "window": 0,
+    "qlib_group": "price"
+   },
+   "dependencies": [
+    "open",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_price_0_vwap",
+   "name": "Alpha158 VWAP",
+   "family": "alpha158",
+   "subfamily": "price",
+   "category": "price",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 236,
+   "source_symbol": "alpha158_price_0_vwap",
+   "formula": "$vwap/$close",
+   "params": {
+    "window": 0,
+    "qlib_group": "price"
+   },
+   "dependencies": [
+    "close",
+    "vwap"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_beta",
+   "name": "Alpha158 BETA10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 443,
+   "source_symbol": "alpha158_rolling_10_beta",
+   "formula": "Slope($close, 10)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_cntd",
+   "name": "Alpha158 CNTD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 539,
+   "source_symbol": "alpha158_rolling_10_cntd",
+   "formula": "Mean($close>Ref($close, 1), 10)-Mean($close<Ref($close, 1), 10)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_cntn",
+   "name": "Alpha158 CNTN10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 533,
+   "source_symbol": "alpha158_rolling_10_cntn",
+   "formula": "Mean($close<Ref($close, 1), 10)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_cntp",
+   "name": "Alpha158 CNTP10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 527,
+   "source_symbol": "alpha158_rolling_10_cntp",
+   "formula": "Mean($close>Ref($close, 1), 10)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_cord",
+   "name": "Alpha158 CORD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 521,
+   "source_symbol": "alpha158_rolling_10_cord",
+   "formula": "Corr($close/Ref($close,1), Log($volume/Ref($volume, 1)+1), 10)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_corr",
+   "name": "Alpha158 CORR10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 515,
+   "source_symbol": "alpha158_rolling_10_corr",
+   "formula": "Corr($close, Log($volume+1), 10)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_imax",
+   "name": "Alpha158 IMAX10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 497,
+   "source_symbol": "alpha158_rolling_10_imax",
+   "formula": "IdxMax($high, 10)/10",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_imin",
+   "name": "Alpha158 IMIN10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 503,
+   "source_symbol": "alpha158_rolling_10_imin",
+   "formula": "IdxMin($low, 10)/10",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_imxd",
+   "name": "Alpha158 IMXD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 509,
+   "source_symbol": "alpha158_rolling_10_imxd",
+   "formula": "(IdxMax($high, 10)-IdxMin($low, 10))/10",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_ma",
+   "name": "Alpha158 MA10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 431,
+   "source_symbol": "alpha158_rolling_10_ma",
+   "formula": "Mean($close, 10)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_max",
+   "name": "Alpha158 MAX10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 461,
+   "source_symbol": "alpha158_rolling_10_max",
+   "formula": "Max($high, 10)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_min",
+   "name": "Alpha158 MIN10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 467,
+   "source_symbol": "alpha158_rolling_10_min",
+   "formula": "Min($low, 10)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_qtld",
+   "name": "Alpha158 QTLD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 479,
+   "source_symbol": "alpha158_rolling_10_qtld",
+   "formula": "Quantile($close, 10, 0.2)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_qtlu",
+   "name": "Alpha158 QTLU10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 473,
+   "source_symbol": "alpha158_rolling_10_qtlu",
+   "formula": "Quantile($close, 10, 0.8)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_rank",
+   "name": "Alpha158 RANK10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 485,
+   "source_symbol": "alpha158_rolling_10_rank",
+   "formula": "Rank($close, 10)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_resi",
+   "name": "Alpha158 RESI10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 455,
+   "source_symbol": "alpha158_rolling_10_resi",
+   "formula": "Resi($close, 10)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_roc",
+   "name": "Alpha158 ROC10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 425,
+   "source_symbol": "alpha158_rolling_10_roc",
+   "formula": "Ref($close, 10)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_rsqr",
+   "name": "Alpha158 RSQR10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 449,
+   "source_symbol": "alpha158_rolling_10_rsqr",
+   "formula": "Rsquare($close, 10)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_rsv",
+   "name": "Alpha158 RSV10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 491,
+   "source_symbol": "alpha158_rolling_10_rsv",
+   "formula": "($close-Min($low, 10))/(Max($high, 10)-Min($low, 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_std",
+   "name": "Alpha158 STD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 437,
+   "source_symbol": "alpha158_rolling_10_std",
+   "formula": "Std($close, 10)/$close",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_sumd",
+   "name": "Alpha158 SUMD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 557,
+   "source_symbol": "alpha158_rolling_10_sumd",
+   "formula": "(Sum(Greater($close-Ref($close, 1), 0), 10)-Sum(Greater(Ref($close, 1)-$close, 0), 10))/(Sum(Abs($close-Ref($close, 1)), 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_sumn",
+   "name": "Alpha158 SUMN10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 551,
+   "source_symbol": "alpha158_rolling_10_sumn",
+   "formula": "Sum(Greater(Ref($close, 1)-$close, 0), 10)/(Sum(Abs($close-Ref($close, 1)), 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_sump",
+   "name": "Alpha158 SUMP10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 545,
+   "source_symbol": "alpha158_rolling_10_sump",
+   "formula": "Sum(Greater($close-Ref($close, 1), 0), 10)/(Sum(Abs($close-Ref($close, 1)), 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_vma",
+   "name": "Alpha158 VMA10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 563,
+   "source_symbol": "alpha158_rolling_10_vma",
+   "formula": "Mean($volume, 10)/($volume+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_vstd",
+   "name": "Alpha158 VSTD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 569,
+   "source_symbol": "alpha158_rolling_10_vstd",
+   "formula": "Std($volume, 10)/($volume+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_vsumd",
+   "name": "Alpha158 VSUMD10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 593,
+   "source_symbol": "alpha158_rolling_10_vsumd",
+   "formula": "(Sum(Greater($volume-Ref($volume, 1), 0), 10)-Sum(Greater(Ref($volume, 1)-$volume, 0), 10))/(Sum(Abs($volume-Ref($volume, 1)), 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_vsumn",
+   "name": "Alpha158 VSUMN10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 587,
+   "source_symbol": "alpha158_rolling_10_vsumn",
+   "formula": "Sum(Greater(Ref($volume, 1)-$volume, 0), 10)/(Sum(Abs($volume-Ref($volume, 1)), 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_vsump",
+   "name": "Alpha158 VSUMP10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 581,
+   "source_symbol": "alpha158_rolling_10_vsump",
+   "formula": "Sum(Greater($volume-Ref($volume, 1), 0), 10)/(Sum(Abs($volume-Ref($volume, 1)), 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_10_wvma",
+   "name": "Alpha158 WVMA10",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 575,
+   "source_symbol": "alpha158_rolling_10_wvma",
+   "formula": "Std(Abs($close/Ref($close, 1)-1)*$volume, 10)/(Mean(Abs($close/Ref($close, 1)-1)*$volume, 10)+1e-12)",
+   "params": {
+    "window": 10,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_beta",
+   "name": "Alpha158 BETA20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 621,
+   "source_symbol": "alpha158_rolling_20_beta",
+   "formula": "Slope($close, 20)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_cntd",
+   "name": "Alpha158 CNTD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 717,
+   "source_symbol": "alpha158_rolling_20_cntd",
+   "formula": "Mean($close>Ref($close, 1), 20)-Mean($close<Ref($close, 1), 20)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_cntn",
+   "name": "Alpha158 CNTN20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 711,
+   "source_symbol": "alpha158_rolling_20_cntn",
+   "formula": "Mean($close<Ref($close, 1), 20)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_cntp",
+   "name": "Alpha158 CNTP20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 705,
+   "source_symbol": "alpha158_rolling_20_cntp",
+   "formula": "Mean($close>Ref($close, 1), 20)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_cord",
+   "name": "Alpha158 CORD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 699,
+   "source_symbol": "alpha158_rolling_20_cord",
+   "formula": "Corr($close/Ref($close,1), Log($volume/Ref($volume, 1)+1), 20)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_corr",
+   "name": "Alpha158 CORR20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 693,
+   "source_symbol": "alpha158_rolling_20_corr",
+   "formula": "Corr($close, Log($volume+1), 20)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_imax",
+   "name": "Alpha158 IMAX20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 675,
+   "source_symbol": "alpha158_rolling_20_imax",
+   "formula": "IdxMax($high, 20)/20",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_imin",
+   "name": "Alpha158 IMIN20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 681,
+   "source_symbol": "alpha158_rolling_20_imin",
+   "formula": "IdxMin($low, 20)/20",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_imxd",
+   "name": "Alpha158 IMXD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 687,
+   "source_symbol": "alpha158_rolling_20_imxd",
+   "formula": "(IdxMax($high, 20)-IdxMin($low, 20))/20",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_ma",
+   "name": "Alpha158 MA20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 609,
+   "source_symbol": "alpha158_rolling_20_ma",
+   "formula": "Mean($close, 20)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_max",
+   "name": "Alpha158 MAX20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 639,
+   "source_symbol": "alpha158_rolling_20_max",
+   "formula": "Max($high, 20)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_min",
+   "name": "Alpha158 MIN20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 645,
+   "source_symbol": "alpha158_rolling_20_min",
+   "formula": "Min($low, 20)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_qtld",
+   "name": "Alpha158 QTLD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 657,
+   "source_symbol": "alpha158_rolling_20_qtld",
+   "formula": "Quantile($close, 20, 0.2)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_qtlu",
+   "name": "Alpha158 QTLU20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 651,
+   "source_symbol": "alpha158_rolling_20_qtlu",
+   "formula": "Quantile($close, 20, 0.8)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_rank",
+   "name": "Alpha158 RANK20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 663,
+   "source_symbol": "alpha158_rolling_20_rank",
+   "formula": "Rank($close, 20)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_resi",
+   "name": "Alpha158 RESI20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 633,
+   "source_symbol": "alpha158_rolling_20_resi",
+   "formula": "Resi($close, 20)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_roc",
+   "name": "Alpha158 ROC20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 603,
+   "source_symbol": "alpha158_rolling_20_roc",
+   "formula": "Ref($close, 20)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_rsqr",
+   "name": "Alpha158 RSQR20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 627,
+   "source_symbol": "alpha158_rolling_20_rsqr",
+   "formula": "Rsquare($close, 20)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_rsv",
+   "name": "Alpha158 RSV20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 669,
+   "source_symbol": "alpha158_rolling_20_rsv",
+   "formula": "($close-Min($low, 20))/(Max($high, 20)-Min($low, 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_std",
+   "name": "Alpha158 STD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 615,
+   "source_symbol": "alpha158_rolling_20_std",
+   "formula": "Std($close, 20)/$close",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_sumd",
+   "name": "Alpha158 SUMD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 735,
+   "source_symbol": "alpha158_rolling_20_sumd",
+   "formula": "(Sum(Greater($close-Ref($close, 1), 0), 20)-Sum(Greater(Ref($close, 1)-$close, 0), 20))/(Sum(Abs($close-Ref($close, 1)), 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_sumn",
+   "name": "Alpha158 SUMN20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 729,
+   "source_symbol": "alpha158_rolling_20_sumn",
+   "formula": "Sum(Greater(Ref($close, 1)-$close, 0), 20)/(Sum(Abs($close-Ref($close, 1)), 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_sump",
+   "name": "Alpha158 SUMP20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 723,
+   "source_symbol": "alpha158_rolling_20_sump",
+   "formula": "Sum(Greater($close-Ref($close, 1), 0), 20)/(Sum(Abs($close-Ref($close, 1)), 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_vma",
+   "name": "Alpha158 VMA20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 741,
+   "source_symbol": "alpha158_rolling_20_vma",
+   "formula": "Mean($volume, 20)/($volume+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_vstd",
+   "name": "Alpha158 VSTD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 747,
+   "source_symbol": "alpha158_rolling_20_vstd",
+   "formula": "Std($volume, 20)/($volume+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_vsumd",
+   "name": "Alpha158 VSUMD20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 771,
+   "source_symbol": "alpha158_rolling_20_vsumd",
+   "formula": "(Sum(Greater($volume-Ref($volume, 1), 0), 20)-Sum(Greater(Ref($volume, 1)-$volume, 0), 20))/(Sum(Abs($volume-Ref($volume, 1)), 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_vsumn",
+   "name": "Alpha158 VSUMN20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 765,
+   "source_symbol": "alpha158_rolling_20_vsumn",
+   "formula": "Sum(Greater(Ref($volume, 1)-$volume, 0), 20)/(Sum(Abs($volume-Ref($volume, 1)), 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_vsump",
+   "name": "Alpha158 VSUMP20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 759,
+   "source_symbol": "alpha158_rolling_20_vsump",
+   "formula": "Sum(Greater($volume-Ref($volume, 1), 0), 20)/(Sum(Abs($volume-Ref($volume, 1)), 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_20_wvma",
+   "name": "Alpha158 WVMA20",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 753,
+   "source_symbol": "alpha158_rolling_20_wvma",
+   "formula": "Std(Abs($close/Ref($close, 1)-1)*$volume, 20)/(Mean(Abs($close/Ref($close, 1)-1)*$volume, 20)+1e-12)",
+   "params": {
+    "window": 20,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_beta",
+   "name": "Alpha158 BETA30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 799,
+   "source_symbol": "alpha158_rolling_30_beta",
+   "formula": "Slope($close, 30)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_cntd",
+   "name": "Alpha158 CNTD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 895,
+   "source_symbol": "alpha158_rolling_30_cntd",
+   "formula": "Mean($close>Ref($close, 1), 30)-Mean($close<Ref($close, 1), 30)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_cntn",
+   "name": "Alpha158 CNTN30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 889,
+   "source_symbol": "alpha158_rolling_30_cntn",
+   "formula": "Mean($close<Ref($close, 1), 30)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_cntp",
+   "name": "Alpha158 CNTP30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 883,
+   "source_symbol": "alpha158_rolling_30_cntp",
+   "formula": "Mean($close>Ref($close, 1), 30)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_cord",
+   "name": "Alpha158 CORD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 877,
+   "source_symbol": "alpha158_rolling_30_cord",
+   "formula": "Corr($close/Ref($close,1), Log($volume/Ref($volume, 1)+1), 30)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_corr",
+   "name": "Alpha158 CORR30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 871,
+   "source_symbol": "alpha158_rolling_30_corr",
+   "formula": "Corr($close, Log($volume+1), 30)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_imax",
+   "name": "Alpha158 IMAX30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 853,
+   "source_symbol": "alpha158_rolling_30_imax",
+   "formula": "IdxMax($high, 30)/30",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_imin",
+   "name": "Alpha158 IMIN30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 859,
+   "source_symbol": "alpha158_rolling_30_imin",
+   "formula": "IdxMin($low, 30)/30",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_imxd",
+   "name": "Alpha158 IMXD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 865,
+   "source_symbol": "alpha158_rolling_30_imxd",
+   "formula": "(IdxMax($high, 30)-IdxMin($low, 30))/30",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_ma",
+   "name": "Alpha158 MA30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 787,
+   "source_symbol": "alpha158_rolling_30_ma",
+   "formula": "Mean($close, 30)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_max",
+   "name": "Alpha158 MAX30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 817,
+   "source_symbol": "alpha158_rolling_30_max",
+   "formula": "Max($high, 30)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_min",
+   "name": "Alpha158 MIN30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 823,
+   "source_symbol": "alpha158_rolling_30_min",
+   "formula": "Min($low, 30)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_qtld",
+   "name": "Alpha158 QTLD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 835,
+   "source_symbol": "alpha158_rolling_30_qtld",
+   "formula": "Quantile($close, 30, 0.2)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_qtlu",
+   "name": "Alpha158 QTLU30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 829,
+   "source_symbol": "alpha158_rolling_30_qtlu",
+   "formula": "Quantile($close, 30, 0.8)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_rank",
+   "name": "Alpha158 RANK30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 841,
+   "source_symbol": "alpha158_rolling_30_rank",
+   "formula": "Rank($close, 30)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_resi",
+   "name": "Alpha158 RESI30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 811,
+   "source_symbol": "alpha158_rolling_30_resi",
+   "formula": "Resi($close, 30)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_roc",
+   "name": "Alpha158 ROC30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 781,
+   "source_symbol": "alpha158_rolling_30_roc",
+   "formula": "Ref($close, 30)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_rsqr",
+   "name": "Alpha158 RSQR30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 805,
+   "source_symbol": "alpha158_rolling_30_rsqr",
+   "formula": "Rsquare($close, 30)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_rsv",
+   "name": "Alpha158 RSV30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 847,
+   "source_symbol": "alpha158_rolling_30_rsv",
+   "formula": "($close-Min($low, 30))/(Max($high, 30)-Min($low, 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_std",
+   "name": "Alpha158 STD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 793,
+   "source_symbol": "alpha158_rolling_30_std",
+   "formula": "Std($close, 30)/$close",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_sumd",
+   "name": "Alpha158 SUMD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 913,
+   "source_symbol": "alpha158_rolling_30_sumd",
+   "formula": "(Sum(Greater($close-Ref($close, 1), 0), 30)-Sum(Greater(Ref($close, 1)-$close, 0), 30))/(Sum(Abs($close-Ref($close, 1)), 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_sumn",
+   "name": "Alpha158 SUMN30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 907,
+   "source_symbol": "alpha158_rolling_30_sumn",
+   "formula": "Sum(Greater(Ref($close, 1)-$close, 0), 30)/(Sum(Abs($close-Ref($close, 1)), 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_sump",
+   "name": "Alpha158 SUMP30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 901,
+   "source_symbol": "alpha158_rolling_30_sump",
+   "formula": "Sum(Greater($close-Ref($close, 1), 0), 30)/(Sum(Abs($close-Ref($close, 1)), 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_vma",
+   "name": "Alpha158 VMA30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 919,
+   "source_symbol": "alpha158_rolling_30_vma",
+   "formula": "Mean($volume, 30)/($volume+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_vstd",
+   "name": "Alpha158 VSTD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 925,
+   "source_symbol": "alpha158_rolling_30_vstd",
+   "formula": "Std($volume, 30)/($volume+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_vsumd",
+   "name": "Alpha158 VSUMD30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 949,
+   "source_symbol": "alpha158_rolling_30_vsumd",
+   "formula": "(Sum(Greater($volume-Ref($volume, 1), 0), 30)-Sum(Greater(Ref($volume, 1)-$volume, 0), 30))/(Sum(Abs($volume-Ref($volume, 1)), 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_vsumn",
+   "name": "Alpha158 VSUMN30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 943,
+   "source_symbol": "alpha158_rolling_30_vsumn",
+   "formula": "Sum(Greater(Ref($volume, 1)-$volume, 0), 30)/(Sum(Abs($volume-Ref($volume, 1)), 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_vsump",
+   "name": "Alpha158 VSUMP30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 937,
+   "source_symbol": "alpha158_rolling_30_vsump",
+   "formula": "Sum(Greater($volume-Ref($volume, 1), 0), 30)/(Sum(Abs($volume-Ref($volume, 1)), 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_30_wvma",
+   "name": "Alpha158 WVMA30",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 931,
+   "source_symbol": "alpha158_rolling_30_wvma",
+   "formula": "Std(Abs($close/Ref($close, 1)-1)*$volume, 30)/(Mean(Abs($close/Ref($close, 1)-1)*$volume, 30)+1e-12)",
+   "params": {
+    "window": 30,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_beta",
+   "name": "Alpha158 BETA5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 265,
+   "source_symbol": "alpha158_rolling_5_beta",
+   "formula": "Slope($close, 5)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_cntd",
+   "name": "Alpha158 CNTD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 361,
+   "source_symbol": "alpha158_rolling_5_cntd",
+   "formula": "Mean($close>Ref($close, 1), 5)-Mean($close<Ref($close, 1), 5)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_cntn",
+   "name": "Alpha158 CNTN5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 355,
+   "source_symbol": "alpha158_rolling_5_cntn",
+   "formula": "Mean($close<Ref($close, 1), 5)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_cntp",
+   "name": "Alpha158 CNTP5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 349,
+   "source_symbol": "alpha158_rolling_5_cntp",
+   "formula": "Mean($close>Ref($close, 1), 5)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_cord",
+   "name": "Alpha158 CORD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 343,
+   "source_symbol": "alpha158_rolling_5_cord",
+   "formula": "Corr($close/Ref($close,1), Log($volume/Ref($volume, 1)+1), 5)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_corr",
+   "name": "Alpha158 CORR5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 337,
+   "source_symbol": "alpha158_rolling_5_corr",
+   "formula": "Corr($close, Log($volume+1), 5)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_imax",
+   "name": "Alpha158 IMAX5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 319,
+   "source_symbol": "alpha158_rolling_5_imax",
+   "formula": "IdxMax($high, 5)/5",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_imin",
+   "name": "Alpha158 IMIN5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 325,
+   "source_symbol": "alpha158_rolling_5_imin",
+   "formula": "IdxMin($low, 5)/5",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_imxd",
+   "name": "Alpha158 IMXD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 331,
+   "source_symbol": "alpha158_rolling_5_imxd",
+   "formula": "(IdxMax($high, 5)-IdxMin($low, 5))/5",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_ma",
+   "name": "Alpha158 MA5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 253,
+   "source_symbol": "alpha158_rolling_5_ma",
+   "formula": "Mean($close, 5)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_max",
+   "name": "Alpha158 MAX5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 283,
+   "source_symbol": "alpha158_rolling_5_max",
+   "formula": "Max($high, 5)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_min",
+   "name": "Alpha158 MIN5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 289,
+   "source_symbol": "alpha158_rolling_5_min",
+   "formula": "Min($low, 5)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_qtld",
+   "name": "Alpha158 QTLD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 301,
+   "source_symbol": "alpha158_rolling_5_qtld",
+   "formula": "Quantile($close, 5, 0.2)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_qtlu",
+   "name": "Alpha158 QTLU5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 295,
+   "source_symbol": "alpha158_rolling_5_qtlu",
+   "formula": "Quantile($close, 5, 0.8)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_rank",
+   "name": "Alpha158 RANK5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 307,
+   "source_symbol": "alpha158_rolling_5_rank",
+   "formula": "Rank($close, 5)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_resi",
+   "name": "Alpha158 RESI5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 277,
+   "source_symbol": "alpha158_rolling_5_resi",
+   "formula": "Resi($close, 5)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_roc",
+   "name": "Alpha158 ROC5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 247,
+   "source_symbol": "alpha158_rolling_5_roc",
+   "formula": "Ref($close, 5)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_rsqr",
+   "name": "Alpha158 RSQR5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 271,
+   "source_symbol": "alpha158_rolling_5_rsqr",
+   "formula": "Rsquare($close, 5)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_rsv",
+   "name": "Alpha158 RSV5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 313,
+   "source_symbol": "alpha158_rolling_5_rsv",
+   "formula": "($close-Min($low, 5))/(Max($high, 5)-Min($low, 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_std",
+   "name": "Alpha158 STD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 259,
+   "source_symbol": "alpha158_rolling_5_std",
+   "formula": "Std($close, 5)/$close",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_sumd",
+   "name": "Alpha158 SUMD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 379,
+   "source_symbol": "alpha158_rolling_5_sumd",
+   "formula": "(Sum(Greater($close-Ref($close, 1), 0), 5)-Sum(Greater(Ref($close, 1)-$close, 0), 5))/(Sum(Abs($close-Ref($close, 1)), 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_sumn",
+   "name": "Alpha158 SUMN5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 373,
+   "source_symbol": "alpha158_rolling_5_sumn",
+   "formula": "Sum(Greater(Ref($close, 1)-$close, 0), 5)/(Sum(Abs($close-Ref($close, 1)), 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_sump",
+   "name": "Alpha158 SUMP5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 367,
+   "source_symbol": "alpha158_rolling_5_sump",
+   "formula": "Sum(Greater($close-Ref($close, 1), 0), 5)/(Sum(Abs($close-Ref($close, 1)), 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_vma",
+   "name": "Alpha158 VMA5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 385,
+   "source_symbol": "alpha158_rolling_5_vma",
+   "formula": "Mean($volume, 5)/($volume+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_vstd",
+   "name": "Alpha158 VSTD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 391,
+   "source_symbol": "alpha158_rolling_5_vstd",
+   "formula": "Std($volume, 5)/($volume+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_vsumd",
+   "name": "Alpha158 VSUMD5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 415,
+   "source_symbol": "alpha158_rolling_5_vsumd",
+   "formula": "(Sum(Greater($volume-Ref($volume, 1), 0), 5)-Sum(Greater(Ref($volume, 1)-$volume, 0), 5))/(Sum(Abs($volume-Ref($volume, 1)), 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_vsumn",
+   "name": "Alpha158 VSUMN5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 409,
+   "source_symbol": "alpha158_rolling_5_vsumn",
+   "formula": "Sum(Greater(Ref($volume, 1)-$volume, 0), 5)/(Sum(Abs($volume-Ref($volume, 1)), 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_vsump",
+   "name": "Alpha158 VSUMP5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 403,
+   "source_symbol": "alpha158_rolling_5_vsump",
+   "formula": "Sum(Greater($volume-Ref($volume, 1), 0), 5)/(Sum(Abs($volume-Ref($volume, 1)), 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_5_wvma",
+   "name": "Alpha158 WVMA5",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 397,
+   "source_symbol": "alpha158_rolling_5_wvma",
+   "formula": "Std(Abs($close/Ref($close, 1)-1)*$volume, 5)/(Mean(Abs($close/Ref($close, 1)-1)*$volume, 5)+1e-12)",
+   "params": {
+    "window": 5,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_beta",
+   "name": "Alpha158 BETA60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 977,
+   "source_symbol": "alpha158_rolling_60_beta",
+   "formula": "Slope($close, 60)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_cntd",
+   "name": "Alpha158 CNTD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1073,
+   "source_symbol": "alpha158_rolling_60_cntd",
+   "formula": "Mean($close>Ref($close, 1), 60)-Mean($close<Ref($close, 1), 60)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_cntn",
+   "name": "Alpha158 CNTN60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1067,
+   "source_symbol": "alpha158_rolling_60_cntn",
+   "formula": "Mean($close<Ref($close, 1), 60)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_cntp",
+   "name": "Alpha158 CNTP60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1061,
+   "source_symbol": "alpha158_rolling_60_cntp",
+   "formula": "Mean($close>Ref($close, 1), 60)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_cord",
+   "name": "Alpha158 CORD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1055,
+   "source_symbol": "alpha158_rolling_60_cord",
+   "formula": "Corr($close/Ref($close,1), Log($volume/Ref($volume, 1)+1), 60)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_corr",
+   "name": "Alpha158 CORR60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1049,
+   "source_symbol": "alpha158_rolling_60_corr",
+   "formula": "Corr($close, Log($volume+1), 60)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_imax",
+   "name": "Alpha158 IMAX60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1031,
+   "source_symbol": "alpha158_rolling_60_imax",
+   "formula": "IdxMax($high, 60)/60",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_imin",
+   "name": "Alpha158 IMIN60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1037,
+   "source_symbol": "alpha158_rolling_60_imin",
+   "formula": "IdxMin($low, 60)/60",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_imxd",
+   "name": "Alpha158 IMXD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1043,
+   "source_symbol": "alpha158_rolling_60_imxd",
+   "formula": "(IdxMax($high, 60)-IdxMin($low, 60))/60",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_ma",
+   "name": "Alpha158 MA60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 965,
+   "source_symbol": "alpha158_rolling_60_ma",
+   "formula": "Mean($close, 60)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_max",
+   "name": "Alpha158 MAX60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 995,
+   "source_symbol": "alpha158_rolling_60_max",
+   "formula": "Max($high, 60)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_min",
+   "name": "Alpha158 MIN60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1001,
+   "source_symbol": "alpha158_rolling_60_min",
+   "formula": "Min($low, 60)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_qtld",
+   "name": "Alpha158 QTLD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1013,
+   "source_symbol": "alpha158_rolling_60_qtld",
+   "formula": "Quantile($close, 60, 0.2)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_qtlu",
+   "name": "Alpha158 QTLU60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1007,
+   "source_symbol": "alpha158_rolling_60_qtlu",
+   "formula": "Quantile($close, 60, 0.8)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_rank",
+   "name": "Alpha158 RANK60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1019,
+   "source_symbol": "alpha158_rolling_60_rank",
+   "formula": "Rank($close, 60)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_resi",
+   "name": "Alpha158 RESI60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 989,
+   "source_symbol": "alpha158_rolling_60_resi",
+   "formula": "Resi($close, 60)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_roc",
+   "name": "Alpha158 ROC60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 959,
+   "source_symbol": "alpha158_rolling_60_roc",
+   "formula": "Ref($close, 60)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_rsqr",
+   "name": "Alpha158 RSQR60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 983,
+   "source_symbol": "alpha158_rolling_60_rsqr",
+   "formula": "Rsquare($close, 60)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_rsv",
+   "name": "Alpha158 RSV60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1025,
+   "source_symbol": "alpha158_rolling_60_rsv",
+   "formula": "($close-Min($low, 60))/(Max($high, 60)-Min($low, 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "high",
+    "low",
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_std",
+   "name": "Alpha158 STD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 971,
+   "source_symbol": "alpha158_rolling_60_std",
+   "formula": "Std($close, 60)/$close",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_sumd",
+   "name": "Alpha158 SUMD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1091,
+   "source_symbol": "alpha158_rolling_60_sumd",
+   "formula": "(Sum(Greater($close-Ref($close, 1), 0), 60)-Sum(Greater(Ref($close, 1)-$close, 0), 60))/(Sum(Abs($close-Ref($close, 1)), 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_sumn",
+   "name": "Alpha158 SUMN60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1085,
+   "source_symbol": "alpha158_rolling_60_sumn",
+   "formula": "Sum(Greater(Ref($close, 1)-$close, 0), 60)/(Sum(Abs($close-Ref($close, 1)), 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_sump",
+   "name": "Alpha158 SUMP60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "technical",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1079,
+   "source_symbol": "alpha158_rolling_60_sump",
+   "formula": "Sum(Greater($close-Ref($close, 1), 0), 60)/(Sum(Abs($close-Ref($close, 1)), 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_vma",
+   "name": "Alpha158 VMA60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1097,
+   "source_symbol": "alpha158_rolling_60_vma",
+   "formula": "Mean($volume, 60)/($volume+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_vstd",
+   "name": "Alpha158 VSTD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1103,
+   "source_symbol": "alpha158_rolling_60_vstd",
+   "formula": "Std($volume, 60)/($volume+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_vsumd",
+   "name": "Alpha158 VSUMD60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1127,
+   "source_symbol": "alpha158_rolling_60_vsumd",
+   "formula": "(Sum(Greater($volume-Ref($volume, 1), 0), 60)-Sum(Greater(Ref($volume, 1)-$volume, 0), 60))/(Sum(Abs($volume-Ref($volume, 1)), 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_vsumn",
+   "name": "Alpha158 VSUMN60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1121,
+   "source_symbol": "alpha158_rolling_60_vsumn",
+   "formula": "Sum(Greater(Ref($volume, 1)-$volume, 0), 60)/(Sum(Abs($volume-Ref($volume, 1)), 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_vsump",
+   "name": "Alpha158 VSUMP60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1115,
+   "source_symbol": "alpha158_rolling_60_vsump",
+   "formula": "Sum(Greater($volume-Ref($volume, 1), 0), 60)/(Sum(Abs($volume-Ref($volume, 1)), 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  },
+  {
+   "factor_id": "alpha158_rolling_60_wvma",
+   "name": "Alpha158 WVMA60",
+   "family": "alpha158",
+   "subfamily": "rolling",
+   "category": "volume",
+   "source_tier": "照搬",
+   "source_file": "src/factors/alpha158.py",
+   "source_line": 1109,
+   "source_symbol": "alpha158_rolling_60_wvma",
+   "formula": "Std(Abs($close/Ref($close, 1)-1)*$volume, 60)/(Mean(Abs($close/Ref($close, 1)-1)*$volume, 60)+1e-12)",
+   "params": {
+    "window": 60,
+    "qlib_group": "rolling"
+   },
+   "dependencies": [
+    "close",
+    "volume"
+   ],
+   "compute_entry": "src.factors.alpha158.compute_all",
+   "license": "MIT (qlib 0.9.7 Alpha158DL)"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+pandas>=2.0
+numpy>=1.24
+baostock>=0.8.8
+mootdx>=0.11
+pytdx>=1.72
+akshare>=1.10
+# 解释器: C:\Users\Administrator\AppData\Local\Python\bin\python.exe (pythoncore-3.14)
+# 或 C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\python.exe

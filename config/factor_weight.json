@@ -1,0 +1,7 @@
+{
+  "algorithm": "equal",
+  "enabled": false,
+  "_comment": "因子权重自适应引擎配置（DS-DEV-013）。默认不配：enabled=false → 引擎强制等权 1/N，与改前 _factor_weights() 字节级一致（选股结果不变）。用户可覆盖：改 algorithm 为 'icir_weight' 且 enabled=true 即启用 ICIR 加权（受产品规范 3.2.1 D-1 配置变更受控机制约束）。配置缺失/空文件/非法 JSON → 引擎回落等权并在后台接口标注 config_error，不崩溃。",
+  "icir_source": "factor_validation_results.icir (is_latest=1, as-of 时点历史验证值，单源、非多源交叉验证)",
+  "as_of_note": "ICIR 只取 as-of 时点已可得的历史验证值（严禁用含未来收益的统计量算权重，承袭 engine.py P1-0 caveat A 前视偏差教训）；as-of 控制由调用方在取数时施加，最终合规裁定归架构/守门人。"
+}

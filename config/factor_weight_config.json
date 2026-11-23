@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "default_mode": "equal",
+  "icir_weighting": {
+    "enabled": false,
+    "min_icir": 0.0,
+    "description": "ICIR 加权默认未启用（默认不配）。enabled=true 时 compute_weights(mode='icir') 按 ICIR/ΣICIR 正值归一化加权；min_icir 为 ICIR 门槛（<=此值权重置 0）。用户可覆盖默认算法，与产品规范 3.2.1 D-1 配置变更受控机制一致。"
+  },
+  "_note": "默认不配：等权 1/N。ICIR 加权须用户显式经本文件 enabled=true 启用（配置保留、可覆盖），启用属配置变更，受 D-1 受控。"
+}

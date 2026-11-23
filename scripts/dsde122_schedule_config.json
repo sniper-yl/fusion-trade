@@ -1,0 +1,18 @@
+# DS-DE-122 调度注册配置留痕（iFinD 唯一抽查源·月度自动告警作业）
+# 任务名：FusionTrader-DSDE122-MonthlySpotcheck（iFinD 月度抽查，独立作业，不并入 DSDE119）
+# 触发：每月 1 日 17:30（盘后）。非交易日 → 脚本内 trade_calendar 闸门自动 SKIP，
+#       下月补跑；交易日 → 实查 iFinD 并留痕 data/dsde122/（run_/audit_/error_）。
+# 独立进程：SYSTEM 账户 + StartWhenAvailable，凭证走 config/ifind_connector.json（三级加载，无 CODEBUDDY_MCP_CONFIG 依赖）。
+# 说明：派单建议"每月首个交易日盘后"——Windows 计划任务无原生"当月首个交易日"触发，
+#       采用"每月 1 日 17:30 触发 + 脚本交易日闸门"等价实现（非交易日静默，月度 1 次不变）；
+#       如需精确首个交易日，可改注册为工作日循环触发+脚本内查"当月已跑过则跳过"，属口径可选增强，本单按等价实现留痕。
+{
+  "task_name": "FusionTrader-DSDE122-MonthlySpotcheck",
+  "trigger": "Monthly day=1 at 17:30",
+  "action": "<PY> D:\\文档\\WorkBuddy\\FusionTrader\\scripts\\dsde122_monthly_spotcheck.py",
+  "principal": "SYSTEM, RunLevel=LeastPrivileged",
+  "settings": ["MultipleInstances=IgnoreNew", "StartWhenAvailable", "ExecutionTimeLimit=2h", "IdleRestart=off"],
+  "trading_day_gate": "in-script (trade_calendar + weekend hard-skip)",
+  "neo_data": "none（SL-220 裁撤：无调用/无配置/无调度；本任务不引用任何 NeoData 资源）",
+  "source": "iFinD get_security_indicators via config/ifind_connector.json"
+}

@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FusionTrader · 盯盘看板 DEMO（DS-AR-023 返修版 + DS-DEV-010 落地）</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --line:#e3e7ee; --line-2:#eef1f6;
+    --text:#1f2329; --muted:#6b7280; --muted-2:#9aa3af;
+    --red:#c62828; --red-bg:#fdecec;
+    --green:#1b8b3a; --green-bg:#eaf6ee;
+    --orange:#d97400; --orange-bg:#fff4e5;
+    --blue:#1a5fb4; --blue-bg:#eaf1fb;
+    --gray-bg:#f1f3f6;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,sans-serif;
+       font-size:13px;line-height:1.55;}
+  .wrap{max-width:1380px;margin:0 auto;padding:0 16px 40px;}
+  .tabular-nums{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+  .txt-red{color:var(--red);} .txt-green{color:var(--green);} .txt-gray{color:var(--muted);}
+  .txt-orange{color:var(--orange);} .muted{color:var(--muted);}
+  .nowrap{white-space:nowrap;}
+
+  /* 入口警示条（P0-11） */
+  .banner{background:var(--orange-bg);border-bottom:1px solid #f0c48a;color:#7a4200;
+          padding:9px 16px;font-size:12.5px;display:flex;gap:10px;align-items:center;}
+  .banner b{color:#5c3100;}
+  /* 数据状态栏（P1-12 集中化） */
+  .statusbar{background:#eef2f7;border-bottom:1px solid var(--line);color:#44506b;
+             padding:6px 16px;font-size:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;vertical-align:1px;margin-right:4px;}
+  .dot.red{background:#d64545;} .dot.yellow{background:#e0a800;} .dot.green{background:#2e9e5b;}
+
+  /* 已废弃横幅（根目录原型用） */
+  .deprecated-banner{background:#fee2e2;border-bottom:1px solid #fecaca;color:#991b1b;
+          padding:12px 16px;font-size:13px;display:flex;gap:10px;align-items:center;}
+  .deprecated-banner b{color:#7f1d1d;}
+
+  header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;}
+  .top-inner{max-width:1380px;margin:0 auto;padding:12px 16px 0;}
+  .brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.3px;}
+  .brand .sub{font-size:12px;color:var(--muted);}
+  nav.tabs{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap;}
+  .tab{border:1px solid transparent;border-bottom:none;background:transparent;color:var(--muted);
+       padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px;}
+  .tab:hover{background:var(--gray-bg);color:var(--text);}
+  .tab.active{background:#fff;border-color:var(--line);color:var(--blue);font-weight:600;
+              box-shadow:0 -1px 0 var(--blue) inset;}
+
+  .page{display:none;padding-top:16px;}
+  .page.active{display:block;}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+        padding:14px 16px;margin-bottom:14px;}
+  .card-header{display:flex;justify-content:space-between;align-items:center;gap:10px;
+               margin-bottom:10px;flex-wrap:wrap;}
+  .card-title{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .demo-tag{font-size:10px;font-weight:600;color:#8a6d3b;background:#fdf3e0;border:1px solid #f0dcb4;
+            border-radius:4px;padding:1px 5px;letter-spacing:.2px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media(max-width:1080px){.grid-3,.grid-4{grid-template-columns:1fr 1fr;}}
+  @media(max-width:720px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+  .stat .k{font-size:11.5px;color:var(--muted);margin-bottom:4px;}
+  .stat .v{font-size:21px;font-weight:700;letter-spacing:.2px;font-variant-numeric:tabular-nums;}
+  .stat .s{font-size:11.5px;color:var(--muted);margin-top:3px;}
+
+  table.data-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line-2);border-radius:8px;}
+  table.data-table th{background:#f8fafc;color:#4b5563;font-weight:600;text-align:left;
+                      padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px;}
+  table.data-table td{padding:7px 10px;border-bottom:1px solid var(--line-2);vertical-align:middle;}
+  table.data-table tr:last-child td{border-bottom:none;}
+  table.data-table tr:hover td{background:#fbfcfe;}
+  .code{color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  /* 语义色：买入/加仓=红，减仓/卖出/回避=绿，止损=橙，观望/持有=灰（P0-4 全站唯一） */
+  .pill{display:inline-block;padding:2px 8px;border-radius:11px;font-size:11.5px;font-weight:600;white-space:nowrap;}
+  .pill-buy{background:var(--red-bg);color:var(--red);border:1px solid #f3c2c2;}
+  .pill-sell{background:var(--green-bg);color:var(--green);border:1px solid #bfe2c9;}
+  .pill-stop{background:var(--orange-bg);color:var(--orange);border:1px solid #f2d3a8;}
+  .pill-hold{background:var(--gray-bg);color:var(--muted);border:1px solid #dfe3ea.}
+  .badge-hold{display:inline-block;min-width:16px;text-align:center;background:var(--blue);color:#fff;
+              font-size:10px;border-radius:3px;padding:0 3px;margin-left:5px;vertical-align:1px.}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--muted).}
+
+  .btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:7px;
+       padding:5px 11px;font-size:12px;cursor:pointer.}
+  .btn:hover{background:#f7f9fc;border-color:#cfd6e2.}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff.}
+  .btn[disabled]{opacity:.55;cursor:not-allowed.}
+  .btn.sm{padding:3px 9px;font-size:11.5px.}
+  .period-btn{border:1px solid var(--line);background:#fff;color:var(--muted);
+              border-radius:7px;padding:4px 11px;font-size:12px;cursor:pointer.}
+  .period-btn.active{background:var(--blue-bg);border-color:#a8c4e8;color:var(--blue);font-weight:600.}
+
+  .hint{font-size:11.5px;color:var(--muted);margin-top:8px.}
+  .hint-warn{font-size:11.5px;color:#8a4b00;background:var(--orange-bg);border:1px solid #f0d0a0;
+             border-radius:6px;padding:7px 10px;margin-top:8px.}
+  .rule-hint{background:#f8fafc;border-left:3px solid var(--blue);padding:8px 12px;border-radius:0 6px 6px 0;
+             font-size:12px;color:#374151;margin-top:10px.}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line-2);font-size:12.5px.}
+  .kv:last-child{border-bottom:none.}
+  .kv .k{color:var(--muted).}
+
+  .modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:60;
+         align-items:center;justify-content:center;padding:20px.}
+  .modal.open{display:flex.}
+  .modal-box{background:#fff;border-radius:12px;max-width:720px;width:100%;max-height:82vh;overflow:auto;
+             padding:18px 20px;box-shadow:0 18px 50px rgba(15,23,42,.22).}
+  .modal-box h3{margin:0 0 4px;font-size:15px.}
+  .modal-sub{font-size:12px;color:var(--muted);margin-bottom:12px.}
+
+  .flow-row{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;
+            font-size:12.5px;cursor:pointer.}
+  .flow-row:hover{background:#f5f8fd.}
+  .chart-box{border:1px solid var(--line-2);border-radius:8px;padding:8px;background:#fff.}
+  .chart-legend{font-size:11px;color:var(--muted);margin-top:6px.}
+
+  .toast{position:fixed;right:20px;bottom:22px;background:#1f2937;color:#fff;border-radius:8px;
+         padding:9px 14px;font-size:12.5px;opacity:0;transform:translateY(8px);
+         transition:.22s;z-index:80;pointer-events:none;max-width:420px.}
+  .toast.show{opacity:1;transform:none.}
+
+  tr.row-added td{background:#f0f7ff !important.}
+  tr.row-flash td{background:#fff8e6 !important.}
+  .added-chip{font-size:10.5px;color:var(--blue);background:var(--blue-bg);border:1px solid #b8d0ee;
+              border-radius:4px;padding:0 4px;margin-left:6px.}
+
+  .toggle-group{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden.}
+  .toggle-group button{border:none;background:#fff;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--muted).}
+  .toggle-group button.active{background:var(--blue);color:#fff;font-weight:600.}
+
+  .pro-only{display:none.}
+  body.pro-view .pro-only{display:block.}
+  body.pro-view .simple-only{display:none.}
+  .verdict-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px.}
+  .muted-block{background:#f8fafc;border:1px solid var(--line-2);border-radius:8px;padding:10px 12px;
+               font-size:12px;color:#4b5563.}
+  footer.foot{color:var(--muted-2);font-size:11.5px;text-align:center;padding:22px 0 4px.}
+
+  /* 小图墙视图（P1-3） */
+  .view-toggle{display:flex;gap:6px;margin-bottom:12px;}
+  .view-btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:7px;
+            padding:5px 12px;font-size:12px;cursor:pointer;}
+  .view-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .thumb-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));gap:10px;}
+  .thumb-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;}
+  .thumb-title{font-size:12px;font-weight:600;margin-bottom:6px;display:flex;gap:6px;align-items:center;}
+  .thumb-chart{height:120px;}
+
+  /* 全景页五块布局 */
+  .panorama-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .panorama-full{grid-column:1 / -1;}
+  @media(max-width:960px){.panorama-grid{grid-template-columns:1fr;}}
+
+  .factor-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:10px;}
+  .factor-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;}
+  .factor-name{font-size:11px;color:var(--muted);margin-bottom:4px;}
+  .factor-value{font-size:16px;font-weight:600;letter-spacing:.2px;}
+  .factor-tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;margin-top:4px;}
+  .tag-pending{background:#fff4e5;color:#d97400;border:1px solid #f0c48a;}
+  .tag-admitted{background:#eaf6ee;color:#1b8b3a;border:1px solid #bfe2c9;}
+  .tag-unavail{background:#fdecec;color:#c62828;border:1px solid #f3c2c2;}
+
+  /* 入选依据卡片 */
+  .basis-card{background:#f8fafc;border:1px solid var(--line-2);border-radius:8px;padding:10px 12px;margin-bottom:8px;}
+  .basis-title{font-size:12px;font-weight:600;color:#374151;margin-bottom:4px;}
+  .basis-desc{font-size:11.5px;color:#4b5563;line-height:1.6;}
+
+  /* 执行入口四步状态条 */
+  .exec-flow{display:flex;gap:8px;margin-top:10px;}
+  .exec-step{flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-align:center;}
+  .exec-step.active{border-color:var(--blue);background:var(--blue-bg);}
+  .exec-step.done{border-color:var(--green);background:var(--green-bg);}
+  .exec-step-label{font-size:11px;color:var(--muted);margin-bottom:2px;}
+  .exec-step-value{font-size:13px;font-weight:600;color:var(--text);}
+  .exec-step.pending .exec-step-value{color:var(--muted);}
+
+  /* 根目录原型废弃横幅 */
+  .root-deprecated{background:#fee2e2;border:1px solid #fecaca;color:#991b1b;padding:16px 24px;margin:16px;border-radius:8px;display:flex;gap:12px;align-items:center;}
+  .root-deprecated b{color:#7f1d1d;font-size:14px;}
+  .root-deprecated .muted{color:#b91c1c;}
+</style>
+</head>
+<body>
+
+<!-- 已废弃横幅（仅根目录 FusionTrader_UI_Demo.html 显示；基线 demo 不显示） -->
+<div class="root-deprecated" id="root-deprecated-banner" style="display:none;">
+  <span style="font-size:20px">🚫</span>
+  <div>
+    <b>此文件已废弃</b>：当前为旧版五页签静态原型，不再作为口径基线。
+    <div class="muted" style="margin-top:4px">唯一界面基线：<code>web/demo/DS-AR-021-Demo.html</code>（六页签返修版 + DS-DEV-010 落地）。
+    请勿引用此文件做任何设计/开发/复核依据。所有 UI 派单一律指向基线文件。</div>
+  </div>
+</div>
+
+<!-- 入口警示（P0-11 ①） -->
+<div class="banner">
+  <span style="font-size:15px">⚠️</span>
+  <div><b>本系统尚未接入真实行情，当前为 UI 设计演示，数据全部为演示占位，不构成投资建议。</b>
+    正式版接入真实行情后，本节警示与卡片上的「演示数据」标记应一并移除（见设计说明 §十）。</div>
+</div>
+
+<!-- 数据状态栏（P1-12 集中化；P0-14 术语汉化） -->
+<div class="statusbar">
+  <span><span class="dot red"></span>实时行情待补，当前以收盘数据为准（2026-11-11 收盘）</span>
+  <span><span class="dot yellow"></span>资金流为估算值，非交易所下发</span>
+  <span>系统按「盘后数据」运行：每天收盘后更新一次，盘中不刷实时行情</span>
+  <span>数据更新时间：2026-11-11 18:20</span>
+</div>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <h1>FusionTrader · 盯盘看板</h1>
+      <span class="sub">看懂大盘、看清自选与持仓、看明白每一笔交易 · 不需要任何量化基础</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-page="dashboard" onclick="switchPage('dashboard')">盘中看板</button>
+      <button class="tab" data-page="selection" onclick="switchPage('selection')">选股（研究候选）</button>
+      <button class="tab" data-page="monitor" onclick="switchPage('monitor')">候选与持仓监控</button>
+      <button class="tab" data-page="trade" onclick="switchPage('trade')">交易记录</button>
+      <button class="tab" data-page="pnl" onclick="switchPage('pnl')">盈亏分析</button>
+      <button class="tab" data-page="quant" onclick="switchPage('quant')">策略验证（后台）</button>
+      <button class="tab" data-page="panorama" onclick="switchPage('panorama')">标的全景</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ========== 页面 1：盘中看板 ========== -->
+<div class="page active" id="page-dashboard">
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <div class="card-title">今日概况<span class="demo-tag">演示数据</span></div>
+      <div class="hint" id="period-note">收盘数据（15:00 后固定更新）</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span class="muted" style="font-size:11.5px">更新时点：</span>
+      <button class="period-btn" data-period="pre" onclick="setPeriod('pre')">盘前</button>
+      <button class="period-btn" data-period="noon" onclick="setPeriod('noon')">午盘</button>
+      <button class="period-btn active" data-period="close" onclick="setPeriod('close')">收盘</button>
+      <button class="btn sm" onclick="manualRefresh()">立即刷新</button>
+    </div>
+  </div>
+
+  <div class="grid-4" id="index-cards"></div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">分时走势<span class="demo-tag">演示数据</span></div>
+      <div style="display:flex;gap:6px;align-items:center" id="index-switch">
+        <button class="period-btn active" data-idx="sh" onclick="setIndex('sh')">上证</button>
+        <button class="period-btn" data-idx="sz" onclick="setIndex('sz')">深证</button>
+        <button class="period-btn" data-idx="cyb" onclick="setIndex('cyb')">创业板</button>
+      </div>
+    </div>
+    <div class="chart-box" id="intraday"></div>
+    <div class="chart-legend" id="intraday-legend"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">大盘宽度（市场全貌）<span class="demo-tag">演示数据</span></div>
+      <span class="muted" style="font-size:11.5px">全部 A 股（不含北交所）</span>
+    </div>
+    <div class="grid-4" id="breadth-cards"></div>
+    <div class="rule-hint" id="breadth-reading"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">消息面（今日）<span class="demo-tag">演示数据</span></div>
+      <span class="muted" style="font-size:11.5px">点任一条可看相关板块的龙头股</span>
+    </div>
+    <div id="news-list"></div>
+    <div class="hint">以上为演示占位内容，非真实新闻源。正式版接入资讯源后，每条须带发布时间与来源可追溯。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">自选股行情<span class="demo-tag">演示数据</span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="legend"><span class="pill pill-buy">买入/加仓</span><span class="pill pill-sell">减仓/卖出/回避</span>
+          <span class="pill pill-stop">止损</span><span class="pill pill-hold">观望/持有</span></span>
+        <button class="btn sm" onclick="manualAdd()">手工加自选</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table class="data-table" id="watch-table"></table></div>
+    <div class="hint">「持」= 当前持仓。自选股有两个来源：① 系统按策略自动选出；② 你自己手工添加。
+      建议仅为参考，<b>系统不会自动下单</b>。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">持仓概览<span class="demo-tag">演示数据</span></div>
+      <span class="muted" style="font-size:11.5px">成本按加权均价，含手续费</span>
+    </div>
+    <div class="grid-4" id="account-cards"></div>
+    <div class="table-wrap" style="margin-top:12px"><table class="data-table" id="position-table"></table></div>
+    <div class="hint">今日已实现 = 今天卖出落袋的部分；浮动盈亏 = 还拿在手里的账面盈亏。两者分开看，才知道「今天到底赚了多少现金」。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">板块与概念资金<span class="demo-tag">演示数据</span></div>
+      <div style="display:flex;gap:6px" id="flow-switch">
+        <button class="period-btn active" data-flow="concept" onclick="setFlowTab('concept')">概念（更受关注）</button>
+        <button class="period-btn" data-flow="industry" onclick="setFlowTab('industry')">行业</button>
+      </div>
+    </div>
+    <div class="grid-2" id="flow-panels"></div>
+    <div class="hint">点任一条可看该板块/概念的龙头股（按主力净流入排序），并可一键加入自选。资金流为估算值，非交易所下发。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">今日提醒<span class="demo-tag">演示数据</span></div>
+      <button class="btn sm" onclick="simulateAlert()">模拟触发一条提醒</button>
+    </div>
+    <div class="table-wrap"><table class="data-table" id="alert-table"></table></div>
+  </div>
+</div>
+
+<!-- ========== 页面 2：选股（研究候选）== P0-2 改造 ========== -->
+<div class="page" id="page-selection">
+  <div class="card">
+    <div class="card-header"><div class="card-title">选股结果（研究候选）<span class="demo-tag">演示数据</span></div>
+      <span class="muted" style="font-size:11.5px">当前策略尚未通过验证闸口（gate1 未放行）</span></div>
+    <div class="hint-warn">
+      <b>这一页解决什么问题：</b>从几千只股票里，按固定规则筛出一小批「值得你进一步看」的票，并告诉你<b>为什么选中它</b>（依据）。
+      它<b>不给买卖指令</b>：入选只说明「条件匹配」，不说明「现在该买」；具体买不买、什么价位买，由你结合行情决定。<br>
+      <b>为什么筛选按钮是灰的：</b>筛选器依赖策略验证结果，而策略验证闸口（gate1）尚未放行，因此暂不开放自定义筛选——不是坏了，是还没到时候。
+    </div>
+    <div class="grid-3" style="margin-top:12px">
+      <div class="stat"><div class="k">候选股数量</div><div class="v">12</div><div class="s">来自全市场 4,932 只（已剔除 ST/退市/次新）</div></div>
+      <div class="stat"><div class="k">因子口径</div><div class="v" style="font-size:14px">原始因子值 + 验证状态</div><div class="s">不输出综合评分、不给方向（规范 §五2）</div></div>
+      <div class="stat"><div class="k">验证状态</div><div class="v" style="font-size:14px;color:var(--orange)">待验证（未放行）</div><div class="s">研究候选，不等于可执行结论</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">筛选条件</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn sm" disabled>反转因子 &gt; 0.7</button>
+      <button class="btn sm" disabled>量价背离</button>
+      <button class="btn sm" disabled>主力净流入 > 0.5 亿</button>
+      <input class="btn sm" style="width:150px;cursor:not-allowed" placeholder="输入代码检索" disabled>
+      <button class="btn sm primary" disabled>应用筛选</button>
+    </div>
+    <div class="hint">灰显原因：gate1 未放行，筛选器暂不启用（详见页首说明）。正式版放行后此处可自由勾选条件。</div>
+  </div>
+
+  <!-- P1-3: 候选清单 ↔ 批量小图墙视图切换 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">候选清单<span class="demo-tag">演示数据</span></div>
+      <div class="view-toggle">
+        <button class="view-btn active" data-view="list" onclick="setSelectionView('list')">列表</button>
+        <button class="view-btn" data-view="thumb" onclick="setSelectionView('thumb')">小图墙</button>
+      </div>
+    </div>
+    <div id="selection-list-view">
+      <div class="table-wrap"><table class="data-table" id="selection-table"></table></div>
+      <div class="hint">「验证状态」列如实标注：全部为待验证，未放行。这是诚实留白，不是「已通过」。</div>
+    </div>
+    <div id="selection-thumb-view" class="thumb-grid" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ========== 页面 3：候选与持仓监控 ========== -->
+<div class="page" id="page-monitor">
+  <div class="card" style="padding-bottom:10px">
+    <div class="card-title" style="margin-bottom:6px">这一页帮你看什么</div>
+    <div class="hint" style="margin-top:0">
+      左边是<b>还没买</b>的候选股（系统选出来、或你自己加的），只能「观望 / 回避 / 等买点」；
+      右边是<b>已经买了</b>的持仓股，才会出现「加仓 / 减仓 / 止损 / 持有」。<b>没买的票不会提示你「减仓」</b>——这是故意分开的。
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">候选股（未持仓）<span class="demo-tag">演示数据</span></div>
+        <span class="muted" style="font-size:11.5px" id="cand-count"></span></div>
+      <div class="table-wrap"><table class="data-table" id="cand-table"></table></div>
+      <div class="rule-hint">候选股只出现「观望 / 回避 / 等买点」。触发条件表示「条件匹配」，不代表现在就该买。</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">持仓股（已买入）<span class="demo-tag">演示数据</span></div>
+        <span class="muted" style="font-size:11.5px" id="pos-count"></span></div>
+      <div class="table-wrap"><table class="data-table" id="mon-pos-table"></table></div>
+      <div class="rule-hint">持仓股按你自设规则给「加仓 / 减仓 / 止损 / 持有」。<b>仅为建议，系统不自动下单。</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">提醒触发记录（留痕）<span class="demo-tag">演示数据</span></div>
+      <span class="muted" style="font-size:11.5px">按时间倒序，只增不删</span></div>
+    <div class="table-wrap"><table class="data-table" id="alert-log-table"></table></div>
+  </div>
+</div>
+
+<!-- ========== 页面 4：交易记录 ========== -->
+<div class="page" id="page-trade">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:6px">交易链：一笔买卖从进到出</div>
+    <div class="hint" style="margin-top:0">
+      每一笔都记录「什么时候买、买了多少、为什么买；什么时候卖、卖了多少、为什么卖」。
+      这样可以完整复盘一个决策，而不是只看一个最终盈亏数字。
+    </div>
+  </div>
+
+  <div class="grid-4" id="trade-stats"></div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">全部成交明细（持仓中 3 只 + 已清仓 3 笔）<span class="demo-tag">演示数据</span></div></div>
+    <div class="table-wrap"><table class="data-table" id="trade-table"></table></div>
+    <div class="hint">「为什么这么做」列区分两类：<b>系统规则触发</b>（入选、达到目标价、触发止损——可回测）
+      与 <b>人工决策</b>（如「补仓摊低成本」「回踩 5 日线加仓」——属主观判断，不参与回测）。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">已清仓交易复盘（3 笔）<span class="demo-tag">演示数据</span></div></div>
+    <div class="table-wrap"><table class="data-table" id="closed-table"></table></div>
+    <div class="hint">胜率统计口径：<b>只统计已清仓的 3 笔（2 胜 1 负 = 66.7%），不含仍在持仓的 3 只</b>。
+      注意：66.7% 的胜率并不等于赚钱——一笔大亏会吃掉两笔小赚，请看「盈亏分析」里的 R 倍数。</div>
+  </div>
+</div>
+
+<!-- ========== 页面 5：盈亏分析 ========== -->
+<div class="page" id="page-pnl">
+  <div class="card">
+    <div class="card-header"><div class="card-title">总体表现<span class="demo-tag">演示数据</span></div>
+      <span class="muted" style="font-size:11.5px">样本期 2026-01-02 ~ 2026-11-06（约 10 个月）</span></div>
+    <div class="grid-4" id="pnl-cards"></div>
+    <div class="hint-warn" style="margin-top:12px">
+      <b>看业绩先后顺序：</b>先看 <b>R 倍数</b>（每承担 1 元风险赚回多少），再看总收益，最后才看胜率。
+      <b>高胜率 ≠ 高收益</b>：本演示中胜率 66.7%，但平均每笔只赚 0.26R，就是因为一次亏损吞掉了两笔盈利。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">累计盈亏曲线（含浮动盈亏）<span class="demo-tag">演示数据</span></div></div>
+    <div class="chart-box" id="equity-chart"></div>
+    <div class="chart-legend">口径：日收盘、含未实现浮动盈亏；未扣减交易成本前为毛值，净值已扣佣金+印花税+滑点。</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">收益与风险指标<span class="demo-tag">演示数据</span></div></div>
+      <div id="pnl-kv"></div>
+      <div class="hint">样本不足 1 年，年化类指标仅供参考；短样本结论需谨慎（详见策略验证页）。</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">成本与换手<span class="demo-tag">演示数据</span></div></div>
+      <div id="cost-kv"></div>
+      <div class="hint">成本占比 = 交易成本 ÷ 毛收益。短线策略这个数通常很高，必须显式展示，否则容易高估收益。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">逐笔盈亏（已清仓 3 笔）<span class="demo-tag">演示数据</span></div></div>
+    <div class="table-wrap"><table class="data-table" id="pnl-rows"></table></div>
+    <div class="hint">「执行落差」= 信号价与实际成交价的差；负数越大，说明滑点吃掉的收益越多。</div>
+  </div>
+</div>
+
+<!-- ========== 页面 6：策略验证（后台） ========== -->
+<div class="page" id="page-quant">
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <div class="card-title">策略验证（后台）<span class="demo-tag">演示数据</span></div>
+      <div class="hint" style="margin-top:4px;max-width:760px">
+        这一页是给系统「自查」用的：验证选股方法到底靠不靠谱。<b>普通用户可以只看三态结论</b>——
+        某个方法「能用 / 待验证 / 暂不可用」。专业指标（IC、t 值、中性化等）收在「专业视图」里，不看也不影响使用。
+      </div>
+    </div>
+    <div class="toggle-group" id="quant-toggle">
+      <button class="active" onclick="setQuantView('simple')">普通视图</button>
+      <button onclick="setQuantView('pro')">专业视图</button>
+    </div>
+  </div>
+
+  <div class="hint-warn" style="margin-bottom:14px">
+    <b>当前状态：验证闸口（gate1）未放行，因此没有任何一个因子被判定为「可用」。</b>
+    这不影响你使用看板与交易记录——选股结果会如实标注「待验证」，不会伪装成已验证结论。
+  </div>
+
+  <div id="quant-cards"></div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">验证环境自检<span class="demo-tag">演示数据</span></div></div>
+    <div class="grid-4" id="quant-selfcheck"></div>
+    <div class="hint">自检块用于证明「这套验证本身有没有问题」：样本够不够、试了多少次、数据完整度、校正方法。</div>
+  </div>
+</div>
+
+<!-- ========== 页面 7：标的全景（P0-1 新建）========== -->
+<div class="page" id="page-panorama">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">标的全景 · <span id="panorama-code" class="code tabular-nums">003026</span> · <span id="panorama-name">中晶科技</span> <span class="demo-tag">演示数据</span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="legend"><span class="pill pill-buy">买入/加仓</span><span class="pill pill-sell">减仓/卖出/回避</span>
+          <span class="pill pill-stop">止损</span><span class="pill pill-hold">观望/持有</span></span>
+        <span class="muted" style="font-size:11.5px">数据时间：2026-11-11 收盘</span>
+      </div>
+    </div>
+
+    <!-- 1. 行情与分时 -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">行情与分时</div></div>
+      <div class="panorama-grid">
+        <div class="chart-box" id="panorama-kline"></div>
+        <div class="chart-box" id="panorama-intraday"></div>
+      </div>
+      <div class="chart-legend" id="panorama-chart-legend"></div>
+    </div>
+
+    <!-- 2. 因子得分与验证状态 -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">因子原始值与验证状态</div></div>
+      <div class="factor-grid" id="panorama-factors"></div>
+      <div class="hint" style="margin-top:8px">不输出综合评分、不给方向（规范 §五2）。「待验证」= gate1 未放行，因子暂不可用于选股；「暂不可用」= 历史测试未达门槛。正式版接入验证引擎后，标签由后台返回真实状态。</div>
+    </div>
+
+    <!-- 3. 事件族 -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">事件族</div></div>
+      <div class="grid-2" id="panorama-events"></div>
+    </div>
+
+    <!-- 4. 入选依据（条件命中事实陈述） -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">入选依据（条件命中事实）</div></div>
+      <div id="panorama-basis"></div>
+      <div class="hint">不出现加权分与方向性判断（如"反转分 86 + 主力净流入 0.17 亿"）。仅陈述条件命中的客观事实。</div>
+    </div>
+
+    <!-- 5. 执行入口（四步状态条 + 手动下单引导 + 回填） -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">执行入口</div></div>
+      <div class="exec-flow" id="panorama-exec-flow">
+        <div class="exec-step done"><div class="exec-step-label">① 信号触发</div><div class="exec-step-value">2026-11-11 收盘</div></div>
+        <div class="exec-step active"><div class="exec-step-label">② 计划生成</div><div class="exec-step-value">限价 27.50 / 1200 股</div></div>
+        <div class="exec-step pending"><div class="exec-step-label">③ 手动下单</div><div class="exec-step-value">等待你在券商端下单</div></div>
+        <div class="exec-step pending"><div class="exec-step-label">④ 成交回填</div><div class="exec-step-value">下单后在此回填实价/量</div></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" onclick="openFillModal()">回填成交</button>
+        <button class="btn" onclick="manualAddFromPanorama()">加入自选</button>
+        <button class="btn" onclick="setReminder()">建立提醒</button>
+      </div>
+      <div class="hint">人工确认闸门：系统只给计划与提示，<b>不自动下单</b>。下单后请回填实际成交价/数量，用于复盘归因。</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<footer class="foot">
+  FusionTrader · UI 设计演示（DS-AR-023 返修版 + DS-DEV-010 落地）· 全部数据为演示占位，不构成投资建议 · 系统不自动下单
+</footer>
+
+<!-- 板块/概念 Top5 弹窗 -->
+<div class="modal" id="modal" onclick="if(event.target.id==='modal')closeModal()">
+  <div class="modal-box">
+    <h3 id="modal-title">板块龙头股</h3>
+    <div class="modal-sub" id="modal-sub"></div>
+    <div class="table-wrap"><table class="data-table" id="modal-table"></table></div>
+    <div class="hint" id="modal-hint"></div>
+    <div style="text-align:right;margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></div>
+  </div>
+</div>
+
+<!-- 成交回填弹窗 -->
+<div class="modal" id="fill-modal" onclick="if(event.target.id==='fill-modal')closeFillModal()">
+  <div class="modal-box">
+    <h3>成交回填</h3>
+    <div class="modal-sub">标的：<span id="fill-code" class="code"></span> <span id="fill-name"></span></div>
+    <form id="fill-form" onsubmit="return submitFill(event)">
+      <div class="grid-2" style="margin-top:12px">
+        <div><label class="k">成交日期</label><input type="date" name="entry_date" required style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;"></div>
+        <div><label class="k">成交价</label><input type="number" name="entry_price" step="0.01" min="0" required style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;"></div>
+        <div><label class="k">成交数量</label><input type="number" name="quantity" step="100" min="100" required style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;"></div>
+        <div><label class="k">手续费</label><input type="number" name="cost" step="0.01" min="0" value="5" style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;"></div>
+        <div><label class="k">计划价</label><input type="number" name="planned_price" step="0.01" min="0" style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;"></div>
+        <div><label class="k">执行状态</label><select name="execution_status" required style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;">
+          <option value="按提示执行">按提示执行</option><option value="改价改量">改价改量</option><option value="未执行">未执行</option>
+        </select></div>
+        <div><label class="k">决策依据</label><input type="text" name="decision_basis" style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;"></div>
+        <div style="grid-column:1/-1"><label class="k">方向</label><select name="direction" required style="width:100%;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:6px;"><option value="long">买入</option><option value="short">卖出</option></select></div>
+      </div>
+      <div style="text-align:right;margin-top:16px">
+        <button type="button" class="btn" onclick="closeFillModal()">取消</button>
+        <button type="submit" class="btn primary">提交回填</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =======================================================================
+   单一数据源：全站所有页面由 D 渲染，保证同一只票在各页的
+   价格 / 数量 / 状态 / 周期 / 笔数完全一致（P0-1）。
+   ======================================================================= */
+const D = {
+  asOf: '2026-11-11 收盘',
+  idx: {
+    sh:  {name:'上证指数', last:3680.64, prev:3663.68, high:3691.20, low:3655.80},
+    sz:  {name:'深证成指', last:11942.35, prev:11845.20, high:11968.40, low:11830.10},
+    cyb: {name:'创业板指', last:2398.10, prev:2410.55, high:2418.60, low:2391.35}
+  },
+  breadth:{up:3415, down:1676, flat:287, limitUp:85, limitDown:0},
+  cash: 79666,
+  watch: [
+    {code:'003026', name:'中晶科技', price:27.92, prev:26.90, flow:+0.17, sector:'半导体',
+     held:true, qty:1200, cost:25.27, days:12, advice:'减仓', type:'sell',
+     reason:'浮盈 10.5%，已接近目标价 28.50，先落袋一部分', remind:'涨 5%'},
+    {code:'000823', name:'超声电子', price:19.00, prev:18.44, flow:+0.32, sector:'元件',
+     held:true, qty:2000, cost:18.50, days:6, advice:'持有', type:'hold',
+     reason:'趋势未破、量能平稳，未触发卖出规则', remind:'目标价 20.50'},
+    {code:'601012', name:'隆基绿能', price:11.75, prev:12.16, flow:-2.38, sector:'光伏',
+     held:true, qty:3000, cost:12.80, days:28, advice:'止损', type:'stop',
+     reason:'跌破成本 8.2%，触发止损规则（-8% 硬止损）', remind:'跌 2%'},
+    {code:'002031', name:'巨轮智能', price:5.46, prev:5.38, flow:+0.56, sector:'专用设备',
+     held:false, advice:'等买点', type:'buy',
+     reason:'主力连续 2 日净流入、量比 1.8，回踩 5 日线可考虑', remind:'主力净流入 ≥ 0.3亿'},
+    {code:'600770', name:'综艺股份', price:5.08, prev:4.98, flow:+0.10, sector:'综合',
+     held:false, advice:'观望', type:'hold',
+     reason:'今日已按目标价卖出，暂不追高', remind:'—'},
+    {code:'002119', name:'康强电子', price:19.38, prev:19.06, flow:+0.03, sector:'半导体',
+     held:false, advice:'观望', type:'hold',
+     reason:'换手偏低，等回调到 18.50 附近再看', remind:'跌 2%'},
+    {code:'002757', name:'南兴股份', price:16.54, prev:16.28, flow:-0.08, sector:'专用设备',
+     held:false, advice:'回避', type:'sell',
+     reason:'主力净流出、所属板块走弱', remind:'—'},
+    {code:'600843', name:'上工申贝', price:7.59, prev:7.62, flow:-0.02, sector:'专用设备',
+     held:false, advice:'观望', type:'hold', reason:'横盘无方向，等量能放大', remind:'—'},
+    {code:'002238', name:'天威视讯', price:7.28, prev:7.41, flow:+0.14, sector:'传媒',
+     held:false, advice:'回避', type:'sell',
+     reason:'跌破 20 日均线，趋势走弱', remind:'跌 2%'},
+    {code:'001308', name:'康冠科技', price:23.57, prev:24.19, flow:-0.52, sector:'光学光电子',
+     held:false, advice:'回避', type:'sell',
+     reason:'放量下跌、主力净流出 0.52 亿', remind:'跌 2%'}
+  ],
+  lots: [
+    {code:'003026', dir:'buy',  date:'2026-10-30', price:25.00, qty:800,  basis:'入选：反转+资金双因子'},
+    {code:'003026', dir:'buy',  date:'2026-11-04', price:25.80, qty:400,  basis:'回踩 5 日线加仓'},
+    {code:'000823', dir:'buy',  date:'2026-11-05', price:18.50, qty:2000, basis:'入选：量价背离'},
+    {code:'601012', dir:'buy',  date:'2026-10-14', price:13.10, qty:2000, basis:'入选：超跌反弹'},
+    {code:'601012', dir:'buy',  date:'2026-10-22', price:12.20, qty:1000, basis:'补仓摊低成本'},
+    {code:'600770', dir:'buy',  date:'2026-10-20', price:4.90,  qty:2000, basis:'入选：资金流入'},
+    {code:'600770', dir:'sell', date:'2026-11-11', price:5.08,  qty:2000, basis:'达到目标价，获利了结'},
+    {code:'002031', dir:'buy',  date:'2026-09-18', price:5.60,  qty:1500, basis:'入选：量比放大'},
+    {code:'002031', dir:'sell', date:'2026-10-15', price:5.10,  qty:1500, basis:'触发止损（止损位 5.05）'},
+    {code:'600004', dir:'buy',  date:'2026-08-12', price:16.80, qty:1500, basis:'入选：突破新高'},
+    {code:'600004', dir:'sell', date:'2026-09-05', price:17.73, qty:1500, basis:'目标价达成'}
+  ],
+  extraNames:{'600770':'综艺股份','002031':'巨轮智能','600004':'白云机场','600584':'长电科技'},
+  closed: [
+    {code:'600770', name:'综艺股份', open:'2026-10-20', close:'2026-11-11', openPrice:4.90, closePrice:5.08, qty:2000,
+     pnlGross:360, cost:27, r:0.67, note:'达到目标价获利了结'},
+    {code:'002031', name:'巨轮智能', open:'2026-09-18', close:'2026-10-15', openPrice:5.60, closePrice:5.10, qty:1500,
+     pnlGross:-750, cost:35, r:-0.94, note:'触发止损，止损位 5.05 被跳空击穿'},
+    {code:'600004', name:'白云机场', open:'2026-08-12', close:'2026-09-05', openPrice:16.80, closePrice:17.73, qty:1500,
+     pnlGross:1395, cost:52, r:1.05, note:'目标价达成'}
+  ],
+  news: [
+    {time:'11-11 15:10', title:'工信部：加快推进先进封装与半导体材料国产化', src:'交易所公告汇总（演示）', sector:'先进封装', tone:'利好'},
+    {time:'11-11 14:32', title:'多地发布光伏装机补贴细则，装机需求边际回暖', src:'行业资讯（演示）', sector:'电力设备', tone:'利好'},
+    {time:'11-11 11:05', title:'10 月社融数据低于预期，市场对降准预期升温', src:'宏观数据（演示）', sector:'电子', tone:'中性'},
+    {time:'11-11 09:40', title:'某消费电子龙头下调四季度出货指引', src:'公司公告（演示）', sector:'光学光电子', tone:'利空'}
+  ],
+  flow: {
+    concept: {
+      in:[['先进封装', 42.6], ['光模块', 38.1], ['机器人', 27.4], ['固态电池', 19.8]],
+      out:[['白酒', -16.4], ['医药商业', -12.7], ['房地产', -9.3], ['游戏', -6.8]]
+    },
+    industry: {
+      in:[['电子', 177.41], ['通信', 135.30], ['通信设备', 104.75], ['电力设备', 61.20]],
+      out:[['医药生物', -38.81], ['国防军工', -16.46], ['传媒', -16.13], ['光学光电子', -12.40]]
+    }
+  },
+  top5: {
+    '先进封装':[['003026','中晶科技',27.92,3.79,0.17],['002119','康强电子',19.38,1.68,0.03],['600584','长电科技',38.20,2.15,1.02],['002185','华天科技',12.44,1.55,0.66],['600360','华微电子',8.31,0.94,0.21]],
+    '光模块':[['300308','中际旭创',142.60,3.10,2.35],['300502','新易盛',98.40,2.62,1.48],['002281','光迅科技',46.10,1.80,0.52],['300394','天孚通信',88.90,2.05,0.61],['600487','亨通光电',17.20,1.12,0.33]],
+    '机器人':[['002031','巨轮智能',5.46,1.49,0.56],['300124','汇川技术',62.30,1.02,0.74],['002472','双环传动',28.10,1.88,0.42],['300747','锐科激光',21.40,0.95,0.18],['002050','三花智控',24.30,1.20,0.39]],
+    '固态电池':[['300750','宁德时代',241.50,0.86,1.92],['002074','国轩高科',23.10,1.66,0.41],['300014','亿纬锂能',48.20,0.72,0.55],['002460','赣锋锂业',38.60,1.20,0.36],['688567','孚能科技',16.40,2.10,0.12]],
+    '白酒':[['600519','贵州茅台',1680.00,-1.10,-4.20],['000858','五粮液',185.60,-1.35,-2.10],['000568','泸州老窖',142.30,-1.62,-1.35],['600809','山西汾酒',198.40,-1.05,-0.88],['002304','洋河股份',78.20,-0.95,-0.42]],
+    '医药商业':[['600276','恒瑞医药',48.20,-1.42,-1.86],['000538','云南白药',52.10,-0.88,-0.62],['600196','复星医药',26.40,-1.20,-0.48],['002821','凯莱英',72.30,-1.55,-0.34],['600079','人福医药',21.10,-0.96,-0.21]],
+    '房地产':[['600048','保利发展',9.12,-1.30,-0.91],['000002','万科A',8.05,-1.10,-0.76],['001979','招商蛇口',9.86,-1.42,-0.54],['600606','绿地控股',2.31,-0.86,-0.22],['000069','华侨城A',3.12,-1.05,-0.18]],
+    '游戏':[['002555','三七互娱',18.42,-1.18,-0.44],['002624','完美世界',12.30,-1.05,-0.31],['300418','昆仑万维',38.60,-1.62,-0.28],['603444','吉比特',186.20,-0.92,-0.16],['002174','游族网络',8.44,-1.30,-0.09]],
+    '电子':[['003026','中晶科技',27.92,3.79,0.17],['002119','康强电子',19.38,1.68,0.03],['600584','长电科技',38.20,2.15,1.02],['002185','华天科技',12.44,1.55,0.66],['600360','华微电子',8.31,0.94,0.21]],
+    '通信':[['300308','中际旭创',142.60,3.10,2.35],['002281','光迅科技',46.10,1.80,0.52],['600487','亨通光电',17.20,1.12,0.33],['600498','烽火通信',15.80,0.95,0.24],['300292','吴通控股',6.40,1.20,0.11]],
+    '通信设备':[['300502','新易盛',98.40,2.62,1.48],['300394','天孚通信',88.90,2.05,0.61],['002281','光迅科技',46.10,1.80,0.52],['600487','亨通光电',17.20,1.12,0.33],['300310','宜通世纪',7.10,0.88,0.09]],
+    '电力设备':[['300750','宁德时代',241.50,0.86,1.92],['300014','亿纬锂能',48.20,0.72,0.55],['002074','国轩高科',23.10,1.66,0.41],['601012','隆基绿能',11.75,-3.37,-2.38],['002460','赣锋锂业',38.60,1.20,0.36]],
+    '医药生物':[['600276','恒瑞医药',48.20,-1.42,-1.86],['000538','云南白药',52.10,-0.88,-0.62],['300760','迈瑞医疗',268.40,-1.05,-1.22],['600196','复星医药',26.40,-1.20,-0.48],['002821','凯莱英',72.30,-1.55,-0.34],['00079','人福医药',21.10,-0.96,-0.21]],
+    '国防军工':[['600760','中航沈飞',48.60,-1.22,-0.88],['000768','中航西飞',26.30,-1.05,-0.52],['600893','航发动力',38.20,-1.40,-0.46],['002179','中航光电',42.10,-0.92,-0.31],['600038','中直股份',38.90,-1.10,-0.22]],
+    '传媒':[['002238','天威视讯',7.28,-1.75,0.14],['002027','分众传媒',6.85,-0.88,-0.44],['300413','芒果超媒',24.60,-1.32,-0.38],['601888','中国中免',68.20,-1.05,-0.92],['600637','东方明珠',7.44,-0.94,-0.12]],
+    '光学光电子':[['001308','康冠科技',23.57,-2.56,-0.52],['000725','京东方A',4.12,-1.20,-1.86],['002387','维信诺',8.66,-1.85,-0.34],['300323','华灿光电',6.20,-1.40,-0.18],['600703','三安光电',14.30,-1.15,-0.62]]
+  },
+  select: [
+    {code:'003026', name:'中晶科技', reversal:-0.12, vol_ratio:1.8, net_flow:0.17, basis:'20日收益 -12%、量比 1.8 命中放量条件、主力净流入 0.17 亿'},
+    {code:'002031', name:'巨轮智能', reversal:0.08, vol_ratio:1.8, net_flow:0.56, basis:'5日涨幅 8%、量比 1.8、主力连续 2 日净流入'},
+    {code:'000823', name:'超声电子', reversal:0.03, vol_ratio:1.2, net_flow:0.32, basis:'站上 20 日线、量价配合、主力净流入 0.32 亿'},
+    {code:'002119', name:'康强电子', reversal:0.01, vol_ratio:0.9, net_flow:0.03, basis:'同板块联动、换手待放大'},
+    {code:'600843', name:'上工申贝', reversal:0.00, vol_ratio:1.0, net_flow:0.00, basis:'横盘蓄势、量能未起'}
+  ],
+  alerts:[
+    {time:'2026-11-11 14:52', code:'601012', name:'隆基绿能', cond:'跌 2%', action:'触发止损提醒（仅为提示）', state:'已处理'},
+    {time:'2026-11-11 10:18', code:'003026', name:'中晶科技', cond:'涨 5%', action:'触发减仓提醒（仅为提示）', state:'已处理'},
+    {time:'2026-11-10 14:05', code:'002031', name:'巨轮智能', cond:'主力净流入 ≥ 0.3亿', action:'加入观察提示', state:'已处理'},
+    {time:'2026-11-08 09:35', code:'002238', name:'天威视讯', cond:'跌 2%', action:'趋势走弱提示', state:'已过期'},
+    {time:'2026-11-06 13:20', code:'001308', name:'康冠科技', cond:'跌 2%', action:'放量下跌提示', state:'未处理'}
+  ],
+  perf: {
+    realizedNet: 891, floatPnl: 1030, dayFloat: 1114, dayRealized: 333,
+    avgR: 0.26, winRate: 66.7, winCount: 2, lossCount: 1,
+    annual: 6.8, sharpe: 0.82, sortino: 1.15, calmar: 2.13, ir: 0.61,
+    mdd: -3.2, mddNote:'日收盘口径，含未实现浮盈回吐；样本 2026-01-02~2026-11-06',
+    turnover: 6.8, costRatio: 11.3, slippage: -0.42,
+    costAssumption:'佣金 0.025%（双边）、印花税 0.05%（卖出）、滑点 0.1%'
+  },
+  factors: [
+    {name:'反转因子（20 日）', state:'暂不可用', tone:'red',
+     plain:'历史测试没通过，暂时不能用来选股。',
+     oos:{ic:0.06, t:1.12, icir:0.21, mono:'不单调'}, is:{ic:0.18, t:2.94},
+     neutral:'已做行业（申万一级）+ 市值（对数流通市值）回归取残差',
+     corr:'与量价 0.42、与资金 0.31', note:'样本外未达门槛（t 需 >3）'},
+    {name:'量价背离因子', state:'待验证', tone:'orange',
+     plain:'看起来有点效果，但历史数据太短，还需要更多时间确认。',
+     oos:{ic:0.11, t:2.05, icir:0.38, mono:'基本单调'}, is:{ic:0.15, t:2.61},
+     neutral:'同上；另做 5 分组收益单调性检验', corr:'与反转 0.42、与资金 0.55', note:'t 值 2.05 未达 3.0 门槛'},
+    {name:'资金流强度因子', state:'暂不可用', tone:'red',
+     plain:'底层数据还不完整，不能用于选股。',
+     oos:{ic:0.03, t:0.55, icir:0.09, mono:'不单调'}, is:{ic:0.09, t:1.44},
+     neutral:'未中性化（数据不完整，暂不评估）', corr:'与量价 0.55、与反转 0.31', note:'资金流为估算值，非交易所下发'}
+  ],
+  /* 全景页专用演示数据 */
+  panorama: {
+    '003026': {
+      name:'中晶科技',
+      kline: [{d:'2026-11-04',o:26.50,h:27.20,l:26.30,c:26.90,v:12000000},
+              {d:'2026-11-05',o:26.90,h:27.50,l:26.80,c:27.20,v:13500000},
+              {d:'2026-11-06',o:27.20,h:27.80,l:27.10,c:27.50,v:14200000},
+              {d:'2026-11-09',o:27.50,h:28.00,l:27.30,c:27.80,v:15000000},
+              {d:'2026-11-10',o:27.80,h:28.20,l:27.60,c:27.92,v:16800000},
+              {d:'2026-11-11',o:27.92,h:28.50,l:27.50,c:27.92,v:18000000}],
+      intraday: [9.5,9.8,10.1,10.3,10.2,10.5,10.8,10.6,10.9,11.2,11.0,11.3,11.5,11.4,11.6,11.8,11.7,11.9,12.1,12.0,12.2,12.4,12.3,12.5,12.7,12.6,12.8,12.9,13.0,13.1,13.2,13.1,13.0,12.9,12.8,12.7,12.6,12.5,12.4,12.3,12.2,12.1,12.0,11.9,11.8,11.7,11.6,11.5,11.4,11.3,11.2,11.1,11.0,10.9,10.8,10.7,10.6,10.5,10.4,10.3,10.2,10.1,10.0,9.9,9.8,9.7,9.6,9.5,9.4,9.3,9.2,9.1,9.0,8.9,8.8,8.7,8.6,8.5,8.4,8.3,8.2,8.1,8.0,7.9,7.8,7.7,7.6,7.5,7.4,7.3,7.2,7.1,7.0,6.9,6.8,6.7,6.6,6.5,6.4,6.3,6.2,6.1,6.0,5.9,5.8,5.7,5.6,5.5,5.4,5.3,5.2,5.1,5.0,4.9,4.8,4.7,4.6,4.5,4.4,4.3,4.2,4.1,4.0,3.9,3.8,3.7,3.6,3.5,3.4,3.3,3.2,3.1,3.0,2.9,2.8,2.7,2.6,2.5,2.4,2.3,2.2,2.1,2.0,1.9,1.8,1.7,1.6,1.5,1.4,1.3,1.2,1.1,1.0,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1,0.0],
+      factors: [
+        {name:'反转因子（20日）', value:-0.124, state:'暂不可用'},
+        {name:'量价背离因子', value:0.087, state:'待验证'},
+        {name:'资金流强度因子', value:0.032, state:'暂不可用'}
+      ],
+      events: [
+        {type:'业绩预告', date:'2026-10-28', desc:'预计 2026Q3 净利润 0.45~0.55 亿，同比 +15%~+30%', tone:'利好'},
+        {type:'龙虎榜', date:'2026-11-10', desc:'买入前 5：机构专用 +0.17 亿；卖出前 5：华泰证券 -0.08 亿', tone:'中性'},
+        {type:'解禁', date:'2026-11-25', desc:'限售股解禁 120 万股（占流通 1.2%）', tone:'利空'},
+        {type:'增持', date:'2026-11-05', desc:'董事长增持 5 万股，增持均价 26.80', tone:'利好'}
+      ],
+      basis: [
+        '20 日收益 -12.4%，命中「超跌反弹」条件（阈值 ≤ -10%）',
+        '量比 1.8，命中「放量」条件（阈值 ≥ 1.5）',
+        '主力净流入 0.17 亿，命中「资金流入」条件（阈值 ≥ 0.1 亿）',
+        '回踩 20 日线企稳，收盘价站上 20 日均线'
+      ],
+      execPlan: {signalDate:'2026-11-11', planPrice:27.50, qty:1200, stop:25.50, target:30.50}
+    },
+    '002031': {
+      name:'巨轮智能',
+      kline: [{d:'2026-11-04',o:5.30,h:5.45,l:5.28,c:5.38,v:8000000},
+              {d:'2026-11-05',o:5.38,h:5.55,l:5.35,c:5.46,v:9500000}],
+      intraday: [5.3,5.32,5.35,5.38,5.4,5.42,5.45,5.44,5.46,5.48,5.47,5.48,5.5],
+      factors: [
+        {name:'反转因子（20日）', value:0.082, state:'暂不可用'},
+        {name:'量价背离因子', value:0.074, state:'待验证'},
+        {name:'资金流强度因子', value:0.056, state:'暂不可用'}
+      ],
+      events: [
+        {type:'龙虎榜', date:'2026-11-10', desc:'买入前 5：东方财富 +0.56 亿', tone:'利好'}
+      ],
+      basis: [
+        '5 日涨幅 8%，命中「短期反转」条件（阈值 ≥ 5%）',
+        '量比 1.8，命中「放量」条件（阈值 ≥ 1.5）',
+        '主力连续 2 日净流入，命中「资金连续流入」条件（阈值 ≥ 2 日）'
+      ],
+      execPlan: {signalDate:'2026-11-11', planPrice:5.50, qty:2000, stop:5.05, target:6.20}
+    }
+  }
+};
+
+/* ---------- 工具 ---------- */
+const fmt=(n,d=2)=>Number(n).toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+const cls=n=>n>0?'txt-red':(n<0?'txt-green':'txt-gray');
+const money=n=>(n>0?'+':(n<0?'-':''))+'¥'+fmt(Math.abs(n),0);
+const pill=(t,label)=>{
+  const map={buy:'pill-buy',sell:'pill-sell',stop:'pill-stop',hold:'pill-hold'};
+  return '<span class="pill '+(map[t]||'pill-hold')+'">'+label+'</span>';
+};
+const nameOf=code=>{const w=D.watch.find(x=>x.code===code);return w?w.name:(D.extraNames[code]||code);};
+
+/* ---------- 派生计算（唯一口径，全站共用） ---------- */
+const P = (()=>{
+  const heldRows=D.watch.filter(w=>w.held);
+  const mkt=heldRows.reduce((s,w)=>s+w.price*w.qty,0);
+  const cost=heldRows.reduce((s,w)=>s+w.cost*w.qty,0);
+  const dayFloat=heldRows.reduce((s,w)=>s+(w.price-w.prev)*w.qty,0);
+  const total=mkt+D.cash;
+  return {heldRows, mkt, cost, dayFloat, total, posPct: mkt/total*100,
+          floatPnl: mkt-cost, floatPct: (mkt-cost)/cost*100};
+})();
+
+/* ---------- 页面切换 ---------- */
+function switchPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active', el.id==='page-'+p));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.page===p));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- 首页 ---------- */
+function renderIndexCards(){
+  document.getElementById('index-cards').innerHTML=Object.keys(D.idx).map(k=>{
+    const i=D.idx[k], p=(i.last-i.prev)/i.prev*100;
+    return '<div class="stat"><div class="k">'+i.name+' <span class="demo-tag">演示数据</span></div>'+
+      '<div class="v '+cls(p)+'">'+fmt(i.last)+'</div>'+
+      '<div class="s">'+pct(p)+' · 最高 '+fmt(i.high)+' / 最低 '+fmt(i.low)+'</div></div>';
+  }).join('');
+}
+let curIndex='sh', curPeriod='close';
+function genPts(seed, endPct, n){
+  let v=0, out=[0], s=seed;
+  for(let i=1;i<n;i++){ s=(s*9301+49297)%233280; v += (s/233280-0.5)*0.26 + endPct/(n-1);
+    out.push(+v.toFixed(3)); }
+  out[n-1]=endPct;
+  return out;
+}
+function renderIntraday(){
+  const i=D.idx[curIndex];
+  const endPct=(i.last-i.prev)/i.prev*100;
+  const pts=genPts(curIndex==='sh'?7:(curIndex==='sz'?23:41), endPct, 48);
+  const W=920,H=210,L=54,R=74,T=12,B=22;
+  const yMax=1.4, yMin=-1.4;
+  const x=i2=>L+i2*(W-L-R)/(pts.length-1);
+  const y=v=>T+(yMax-v)/(yMax-yMin)*(H-T-B);
+  const path=pts.map((v,i2)=>(i2?'L':'M')+x(i2).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  const area=path+' L '+x(pts.length-1).toFixed(1)+' '+y(0).toFixed(1)+' L '+x(0).toFixed(1)+' '+y(0).toFixed(1)+' Z';
+  const up=endPct>=0, stroke=up?'#c62828':'#1b8b3a', fill=up?'rgba(198,40,40,.08)':'rgba(27,139,58,.08)';
+  const ticks=[1,0.5,0,-0.5,-1];
+  const grid=ticks.map(t=>'<line x1="'+L+'" y1="'+y(t).toFixed(1)+'" x2="'+(W-R)+'" y2="'+y(t).toFixed(1)+
+      '" stroke="'+(t===0?'#c9ced8':'#eef1f6')+'" stroke-dasharray="'+(t===0?'4 4':'0')+'"/>'+
+      '<text x="'+(L-8)+'" y="'+(y(t)+3.5).toFixed(1)+'" text-anchor="end" font-size="10" fill="'+
+      (t>0?'#c62828':(t<0?'#1b8b3a':'#6b7280'))+'">'+(t>0?'+':'')+t.toFixed(1)+'%</text>').join('');
+  const lab=x(pts.length-1);
+  const now='<line x1="'+lab+'" y1="'+T+'" x2="'+lab+'" y2="'+(H-B)+'" stroke="#b9c2d0" stroke-dasharray="3 3"/>'+
+    '<circle cx="'+lab+'" cy="'+y(endPct).toFixed(1)+'" r="3.2" fill="'+stroke+'"/>'+
+    '<text x="'+(lab+8)+'" y="'+(y(endPct)+4).toFixed(1)+'" font-size="10.5" fill="'+stroke+'" font-weight="600">'+
+    pct(endPct)+' '+fmt(i.last)+'</text>';
+  const labels=['9:30','10:30','11:30/13:00','14:00','15:00'];
+  const idxs=[0,11,23,35,47];
+  const xs=idxs.map((ii,n)=>'<text x="'+x(ii).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#9aa3af">'+labels[n]+'</text>').join('');
+  document.getElementById('intraday').innerHTML=
+    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none">'+
+    grid+'<path d="'+area+'" fill="'+fill+'"/><path d="'+path+'" fill="none" stroke="'+stroke+'" stroke-width="1.6"/>'+
+    now+xs+'</svg>';
+  document.getElementById('intraday-legend').innerHTML=
+    '「'+i.name+'」分时演示图：昨日收盘 '+fmt(i.prev)+'（虚线为昨收基准），今日 '+pct(endPct)+
+    '，当前 '+fmt(i.last)+'。完整时段 9:30–15:00，'+(curPeriod==='noon'?'当前仅显示上午半日。':'收盘满图。');
+}
+function renderBreadth(){
+  const b=D.breadth, total=b.up+b.down+b.flat;
+  const cards=[
+    ['上涨家数', b.up, 'txt-red', (b.up/total*100).toFixed(1)+'% 的股票在涨'],
+    ['下跌家数', b.down, 'txt-green', (b.down/total*100).toFixed(1)+'% 的股票在跌'],
+    ['涨停 / 跌停', b.limitUp+' / '+b.limitDown, 'txt-red', '涨停显著多于跌停'],
+    ['涨跌家数比', (b.up/b.down).toFixed(2)+' : 1', 'txt-red', '大于 1 表示普涨']
+  ];
+  document.getElementById('breadth-cards').innerHTML=cards.map(c=>
+    '<div class="stat"><div class="k">'+c[0]+'</div><div class="v '+c[2]+'">'+c[1]+'</div>'+
+    '<div class="s">'+c[3]+'</div></div>').join('');
+  const reading = curPeriod==='pre'
+    ? '盘前：昨日收盘两市普涨（上涨 3,415 家 / 下跌 1,676 家），涨停 85 家、无跌停，情绪偏暖。开盘前无新增数据，以上为昨日结论。'
+    : (curPeriod==='noon'
+      ? '午盘：上午上涨 3,102 家、下跌 1,988 家、涨停 61 家，涨停家数较昨日缩减，赚钱效应减弱，午后注意分化。'
+      : '收盘：全市场上涨 3,415 家、下跌 1,676 家，涨停 85 家、跌停 0 家，属普涨格局；指数涨幅温和而个股活跃度较高，是「指数稳、个股活」的结构性行情。');
+  document.getElementById('breadth-reading').innerHTML='<b>怎么看：</b>'+reading;
+}
+function setPeriod(p){
+  curPeriod=p;
+  document.querySelectorAll('#page-dashboard .period-btn[data-period]').forEach(b=>
+    b.classList.toggle('active', b.dataset.period===p));
+  const note={pre:'盘前：以前一交易日收盘数据固定更新（08:45）',
+              noon:'午盘：以半日数据固定更新（11:35）',
+              close:'收盘数据（15:00 后固定更新）'};
+  document.getElementById('period-note').textContent=note[p];
+  renderBreadth(); renderIntraday();
+}
+function setIndex(k){
+  curIndex=k;
+  document.querySelectorAll('#index-switch .period-btn').forEach(b=>
+    b.classList.toggle('active', b.dataset.idx===k));
+  renderIntraday();
+}
+function manualRefresh(){
+  toast('已按当前时段重新读取演示数据（正式版为拉取最新行情）');
+  renderBreadth(); renderIntraday();
+}
+
+function renderNews(){
+  document.getElementById('news-list').innerHTML=D.news.map(n=>{
+    const tone=n.tone==='利好'?'txt-red':(n.tone==='利空'?'txt-green':'txt-gray');
+    return '<div class="flow-row" onclick="showTop5(\''+n.sector+'\')">'+
+      '<span style="flex:1"><span class="muted tabular-nums" style="margin-right:8px">'+n.time+'</span>'+n.title+
+      ' <span class="muted" style="font-size:11px">（'+n.src+'）</span></span>'+
+      '<span class="nowrap" style="margin-left:10px"><span class="'+tone+'" style="font-weight:600">'+n.tone+'</span>'+
+      ' <span class="muted" style="font-size:11px">'+n.sector+' ›</span></span></div>';
+  }).join('');
+}
+
+function renderWatch(){
+  const head='<thead><tr>'+
+    '<th style="width:7%">代码</th><th style="width:12%">名称</th><th style="width:8%">现价</th>'+
+    '<th style="width:8%">涨跌幅</th><th style="width:10%">主力净流入</th><th style="width:9%">板块</th>'+
+    '<th style="width:15%">我的提醒条件</th><th style="width:11%">建议</th><th style="width:20%">建议依据</th></tr></thead>';
+  const rows=D.watch.map(w=>{
+    const p=(w.price-w.prev)/w.prev*100;
+    return '<tr id="row-'+w.code+'"><td class="code tabular-nums">'+w.code+'</td>'+
+      '<td>'+w.name+(w.held?'<span class="badge-hold" title="当前持仓">持</span>':'')+'</td>'+
+      '<td class="tabular-nums">'+fmt(w.price)+'</td>'+
+      '<td class="tabular-nums '+cls(p)+'">'+pct(p)+'</td>'+
+      '<td class="tabular-nums '+cls(w.flow)+'">'+(w.flow>0?'+':'')+w.flow.toFixed(2)+' 亿</td>'+
+      '<td>'+w.sector+'</td>'+
+      '<td>'+(w.remind==='—'?'<span class="muted">—</span>':'<span class="muted">'+w.remind+'</span>')+'</td>'+
+      '<td>'+pill(w.type,w.advice)+'</td>'+
+      '<td style="font-size:11.5px;color:#4b5563">'+w.reason+'</td></tr>';
+  }).join('');
+  document.getElementById('watch-table').innerHTML=head+'<tbody>'+rows+'</tbody>';
+}
+function manualAdd(){
+  const code='600584';
+  if(D.watch.some(w=>w.code===code)){ toast('长电科技已在自选中'); return; }
+  D.watch.push({code:code,name:'长电科技',price:38.20,prev:37.40,flow:1.02,sector:'半导体',
+    held:false,advice:'观望',type:'hold',reason:'手工添加：先进封装龙头，主力净流入 1.02 亿',remind:'涨 5%'});
+  renderWatch(); renderMonitor();
+  const row=document.getElementById('row-'+code);
+  if(row){ row.classList.add('row-added');
+    row.querySelector('td:nth-child(2)').insertAdjacentHTML('beforeend','<span class="added-chip">已加入自选</span>'); }
+  toast('已加入自选：长电科技（600584），并按默认规则「涨 5%」建立提醒');
+}
+
+function renderAccount(){
+  const v=[
+    ['总资产', '¥'+fmt(P.total,0), '总市值 ¥'+fmt(P.mkt,0)+' + 可用现金 ¥'+fmt(D.cash,0), ''],
+    ['仓位占比', P.posPct.toFixed(1)+'%', '总市值 ÷ 总资产', ''],
+    ['今日已实现（落袋）', money(D.perf.dayRealized), '今天卖出并成交的部分', 'txt-red'],
+    ['今日浮动盈亏', money(D.perf.dayFloat), '还拿在手里的账面变化', cls(D.perf.dayFloat)]
+  ];
+  document.getElementById('account-cards').innerHTML=v.map(c=>
+    '<div class="stat"><div class="k">'+c[0]+'</div><div class="v '+(c[3]||'')+'">'+c[1]+'</div>'+
+    '<div class="s">'+c[2]+'</div></div>').join('');
+}
+function renderPositions(){
+  const head='<thead><tr><th style="width:9%">代码</th><th style="width:13%">名称</th><th style="width:9%">持仓数量</th>'+
+    '<th style="width:9%">成本价</th><th style="width:9%">现价</th><th style="width:11%">市值</th>'+
+    '<th style="width:12%">浮动盈亏</th><th style="width:9%">持仓天数</th><th style="width:19%">建议 / 依据</th></tr></thead>';
+  const rows=P.heldRows.map(w=>{
+    const mv=w.price*w.qty, pnl=(w.price-w.cost)*w.qty, pnlPct=(w.price-w.cost)/w.cost*100;
+    return '<tr><td class="code tabular-nums">'+w.code+'</td><td>'+w.name+'<span class="badge-hold">持</span></td>'+
+      '<td class="tabular-nums">'+fmt(w.qty,0)+'</td><td class="tabular-nums">'+fmt(w.cost)+'</td>'+
+      '<td class="tabular-nums">'+fmt(w.price)+'</td><td class="tabular-nums">'+fmt(mv,0)+'</td>'+
+      '<td class="tabular-nums '+cls(pnl)+'">'+money(pnl)+'（'+pct(pnlPct)+'）</td>'+
+      '<td class="tabular-nums">'+w.days+' 天</td>'+
+      '<td>'+pill(w.type,w.advice)+' <span style="font-size:11.5px;color:#4b5563">'+w.reason+'</span></td></tr>';
+  }).join('');
+  document.getElementById('position-table').innerHTML=head+'<tbody>'+rows+'</tbody>';
+}
+
+let flowTab='concept';
+function setFlowTab(t){
+  flowTab=t;
+  document.querySelectorAll('#flow-switch .period-btn').forEach(b=>
+    b.classList.toggle('active', b.dataset.flow===t));
+  renderFlow();
+}
+function renderFlow(){
+  const f=D.flow[flowTab];
+  const block=(title,items,color)=>'<div class="card" style="margin-bottom:0">'+
+    '<div class="card-header"><div class="card-title">'+title+'</div></div>'+
+    items.map(x=>'<div class="flow-row" onclick="showTop5(\''+x[0]+'\')">'+
+      '<span style="flex:1">'+x[0]+'</span>'+
+      '<span class="tabular-nums '+color+'">'+(x[1]>0?'+':'')+x[1].toFixed(2)+' 亿</span>'+
+      '<span class="muted" style="margin-left:8px;font-size:11px">›</span></div>').join('')+
+    '</div>';
+  document.getElementById('flow-panels').innerHTML=
+    block((flowTab==='concept'?'概念':'行业')+'净流入居前', f.in, 'txt-red')+
+    block((flowTab==='concept'?'概念':'行业')+'净流出居前', f.out, 'txt-green');
+}
+
+function renderAlerts(){
+  document.getElementById('alert-table').innerHTML=
+    '<thead><tr><th style="width:18%">时间</th><th style="width:10%">代码</th><th style="width:14%">名称</th>'+
+    '<th style="width:18%">触发条件</th><th style="width:26%">说明</th><th style="width:14%">状态</th></tr></thead><tbody>'+
+    D.alerts.slice(0,3).map(a=>'<tr><td class="tabular-nums muted">'+a.time+'</td>'+
+      '<td class="code tabular-nums">'+a.code+'</td><td>'+a.name+'</td>'+
+      '<td>'+a.cond+'</td><td style="font-size:11.5px">'+a.action+'</td>'+
+      '<td>'+a.state+'</td></tr>').join('')+'</tbody>';
+}
+function simulateAlert(){
+  const row=document.getElementById('row-003026');
+  if(row){ row.classList.add('row-flash');
+    setTimeout(()=>row.classList.remove('row-flash'),1800); }
+  toast('演示提醒：中晶科技（003026）触发「涨 5%」条件 —— 仅为提示，系统不自动下单');
+}
+
+/* ---------- 选股（P0-2 改造：去 score、改原始因子值 + 验证状态） ---------- */
+function renderSelection(){
+  // 候选清单表头：去掉 ranking/score，改为 代码、名称、原始因子值、验证状态、入选依据
+  const head='<thead><tr>'+
+    '<th style="width:9%">代码</th><th style="width:13%">名称</th>'+
+    '<th style="width:12%">反转因子</th><th style="width:12%">量价背离</th><th style="width:12%">资金流强度</th>'+
+    '<th style="width:14%">验证状态</th><th style="width:28%">入选依据（条件命中事实）</th></tr></thead>';
+  const rows=D.select.map(s=>{
+    const f0=s.reversal, f1=s.vol_ratio, f2=s.net_flow;
+    return '<tr><td class="code tabular-nums" onclick="openPanorama(\''+s.code+'\')">'+s.code+'</td>'+
+      '<td onclick="openPanorama(\''+s.code+'\')">'+s.name+'</td>'+
+      '<td class="tabular-nums '+cls(f0)+'">'+f0.toFixed(3)+'</td>'+
+      '<td class="tabular-nums '+cls(f1-1)+'">'+f1.toFixed(2)+'</td>'+
+      '<td class="tabular-nums '+cls(f2)+'">'+f2.toFixed(2)+' 亿</td>'+
+      '<td><span class="pill pill-stop">待验证</span></td>'+
+      '<td style="font-size:11.5px;color:#4b5563">'+s.basis+'</td></tr>';
+  }).join('');
+  document.getElementById('selection-table').innerHTML=head+'<tbody>'+rows+'</tbody>';
+
+  // 小图墙视图
+  const thumbHtml = D.select.map(s => {
+    const pdata = D.panorama[s.code] || D.panorama['003026'];
+    return '<div class="thumb-card" onclick="openPanorama(\''+s.code+'\')">'+
+      '<div class="thumb-title">'+s.code+' '+s.name+
+      ' <span class="pill pill-stop" style="font-size:10px;padding:1px 6px;">待验证</span></div>'+
+      '<div class="thumb-chart" id="thumb-'+s.code+'"></div>'+
+      '</div>';
+  }).join('');
+  document.getElementById('selection-thumb-view').innerHTML = thumbHtml;
+  // 渲染小图
+  D.select.forEach(s => renderThumbChart(s.code));
+}
+
+function setSelectionView(v){
+  document.getElementById('selection-list-view').style.display = v==='list' ? 'block' : 'none';
+  document.getElementById('selection-thumb-view').style.display = v==='thumb' ? 'grid' : 'none';
+  document.querySelectorAll('#page-selection .view-btn').forEach(b=>
+    b.classList.toggle('active', b.dataset.view===v));
+}
+
+/* 小图墙缩略 K 线 */
+function renderThumbChart(code){
+  const p = D.panorama[code] || D.panorama['003026'];
+  const kl = p.kline;
+  if(!kl) return;
+  const W=180,H=100,L=30,R=10,T=10,B=24;
+  const closes = kl.map(k=>k.c);
+  const min = Math.min(...closes), max = Math.max(...closes);
+  const x=i=>L+i*(W-L-R)/(closes.length-1);
+  const y=v=>T+(max-v)/(max-min)*(H-T-B);
+  const path=closes.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  const area=path+' L '+x(closes.length-1).toFixed(1)+' '+y(min).toFixed(1)+' L '+x(0).toFixed(1)+' '+y(min).toFixed(1)+' Z';
+  const up=closes[closes.length-1]>=closes[0], stroke=up?'#c62828':'#1b8b3a', fill=up?'rgba(198,40,40,.08)':'rgba(27,139,58,.08)';
+  document.getElementById('thumb-'+code).innerHTML =
+    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none">'+
+    '<path d="'+area+'" fill="'+fill+'"/><path d="'+path+'" fill="none" stroke="'+stroke+'" stroke-width="1.2"/>'+
+    '</svg>';
+}
+
+/* ---------- 监控 ---------- */
+function renderMonitor(){
+  const cand=D.watch.filter(w=>!w.held);
+  document.getElementById('cand-table').innerHTML=
+    '<thead><tr><th style="width:15%">代码</th><th style="width:19%">名称</th>'+
+    '<th style="width:19%">触发条件</th><th style="width:13%">现价</th><th style="width:34%">建议 / 依据</th></tr></thead><tbody>'+
+    cand.map(w=>'<tr><td class="code tabular-nums" onclick="openPanorama(\''+w.code+'\')">'+w.code+'</td><td onclick="openPanorama(\''+w.code+'\')">'+w.name+'</td>'+
+      '<td style="font-size:11.5px" class="muted">'+(w.remind==='—'?'—':w.remind)+'</td>'+
+      '<td class="tabular-nums '+cls(w.price-w.prev)+'">'+fmt(w.price)+'</td>'+
+      '<td>'+pill(w.type,w.advice)+' <span style="font-size:11.5px;color:#4b5563">'+w.reason+'</span></td></tr>').join('')+'</tbody>';
+  document.getElementById('cand-count').textContent='共 '+cand.length+' 只 · 均未持仓';
+
+  document.getElementById('mon-pos-table').innerHTML=
+    '<thead><tr><th style="width:13%">代码</th><th style="width:17%">名称</th>'+
+    '<th style="width:11%">成本</th><th style="width:11%">现价</th><th style="width:13%">浮动盈亏</th><th style="width:35%">建议</th></tr></thead><tbody>'+
+    P.heldRows.map(w=>{const pnl=(w.price-w.cost)/w.cost*100;
+      return '<tr><td class="code tabular-nums">'+w.code+'</td><td>'+w.name+'</td>'+
+        '<td class="tabular-nums">'+fmt(w.cost)+'</td><td class="tabular-nums">'+fmt(w.price)+'</td>'+
+        '<td class="tabular-nums '+cls(pnl)+'">'+pct(pnl)+'</td>'+
+        '<td>'+pill(w.type,w.advice)+' <span style="font-size:11.5px;color:#4b5563">'+w.reason+'</span></td></tr>';}).join('')+'</tbody>';
+  document.getElementById('pos-count').textContent='共 '+P.heldRows.length+' 只 · 已持仓';
+
+  document.getElementById('alert-log-table').innerHTML=
+    '<thead><tr><th style="width:18%">时间</th><th style="width:11%">代码</th><th style="width:14%">名称</th>'+
+    '<th style="width:17%">触发条件</th><th style="width:26%">说明</th><th style="width:14%">状态</th></tr></thead><tbody>'+
+    D.alerts.map(a=>'<tr><td class="tabular-nums muted">'+a.time+'</td><td class="code tabular-nums">'+a.code+'</td>'+
+      '<td>'+a.name+'</td><td>'+a.cond+'</td><td style="font-size:11.5px">'+a.action+'</td>'+
+      '<td>'+(a.state==='未处理'?'<span class="txt-orange">未处理</span>':a.state)+'</td></tr>').join('')+'</tbody>';
+}
+
+/* ---------- 交易记录 ---------- */
+function renderTrade(){
+  const g=D.closed.reduce((s,c)=>s+c.pnlGross,0), c=D.closed.reduce((s,x)=>s+x.cost,0);
+  document.getElementById('trade-stats').innerHTML=[
+    ['累计成交', D.lots.length+' 笔', '含建仓 / 加仓 / 清仓'],
+    ['持仓中', P.heldRows.length+' 只', '市值 ¥'+fmt(P.mkt,0)],
+    ['已清仓', D.closed.length+' 笔', '净赚 '+money(g-c)],
+    ['已实现净收益', money(g-c), '已扣佣金+印花税+滑点']
+  ].map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div>'+
+      '<div class="s">'+s[2]+'</div></div>').join('');
+
+  document.getElementById('trade-table').innerHTML=
+    '<thead><tr><th style="width:10%">代码</th><th style="width:12%">名称</th><th style="width:8%">动作</th>'+
+    '<th style="width:12%">日期</th><th style="width:9%">成交价</th><th style="width:7%">数量</th>'+
+    '<th style="width:11%">金额</th><th style="width:22%">为什么这么做</th><th style="width:9%">状态</th></tr></thead><tbody>'+
+    D.lots.map(l=>{const isBuy=l.dir==='buy';
+      const stillHeld=P.heldRows.some(w=>w.code===l.code);
+      const st=(isBuy&&stillHeld)?'持仓中':'已清仓';
+      return '<tr><td class="code tabular-nums">'+l.code+'</td><td>'+nameOf(l.code)+'</td>'+
+        '<td>'+(isBuy?'<span class="txt-red">买入</span>':'<span class="txt-green">卖出</span>')+'</td>'+
+        '<td class="tabular-nums muted">'+l.date+'</td><td class="tabular-nums">'+fmt(l.price)+'</td>'+
+        '<td class="tabular-nums">'+fmt(l.qty,0)+'</td><td class="tabular-nums">'+fmt(l.price*l.qty,0)+'</td>'+
+        '<td style="font-size:11.5px;color:#4b5563">'+l.basis+'</td>'+
+        '<td class="muted">'+st+'</td></tr>';}).join('')+'</tbody>';
+
+  document.getElementById('closed-table').innerHTML=
+    '<thead><tr><th style="width:11%">代码</th><th style="width:13%">名称</th><th style="width:11%">建仓日</th>'+
+    '<th style="width:11%">清仓日</th><th style="width:9%">买入价</th><th style="width:9%">卖出价</th>'+
+    '<th style="width:12%">毛盈亏</th><th style="width:9%">R 倍数</th><th style="width:15%">备注</th></tr></thead><tbody>'+
+    D.closed.map(x=>'<tr><td class="code tabular-nums">'+x.code+'</td><td>'+x.name+'</td>'+
+      '<td class="tabular-nums muted">'+x.open+'</td><td class="tabular-nums muted">'+x.close+'</td>'+
+      '<td class="tabular-nums">'+fmt(x.openPrice)+'</td><td class="tabular-nums">'+fmt(x.closePrice)+'</td>'+
+      '<td class="tabular-nums '+cls(x.pnlGross)+'">'+money(x.pnlGross)+'</td>'+
+      '<td class="tabular-nums '+cls(x.r)+'">'+(x.r>0?'+':'')+x.r.toFixed(2)+'R</td>'+
+      '<td style="font-size:11.5px;color:#4b5563">'+x.note+'</td></tr>').join('')+'</tbody>';
+}
+
+/* ---------- 盈亏 ---------- */
+function renderPnl(){
+  const pf=D.perf, totalNet=pf.realizedNet+pf.floatPnl;
+  const gSum=D.closed.reduce((s,c)=>s+c.pnlGross,0), cSum=D.closed.reduce((s,x)=>s+x.cost,0);
+  document.getElementById('pnl-cards').innerHTML=[
+    ['累计净收益（含浮动）', money(totalNet), '已实现 +'+pf.realizedNet+' + 浮动 +'+fmt(pf.floatPnl,0), cls(totalNet)],
+    ['平均 R 倍数', (pf.avgR>0?'+':'')+pf.avgR.toFixed(2)+'R', '已清仓 3 笔；每 1 元风险赚回 '+pf.avgR.toFixed(2)+' 元', cls(pf.avgR)],
+    ['胜率（仅已清仓）', pf.winRate+'%', pf.winCount+' 胜 '+pf.lossCount+' 负（共 3 笔），不含持仓中', ''],
+    ['最大回撤', pf.mdd+'%', '口径：日收盘、含未实现', 'txt-green']
+  ].map(c=>'<div class="stat"><div class="k">'+c[0]+'</div><div class="v '+(c[3]||'')+'">'+c[1]+'</div>'+
+      '<div class="s">'+c[2]+'</div></div>').join('');
+
+  document.getElementById('pnl-kv').innerHTML=[
+    ['年化收益（样本<1 年，仅供参考）', pf.annual+'%'],
+    ['夏普比率', pf.sharpe.toFixed(2)],
+    ['索提诺比率', pf.sortino.toFixed(2)],
+    ['卡玛比率', pf.calmar.toFixed(2)],
+    ['信息比率（IR）', pf.ir.toFixed(2)],
+    ['执行落差（信号价 vs 成交价）', pf.slippage+'%'],
+    ['最大回撤口径', pf.mddNote]
+  ].map(k=>'<div class="kv"><span class="k">'+k[0]+'</span><span class="tabular-nums">'+k[1]+'</span></div>').join('');
+
+  document.getElementById('cost-kv').innerHTML=[
+    ['年化换手率', pf.turnover.toFixed(1)+' 倍'],
+    ['成本假设', pf.costAssumption],
+    ['交易成本合计（已清仓 3 笔）', '¥'+cSum+'（占毛收益 '+(cSum/gSum*100).toFixed(1)+'%）'],
+    ['成本占毛收益比例', (cSum/gSum*100).toFixed(1)+'%'],
+    ['净收益口径', '毛收益 '+money(gSum)+' − 交易成本 ¥'+cSum+' = '+money(gSum-cSum)]
+  ].map(k=>'<div class="kv"><span class="k">'+k[0]+'</span><span class="tabular-nums" style="text-align:right">'+k[1]+'</span></div>').join('');
+
+  document.getElementById('pnl-rows').innerHTML=
+    '<thead><tr><th style="width:12%">代码</th><th style="width:14%">名称</th><th style="width:12%">毛盈亏</th>'+
+    '<th style="width:11%">成本</th><th style="width:12%">净盈亏</th><th style="width:10%">R 倍数</th>'+
+    '<th style="width:14%">执行落差</th><th style="width:15%">备注</th></tr></thead><tbody>'+
+    D.closed.map(x=>'<tr><td class="code tabular-nums">'+x.code+'</td><td>'+x.name+'</td>'+
+      '<td class="tabular-nums '+cls(x.pnlGross)+'">'+money(x.pnlGross)+'</td>'+
+      '<td class="tabular-nums muted">-¥'+x.cost+'</td>'+
+      '<td class="tabular-nums '+cls(x.pnlGross-x.cost)+'">'+money(x.pnlGross-x.cost)+'</td>'+
+      '<td class="tabular-nums '+cls(x.r)+'">'+(x.r>0?'+':'')+x.r.toFixed(2)+'R</td>'+
+      '<td class="tabular-nums muted">'+(x.code==='002031'?'-1.2%（跳空）':'0.0%')+'</td>'+
+      '<td style="font-size:11.5px;color:#4b5563">'+x.note+'</td></tr>').join('')+'</tbody>';
+
+  const pts=[0,140,90,300,380,340,600,700,620,840,980,900,1080,1240,1150,1360,1520,1440,1620,1760,1690,1921];
+  const W=920,H=200,L=56,R=24,T=14,B=24, max=1800, min=-200;
+  const x=i=>L+i*(W-L-R)/(pts.length-1);
+  const y=v=>T+(max-v)/(max-min)*(H-T-B);
+  const path=pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  const area=path+' L '+x(pts.length-1).toFixed(1)+' '+y(0).toFixed(1)+' L '+x(0).toFixed(1)+' '+y(0).toFixed(1)+' Z';
+  const grid=[1500,1000,500,0].map(t=>'<line x1="'+L+'" y1="'+y(t).toFixed(1)+'" x2="'+(W-R)+'" y2="'+y(t).toFixed(1)+
+      '" stroke="'+(t===0?'#c9ced8':'#eef1f6')+'"/>'+
+      '<text x="'+(L-8)+'" y="'+(y(t)+3.5).toFixed(1)+'" text-anchor="end" font-size="10" fill="#9aa3af">'+t+'</text>').join('');
+  document.getElementById('equity-chart').innerHTML=
+    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none">'+grid+
+    '<path d="'+area+'" fill="rgba(198,40,40,.07)"/>'+
+    '<path d="'+path+'" fill="none" stroke="#c62828" stroke-width="1.7"/>'+
+    '<circle cx="'+x(pts.length-1).toFixed(1)+'" cy="'+y(1921).toFixed(1)+'" r="3.2" fill="#c62828"/>'+
+    '<text x="'+(x(pts.length-1)-6).toFixed(1)+'" y="'+(y(1921)-8).toFixed(1)+'" text-anchor="end" font-size="10.5" fill="#c62828" font-weight="600">+1,921</text>'+
+    '</svg>';
+}
+
+/* ---------- 策略验证 ---------- */
+function renderQuant(){
+  document.getElementById('quant-cards').innerHTML=D.factors.map((f,i)=>'<div class="card">'+
+    '<div class="card-header"><div class="card-title">'+f.name+' <span class="demo-tag">演示数据</span></div>'+
+      '<span class="pill '+(f.tone==='red'?'pill-sell':'pill-stop')+'">'+f.state+'</span></div>'+
+    '<div class="verdict-row simple-only"><span style="color:#374151">'+f.plain+'</span></div>'+
+    '<div class="pro-only" style="margin-top:8px">'+
+      '<div class="muted-block">'+
+        '<div><b>样本外（OOS）</b>：IC '+f.oos.ic.toFixed(2)+' · t 值 '+f.oos.t.toFixed(2)+
+          ' · ICIR '+f.oos.icir.toFixed(2)+' · 分组收益 '+f.oos.mono+' <span class="muted">← 结论只依据这一行</span></div>'+
+        '<div style="margin-top:5px"><b>样本内（IS，仅参考）</b>：IC '+f.is.ic.toFixed(2)+' · t 值 '+f.is.t.toFixed(2)+'</div>'+
+        '<div style="margin-top:5px"><b>中性化</b>：'+f.neutral+'</div>'+
+        '<div style="margin-top:5px"><b>相关性</b>：'+f.corr+' <span class="muted">（阈值 <0.7）</span></div>'+
+        '<div style="margin-top:5px"><b>判定说明</b>：'+f.note+'</div>'+
+      '</div>'+
+      '<div style="margin-top:8px"><button class="btn sm" onclick="toggleEv('+i+')">展开证据链与运行参数</button>'+
+        '<div id="ev-'+i+'" style="display:none;margin-top:8px" class="muted-block">'+
+          '<div><b>样本期</b>：2026-01-02 ~ 2026-11-06（约 10 个月，<span class="txt-orange">短样本·结论需谨慎</span>）</div>'+
+          '<div><b>滚动验证</b>：3 段滚动（每段约 3.3 个月），仅 1 段为正</div>'+
+          '<div><b>股票池</b>：5,498 只 → 剔除 ST / 已退市 / 上市不满 250 日 → 4,932 只；含退市股（避免幸存者偏差）</div>'+
+          '<div><b>多重检验校正</b>：Bonferroni，α=0.05 / 6 项 = 0.0083</div>'+
+          '<div><b>运行参数</b>：日频、后复权、行业=申万一级、市值=对数流通市值、分组=5 组</div>'+
+          '<div><b>数据完整度</b>：99.2%（缺失不填充，标记后剔除）</div>'+
+        '</div></div>'+
+    '</div></div>').join('');
+
+  document.getElementById('quant-selfcheck').innerHTML=[
+    ['验证样本', '2026-01-02~11-06', '约 10 个月，<span class="txt-orange">短样本</span>'],
+    ['股票池', '4,932 只', '已剔 ST/退市/次新，含退市股防幸存者偏差'],
+    ['试探次数', '8 次', '上限 5 轮迭代（R6 口径）'],
+    ['数据完整度', '99.2%', '缺失不填充，标记后剔除']
+  ].map(s=>'<div class="stat"><div class="k">'+s[0]+'</div><div class="v" style="font-size:15px">'+s[1]+'</div>'+
+      '<div class="s">'+s[2]+'</div></div>').join('');
+}
+function setQuantView(v){
+  document.body.classList.toggle('pro-view', v==='pro');
+  document.querySelectorAll('#quant-toggle button').forEach((b,i)=>
+    b.classList.toggle('active', (v==='pro')===(i===1)));
+  toast(v==='pro'?'已切换到专业视图：显示 IC / t 值 / 中性化 / 相关性'
+                 :'已切换到普通视图：只看三态结论');
+}
+function toggleEv(i){
+  const el=document.getElementById('ev-'+i);
+  el.style.display = el.style.display==='none' ? 'block' : 'none';
+}
+
+/* ---------- 全景页（P0-1） ---------- */
+let currentPanoramaCode = '003026';
+function openPanorama(code){
+  currentPanoramaCode = code;
+  switchPage('panorama');
+  renderPanorama(code);
+}
+function renderPanorama(code){
+  const p = D.panorama[code] || D.panorama['003026'];
+  document.getElementById('panorama-code').textContent = code;
+  document.getElementById('panorama-name').textContent = p.name;
+
+  // 1. K 线 + 分时
+  renderPanoramaKline(p.kline);
+  renderPanoramaIntraday(p.intraday);
+  document.getElementById('panorama-chart-legend').innerHTML =
+    'K 线：日线前复权（演示 6 根）；分时：模拟 9:30–15:00（演示数据）';
+
+  // 2. 因子原始值 + 验证状态
+  const factorHtml = p.factors.map(f => '<div class="factor-card">'+
+    '<div class="factor-name">'+f.name+'</div>'+
+    '<div class="factor-value '+cls(f.value)+'">'+f.value.toFixed(3)+'</div>'+
+    '<span class="factor-tag '+(f.state==='待验证'?'tag-pending':f.state==='暂不可用'?'tag-unavail':'tag-admitted')+'">'+f.state+'</span>'+
+    '</div>').join('');
+  document.getElementById('panorama-factors').innerHTML = factorHtml;
+
+  // 3. 事件族
+  const eventHtml = p.events.map(e => '<div class="basis-card">'+
+    '<div class="basis-title">'+e.type+' <span class="muted" style="font-weight:400;margin-left:8px">'+e.date+'</span></div>'+
+    '<div class="basis-desc">'+e.desc+'</div>'+
+    '</div>').join('');
+  document.getElementById('panorama-events').innerHTML = eventHtml;
+
+  // 4. 入选依据
+  const basisHtml = p.basis.map(b => '<div class="basis-card"><div class="basis-desc">'+b+'</div></div>').join('');
+  document.getElementById('panorama-basis').innerHTML = basisHtml;
+
+  // 5. 执行入口
+  const ep = p.execPlan;
+  document.querySelector('#panorama-exec-flow .exec-step:nth-child(1) .exec-step-value').textContent = ep.signalDate + ' 收盘';
+  document.querySelector('#panorama-exec-flow .exec-step:nth-child(2) .exec-step-value').textContent = '限价 ' + ep.planPrice + ' / ' + ep.qty + ' 股';
+  document.querySelector('#panorama-exec-flow .exec-step:nth-child(3) .exec-step-value').textContent = '等待你在券商端下单';
+  document.querySelector('#panorama-exec-flow .exec-step:nth-child(4) .exec-step-value').textContent = '下单后在此回填实价/量';
+}
+
+function renderPanoramaKline(kl){
+  if(!kl) return;
+  const W=450,H=240,L=40,R=20,T=12,B=28;
+  const o=kl.map(k=>k.o), h=kl.map(k=>k.h), l=kl.map(k=>k.l), c=kl.map(k=>k.c), v=kl.map(k=>k.v);
+  const min = Math.min(...l), max = Math.max(...h);
+  const x=i=>L+i*(W-L-R)/(kl.length-1);
+  const y=v=>T+(max-v)/(max-min)*(H-T-B);
+  let path='', area='';
+  // K 线用矩形近似
+  let rects='';
+  kl.forEach((k,i)=>{
+    const xc=x(i), w=(W-L-R)/(kl.length-1)*0.6;
+    const o=y(k.o), cl=y(k.c), hi=y(k.h), lo=y(k.l);
+    const color = cl<=o ? '#1b8b3a' : '#c62828';
+    const top = Math.min(o, cl), bot = Math.max(o, cl);
+    rects += '<rect x="'+(xc-w/2).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(1,bot-top).toFixed(1)+'" fill="'+color+'"/>';
+    rects += '<line x1="'+xc.toFixed(1)+'" y1="'+hi.toFixed(1)+'" x2="'+xc.toFixed(1)+'" y2="'+lo.toFixed(1)+'" stroke="'+color+'"/>';
+  });
+  const grid = [max, (max+min)/2, min].map(val=>{
+    const yy=y(val);
+    return '<line x1="'+L+'" y1="'+yy.toFixed(1)+'" x2="'+(W-R)+'" y2="'+yy.toFixed(1)+'" stroke="'+(val===min?'#c9ced8':'#eef1f6')+'"/>'+
+      '<text x="'+(L-6)+'" y="'+(yy+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="#9aa3af">'+fmt(val)+'</text>';
+  }).join('');
+  const dates = kl.map((k,i)=>(i===0||i===kl.length-1?'<text x="'+x(i).toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle" font-size="9" fill="#9aa3af">'+k.d.slice(5)+'</text>':'')).join('');
+  document.getElementById('panorama-kline').innerHTML =
+    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none">'+
+    grid+rects+dates+'</svg>';
+}
+function renderPanoramaIntraday(pts){
+  if(!pts) return;
+  const W=450,H=240,L=40,R=20,T=12,B=28;
+  const max = Math.max(...pts), min = Math.min(...pts);
+  const x=i=>L+i*(W-L-R)/(pts.length-1);
+  const y=v=>T+(max-v)/(max-min)*(H-T-B);
+  const path=pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  const area=path+' L '+x(pts.length-1).toFixed(1)+' '+y(min).toFixed(1)+' L '+x(0).toFixed(1)+' '+y(min).toFixed(1)+' Z';
+  const up=pts[pts.length-1]>=pts[0], stroke=up?'#c62828':'#1b8b3a', fill=up?'rgba(198,40,40,.08)':'rgba(27,139,58,.08)';
+  document.getElementById('panorama-intraday').innerHTML =
+    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none">'+
+    '<path d="'+area+'" fill="'+fill+'"/><path d="'+path+'" fill="none" stroke="'+stroke+'" stroke-width="1.2"/>'+
+    '</svg>';
+}
+
+/* ---------- 板块 Top5 弹窗 ---------- */
+function showTop5(sector){
+  const rows=D.top5[sector];
+  document.getElementById('modal-title').textContent=sector+' · 龙头股 Top5';
+  document.getElementById('modal-sub').textContent='按主力净流入排序（演示数据）；点「加自选」可加入自选股。';
+  if(!rows){
+    document.getElementById('modal-table').innerHTML='<tbody><tr><td class="muted">该板块暂无演示数据</td></tr></tbody>';
+    document.getElementById('modal-hint').textContent='';
+  }else{
+    document.getElementById('modal-table').innerHTML=
+      '<thead><tr><th style="width:15%">代码</th><th style="width:24%">名称</th><th style="width:15%">现价</th>'+
+      '<th style="width:15%">涨跌幅</th><th style="width:19%">主力净流入</th><th style="width:12%"></th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><td class="code tabular-nums">'+r[0]+'</td><td>'+r[1]+'</td>'+
+        '<td class="tabular-nums">'+fmt(r[2])+'</td><td class="tabular-nums '+cls(r[3])+'">'+pct(r[3])+'</td>'+
+        '<td class="tabular-nums '+cls(r[4])+'">'+(r[4]>0?'+':'')+r[4].toFixed(2)+' 亿</td>'+
+        '<td><button class="btn sm" onclick="addFromModal(\''+r[0]+'\',\''+r[1]+'\','+r[2]+','+r[3]+','+r[4]+')">加自选</button></td></tr>').join('')+'</tbody>';
+    document.getElementById('modal-hint').textContent='提示：加入自选后可在「盘中看板」查看，并按默认规则建立提醒。';
+  }
+  document.getElementById('modal').classList.add('open');
+}
+function addFromModal(code,name,price,pctv,flow){
+  if(D.watch.some(w=>w.code===code)){ toast(name+' 已在自选中'); return; }
+  D.watch.push({code:code,name:name,price:price,prev:+(price/(1+pctv/100)).toFixed(2),flow:flow,sector:'—',
+    held:false,advice:'观望',type:'hold',reason:'从板块榜单手工加入，待观察',remind:'涨 5%'});
+  renderWatch(); renderMonitor();
+  const row=document.getElementById('row-'+code);
+  if(row){ row.classList.add('row-added');
+    row.querySelector('td:nth-child(2)').insertAdjacentHTML('beforeend','<span class="added-chip">已加入自选</span>'); }
+  toast('已加入自选：'+name+'（'+code+'）');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+
+/* ---------- 成交回填弹窗 ---------- */
+function openFillModal(){
+  const p = D.panorama[currentPanoramaCode];
+  document.getElementById('fill-code').textContent = currentPanoramaCode;
+  document.getElementById('fill-name').textContent = p.name;
+  document.getElementById('fill-form').elements['entry_date'].value = new Date().toISOString().slice(0,10);
+  document.getElementById('fill-form').elements['planned_price'].value = p.execPlan.planPrice;
+  document.getElementById('fill-form').elements['quantity'].value = p.execPlan.qty;
+  document.getElementById('fill-modal').classList.add('open');
+}
+function closeFillModal(){ document.getElementById('fill-modal').classList.remove('open'); }
+function submitFill(e){
+  e.preventDefault();
+  const f = e.target;
+  const data = {
+    code: currentPanoramaCode,
+    signal_date: p.execPlan.signalDate,
+    entry_date: f.entry_date.value,
+    entry_price: Number(f.entry_price.value),
+    quantity: Number(f.quantity.value),
+    cost: Number(f.cost.value),
+    planned_price: Number(f.planned_price.value),
+    actual_price: Number(f.entry_price.value),
+    execution_status: f.execution_status.value,
+    decision_basis: f.decision_basis.value,
+    direction: f.direction.value
+  };
+  console.log('回填成交', data);
+  toast('成交已回填：'+data.code+' @ '+data.entry_price+' × '+data.quantity);
+  closeFillModal();
+  return false;
+}
+
+/* ---------- 从全景页加自选/建立提醒 ---------- */
+function manualAddFromPanorama(){
+  const p = D.panorama[currentPanoramaCode];
+  if(D.watch.some(w=>w.code===currentPanoramaCode)){ toast(p.name+' 已在自选中'); return; }
+  D.watch.push({code:currentPanoramaCode,name:p.name,price:p.kline[p.kline.length-1].c,prev:p.kline[p.kline.length-2].c,flow:0.1,sector:'半导体',
+    held:false,advice:'观望',type:'hold',reason:'从全景页手工加入',remind:'涨 5%'});
+  renderWatch(); renderMonitor(); renderSelection();
+  toast('已加入自选：'+p.name+'（'+currentPanoramaCode+'）');
+}
+function setReminder(){
+  toast('已为 '+D.panorama[currentPanoramaCode].name+' 建立「涨 5%」提醒（演示）');
+}
+
+/* ---------- 通用 ---------- */
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+/* ---------- 初始化 ---------- */
+renderIndexCards(); renderIntraday(); renderBreadth(); renderNews();
+renderWatch(); renderAccount(); renderPositions(); renderFlow(); renderAlerts();
+renderSelection(); renderMonitor(); renderTrade(); renderPnl(); renderQuant();
+</script>
+</body>
+</html>

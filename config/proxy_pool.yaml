@@ -1,0 +1,64 @@
+# proxy_pool.yaml —— 生产代理池配置模板（S9 硬前置 ③，DS-AR-033 §五.5.3）
+# 规格来源：虚拟团队/流转/交付-DS-AR-033-生产代理策略设计-架构.md
+# 域白清单取自 DS-DE-006 实测（封闭集合；新增域须改本配置 + 走独立复核，业务代码不得临时加 URL）。
+# 性质：代理层基础设施配置，不涉及实时行情核心逻辑（那是 S9 实施单 config/realtime_sources.yaml 的活）。
+# 合规（C-1~C-4）：仅公开行情接口 / 个人研究 / 不再分发转售 / 遵守 robots.txt 与各源频控。
+
+version: 1.0.0
+
+# 域白清单（封闭集合；finance.sina.com.cn 仅作 Referer 头值、不发起网络请求 → 不进白名单）
+domains:
+  - host: "hq.sinajs.cn"
+    role: fallback            # 兜底单源（方案 C，经代理亦通）
+    trust_env: false          # 该域本就不吃代理，false 保守统一；经代理/直连等价
+    headers:
+      Referer: "https://finance.sina.com.cn"   # 必带，否则新浪拒绝（DE-006 实证）
+    min_interval_ms: 3000     # 批量 3s/轮（DE-006 建议起点，长压值待 DE-007 校准）
+    new_connection_per_request: false
+    max_concurrency: 1
+    priority: realtime        # P0（实时主业务 + 兜底）
+
+  - host: "82.push2.eastmoney.com"
+    role: realtime            # 东财全市场快照（L5 板块，1 请求 5563 只）
+    trust_env: true           # 经代理可达（DE-006 1 OK）；生产若强制直连则改 false（待运维输入）
+    min_interval_ms: 1000
+    new_connection_per_request: true
+    max_concurrency: 1
+    priority: realtime
+
+  - host: "push2.eastmoney.com"
+    role: realtime            # 东财单票全字段 / clist 板块
+    trust_env: false         # DE-006：经代理 1 OK / 1 ProxyError → 直连必选
+    min_interval_ms: 1000
+    new_connection_per_request: true
+    max_concurrency: 1
+    priority: realtime
+
+  - host: "push2his.eastmoney.com"
+    role: backfill            # 日频资金流 fflow/daykline（补数 P1）
+    trust_env: false
+    min_interval_ms: 1000
+    new_connection_per_request: true
+    max_concurrency: 1
+    priority: backfill
+
+  - host: "70.push2.eastmoney.com"
+    role: probe               # 分时 L2（S9 首版不依赖该域，DE-006 2 败止损）
+    trust_env: false
+    min_interval_ms: 1000
+    new_connection_per_request: true
+    max_concurrency: 1
+    priority: probe
+
+# 健康度阈值（DS-AR-033 §二.2.1；降级/剔除/恢复只写 agent 日志 + 一行功能状态，不上页面）
+health:
+  heartbeat_fail_max: 3      # 连续 3 次心跳失败 → 不健康
+  latency_p90_ms: 3000       # P90 超 3s → 降级
+  success_rate_min: 0.80     # 成功率 < 80% → 降级
+  window_size: 20            # 滑动窗口 N
+  probe_interval_s: 60       # 半开探测周期
+
+# 调度（熔断退避；优先级 realtime(P0) > backfill(P1) > probe(P2)，同优先级 FIFO，实时永不排队）
+scheduling:
+  backoff_base_ms: 2000
+  max_backoff_ms: 30000

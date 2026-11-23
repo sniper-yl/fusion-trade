@@ -1,0 +1,90 @@
+{
+  "backtest_results": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "backtest_trades": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "backtest_unfilled": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "custom_factor_registry": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "daily_market_cap": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "data_source_registry": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "dirty_data_ledger": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "etl_state": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "factor_pool_scale": {
+    "md5": "73528d7af13b9f84d29c10a2ee1f8d4d",
+    "rows": 52
+  },
+  "factor_validation_results": {
+    "md5": "f3c7b4cf506a9ee0a3797f51d339923f",
+    "rows": 1196
+  },
+  "position_snapshot": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "quality_ledger": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "selection_results": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "share_capital": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "signals": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "stock_daily": {
+    "md5": "5e4a7ac177b5f640bf2530bf6bd8d921",
+    "rows": 966
+  },
+  "stock_meta": {
+    "md5": "c33d45d6d115c4fd18a77a47ca8c9cd8",
+    "rows": 2
+  },
+  "stock_st_history": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "trade_abandoned": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "trade_calendar": {
+    "md5": "c88009d0bfbe02259a0d4f0e8d523962",
+    "rows": 686
+  },
+  "trade_log": {
+    "md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "rows": 0
+  },
+  "universe_snapshot": {
+    "md5": "4b4b96d2901ab36da2e02ee5603e752e",
+    "rows": 11126
+  }
+}

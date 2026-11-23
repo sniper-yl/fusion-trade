@@ -1,0 +1,27 @@
+# ===== 数据层：不进版本库（~60GB，数据库副本/证据件，靠 .bak 备份流程管理）=====
+# DS-DE-010 本地通达信解析中间产物（约数 GB，不提交）
+data/
+
+# ===== 凭证配置（含 Authorization / 密钥，禁止提交）=====
+# DS-DE-116 connector 凭证配置（含 Authorization/MCP-Context，禁止提交）
+config/neodata_connector.json
+config/neodata_connector.json.bak-*
+# DS-DE-122 ifind-mcp（同花顺 iFinD）独立进程凭证配置（含 Authorization/MCP-Context，禁止提交）
+config/ifind_connector.json
+config/ifind_connector.json.bak-*
+
+# ===== 前端构建产物 / 依赖（~248MB，可由 requirements/lock 重建）=====
+web/node_modules/
+
+# ===== Python 运行时缓存 / 临时物 =====
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.pytest_tmp/
+*.log
+
+# ===== 根目录残留的空数据库与 0 字节乱码文件 =====
+/fusiontrader.db
+/nul
+script.log
