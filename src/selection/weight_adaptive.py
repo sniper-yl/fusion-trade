@@ -139,32 +139,45 @@ def compute_adaptive_weights(factor_names, icir_map: Optional[Dict[str, float]] 
     return weights
 
 
-def load_icir_from_validation(db_path, as_of: Optional[str] = None) -> Dict[str, float]:
+def load_icir_from_validation(db_path, as_of: Optional[str] = None,
+                              holding_period: Optional[str] = None) -> Dict[str, float]:
     """从 factor_validation_results 取 as-of 可得的 ICIR（历史验证值，只读）。
 
     来源表/字段：factor_validation_results.icir（is_latest=1）。
     as-of 口径：仅取 ts <= as_of 的验证行（若 as_of 为 None 则取全部 is_latest=1，
     此时调用方须自行保证所取 ICIR 不含未来信息——最终合规裁定归架构/守门人）。
 
+    ⚠️ holding_period 口径过滤（SL-AR-009 双口径并行，SL-DE-127 落地，R7 只增不改）：
+      holding_period='h5' / 'h20' → 只取该持有期口径的验证行；None（默认）→ 不按口径过滤、
+      取全部口径（向后兼容：SL-DEV-013/014 历史调用不传此参，行为字节级不变）。
+      双口径硬约束（架构 SL-AR-009 §1.3 条款 3 + 守门人会签）：h5 因子 ICIR 与 h20 因子
+      ICIR **禁混合加权**——调用方须按口径分别取数（holding_period='h5' 与 ='h20' 各调一次），
+      不得把两者放进同一截面加权。本函数提供按口径过滤能力，分口径编排归选股引擎/开发单。
+
     ⚠️ 本函数只读（mode=ro + query_only），不写任何库；ICIR 为历史验证统计量，
     非「因子是否合格」判据（不判 gate/admission）。
 
     返回:
-      {factor: icir}（取每个 factor 在 as-of 内最新一行 icir）。
+      {factor: icir}（取每个 factor 在 as-of + holding_period 内最新一行 icir）。
     """
     import sqlite3
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.execute("PRAGMA query_only=ON")
     try:
+        # 口径过滤子句（holding_period 非空时启用；空值行 holding_period IS NULL 不匹配）
+        period_clause = " AND holding_period = ?" if holding_period else ""
+        params: list = []
         if as_of:
-            rows = conn.execute(
-                "SELECT factor, icir, ts FROM factor_validation_results "
-                "WHERE is_latest=1 AND icir IS NOT NULL AND ts <= ? "
-                "ORDER BY factor, ts", (as_of,)).fetchall()
+            sql = ("SELECT factor, icir, ts FROM factor_validation_results "
+                   "WHERE is_latest=1 AND icir IS NOT NULL AND ts <= ?" + period_clause +
+                   " ORDER BY factor, ts")
+            params = [as_of] + ([holding_period] if holding_period else [])
         else:
-            rows = conn.execute(
-                "SELECT factor, icir, ts FROM factor_validation_results "
-                "WHERE is_latest=1 AND icir IS NOT NULL ORDER BY factor, ts").fetchall()
+            sql = ("SELECT factor, icir, ts FROM factor_validation_results "
+                   "WHERE is_latest=1 AND icir IS NOT NULL" + period_clause +
+                   " ORDER BY factor, ts")
+            params = [holding_period] if holding_period else []
+        rows = conn.execute(sql, params).fetchall()
     finally:
         conn.close()
     # 同一 factor 多行（不同 code）→ 取最后一个（最新 ts）的 icir
