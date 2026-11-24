@@ -1,29 +1,37 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-FusionTrader 监控任务主程序
-- 读取 config/monitor_tasks.yaml 配置
-- 执行各类监控检查
-- 支持热加载配置（阈值修改无需重启）
+FusionTrader 监控任务主程序（DS-DE-154 返工版）
+- 读取 config/monitor_tasks.yaml 配置，所有阈值热加载（改后无需重启）
+- DS-DE-154 整改五项：
+  R-1 计划任务心跳改用 Get-ScheduledTaskInfo 权威读法 + 按各任务触发周期判延迟
+      + State=Running 超 30 分钟且非交易时段判定
+  R-2 进程存活按命令行匹配真实业务进程（RealtimePoll=rt_realtime_poll.py）
+  R-3 DataFreshnessChecker 真正只读连库（mode=ro）：实时库心跳 + 写入增量 + 表新鲜度
+  R-4 补齐 L2 六项业务指标（DSDE116 零样本/覆盖率、DSDE118 写入行数/S5 通过率、
+      RealtimePoll 覆盖率/降级率），全部只读探测
+  R-5 同任务同指标告警 30 分钟去重（data/monitor/last_alert_{task}_{metric}.txt）
+- 硬边界：不改业务代码、不写生产库（一律 file:...?mode=ro）、不装包、不常驻
 - 推送预留 NOTIFY_CMD 环境变量，未配置则仅落文件
-- 不改业务代码、不改计划任务、不写库、不装包、不常驻
 """
 
+import hashlib
 import json
 import os
-import sys
-import time
-import signal
-import subprocess
-import threading
-import traceback
+import re
 import sqlite3
-import psutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+from abc import ABC, abstractmethod
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, List, Any, Optional, Callable
-from dataclasses import dataclass, asdict
-from abc import ABC, abstractmethod
+from typing import Any, Dict, List, Optional
+
+import psutil
 import yaml
 
 # 项目根目录
@@ -31,10 +39,24 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config" / "monitor_tasks.yaml"
 LOG_DIR = ROOT / "data" / "monitor" / "logs"
 STATE_DIR = ROOT / "data" / "monitor" / "state"
+ALERT_DIR = ROOT / "data" / "monitor"  # last_alert_*.txt 落这里（派单 §R-5 命名）
 
 # 确保目录存在
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 STATE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _resolve(p: str) -> Path:
+    """YAML 里的路径：相对则拼 ROOT，绝对则原样。"""
+    q = Path(p)
+    return q if q.is_absolute() else ROOT / q
+
+
+def _sqlite_readonly(db_path: Path, query_timeout_s: int = 10) -> sqlite3.Connection:
+    """只读连库（DS-DE-154 R-3：mode=ro 硬边界；timeout=busy_timeout 防写方锁库）。"""
+    uri = f"file:{db_path.as_posix()}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, timeout=query_timeout_s)
+    return conn
 
 
 @dataclass
@@ -47,20 +69,20 @@ class CheckResult:
     message: str
     details: Dict[str, Any]
     passed: bool
+    suppressed: bool = False  # R-5：True=被去重（30 分钟内同任务同指标已告警过）
 
 
 class ConfigWatcher:
     """配置文件热加载监视器"""
-    
+
     def __init__(self, config_path: Path):
         self.config_path = config_path
         self._config = None
         self._mtime = 0
         self._lock = threading.RLock()
         self.load()
-    
+
     def load(self) -> Dict:
-        """加载配置"""
         with self._lock:
             try:
                 mtime = self.config_path.stat().st_mtime
@@ -72,9 +94,8 @@ class ConfigWatcher:
             except Exception as e:
                 print(f"[{datetime.now().isoformat()}] 配置加载失败: {e}")
             return self._config
-    
+
     def get(self) -> Dict:
-        """获取当前配置（自动热加载）"""
         self.load()
         with self._lock:
             return self._config.copy() if self._config else {}
@@ -82,23 +103,26 @@ class ConfigWatcher:
 
 class StateManager:
     """状态持久化管理"""
-    
+
     def __init__(self, state_dir: Path):
         self.state_dir = state_dir
         self.state_dir.mkdir(parents=True, exist_ok=True)
-    
+
+    def _safe_path(self, task_name: str, key: str) -> Path:
+        # state key 可能含 Windows 路径等非法文件名字符 → hash 后缀
+        h = hashlib.md5(f"{task_name}|{key}".encode('utf-8')).hexdigest()[:12]
+        return self.state_dir / f"{h}.json"
+
     def save(self, task_name: str, key: str, value: Any):
-        """保存状态"""
-        file_path = self.state_dir / f"{task_name}_{key}.json"
+        file_path = self._safe_path(task_name, key)
         try:
             with open(file_path, 'w', encoding='utf-8') as f:
                 json.dump(value, f, ensure_ascii=False, indent=2)
         except Exception as e:
             print(f"状态保存失败 {task_name}.{key}: {e}")
-    
+
     def load(self, task_name: str, key: str, default: Any = None) -> Any:
-        """加载状态"""
-        file_path = self.state_dir / f"{task_name}_{key}.json"
+        file_path = self._safe_path(task_name, key)
         try:
             if file_path.exists():
                 with open(file_path, 'r', encoding='utf-8') as f:
@@ -110,464 +134,689 @@ class StateManager:
 
 class Checker(ABC):
     """检查器基类"""
-    
+
     def __init__(self, task_name: str, config: Dict, state_manager: StateManager):
         self.task_name = task_name
         self.config = config
         self.state_manager = state_manager
-        self.params = config.get('params', {})
-        self.thresholds = config.get('thresholds', {})
-    
+        self.params = config.get('params', {}) or {}
+        self.thresholds = config.get('thresholds', {}) or {}
+
     @abstractmethod
     def check(self) -> List[CheckResult]:
-        """执行检查，返回结果列表"""
         pass
-    
-    def _eval_level(self, value: float, thresholds: Dict) -> str:
-        """根据阈值评估告警级别"""
-        if value >= self.thresholds.get('critical', float('inf')):
-            return 'critical'
-        elif value >= self.thresholds.get('warning', float('inf')):
-            return 'warning'
-        return 'info'
-    
-    def _make_result(self, level: str, message: str, details: Dict, passed: bool) -> CheckResult:
+
+    def _make_result(self, level: str, message: str, details: Dict, passed: bool,
+                     metric: str = '') -> CheckResult:
+        """metric：同一任务内的指标标识，供 R-5 去重（同任务同指标 30 分钟只告警一次）。"""
+        d = dict(details)
+        if metric:
+            d['metric'] = metric
         return CheckResult(
             task_name=self.task_name,
             check_type=self.__class__.__name__,
             timestamp=datetime.now().isoformat(timespec='seconds'),
             level=level,
             message=message,
-            details=details,
-            passed=passed
+            details=d,
+            passed=passed,
         )
 
 
+def _is_trading_day(dt: datetime) -> bool:
+    """工作日粗判（周一至周五）。法定节假日会误报，需精确请接交易日历（本单边界：不加依赖）。"""
+    return dt.weekday() < 5
+
+
+def _in_session(dt: datetime, start: str = "09:25", end: str = "15:05") -> bool:
+    hm = dt.strftime("%H:%M")
+    return _is_trading_day(dt) and start <= hm <= end
+
+
+# ---------------------------------------------------------------------------
+# R-1 · 计划任务心跳（Get-ScheduledTaskInfo 权威读法 + 按任务周期判延迟）
+# ---------------------------------------------------------------------------
 class ScheduledTaskHeartbeatChecker(Checker):
-    """计划任务心跳检查"""
-    
+    """计划任务心跳检查。
+
+    根因（DS-DE-154 问题 A）：`Get-ScheduledTask` 的自定义对象上没有可靠的
+    LastRunTime 属性（Select-Object 取到 null），导致恒误报「从未运行」。
+    权威读法 = 对每个任务再调 `Get-ScheduledTaskInfo` 取 LastRunTime/NextRunTime/
+    LastTaskResult，并显式 ToString('o') 保证 JSON 可解析。
+    延迟判定按每个任务各自的触发周期（YAML warn_gap_hours / crit_gap_hours），
+    不用统一阈值硬套（否则非触发日误报）。
+    """
+
+    def _query(self, names: List[str]) -> List[Dict]:
+        joined = ",".join(f"'{n}'" for n in names)
+        script = (
+            f"$names=@({joined}); "
+            "$ids=[guid[]]@(); "
+            "Get-ScheduledTask | Where-Object { $names -contains $_.TaskName } | ForEach-Object { "
+            "$i=Get-ScheduledTaskInfo -TaskName $_.TaskName -TaskPath $_.TaskPath; "
+            "$lr=if($i.LastRunTime.Year -le 1901){''}else{$i.LastRunTime.ToString('o')}; "
+            "$nr=if($i.NextRunTime.Year -le 1901){''}else{$i.NextRunTime.ToString('o')}; "
+            "[pscustomobject]@{TaskName=$_.TaskName;State=$_.State.ToString();"
+            "LastRunTime=$lr;NextRunTime=$nr;LastTaskResult=$i.LastTaskResult} } | ConvertTo-Json -Compress"
+        )
+        cmd = ['powershell', '-NoProfile', '-NonInteractive', '-Command', script]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError(f"powershell 查询失败 rc={r.returncode}: {r.stderr[:200]}")
+        out = r.stdout.strip()
+        if not out:
+            return []
+        data = json.loads(out)
+        return data if isinstance(data, list) else [data]
+
     def check(self) -> List[CheckResult]:
-        results = []
-        task_names = self.params.get('task_names', [])
-        max_delay = self.params.get('max_delay_seconds', 1800)
-        
+        results: List[CheckResult] = []
+        task_cfgs = self.params.get('tasks', []) or []
+        names = [t.get('name') for t in task_cfgs if t.get('name')]
+        stuck_minutes = self.params.get('running_stuck_minutes', 30)
+        sess_start = self.params.get('session_start', "09:25")
+        sess_end = self.params.get('session_end', "15:05")
+        now = datetime.now()
+
         try:
-            # 使用 PowerShell 查询计划任务
-            for pattern in task_names:
-                # 转换通配符为 PowerShell 兼容格式
-                ps_pattern = pattern.replace('*', '*')
-                cmd = [
-                    'powershell', '-NoProfile', '-NonInteractive', '-Command',
-                    f"Get-ScheduledTask | Where-Object {{ $_.TaskName -like '{ps_pattern}' }} | "
-                    f"Select-Object TaskName, State, LastRunTime, NextRunTime | ConvertTo-Json"
-                ]
-                result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-                
-                if result.returncode != 0:
-                    results.append(self._make_result(
-                        'warning', f"查询计划任务失败: {pattern}",
-                        {'pattern': pattern, 'stderr': result.stderr}, False
-                    ))
-                    continue
-                
-                try:
-                    tasks = json.loads(result.stdout)
-                    if not isinstance(tasks, list):
-                        tasks = [tasks]
-                except json.JSONDecodeError:
-                    results.append(self._make_result(
-                        'warning', f"解析计划任务输出失败: {pattern}",
-                        {'stdout': result.stdout[:200]}, False
-                    ))
-                    continue
-                
-                for task in tasks:
-                    task_name = task.get('TaskName', 'Unknown')
-                    last_run = task.get('LastRunTime')
-                    state = task.get('State', 'Unknown')
-                    
-                    if last_run:
-                        try:
-                            # 解析时间
-                            last_run_dt = datetime.fromisoformat(last_run.replace('Z', '+00:00'))
-                            delay = (datetime.now() - last_run_dt.replace(tzinfo=None)).total_seconds()
-                        except Exception:
-                            delay = 0
-                    else:
-                        delay = float('inf')
-                    
-                    # 评估延迟
-                    if delay > self.thresholds.get('critical_delay_seconds', 1800):
-                        level = 'critical'
-                    elif delay > self.thresholds.get('warning_delay_seconds', 900):
-                        level = 'warning'
-                    else:
-                        level = 'info'
-                    
-                    passed = level == 'info'
-                    results.append(self._make_result(
-                        level,
-                        f"任务 {task_name} 最后运行延迟 {delay:.0f} 秒" if delay != float('inf') else f"任务 {task_name} 从未运行",
-                        {
-                            'task_name': task_name,
-                            'state': state,
-                            'last_run': last_run,
-                            'delay_seconds': delay if delay != float('inf') else None
-                        },
-                        passed
-                    ))
+            info = {t['TaskName']: t for t in self._query(names)}
         except Exception as e:
-            results.append(self._make_result(
-                'critical', f"心跳检查异常: {e}",
-                {'error': str(e), 'traceback': traceback.format_exc()}, False
-            ))
-        
+            return [self._make_result('critical', f"心跳查询失败: {e}",
+                                      {'error': str(e)}, False, metric='query')]
+
+        for tc in task_cfgs:
+            name = tc.get('name')
+            warn_h = float(tc.get('warn_gap_hours', 26))
+            crit_h = float(tc.get('crit_gap_hours', 30))
+            t = info.get(name)
+            if t is None:
+                results.append(self._make_result('warning', f"计划任务不存在: {name}",
+                                                 {'task_name': name}, False, metric=f"task:{name}"))
+                continue
+            state = t.get('State', 'Unknown')
+            last_run = t.get('LastRunTime') or ''
+            last_result = t.get('LastTaskResult')
+
+            if state == 'Disabled':
+                results.append(self._make_result('info', f"任务 {name} 已禁用，跳过延迟判定",
+                                                 {'task_name': name, 'state': state},
+                                                 True, metric=f"task:{name}"))
+                continue
+            if not last_run:
+                # 权威读法下仍读不到 → 真·从未运行（不再误报）
+                results.append(self._make_result('critical', f"任务 {name} 从未运行",
+                                                 {'task_name': name, 'state': state},
+                                                 False, metric=f"task:{name}"))
+                continue
+
+            try:
+                last_dt = datetime.fromisoformat(last_run.replace('Z', '+00:00'))
+                if last_dt.tzinfo:
+                    last_dt = last_dt.astimezone().replace(tzinfo=None)
+            except Exception:
+                results.append(self._make_result('warning', f"任务 {name} LastRunTime 解析失败: {last_run}",
+                                                 {'task_name': name}, False, metric=f"task:{name}"))
+                continue
+
+            gap_h = (now - last_dt).total_seconds() / 3600.0
+            level, passed = ('critical', False) if gap_h > crit_h else \
+                            ('warning', False) if gap_h > warn_h else ('info', True)
+            msg = f"任务 {name} LastRun={last_dt:%Y-%m-%d %H:%M}（{gap_h:.1f}h 前，State={state}，Result={last_result}）"
+
+            # L1 第 5 项：State=Running 超过 stuck_minutes 且当前非交易时段 → 卡死告警
+            if state == 'Running' and gap_h * 60 > stuck_minutes and \
+                    not _in_session(now, sess_start, sess_end):
+                level, passed = 'warning', False
+                msg += f" ⚠ Running 已 {gap_h:.1f}h 且处于非交易时段，疑似卡死"
+
+            results.append(self._make_result(level, msg,
+                                             {'task_name': name, 'state': state,
+                                              'last_run': str(last_dt),
+                                              'gap_hours': round(gap_h, 2),
+                                              'last_result': last_result},
+                                             passed, metric=f"task:{name}"))
         return results
 
 
+# ---------------------------------------------------------------------------
+# R-2 · 进程存活（按命令行匹配真实业务进程）
+# ---------------------------------------------------------------------------
 class ProcessAliveChecker(Checker):
-    """进程存活检查"""
-    
+    """进程存活检查。
+
+    DS-DE-154 问题 B：业务常驻是 `python.exe scripts/rt_realtime_poll.py --loop`，
+    进程名恒为 python.exe——只按固定进程名匹配必然恒误报。
+    本版按**命令行子串/正则**匹配，并输出命中的 PID 作证据。
+    """
+
     def check(self) -> List[CheckResult]:
-        results = []
-        processes = self.params.get('processes', [])
-        
-        for proc_config in processes:
-            name = proc_config.get('name', 'unknown')
-            pattern = proc_config.get('pattern', '')
-            required = proc_config.get('required', True)
-            match_type = proc_config.get('match', 'exact')  # exact or regex
-            
+        results: List[CheckResult] = []
+        for pc in self.params.get('processes', []) or []:
+            name = pc.get('name', 'unknown')
+            pattern = pc.get('pattern', '')
+            required = pc.get('required', True)
+            match_type = pc.get('match', 'contains')  # contains | regex
+            if not pattern:
+                continue
             try:
-                found = False
-                restart_count = 0
-                
-                for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'create_time']):
+                hit_pids = []
+                for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
                     try:
                         cmdline = ' '.join(proc.info['cmdline'] or [])
-                        proc_name = proc.info['name'] or ''
-                        
+                        if not cmdline:
+                            continue
                         if match_type == 'regex':
-                            import re
-                            if re.search(pattern, cmdline) or re.search(pattern, proc_name):
-                                found = True
-                                break
-                        else:
-                            if pattern in cmdline or pattern in proc_name:
-                                found = True
-                                break
+                            if re.search(pattern, cmdline):
+                                hit_pids.append(proc.info['pid'])
+                        elif pattern.lower() in cmdline.lower():
+                            hit_pids.append(proc.info['pid'])
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         continue
-                
-                if found:
-                    level = 'info'
-                    passed = True
-                    msg = f"进程 {name} 存活"
+
+                if hit_pids:
+                    results.append(self._make_result(
+                        'info', f"进程 {name} 存活（PID {hit_pids}）",
+                        {'process_name': name, 'pattern': pattern, 'pids': hit_pids},
+                        True, metric=f"proc:{name}"))
+                elif required:
+                    results.append(self._make_result(
+                        'critical', f"进程 {name} 未找到（命令行匹配 '{pattern}'）",
+                        {'process_name': name, 'pattern': pattern},
+                        False, metric=f"proc:{name}"))
                 else:
-                    level = 'critical' if self.params.get('required', True) else 'warning'
-                    passed = not self.params.get('required', True)
-                    msg = f"进程 {name} 未找到"
-                
-                results.append(self._make_result(
-                    'info' if passed else 'critical',
-                    msg,
-                    {'process_name': name, 'pattern': self.params.get('pattern', '')},
-                    passed
-                ))
+                    results.append(self._make_result(
+                        'info', f"进程 {name} 未运行（非必需，如仅在运行期存在）",
+                        {'process_name': name, 'pattern': pattern},
+                        True, metric=f"proc:{name}"))
             except Exception as e:
                 results.append(self._make_result(
-                    'critical', f"进程检查异常: {e}",
-                    {'error': str(e)}, False
-                ))
-        
+                    'critical', f"进程检查异常 {name}: {e}",
+                    {'error': str(e)}, False, metric=f"proc:{name}"))
         return results
 
 
+# ---------------------------------------------------------------------------
+# R-3 · 数据新鲜度（真正只读连库）
+# ---------------------------------------------------------------------------
+class DataFreshnessChecker(Checker):
+    """数据新鲜度检查。
+
+    DS-DE-154 问题 C：原实现三张表全部占位文案、从未连库。
+    本版真正 `mode=ro` 只读查询（busy_timeout 防写方短暂锁），输出真实数值：
+      1. 实时库整体心跳：realtime_daily_snapshot 最新 trade_date 是否==今天（交易日）
+      2. RealtimePoll 写入增量：交易时段内 max(ingested_at) 距今 < stale_minutes
+      3. 其余表最新日期 vs max_age_hours
+    """
+
+    def _realtime_heartbeat(self) -> List[CheckResult]:
+        out: List[CheckResult] = []
+        cfg = self.params.get('realtime_heartbeat') or {}
+        if not cfg:
+            return out
+        db = _resolve(cfg.get('db', 'data/store_sys_realtime.db'))
+        table = cfg.get('table', 'realtime_daily_snapshot')
+        stale_min = float(cfg.get('write_stale_minutes', 5))
+        if not db.exists():
+            return [self._make_result('critical', f"实时库不存在: {db}",
+                                      {'db': str(db)}, False, metric='rt:db_exists')]
+        try:
+            conn = _sqlite_readonly(db)
+            try:
+                row = conn.execute(
+                    f"select max(trade_date), count(*) from {table}").fetchone()
+                latest_date, total = row[0], row[1] or 0
+                today = datetime.now().strftime('%Y-%m-%d')
+                trading = _is_trading_day(datetime.now())
+
+                # 心跳 1：交易日最新 trade_date==今天
+                if trading and latest_date != today:
+                    out.append(self._make_result(
+                        'critical',
+                        f"实时库心跳异常：最新 trade_date={latest_date}，今天={today}（交易日无当日数据）",
+                        {'latest_trade_date': latest_date, 'today': today},
+                        False, metric='rt:trade_date'))
+                else:
+                    out.append(self._make_result(
+                        'info', f"实时库当日心跳正常：latest trade_date={latest_date}，总行数={total}",
+                        {'latest_trade_date': latest_date, 'rows': total},
+                        True, metric='rt:trade_date'))
+
+                # 心跳 2：交易时段写入增量（max ingested_at 距今）
+                if _in_session(datetime.now()):
+                    r2 = conn.execute(
+                        f"select max(ingested_at) from {table} where trade_date=?",
+                        (today,)).fetchone()
+                    max_ing = r2[0] if r2 else None
+                    if not max_ing:
+                        out.append(self._make_result(
+                            'critical', "交易时段内当日无 ingested_at 记录（RealtimePoll 未在写入）",
+                            {'today': today}, False, metric='rt:write_delta'))
+                    else:
+                        try:
+                            dt = datetime.fromisoformat(str(max_ing).replace('Z', '+00:00'))
+                            if dt.tzinfo:
+                                dt = dt.astimezone().replace(tzinfo=None)
+                            age_min = (datetime.now() - dt).total_seconds() / 60.0
+                        except Exception:
+                            age_min, dt = float('inf'), None
+                        if age_min > stale_min:
+                            out.append(self._make_result(
+                                'warning',
+                                f"交易时段 RealtimePoll 写入停滞：最新 ingested_at={max_ing}（{age_min:.1f} 分钟前 > {stale_min:.0f}）",
+                                {'max_ingested_at': max_ing, 'age_minutes': round(age_min, 1)},
+                                False, metric='rt:write_delta'))
+                        else:
+                            out.append(self._make_result(
+                                'info', f"RealtimePoll 写入正常：最新 ingested_at={max_ing}（{age_min:.1f} 分钟前）",
+                                {'max_ingested_at': max_ing, 'age_minutes': round(age_min, 1)},
+                                True, metric='rt:write_delta'))
+            finally:
+                conn.close()
+        except Exception as e:
+            out.append(self._make_result('critical', f"实时库心跳查询异常: {e}",
+                                         {'error': str(e)}, False, metric='rt:query'))
+        return out
+
+    def _table_freshness(self) -> List[CheckResult]:
+        out: List[CheckResult] = []
+        for tc in self.params.get('tables', []) or []:
+            table = tc.get('table') or tc.get('name', '')
+            col = tc.get('date_column', '')
+            db = _resolve(tc.get('db', 'data/fusiontrader.db'))
+            max_age_h = float(tc.get('max_age_hours', 48))
+            metric = f"table:{table}"
+            if not db.exists():
+                out.append(self._make_result('warning', f"库文件不存在: {db}",
+                                             {'table': table}, False, metric=metric))
+                continue
+            try:
+                conn = _sqlite_readonly(db)
+                try:
+                    latest = conn.execute(
+                        f"select max({col}) from {table}").fetchone()[0]
+                finally:
+                    conn.close()
+                if latest is None:
+                    out.append(self._make_result('critical', f"表 {table} 为空（{col} 无值）",
+                                                 {'table': table}, False, metric=metric))
+                    continue
+                s = str(latest)
+                # 兼容 '2026-11-24' / '2026-11-23 17:27:09' / ISO 带 T / 紧凑 20261120
+                dt = None
+                for fmt in ('%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S.%f', '%Y-%m-%d %H:%M:%S',
+                            '%Y-%m-%d', '%Y%m%d'):
+                    try:
+                        dt = datetime.strptime(s, fmt)
+                        break
+                    except ValueError:
+                        continue
+                if dt is None:
+                    out.append(self._make_result('warning', f"表 {table} 最新值无法解析: {s}",
+                                                 {'table': table, 'latest': s}, False, metric=metric))
+                    continue
+                if len(s) in (8, 10):
+                    # 纯日期列：按「距今天的工作日滞后」评估（日线类通常 T+1~T+2 落库，
+                    # 用小时龄会必然误报——DS-DE-154 去噪音要求）。滞后 ≤1 工作日=info，
+                    # ≤max_age_days=warning，更久=critical。
+                    lag = 0
+                    d = dt.date()
+                    today_d = datetime.now().date()
+                    while d < today_d:
+                        d += timedelta(days=1)
+                        if d.weekday() < 5:
+                            lag += 1
+                    max_age_days = float(tc.get('max_age_days', max_age_h / 24.0))
+                    if lag <= 1:
+                        level, passed = 'info', True
+                    elif lag <= max_age_days:
+                        level, passed = 'warning', False
+                    else:
+                        level, passed = 'critical', False
+                    out.append(self._make_result(
+                        level, f"表 {table}.{col} 最新={s}（滞后 {lag} 个工作日，容忍 {max_age_days:.0f}）",
+                        {'table': table, 'latest': s, 'workday_lag': lag}, passed, metric=metric))
+                    continue
+                age_h = (datetime.now() - dt).total_seconds() / 3600.0
+                if age_h > max_age_h + self.thresholds.get('critical_hours_overdue', 24):
+                    level, passed = 'critical', False
+                elif age_h > max_age_h:
+                    level, passed = 'warning', False
+                else:
+                    level, passed = 'info', True
+                out.append(self._make_result(
+                    level, f"表 {table}.{col} 最新={s}（距今约 {age_h:.1f}h，阈值 {max_age_h:.0f}h）",
+                    {'table': table, 'latest': s, 'age_hours': round(age_h, 1),
+                     'max_age_hours': max_age_h}, passed, metric=metric))
+            except Exception as e:
+                out.append(self._make_result('critical', f"表 {table} 新鲜度查询异常: {e}",
+                                             {'table': table, 'error': str(e)}, False, metric=metric))
+        return out
+
+    def check(self) -> List[CheckResult]:
+        return self._realtime_heartbeat() + self._table_freshness()
+
+
+# ---------------------------------------------------------------------------
+# R-4 · L2 业务指标六项（全部只读探测）
+# ---------------------------------------------------------------------------
+class L2BusinessMetricsChecker(Checker):
+    """L2 六项业务数据质量指标。
+
+    1. dsde116_zero_sample  最近一轮样本行数 =0 → critical（R-3 硬判据）
+    2. dsde116_coverage      最近采样日有样本的票数 / 应有票数 <100% → warning
+    3. dsde118_write_rows    最近 run 批次 change_count>0 行数 =0 → warning
+    4. dsde118_s5_pass       最近 run 批次 actual_disclosure_date 非空率 <95% → warning
+    5. rt_poll_coverage      当日 realtime_daily_snapshot distinct code / 预期池 <95% → warning
+    6. rt_poll_degrade       最新批次 source 非 realtime（如 post_close）占比 >0% → warning
+    """
+
+    def _dsde116(self) -> List[CheckResult]:
+        out: List[CheckResult] = []
+        d = _resolve(self.params.get('dsde116_dir', 'data/dsde116'))
+        expected = int(self.params.get('dsde116_expected_stocks', 3))
+        files = sorted(d.glob('samples_*.jsonl'),
+                       key=lambda p: p.stat().st_mtime, reverse=True)
+        if not files:
+            return [self._make_result('critical', "DSDE116 无任何样本文件",
+                                      {'dir': str(d)}, False, metric='l2:dsde116_zero_sample')]
+        # 最近一轮 = 最新 mtime 文件所在采样日（文件名 samples_<date>_<code>.jsonl）
+        latest = files[0]
+        m = re.match(r'samples_(\d{4}-\d{2}-\d{2})_(\S+)\.jsonl$', latest.name)
+        sample_date = m.group(1) if m else ''
+        day_files = [f for f in files if sample_date and f.name.startswith(f'samples_{sample_date}_')]
+        rows = sum(1 for _ in open(latest, encoding='utf-8', errors='ignore'))
+        total_rows = sum(sum(1 for _ in open(f, encoding='utf-8', errors='ignore')) for f in day_files)
+
+        if rows == 0:
+            out.append(self._make_result('critical',
+                                         f"DSDE116 单轮零样本：最新文件 {latest.name} 行数=0",
+                                         {'file': latest.name, 'lines': 0}, False,
+                                         metric='l2:dsde116_zero_sample'))
+        else:
+            out.append(self._make_result('info',
+                                         f"DSDE116 单轮样本正常：{latest.name} {rows} 行"
+                                         f"（采样日 {sample_date} 共 {len(day_files)} 只票 {total_rows} 行）",
+                                         {'file': latest.name, 'lines': rows,
+                                          'sample_date': sample_date}, True,
+                                         metric='l2:dsde116_zero_sample'))
+
+        n = len(day_files)
+        ratio = n / expected if expected else 0
+        if ratio < self.thresholds.get('coverage_min_ratio', 1.0):
+            out.append(self._make_result('warning',
+                                         f"DSDE116 采样覆盖率 {n}/{expected}（{ratio:.0%}）< 100%",
+                                         {'have': n, 'expected': expected, 'date': sample_date},
+                                         False, metric='l2:dsde116_coverage'))
+        else:
+            out.append(self._make_result('info',
+                                         f"DSDE116 采样覆盖率 {n}/{expected}（{ratio:.0%}）",
+                                         {'have': n, 'expected': expected}, True,
+                                         metric='l2:dsde116_coverage'))
+        return out
+
+    def _dsde118(self) -> List[CheckResult]:
+        out: List[CheckResult] = []
+        db = _resolve(self.params.get('prod_db', 'data/fusiontrader.db'))
+        tbl = 'stock_disclosure_schedule'
+        try:
+            conn = _sqlite_readonly(db)
+            try:
+                as_of = conn.execute(f"select max(as_of) from {tbl}").fetchone()[0]
+                if not as_of:
+                    return [self._make_result('critical', f"表 {tbl} 为空，DSDE118 从未写入",
+                                              {}, False, metric='l2:dsde118')]
+                batch, changed, s5_ok = conn.execute(
+                    f"select count(*),"
+                    f"sum(case when change_count>0 then 1 else 0 end),"
+                    f"sum(case when actual_disclosure_date is not null and actual_disclosure_date<>'' then 1 else 0 end) "
+                    f"from {tbl} where as_of=?", (as_of,)).fetchone()
+            finally:
+                conn.close()
+
+            if (changed or 0) == 0:
+                out.append(self._make_result('warning',
+                                             f"DSDE118 最近 run（as_of={as_of}）新增/更新行数=0（批次 {batch} 行）",
+                                             {'as_of': as_of, 'batch': batch, 'changed': 0},
+                                             False, metric='l2:dsde118_write_rows'))
+            else:
+                out.append(self._make_result('info',
+                                             f"DSDE118 最近 run（as_of={as_of}）{batch} 行，其中 change_count>0 共 {changed} 行",
+                                             {'as_of': as_of, 'batch': batch, 'changed': changed},
+                                             True, metric='l2:dsde118_write_rows'))
+
+            s5_ratio = (s5_ok or 0) / batch if batch else 0
+            min_pass = self.thresholds.get('s5_min_pass_rate', 0.95)
+            if s5_ratio < min_pass:
+                out.append(self._make_result('warning',
+                                             f"DSDE118 S5 通过率 {s5_ratio:.2%} < {min_pass:.0%}（as_of={as_of}）",
+                                             {'as_of': as_of, 'ratio': round(s5_ratio, 4)},
+                                             False, metric='l2:dsde118_s5_pass'))
+            else:
+                out.append(self._make_result('info',
+                                             f"DSDE118 S5 通过率 {s5_ratio:.2%}（as_of={as_of}，{s5_ok}/{batch}）",
+                                             {'ratio': round(s5_ratio, 4)}, True,
+                                             metric='l2:dsde118_s5_pass'))
+        except Exception as e:
+            out.append(self._make_result('critical', f"DSDE118 指标查询异常: {e}",
+                                         {'error': str(e)}, False, metric='l2:dsde118'))
+        return out
+
+    def _realtime_poll(self) -> List[CheckResult]:
+        out: List[CheckResult] = []
+        cfg = {}
+        for t in self.params.get('tables', []) or []:
+            pass  # 复用 rt db 路径配置（见 YAML realtime_db）
+        db = _resolve(self.params.get('realtime_db', 'data/store_sys_realtime.db'))
+        tbl = 'realtime_daily_snapshot'
+        pool = int(self.params.get('rt_expected_pool', 2728))
+        cov_min = self.thresholds.get('rt_coverage_min_ratio', 0.95)
+        deg_max = self.thresholds.get('rt_degrade_max_ratio', 0.0)
+        try:
+            conn = _sqlite_readonly(db)
+            try:
+                today = datetime.now().strftime('%Y-%m-%d')
+                latest_date = conn.execute(f"select max(trade_date) from {tbl}").fetchone()[0]
+                if not latest_date:
+                    return [self._make_result('critical', "实时快照表为空",
+                                              {}, False, metric='l2:rt_poll_coverage')]
+                q_date = today if _is_trading_day(datetime.now()) and latest_date == today else latest_date
+                codes = conn.execute(
+                    f"select count(distinct code) from {tbl} where trade_date=?",
+                    (q_date,)).fetchone()[0]
+                ratio = codes / pool if pool else 0
+                lvl = 'info' if ratio >= cov_min else 'warning'
+                out.append(self._make_result(
+                    lvl, f"RealtimePoll 覆盖率 {codes}/{pool}（{ratio:.1%}，trade_date={q_date}）",
+                    {'codes': codes, 'pool': pool, 'trade_date': q_date},
+                    ratio >= cov_min, metric='l2:rt_poll_coverage'))
+
+                # 降级率：最新批次（max ingested_at 同刻）source 非 realtime 占比
+                mx = conn.execute(f"select max(ingested_at) from {tbl} where trade_date=?",
+                                  (q_date,)).fetchone()[0]
+                if mx:
+                    total_b, non_rt = conn.execute(
+                        f"select count(*), sum(case when source<>'realtime' then 1 else 0 end) "
+                        f"from {tbl} where trade_date=? and ingested_at=?",
+                        (q_date, mx)).fetchone()
+                    deg = (non_rt or 0) / total_b if total_b else 0
+                    if deg > deg_max:
+                        out.append(self._make_result(
+                            'warning',
+                            f"RealtimePoll 降级率 {deg:.1%}：最新批次（{mx}）{non_rt}/{total_b} 行非 realtime 源",
+                            {'batch': mx, 'non_realtime': non_rt, 'total': total_b},
+                            False, metric='l2:rt_poll_degrade'))
+                    else:
+                        out.append(self._make_result(
+                            'info', f"RealtimePoll 最新批次（{mx}）{total_b} 行全部 realtime 源，无降级",
+                            {'batch': mx, 'total': total_b}, True, metric='l2:rt_poll_degrade'))
+            finally:
+                conn.close()
+        except Exception as e:
+            out.append(self._make_result('critical', f"RealtimePoll 指标查询异常: {e}",
+                                         {'error': str(e)}, False, metric='l2:rt_poll'))
+        return out
+
+    def check(self) -> List[CheckResult]:
+        return self._dsde116() + self._dsde118() + self._realtime_poll()
+
+
+# ---------------------------------------------------------------------------
+# 保留项：以下四个通用运维检查器（DS-DE-152 框架，粗评认可，不推翻）
+# ---------------------------------------------------------------------------
 class DiskSpaceChecker(Checker):
-    """磁盘空间检查"""
-    
+    """磁盘空间检查（Windows GetDiskFreeSpaceExW，DS-DE-152 已验证）"""
+
     def check(self) -> List[CheckResult]:
         results = []
-        paths = self.params.get('paths', ['C:/'])
-        min_free_gb = self.params.get('min_free_gb', 5)
-        
-        for path in paths:
+        for path in self.params.get('paths', ['C:/']):
             try:
-                path_obj = Path(path)
-                if not path_obj.exists():
-                    results.append(self._make_result(
-                        'warning', f"路径不存在: {path}",
-                        {'path': path}, False
-                    ))
-                    continue
-                
-                # Windows: GetDiskFreeSpaceExW（验证过 84.46 GB free）
+                path_obj = _resolve(path)
+                probe = path_obj if path_obj.exists() else ROOT
                 if os.name == 'nt':
                     import ctypes
                     free_bytes = ctypes.c_ulonglong(0)
                     total_bytes = ctypes.c_ulonglong(0)
                     ctypes.windll.kernel32.GetDiskFreeSpaceExW(
-                        ctypes.c_wchar_p(str(path_obj)),
-                        None,
-                        ctypes.byref(total_bytes),
-                        ctypes.byref(free_bytes),
-                    )
-                    free_gb = free_bytes.value / (1024**3)
-                    total_gb = total_bytes.value / (1024**3)
+                        ctypes.c_wchar_p(str(probe)), None,
+                        ctypes.byref(total_bytes), ctypes.byref(free_bytes))
+                    free_gb = free_bytes.value / (1024 ** 3)
                 else:
-                    stat = os.statvfs(path)
-                    free_gb = (stat.f_bavail * stat.f_frsize) / (1024**3)
-                    total_gb = (stat.f_blocks * stat.f_frsize) / (1024**3)
-                
-                # 评估
+                    stat = os.statvfs(str(probe))
+                    free_gb = (stat.f_bavail * stat.f_frsize) / (1024 ** 3)
                 if free_gb < self.thresholds.get('critical_free_gb', 5):
                     level = 'critical'
                 elif free_gb < self.thresholds.get('warning_free_gb', 10):
                     level = 'warning'
                 else:
                     level = 'info'
-                
-                passed = free_gb >= self.params.get('min_free_gb', 5)
-                
                 results.append(self._make_result(
-                    level,
-                    f"路径 {path} 剩余空间 {free_gb:.1f} GB",
-                    {
-                        'path': path,
-                        'free_gb': round(free_gb, 2),
-                        'total_gb': round(total_gb, 2) if 'total_gb' in locals() else None
-                    },
-                    free_gb >= self.params.get('min_free_gb', 5)
-                ))
+                    level, f"路径 {path} 剩余空间 {free_gb:.1f} GB",
+                    {'path': path, 'free_gb': round(free_gb, 2)},
+                    free_gb >= self.params.get('min_free_gb', 5), metric=f"disk:{path}"))
             except Exception as e:
-                results.append(self._make_result(
-                    'critical', f"磁盘检查异常 {path}: {e}",
-                    {'path': path, 'error': str(e)}, False
-                ))
-        
+                results.append(self._make_result('critical', f"磁盘检查异常 {path}: {e}",
+                                                 {'path': path, 'error': str(e)}, False,
+                                                 metric=f"disk:{path}"))
         return results
 
 
 class DatabaseSizeChecker(Checker):
-    """数据库大小检查"""
-    
+    """数据库大小异常增长检查"""
+
     def check(self) -> List[CheckResult]:
         results = []
-        db_paths = self.params.get('db_paths', [])
-        max_growth_mb_per_hour = self.params.get('max_growth_mb_per_hour', 100)
-
-        # R-DE-152: state key 含 Windows 路径（D:\），不能作文件名——用 hash 后缀
-        def _sanitize_key(key: str) -> str:
-            import hashlib
-            return hashlib.md5(key.encode("utf-8")).hexdigest()[:12]
-
-        for db_path in db_paths:
+        for db_path in self.params.get('db_paths', []):
             try:
-                path_obj = Path(db_path)
+                path_obj = _resolve(db_path)
                 if not path_obj.exists():
-                    results.append(self._make_result(
-                        'warning', f"数据库文件不存在: {db_path}",
-                        {'path': db_path}, False
-                    ))
+                    results.append(self._make_result('warning', f"数据库文件不存在: {db_path}",
+                                                     {'path': db_path}, False, metric=f"db_size:{db_path}"))
                     continue
-
-                key = _sanitize_key(str(db_path))
                 current_size_mb = path_obj.stat().st_size / (1024 * 1024)
-
-                # 从状态加载上次大小和时间
-                last_size = self.state_manager.load(self.task_name, f"{key}_size", 0)
-                last_time = self.state_manager.load(self.task_name, f"{key}_time", 0)
-
+                last_size = self.state_manager.load(self.task_name, f"{db_path}_size", 0)
+                last_time = self.state_manager.load(self.task_name, f"{db_path}_time", 0)
                 current_time = time.time()
                 hours_elapsed = (current_time - last_time) / 3600 if last_time else 0
-
-                if hours_elapsed > 0:
-                    growth_mb_per_hour = (current_size_mb - last_size) / hours_elapsed
-                else:
-                    growth_mb_per_hour = 0
-
-                # 保存当前值（用安全 hash key）
-                self.state_manager.save(self.task_name, f"{key}_size", current_size_mb)
-                self.state_manager.save(self.task_name, f"{key}_time", current_time)
-
-                # 评估
-                if growth_mb_per_hour > self.thresholds.get('critical_growth_mb_per_hour', 100):
+                growth = (current_size_mb - last_size) / hours_elapsed if hours_elapsed > 0 else 0
+                self.state_manager.save(self.task_name, f"{db_path}_size", current_size_mb)
+                self.state_manager.save(self.task_name, f"{db_path}_time", current_time)
+                if growth > self.thresholds.get('critical_growth_mb_per_hour', 100):
                     level = 'critical'
-                elif growth_mb_per_hour > self.thresholds.get('warning_growth_mb_per_hour', 50):
+                elif growth > self.thresholds.get('warning_growth_mb_per_hour', 50):
                     level = 'warning'
                 else:
                     level = 'info'
-
-                passed = growth_mb_per_hour <= max_growth_mb_per_hour
-
                 results.append(self._make_result(
-                    'info' if passed else 'warning',
-                    f"数据库 {path_obj.name} 当前 {current_size_mb:.1f} MB，增长率 {growth_mb_per_hour:.1f} MB/h",
-                    {
-                        'path': str(db_path),
-                        'size_mb': round(current_size_mb, 2),
-                        'growth_mb_per_hour': round(growth_mb_per_hour, 2)
-                    },
-                    passed
-                ))
+                    level, f"数据库 {path_obj.name} 当前 {current_size_mb:.1f} MB，增长率 {growth:.1f} MB/h",
+                    {'path': db_path, 'size_mb': round(current_size_mb, 2),
+                     'growth_mb_per_hour': round(growth, 2)},
+                    level == 'info', metric=f"db_size:{db_path}"))
             except Exception as e:
-                results.append(self._make_result(
-                    'critical', f"数据库大小检查异常: {e}",
-                    {'path': str(db_path), 'error': str(e)}, False
-                ))
-        
+                results.append(self._make_result('critical', f"数据库大小检查异常: {e}",
+                                                 {'path': str(db_path), 'error': str(e)}, False,
+                                                 metric=f"db_size:{db_path}"))
         return results
 
 
 class LogErrorRateChecker(Checker):
     """日志错误率检查"""
-    
+
     def check(self) -> List[CheckResult]:
-        results = []
-        log_dirs = self.params.get('log_dirs', [])
-        error_keywords = self.params.get('error_keywords', ['ERROR', 'Exception', 'Traceback'])
-        window_seconds = self.params.get('window_seconds', 300)
-        
         total_errors = 0
-        details = {'by_dir': {}}
-        
+        kws = self.params.get('error_keywords', ['ERROR', 'Exception', 'Traceback'])
+        window = self.params.get('window_seconds', 300)
         for log_dir in self.params.get('log_dirs', []):
-            dir_path = Path(log_dir)
+            dir_path = _resolve(log_dir)
             if not dir_path.exists():
                 continue
-            
-            dir_errors = 0
-            try:
-                for log_file in Path(log_dir).rglob('*.log'):
+            for log_file in dir_path.rglob('*.log'):
+                try:
                     if not log_file.is_file():
                         continue
-                    # 只读最近 window_seconds 内修改的文件
-                    if time.time() - log_file.stat().st_mtime > self.params.get('window_seconds', 300):
+                    if time.time() - log_file.stat().st_mtime > window:
                         continue
-                    
-                    try:
-                        with open(log_file, 'r', encoding='utf-8', errors='ignore') as f:
-                            for line in f:
-                                for kw in self.params.get('error_keywords', ['ERROR', 'Exception']):
-                                    if kw.lower() in line.lower():
-                                        total_errors += 1
-                                        break
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-        
-        # 简单评估（实际可按目录分组）
-        warning_threshold = self.thresholds.get('warning_count_per_window', 5)
-        critical_threshold = self.thresholds.get('critical_count_per_window', 20)
-        
+                    with open(log_file, 'r', encoding='utf-8', errors='ignore') as f:
+                        for line in f:
+                            if any(k.lower() in line.lower() for k in kws):
+                                total_errors += 1
+                except Exception:
+                    pass
         if total_errors >= self.thresholds.get('critical_count_per_window', 20):
             level = 'critical'
         elif total_errors >= self.thresholds.get('warning_count_per_window', 5):
             level = 'warning'
         else:
             level = 'info'
-        
-        results.append(self._make_result(
-            level,
-            f"最近窗口内错误日志 {total_errors} 条",
-            {'total_errors': total_errors, 'window_seconds': self.params.get('window_seconds', 300)},
-            total_errors < self.thresholds.get('warning_count_per_window', 5)
-        ))
-        
-        return results
-
-
-class DataFreshnessChecker(Checker):
-    """数据新鲜度检查"""
-    
-    def check(self) -> List[CheckResult]:
-        results = []
-        
-        for table_config in self.params.get('tables', []):
-            table_name = table_config.get('name', '')
-            date_column = table_config.get('date_column', '')
-            max_age_hours = table_config.get('max_age_hours', 24)
-            
-            try:
-                # 这里需要连接数据库查询，简化处理
-                # 实际应连接数据库查询最新日期
-                results.append(self._make_result(
-                    'info',
-                    f"表 {table_name} 新鲜度检查（需实现数据库查询）",
-                    {'table': table_name, 'max_age_hours': max_age_hours},
-                    True
-                ))
-            except Exception as e:
-                results.append(self._make_result(
-                    'critical', f"数据新鲜度检查异常: {e}",
-                    {'table': table_name, 'error': str(e)}, False
-                ))
-        
-        return results
+        return [self._make_result(level, f"最近 {window}s 窗口内错误日志 {total_errors} 条",
+                                  {'total_errors': total_errors, 'window_seconds': window},
+                                  total_errors < self.thresholds.get('warning_count_per_window', 5),
+                                  metric='log_error_rate')]
 
 
 class MemoryUsageChecker(Checker):
     """内存使用检查"""
-    
+
     def check(self) -> List[CheckResult]:
         results = []
-        processes = self.params.get('processes', [])
-        
-        for proc_config in processes:
-            pattern = proc_config.get('pattern', '')
-            max_mb = proc_config.get('max_mb', 1000)
-            
+        for pc in self.params.get('processes', []):
+            pattern = pc.get('pattern', '')
+            max_mb = pc.get('max_mb', 1000)
+            if not pattern:
+                continue
+            total_mb = 0.0
+            count = 0
             try:
-                total_mb = 0
-                count = 0
                 for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'memory_info']):
                     try:
                         cmdline = ' '.join(proc.info['cmdline'] or [])
-                        if pattern in cmdline or pattern in (proc.info['name'] or ''):
-                            mem_mb = proc.info['memory_info'].rss / (1024 * 1024)
-                            total_mb += mem_mb
+                        if pattern.lower() in cmdline.lower() or \
+                                re.search(pattern, proc.info['name'] or ''):
+                            total_mb += proc.info['memory_info'].rss / (1024 * 1024)
                             count += 1
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    except (psutil.NoSuchProcess, psutil.AccessDenied, AttributeError):
                         continue
-                
                 if count == 0:
-                    level = 'warning'
-                    msg = f"未找到匹配进程: {pattern}"
-                    passed = False
-                else:
-                    avg_mb = total_mb / count
-                    if total_mb > self.thresholds.get('critical_percent', 95) / 100 * max_mb * count:
-                        level = 'critical'
-                    elif total_mb > self.thresholds.get('warning_percent', 80) / 100 * max_mb * count:
-                        level = 'warning'
-                    else:
-                        level = 'info'
-                    
-                    passed = level == 'info'
-                    results.append(self._make_result(
-                        level,
-                        f"进程组 {pattern} 共 {count} 个进程，总内存 {total_mb:.0f} MB",
-                        {
-                            'pattern': pattern,
-                            'process_count': count,
-                            'total_mb': round(total_mb, 1),
-                            'max_mb': max_mb
-                        },
-                        passed
-                    ))
+                    results.append(self._make_result('info', f"无匹配进程: {pattern}（未运行）",
+                                                     {'pattern': pattern}, True, metric=f"mem:{pattern}"))
+                    continue
+                budget = max_mb * count
+                level = 'critical' if total_mb > budget else ('warning' if total_mb > 0.8 * budget else 'info')
+                results.append(self._make_result(level,
+                                                 f"进程组 {pattern} 共 {count} 个，总内存 {total_mb:.0f} MB（预算 {budget:.0f} MB）",
+                                                 {'pattern': pattern, 'count': count,
+                                                  'total_mb': round(total_mb, 1)},
+                                                 level == 'info', metric=f"mem:{pattern}"))
             except Exception as e:
-                results.append(self._make_result(
-                    'critical', f"内存检查异常: {e}",
-                    {'pattern': pattern, 'error': str(e)}, False
-                ))
-        
+                results.append(self._make_result('critical', f"内存检查异常: {e}",
+                                                 {'pattern': pattern, 'error': str(e)}, False,
+                                                 metric=f"mem:{pattern}"))
         return results
 
 
+# ---------------------------------------------------------------------------
+# 运行器（含 R-5 去重）
+# ---------------------------------------------------------------------------
 class MonitorRunner:
-    """监控运行器"""
-    
     CHECKERS: Dict[str, type] = {
         'scheduled_task_heartbeat': ScheduledTaskHeartbeatChecker,
         'process_alive': ProcessAliveChecker,
@@ -576,165 +825,141 @@ class MonitorRunner:
         'log_error_rate': LogErrorRateChecker,
         'data_freshness': DataFreshnessChecker,
         'memory_usage': MemoryUsageChecker,
+        'l2_business_metrics': L2BusinessMetricsChecker,
     }
-    
+
     def __init__(self, config_path: Path = CONFIG_PATH):
+        self.config_path = config_path
         self.config_watcher = ConfigWatcher(config_path)
         self.state_manager = StateManager(STATE_DIR)
-        self.results_buffer: List[CheckResult] = []
-        self._running = False
-        self._threads: List[threading.Thread] = []
         self._stop_event = threading.Event()
-    
+
+    # ---------------- R-5 去重 ----------------
+    def _alert_file(self, task_name: str, metric: str) -> Path:
+        key = re.sub(r'[^A-Za-z0-9_\u4e00-\u9fff-]', '_', f"{task_name}_{metric}")
+        if len(key) > 80:
+            key = key[:60] + "_" + hashlib.md5(key.encode('utf-8')).hexdigest()[:12]
+        return ALERT_DIR / f"last_alert_{key}.txt"
+
+    def _dedup_window_minutes(self) -> float:
+        cfg = self.config_watcher.get()
+        return float((cfg.get('global') or {}).get('alert_dedup_minutes', 30))
+
+    def should_alert(self, result: CheckResult) -> bool:
+        """同任务同指标 dedup 分钟内只放行一次告警。"""
+        if result.level not in ('warning', 'critical'):
+            return False  # info 不告警，只落日志
+        metric = str(result.details.get('metric', result.check_type))
+        f = self._alert_file(result.task_name, metric)
+        window = self._dedup_window_minutes()
+        try:
+            if f.exists():
+                last = datetime.fromisoformat(f.read_text(encoding='utf-8').strip())
+                if (datetime.now() - last).total_seconds() < window * 60:
+                    return False
+            f.write_text(datetime.now().isoformat(timespec='seconds'), encoding='utf-8')
+            return True
+        except Exception as e:
+            print(f"去重状态读写失败（放行告警）: {e}")
+            return True
+
+    # ---------------- 主流程 ----------------
     def _get_checker(self, task_config: Dict) -> Optional[Checker]:
-        """根据任务类型创建检查器"""
-        check_type = task_config.get('type')
-        checker_class = self.CHECKERS.get(task_config.get('type'))
-        if not checker_class:
+        cls = self.CHECKERS.get(task_config.get('type'))
+        if not cls:
             print(f"未知检查类型: {task_config.get('type')}")
             return None
-        return checker_class(
-            task_config['name'],
-            task_config,
-            self.state_manager
-        )
-    
-    def run_once(self) -> List[CheckResult]:
-        """执行一轮完整检查"""
+        return cls(task_config['name'], task_config, self.state_manager)
+
+    def run_once(self, only_task: Optional[str] = None) -> List[CheckResult]:
         config = self.config_watcher.get()
-        all_results = []
-        
+        all_results: List[CheckResult] = []
         for task_config in config.get('tasks', []):
             if not task_config.get('enabled', True):
                 continue
-            
+            if only_task and task_config.get('name') != only_task:
+                continue
             checker = self._get_checker(task_config)
             if not checker:
                 continue
-            
             try:
-                results = checker.check()
-                for r in checker.check():
-                    self._handle_result(r)
-                    all_results.append(r)
+                results = checker.check()  # 修正：原实现调了两次 check()
             except Exception as e:
-                print(f"检查 {task_config['name']} 异常: {e}")
-                # 记录错误结果
-                error_result = CheckResult(
-                    task_name=task_config['name'],
-                    check_type='SystemError',
+                results = [CheckResult(
+                    task_name=task_config['name'], check_type='SystemError',
                     timestamp=datetime.now().isoformat(timespec='seconds'),
-                    level='critical',
-                    message=f"检查器异常: {e}",
-                    details={'error': str(e), 'traceback': traceback.format_exc()},
-                    passed=False
-                )
-                self._handle_result(CheckResult(
-                    task_name=task_config['name'],
-                    check_type='SystemError',
-                    timestamp=datetime.now().isoformat(timespec='seconds'),
-                    level='critical',
-                    message=f"检查器异常: {e}",
-                    details={'error': str(e), 'traceback': traceback.format_exc()},
-                    passed=False
-                ))
-                all_results.append(CheckResult(
-                    task_name=task_config['name'],
-                    check_type='SystemError',
-                    timestamp=datetime.now().isoformat(timespec='seconds'),
-                    level='critical',
-                    message=f"检查器异常: {e}",
-                    details={'error': str(e), 'traceback': traceback.format_exc()},
-                    passed=False
-                ))
-        
+                    level='critical', message=f"检查器异常: {e}",
+                    details={'error': str(e), 'traceback': traceback.format_exc(),
+                             'metric': 'system_error'}, passed=False)]
+            for r in results:
+                self._handle_result(r)
+                all_results.append(r)
         return all_results
-    
+
     def _handle_result(self, result: CheckResult):
-        """处理检查结果：记录日志、推送通知"""
-        # 落文件
+        # 落文件（全量，含被去重的，details.suppressed 标记）
         log_file = LOG_DIR / f"monitor_{datetime.now().strftime('%Y%m%d')}.jsonl"
+        if result.level in ('warning', 'critical'):
+            result.suppressed = not self.should_alert(result)
         with open(log_file, 'a', encoding='utf-8') as f:
             f.write(json.dumps(asdict(result), ensure_ascii=False) + '\n')
-        
-        # 控制台输出
-        level_icon = {'info': 'ℹ️', 'warning': '⚠️', 'critical': '🔴'}.get(result.level, '📝')
-        print(f"[{result.timestamp}] {level_icon} [{result.level.upper()}] {result.task_name}: {result.message}")
-        
-        # 推送通知（仅 warning/critical）
+
         if result.level in ('warning', 'critical'):
+            if result.suppressed:
+                print(f"[{result.timestamp}] 🔇 [去重] [{result.level.upper()}] "
+                      f"{result.task_name}: {result.message}")
+                return  # 30 分钟内同任务同指标不重复推送
+            icon = {'warning': '⚠️', 'critical': '🔴'}.get(result.level, '📝')
+            print(f"[{result.timestamp}] {icon} [{result.level.upper()}] {result.task_name}: {result.message}")
             self._send_notification(result)
-    
+        else:
+            print(f"[{result.timestamp}] ℹ️ [INFO] {result.task_name}: {result.message}")
+
     def _send_notification(self, result: CheckResult):
-        """发送通知（预留 NOTIFY_CMD）"""
-        notify_cmd = os.environ.get('NOTIFY_CMD', '')
+        notify_cmd = os.environ.get('NOTIFY_CMD', '') or \
+            str((self.config_watcher.get().get('global') or {}).get('notify_cmd', '') or '')
         if not notify_cmd:
             return
-        
         try:
-            # 简单替换占位符
-            cmd = notify_cmd.format(
-                title=f"[{result.level.upper()}] {result.task_name}",
-                message=result.message,
-                level=result.level,
-                timestamp=result.timestamp,
-                task_name=result.task_name,
-                details=json.dumps(result.details, ensure_ascii=False)
-            )
             subprocess.run(notify_cmd, shell=True, timeout=10, capture_output=True)
         except Exception as e:
             print(f"通知发送失败: {e}")
-    
+
     def run_daemon(self, interval: int = 60):
-        """守护进程模式运行"""
-        self._running = True
         self._stop_event.clear()
-        
         print(f"[{datetime.now().isoformat()}] 监控守护进程启动，检查间隔 {interval} 秒")
-        
         while not self._stop_event.is_set():
             try:
                 self.run_once()
             except Exception as e:
                 print(f"监控轮次异常: {e}")
-            
-            # 等待下一轮或停止信号
             self._stop_event.wait(interval)
-        
         print(f"[{datetime.now().isoformat()}] 监控守护进程停止")
-    
+
     def stop(self):
-        """停止守护进程"""
         self._stop_event.set()
-        self._running = False
 
 
 def main():
-    """主入口"""
     import argparse
-    
-    parser = argparse.ArgumentParser(description='FusionTrader 监控任务')
+    parser = argparse.ArgumentParser(description='FusionTrader 监控任务（DS-DE-154 返工版）')
     parser.add_argument('--once', action='store_true', help='执行一次检查并退出')
     parser.add_argument('--daemon', action='store_true', help='守护进程模式运行')
     parser.add_argument('--interval', type=int, default=60, help='守护进程检查间隔（秒）')
     parser.add_argument('--config', type=str, default=str(CONFIG_PATH), help='配置文件路径')
     parser.add_argument('--task', type=str, help='仅运行指定任务')
-    
     args = parser.parse_args()
-    
+
     runner = MonitorRunner(Path(args.config))
-    
     if args.once:
         print(f"[{datetime.now().isoformat()}] 执行单次检查...")
-        results = runner.run_once()
+        results = runner.run_once(only_task=args.task)
         passed = sum(1 for r in results if r.passed)
         total = len(results)
         print(f"完成: {passed}/{total} 通过")
         sys.exit(0 if all(r.passed for r in results) else 1)
-    
     elif args.daemon:
         runner.run_daemon(args.interval)
-    
     else:
         parser.print_help()
 

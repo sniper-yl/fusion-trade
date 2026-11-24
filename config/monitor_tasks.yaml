@@ -1,64 +1,85 @@
-# 监控任务配置
+# 监控任务配置（DS-DE-154 返工版）
 # 所有阈值支持热加载（修改后自动生效，无需重启）
+# 硬边界：全部只读探测（生产库一律 file:...?mode=ro），不改业务代码/业务计划任务
 
-# 全局配置
 global:
-  # 检查间隔（秒）
   check_interval_seconds: 60
-  # 最大并发检查数
   max_concurrent_checks: 5
-  # 推送命令（预留，未配置则仅落文件）
-  # 支持占位符：{title} {message} {level} {timestamp} {task_name}
+  # 推送命令（预留，未配置则仅落文件，不报错）
   notify_cmd: ""
-  # 日志目录
   log_dir: "data/monitor/logs"
-  # 状态文件目录
   state_dir: "data/monitor/state"
+  # R-5 去重：同任务同指标 30 分钟内不重复告警（last_alert_{task}_{metric}.txt）
+  alert_dedup_minutes: 30
 
-# 任务定义
 tasks:
-  # 任务：计划任务心跳检查
+  # ------------------------------------------------------------------
+  # R-1 计划任务心跳：Get-ScheduledTaskInfo 权威读法 + 按各任务触发周期判延迟
+  # 周期依据（PM 实查 + register 脚本）：
+  #   RealtimePoll/DSDE116 每日（09:25 / 09:30+13:00）；DSDE118 周一三五 16:00；
+  #   DSDE119 每日 18:30；PostCloseIntegrityGuard 每日 17:30；
+  #   DSDE122 每月 21 日 23:10；DE065-BMonitor 当前 Disabled（跳过延迟判定）。
+  # warn/crit_gap_hours = 各自触发间隔 + 缓冲；非触发日不误报。
+  # ------------------------------------------------------------------
   - name: "scheduled_tasks_heartbeat"
     enabled: true
     type: "scheduled_task_heartbeat"
-    description: "检查 Windows 计划任务最近运行时间是否在预期窗口内"
+    description: "计划任务心跳（权威读法 Get-ScheduledTaskInfo，按任务周期判延迟）"
     schedule:
-      # cron 表达式或间隔
       interval_seconds: 300
     params:
-      # 任务名称列表（支持通配符）
-      task_names:
-        - "FusionTrader-*"
-      # 最大允许延迟（秒），超过则告警
-      max_delay_seconds: 1800
-      # 预期运行时间窗口（如有）
-      expected_windows:
-        - "09:30-15:00"
-    thresholds:
-      warning_delay_seconds: 900
-      critical_delay_seconds: 1800
+      running_stuck_minutes: 30   # State=Running 超此时长且非交易时段 → 告警
+      session_start: "09:25"
+      session_end: "15:05"
+      tasks:
+        - name: "FusionTrader-RealtimePoll"
+          warn_gap_hours: 24
+          crit_gap_hours: 30
+        - name: "FusionTrader-DSDE116-Sampler"
+          warn_gap_hours: 24
+          crit_gap_hours: 30
+        - name: "FusionTrader-DSDE118-DisclosureScheduler"
+          warn_gap_hours: 74      # 周一三五 16:00，周末最长间隔 72h + 2h 缓冲
+          crit_gap_hours: 78
+        - name: "FusionTrader-DSDE119-Spotcheck"
+          warn_gap_hours: 26
+          crit_gap_hours: 30
+        - name: "FusionTrader-PostCloseIntegrityGuard"
+          warn_gap_hours: 26
+          crit_gap_hours: 30
+        - name: "FusionTrader-DSDE122-MonthlySpotcheck"
+          warn_gap_hours: 744     # 每月一次，31 天 = 744h
+          crit_gap_hours: 800
+        - name: "FusionTrader-DE065-BMonitor"
+          warn_gap_hours: 26
+          crit_gap_hours: 30
 
-  # 任务：进程存活检查
+  # ------------------------------------------------------------------
+  # R-2 进程存活：按命令行匹配真实业务进程（业务=python.exe 跑脚本，
+  # 只按进程名匹配必然恒误报——DS-DE-152 原 pattern 写的
+  # fusiontrader_scheduler/dsde118_disclosure_scheduler 均非常驻进程）
+  # ------------------------------------------------------------------
   - name: "process_alive_check"
     enabled: true
     type: "process_alive"
-    description: "检查关键进程是否存活"
+    description: "业务真实进程存活（命令行匹配 rt_realtime_poll.py）"
     schedule:
       interval_seconds: 60
     params:
-      # 进程名称或 PID 文件路径
       processes:
-        - name: "fusiontrader_scheduler"
-          # 支持精确匹配或正则
-          match: "regex"
-          pattern: "python.*dsde118_disclosure_scheduler"
-          # 进程必须存活
+        - name: "RealtimePoll"
+          match: "contains"
+          pattern: "rt_realtime_poll.py"   # 真实常驻：python.exe scripts/rt_realtime_poll.py --loop
           required: true
+        - name: "DSDE116-Sampler"
+          match: "contains"
+          pattern: "dsde116_live_sampler.py"  # 短进程（09:30/13:00 触发），非必需
+          required: false
     thresholds:
       restart_count_warning: 3
       restart_count_critical: 5
 
-  # 任务：磁盘空间检查
+  # 磁盘空间检查（DS-DE-152 保留）
   - name: "disk_space_check"
     enabled: true
     type: "disk_space"
@@ -66,17 +87,15 @@ tasks:
     schedule:
       interval_seconds: 300
     params:
-      # 监控的路径
       paths:
         - "D:/文档/WorkBuddy/FusionTrader/data"
         - "C:/"
-      # 最小可用空间（GB）
       min_free_gb: 5
     thresholds:
       warning_free_gb: 10
       critical_free_gb: 5
 
-  # 任务：数据库大小检查
+  # 数据库大小检查（DS-DE-152 保留）
   - name: "database_size_check"
     enabled: true
     type: "database_size"
@@ -86,13 +105,12 @@ tasks:
     params:
       db_paths:
         - "D:/文档/WorkBuddy/FusionTrader/data/fusiontrader.db"
-      # 最大允许单次增长（MB/小时）
       max_growth_mb_per_hour: 100
     thresholds:
       warning_growth_mb_per_hour: 50
       critical_growth_mb_per_hour: 100
 
-  # 任务：日志错误率检查
+  # 日志错误率检查（DS-DE-152 保留）
   - name: "log_error_rate_check"
     enabled: true
     type: "log_error_rate"
@@ -104,43 +122,74 @@ tasks:
         - "data/monitor/logs"
         - "data/dsde118"
         - "data/slde094"
-      # 关键词
       error_keywords:
         - "ERROR"
         - "Exception"
         - "Traceback"
         - "CRITICAL"
         - "Failed"
-        - "Failed to"
-      # 时间窗口（秒）
       window_seconds: 300
     thresholds:
       warning_count_per_window: 5
       critical_count_per_window: 20
 
-  # 任务：数据新鲜度检查
+  # ------------------------------------------------------------------
+  # R-3 数据新鲜度：真正只读连库（mode=ro + busy_timeout），输出真实数值
+  #   realtime_heartbeat：实时库当日心跳 + 交易时段写入增量（用户最关心的
+  #   "没拿到数据"两项 L1 核心心跳）
+  #   tables：datetime 列按小时龄；纯日期列按工作日滞后（防日线 T+1 误报）
+  # ------------------------------------------------------------------
   - name: "data_freshness_check"
     enabled: true
     type: "data_freshness"
-    description: "检查关键数据表最新数据是否在预期时间范围内"
+    description: "数据新鲜度（只读连库：实时库心跳 + 写入增量 + 表最新日期）"
     schedule:
       interval_seconds: 1800
     params:
+      realtime_heartbeat:
+        db: "data/store_sys_realtime.db"
+        table: "realtime_daily_snapshot"
+        write_stale_minutes: 5   # 交易时段 5 分钟无新增 ingested_at → 告警
       tables:
-        - name: "stock_disclosure_schedule"
-          date_column: "actual_disclosure_date"
-          max_age_hours: 24
-        - name: "stock_daily"
+        - table: "stock_disclosure_schedule"
+          db: "data/fusiontrader.db"
+          date_column: "as_of"        # datetime 列（DSDE118 run 时间戳）
+          max_age_hours: 74           # 周一三五 16:00，最长 72h + 缓冲
+        - table: "stock_daily"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"   # 纯日期列 → 按工作日滞后判
+          max_age_days: 2             # 滞后>2 工作日告警。当前实测滞后 2（最新=11-20），
+                                      # 属真信号非噪音（日线入库疑似停更），保留告警交 PM 裁定
+        - table: "stock_l4_fund_flow_eastmoney"
+          db: "data/fusiontrader.db"
           date_column: "trade_date"
-          max_age_hours: 48
-        - name: "stock_l4_fund_flow_eastmoney"
-          date_column: "trade_date"
-          max_age_hours: 72
+          max_age_days: 3
     thresholds:
       warning_hours_overdue: 12
       critical_hours_overdue: 24
 
-  # 任务：内存使用检查
+  # ------------------------------------------------------------------
+  # R-4 L2 业务指标六项（全只读；阈值全部 YAML 热改）
+  # ------------------------------------------------------------------
+  - name: "l2_business_metrics"
+    enabled: true
+    type: "l2_business_metrics"
+    description: "L2 业务数据质量六项（零样本/覆盖率/写入行数/S5/RT覆盖率/降级率）"
+    schedule:
+      interval_seconds: 300
+    params:
+      dsde116_dir: "data/dsde116"
+      dsde116_expected_stocks: 3      # 应有票数（当前采样池=3 只票）
+      prod_db: "data/fusiontrader.db"
+      realtime_db: "data/store_sys_realtime.db"
+      rt_expected_pool: 2728          # 预期标的池（实时快照历史日行数≈2727~2729）
+    thresholds:
+      coverage_min_ratio: 1.0         # DSDE116 覆盖率 <100% → warning
+      s5_min_pass_rate: 0.95          # DSDE118 S5 非空率 <95% → warning
+      rt_coverage_min_ratio: 0.95     # RealtimePoll 覆盖率 <95% → warning
+      rt_degrade_max_ratio: 0.0       # 最新批次降级占比 >0% → warning
+
+  # 内存使用检查（DS-DE-152 保留）
   - name: "memory_usage_check"
     enabled: true
     type: "memory_usage"
@@ -149,15 +198,14 @@ tasks:
       interval_seconds: 120
     params:
       processes:
-        - pattern: "python.*dsde118"
+        - pattern: "rt_realtime_poll.py"
           max_mb: 1000
-        - pattern: "python.*slde094"
+        - pattern: "dsde116_live_sampler.py"
           max_mb: 500
     thresholds:
       warning_percent: 80
       critical_percent: 95
 
-# 告警级别定义
 alert_levels:
   info:
     color: "blue"
@@ -169,13 +217,8 @@ alert_levels:
     color: "red"
     description: "严重，需立即处理"
 
-# 通知模板
 notification_templates:
   default: |
     [{level}] {timestamp} - {task_name}
     {message}
     详情: {details}
-  markdown: |
-    **[{level}] {task_name}** ({timestamp})
-    {message}
-    > {details}

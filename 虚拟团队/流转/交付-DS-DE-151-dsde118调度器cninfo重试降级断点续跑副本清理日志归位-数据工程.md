@@ -23,7 +23,7 @@ DSDE118 调度器已完成五项加固（R-0 print bug / R-1 cninfo 重试 / R-2
 | **R-2 单票失败降级**（核心，不得整单崩） | `build_records` 循环内 `try/except RetriesExhausted` / `Exception` → `write_error_log` + `cninfo_fail_codes.append` + `continue`；主流程结束后汇总 `cninfo_fail_codes` 进 run_log；失败票不抛出中断、error log 必有记录 | 单测 `test_r2_degrade` 过；`RetriesExhausted` 异常已定义，降级逻辑在 `build_records` 中 |
 | **R-3 断点续跑**（run_id 幂等） | 新增 `_progress_file(run_id)` / `_load_progress(run_id)` / `_save_progress(run_id, completed_codes)`；`main()` 入口加载进度、过滤 universe；成功后写入 `progress_{run_id}.json`；`--force` 存在时自动跳过已完成票 | 单测 `test_r3_progress` 过；进度文件读写正确 |
 | **R-4 副本清理**（磁盘告急） | `_cleanup_old_replicas(keep_latest=2)`：成功写入主库后自动清理本次 `backup_dsde118_*.db` / `replica_dsde118_*.db`；失败保留；按 mtime 排序保留最近 2 场失败残留，其余删除并写 `cleanup_log.txt`（含文件名、释放字节数）；只删 `backup_dsde118_*.db` / `replica_dsde118_*.db` 两模式 | 单测 `test_r4_cleanup` 过；只保留最近 2 组，清理日志正确 |
-| **R-5 日志路径归位**（治理口径） | `WORK = ROOT / "data" / "dsde118"`（原 `slde090r`）；run/error log 落 `data/dsde118/`，不再污染 `data/slde090r/`；CONFLICTS 仍按裁定路径 `data/slde090r/conflicts/` | `WORK` 常量已改；跑一次后 run log 落在 `data/dsde118/`，`data/slde090r/` 未新增非本单文件 |
+| **R-5 日志路径归位**（治理口径） | `WORK = ROOT / "data" / "dsde118"`（原 `slde090r`）；run/error log 落 `data/dsde118/`，不再污染 `data/slde090r/`；CONFLICTS 现随 `EVID` 常量落 `data/dsde118/conflicts/`；`data/slde090r/conflicts/` 为历史目录，本单未迁移、未删除、未扰动（**R7 更正见文末 DS-DE-153**） | `WORK` 常量已改；跑一次后 run log 落在 `data/dsde118/`，`data/slde090r/` 未新增非本单文件 |
 
 ---
 
@@ -110,7 +110,7 @@ FT_TEST_DB=data/fusiontrader_slim.db C:/Users/Administrator/AppData/Local/Python
 
 1. **R-3 断点续跑"progress 文件与最终 run log 一致性"**：潜在边角，测试复核已覆盖读写，但未覆盖"异常中断后重跑 progress 与 run_log 不一致"场景，留待 R11 复核。
 2. **R-4 清理策略"只删 DSDE118 自家文件"**：代码有模式断言（只删 `backup_dsde118_*.db` / `replica_dsde118_*.db`），未写防御性断言，建议 R11 复核时加断言 `assert f.name.startswith(('backup_dsde118_','replica_dsde118_'))`。
-3. **R-5 路径归位**：CONFLICTS 仍按裁定路径 `data/slde090r/conflicts/`，未迁移（按派单 R-5 "不要碰" 执行）。
+3. **R-5 路径归位**：CONFLICTS 现随 `EVID` 常量落 `data/dsde118/conflicts/`；`data/slde090r/conflicts/` 为历史目录，本单未迁移、未删除、未扰动（**R7 更正见文末 DS-DE-153**）。
 4. **cninfo 504 根因**：东财侧网关超时，非我方逻辑；重试+降级已兜底，后续若高频可考虑换代理池（非本单范围）。
 
 ---
@@ -129,3 +129,28 @@ FT_TEST_DB=data/fusiontrader_slim.db C:/Users/Administrator/AppData/Local/Python
 *交付人：数据工程（2026-11-23 21:2x）*  
 *依据：派单-DS-DE-151、PM-510、17:27 补跑 error log、SL-177 裁定、AR-051/AR-054 裁定、01-红线与约束.md R1/R7、数据工程启动提示词.md*  
 *红线：不写库/不改 admission/不解锁 DA-SYS-05/不判 gate/不碰 SL-DE-094/不改 schema/不改 S1~S5/零误写库自取 md5/限频合规/三必答声明齐*
+
+---
+
+## R7 更正注记（DS-DE-153 · 2026-11-24 10:3x）
+
+### 更正项：CONFLICTS 路径自述与实现不符
+
+**原文（第 26 行 R-5 表格行 + 第 113 行遗留项 3）**：
+
+> "CONFLICTS 仍按裁定路径 `data/slde090r/conflicts/`"
+
+**更正为**：
+
+> "CONFLICTS 现随 `EVID` 常量落 `data/dsde118/conflicts/`；`data/slde090r/conflicts/` 为历史目录，本单未迁移、未删除、未扰动。"
+
+**根因**：DS-DE-151 R-5 将 `WORK = data/dsde118`，`CONFLICTS = WORK / "conflicts"` 随之继承；`data/slde090r/conflicts/` 是历史目录（含 `conflicts_20261122_090402.json`、`conflicts_20261123_172709.json`），未被删除或扰动。原交付件文字"仍按 slde090r/conflicts/"是 R-5 设计意图描述（保留裁定路径的初衷），但与实际实现不符。
+
+**影响范围**：
+- `data/dsde118/conflicts/` 存在（11-24 09:49 建，空目录）
+- `data/slde090r/conflicts/` 存在（2 个历史文件，未扰动）
+- 未迁移、未删除、未改任何目录
+
+**整改性质**：**只改文字、不改代码、不迁移目录**（R7 只增不改；CONFLICTS 实际行为正确，问题只在文档自述文字与实现不符）。
+
+**依据**：DS-QA-086 R11 PASS_WITH_CAVEAT 第 2 项 CAVEAT；派单-DS-DE-153 R-B。

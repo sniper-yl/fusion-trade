@@ -1,24 +1,28 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""DS-DE-152 监控任务自测脚本
+"""DS-DE-152/154 监控任务自测脚本
 
 自测 monitor_tasks.py 的核心功能：
-- 配置热加载
-- 各检查器基础逻辑
-- 推送命令占位符替换
-- 结果落盘格式
+- 配置热加载 / 状态持久化 / 通用运维检查器 / 通知占位符 / YAML 语法
+- DS-DE-154 返工新增：问题 A~E 回归用例
+  A: 心跳用 Get-ScheduledTaskInfo（mock 验证命令行含权威读法 + 不再误报从未运行）
+  B: 进程存活按命令行匹配（mock psutil，命中输出 PID、未命中才 CRITICAL）
+  C: DataFreshness 真正只读连库（临时 sqlite 实测心跳/写入增量数值）
+  D: L2 六项业务指标真实输出（临时样本文件 + 临时库）
+  E: last_alert 30 分钟去重（连续 3 次同告警只放行 1 次）
 
 红线遵守：不写库、不改业务代码、不改计划任务、不装包、不常驻。
 运行时使用独立临时目录，不污染 data/monitor/ 生产目录。
 """
 
+import json
+import os
 import sys
 import tempfile
 import time
-import json
-import os
+from datetime import datetime, timedelta
 from pathlib import Path
-from datetime import datetime
+from unittest import mock
 
 # 添加项目根目录
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -183,17 +187,298 @@ def test_config_yaml_syntax():
     _assert(len(tasks) >= 5, f"定义 {len(tasks)} 个任务")
 
 
+# =========================================================================
+# DS-DE-154 返工回归用例（问题 A~E）
+# =========================================================================
+
+def test_heartbeat_uses_taskinfo():
+    """回归 A：心跳必须用 Get-ScheduledTaskInfo 权威读法，不再误报"从未运行"。"""
+    print("\n=== T7: 心跳权威读法（问题 A 回归）===")
+    from scripts.monitor_tasks import ScheduledTaskHeartbeatChecker, StateManager
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sm = StateManager(Path(tmp))
+        cfg = {
+            "name": "hb", "type": "scheduled_task_heartbeat",
+            "params": {
+                "tasks": [
+                    {"name": "FusionTrader-DSDE116-Sampler",
+                     "warn_gap_hours": 24, "crit_gap_hours": 30},
+                    {"name": "FusionTrader-Disabled-One",
+                     "warn_gap_hours": 24, "crit_gap_hours": 30},
+                ],
+            },
+            "thresholds": {},
+        }
+        now_iso = datetime.now().isoformat()
+        fake = json.dumps([
+            {"TaskName": "FusionTrader-DSDE116-Sampler", "State": "Ready",
+             "LastRunTime": now_iso, "NextRunTime": "", "LastTaskResult": 0},
+            {"TaskName": "FusionTrader-Disabled-One", "State": "Disabled",
+             "LastRunTime": "", "NextRunTime": "", "LastTaskResult": 4294967295},
+        ])
+        captured = {}
+
+        def fake_run(cmd, **kw):
+            captured["cmd"] = " ".join(cmd)
+            r = mock.Mock(returncode=0, stdout=fake, stderr="")
+            return r
+
+        with mock.patch("scripts.monitor_tasks.subprocess.run", side_effect=fake_run):
+            checker = ScheduledTaskHeartbeatChecker("hb", cfg, sm)
+            results = checker.check()
+
+        # A-1 命令行必须含 Get-ScheduledTaskInfo（权威读法），不能只有 Get-ScheduledTask
+        _assert("Get-ScheduledTaskInfo" in captured.get("cmd", ""),
+                "心跳查询含 Get-ScheduledTaskInfo 权威读法")
+        _assert("LastTaskResult" in captured.get("cmd", ""),
+                "心跳查询取 LastTaskResult")
+        # A-2 有 LastRunTime 的任务不再误报"从未运行"，级别 info
+        by = {r.details.get("task_name"): r for r in results}
+        ok = by.get("FusionTrader-DSDE116-Sampler")
+        _assert(ok is not None and ok.level == "info" and "从未运行" not in ok.message,
+                "正常任务不误报『从未运行』")
+        # A-3 Disabled 任务跳过延迟判定、不误报
+        dis = by.get("FusionTrader-Disabled-One")
+        _assert(dis is not None and "禁用" in dis.message and dis.passed,
+                "Disabled 任务跳过延迟判定")
+        # A-4 按各任务周期判延迟：同一延迟(40h)在日任务=critical、月任务=info
+        cfg2 = {"name": "hb2", "type": "scheduled_task_heartbeat",
+                "params": {"tasks": [
+                    {"name": "T-Daily", "warn_gap_hours": 24, "crit_gap_hours": 30},
+                    {"name": "T-Monthly", "warn_gap_hours": 744, "crit_gap_hours": 800}]},
+                "thresholds": {}}
+        ago40 = (datetime.now() - timedelta(hours=40)).isoformat()
+        fake2 = json.dumps([
+            {"TaskName": "T-Daily", "State": "Ready", "LastRunTime": ago40,
+             "NextRunTime": "", "LastTaskResult": 0},
+            {"TaskName": "T-Monthly", "State": "Ready", "LastRunTime": ago40,
+             "NextRunTime": "", "LastTaskResult": 0},
+        ])
+        with mock.patch("scripts.monitor_tasks.subprocess.run",
+                        side_effect=lambda cmd, **kw: mock.Mock(
+                            returncode=0, stdout=fake2, stderr="")):
+            res2 = ScheduledTaskHeartbeatChecker("hb2", cfg2, sm).check()
+        by2 = {r.details["task_name"]: r for r in res2}
+        _assert(by2["T-Daily"].level == "critical" and by2["T-Monthly"].level == "info",
+                "同一延迟按各自触发周期分级（日任务告警、月任务不告警）")
+
+
+def test_process_cmdline_match():
+    """回归 B：进程存活按命令行匹配，命中输出 PID；required=false 未命中不误报 CRITICAL。"""
+    print("\n=== T8: 进程命令行匹配（问题 B 回归）===")
+    from scripts.monitor_tasks import ProcessAliveChecker, StateManager
+    import psutil
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sm = StateManager(Path(tmp))
+        cfg = {"name": "pa", "type": "process_alive",
+               "params": {"processes": [
+                   {"name": "RealtimePoll", "pattern": "rt_realtime_poll.py",
+                    "required": True, "match": "contains"},
+                   {"name": "Sampler", "pattern": "dsde116_live_sampler.py",
+                    "required": False, "match": "contains"}]},
+               "thresholds": {}}
+
+        class FakeProc:
+            def __init__(self, pid, cmdline):
+                self.info = {"pid": pid, "name": "python.exe",
+                             "cmdline": cmdline.split()}
+
+        procs = [FakeProc(22800, "python.exe scripts/rt_realtime_poll.py --loop")]
+        with mock.patch.object(psutil, "process_iter", side_effect=lambda attrs: iter(procs)):
+            results = ProcessAliveChecker("pa", cfg, sm).check()
+        by = {r.details["process_name"]: r for r in results}
+        _assert(by["RealtimePoll"].passed and by["RealtimePoll"].level == "info"
+                and 22800 in by["RealtimePoll"].details.get("pids", []),
+                "命令行命中真实进程并输出 PID")
+        _assert(by["Sampler"].passed and by["Sampler"].level == "info",
+                "required=false 未命中不误报 CRITICAL")
+        # required=true 未命中 → CRITICAL
+        with mock.patch.object(psutil, "process_iter",
+                               side_effect=lambda attrs: iter([])):
+            results2 = ProcessAliveChecker("pa", cfg, sm).check()
+        by2 = {r.details["process_name"]: r for r in results2}
+        _assert(not by2["RealtimePoll"].passed and by2["RealtimePoll"].level == "critical",
+                "required=true 未命中报 CRITICAL")
+
+
+def test_data_freshness_real_query():
+    """回归 C：DataFreshnessChecker 真正只读连库并输出真实数值（非占位文案）。"""
+    print("\n=== T9: 数据新鲜度真连库（问题 C 回归）===")
+    import sqlite3
+    from scripts.monitor_tasks import DataFreshnessChecker, StateManager
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        sm = StateManager(tmp_path)
+        # 建临时实时库：当日 3 行，ingested_at 最新
+        rt_db = tmp_path / "rt.db"
+        c = sqlite3.connect(rt_db)
+        c.execute("create table realtime_daily_snapshot "
+                  "(code text, trade_date text, ingested_at text, source text)")
+        today = datetime.now().strftime("%Y-%m-%d")
+        now_iso = datetime.now().isoformat(timespec="seconds")
+        c.executemany("insert into realtime_daily_snapshot values (?,?,?,?)",
+                      [("000001", today, now_iso, "realtime"),
+                       ("600519", today, now_iso, "realtime"),
+                       ("000933", today, now_iso, "realtime")])
+        c.commit(); c.close()
+        # 建临时生产库
+        prod_db = tmp_path / "prod.db"
+        c = sqlite3.connect(prod_db)
+        c.execute("create table stock_daily (trade_date text)")
+        c.execute("insert into stock_daily values (?)", (today,))
+        c.commit(); c.close()
+
+        cfg = {"name": "df", "type": "data_freshness",
+               "params": {
+                   "realtime_heartbeat": {"db": str(rt_db), "write_stale_minutes": 5},
+                   "tables": [{"table": "stock_daily", "db": str(prod_db),
+                               "date_column": "trade_date", "max_age_days": 2}]},
+               "thresholds": {}}
+        results = DataFreshnessChecker("df", cfg, sm).check()
+        msgs = " | ".join(r.message for r in results)
+        _assert("需实现" not in msgs, "无占位文案『需实现数据库查询』")
+        hb = [r for r in results if r.details.get("metric") == "rt:trade_date"]
+        _assert(hb and hb[0].level == "info" and hb[0].details.get("latest_trade_date") == today
+                and hb[0].details.get("rows") == 3,
+                "实时库心跳输出真实 trade_date 与行数")
+        td = [r for r in results if r.details.get("metric") == "table:stock_daily"]
+        _assert(td and td[0].passed and td[0].details.get("workday_lag") == 0,
+                "stock_daily 纯日期列按工作日滞后=0 通过")
+        # 空表 → critical（真能查，不是恒 info）
+        c = sqlite3.connect(rt_db); c.execute("delete from realtime_daily_snapshot"); c.commit(); c.close()
+        results2 = DataFreshnessChecker("df", cfg, sm).check()
+        hb2 = [r for r in results2 if r.details.get("metric") == "rt:trade_date"]
+        _assert(hb2 and not hb2[0].passed, "实时库清空后心跳告警（非恒真）")
+
+
+def test_l2_metrics_real_output():
+    """回归 D：L2 六项每项真实数值输出。"""
+    print("\n=== T10: L2 六项业务指标（问题 D 回归）===")
+    import sqlite3
+    from scripts.monitor_tasks import L2BusinessMetricsChecker, StateManager
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        sm = StateManager(tmp_path)
+        today = datetime.now().strftime("%Y-%m-%d")
+
+        # dsde116 样本：2/3 只票（覆盖率不足应 warning），行数>0
+        d116 = tmp_path / "d116"; d116.mkdir()
+        (d116 / f"samples_{today}_000933.jsonl").write_text('{"a":1}\n{"a":2}\n', encoding="utf-8")
+        (d116 / f"samples_{today}_600519.jsonl").write_text('{"a":1}\n', encoding="utf-8")
+
+        # 生产库披露表：批次 10 行、change>0 4 行、S5 非空 8 行（80%<95% 应告警）
+        prod = tmp_path / "prod.db"
+        c = sqlite3.connect(prod)
+        c.execute("create table stock_disclosure_schedule "
+                  "(code text, as_of text, change_count int, actual_disclosure_date text)")
+        as_of = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        for i in range(10):
+            c.execute("insert into stock_disclosure_schedule values (?,?,?,?)",
+                      (str(i), as_of, 1 if i < 4 else 0, "2026-11-20" if i < 8 else ""))
+        c.commit(); c.close()
+
+        # 实时库：当日 2 行（覆盖率 2/2728 极低 → warning；全 realtime → 无降级）
+        rt = tmp_path / "rt.db"
+        c = sqlite3.connect(rt)
+        c.execute("create table realtime_daily_snapshot "
+                  "(code text, trade_date text, ingested_at text, source text)")
+        c.executemany("insert into realtime_daily_snapshot values (?,?,?,?)",
+                      [("000001", today, as_of, "realtime"),
+                       ("600519", today, as_of, "realtime")])
+        c.commit(); c.close()
+
+        cfg = {"name": "l2", "type": "l2_business_metrics",
+               "params": {"dsde116_dir": str(d116), "dsde116_expected_stocks": 3,
+                          "prod_db": str(prod), "realtime_db": str(rt),
+                          "rt_expected_pool": 2728},
+               "thresholds": {"coverage_min_ratio": 1.0, "s5_min_pass_rate": 0.95,
+                              "rt_coverage_min_ratio": 0.95, "rt_degrade_max_ratio": 0.0}}
+        results = L2BusinessMetricsChecker("l2", cfg, sm).check()
+        metrics = {r.details.get("metric"): r for r in results}
+        _assert(metrics.get("l2:dsde116_zero_sample", results[0]).passed,
+                "DSDE116 单轮样本>0 → 通过")
+        _assert("l2:dsde116_coverage" in metrics and not metrics["l2:dsde116_coverage"].passed,
+                "DSDE116 覆盖率 2/3 <100% → 告警")
+        _assert("l2:dsde118_write_rows" in metrics and metrics["l2:dsde118_write_rows"].passed
+                and metrics["l2:dsde118_write_rows"].details.get("changed") == 4,
+                "DSDE118 写入行数输出真实 changed=4")
+        _assert("l2:dsde118_s5_pass" in metrics and not metrics["l2:dsde118_s5_pass"].passed,
+                "DSDE118 S5 通过率 80% <95% → 告警")
+        _assert("l2:rt_poll_coverage" in metrics and not metrics["l2:rt_poll_coverage"].passed,
+                "RealtimePoll 覆盖率 2/2728 <95% → 告警")
+        _assert("l2:rt_poll_degrade" in metrics and metrics["l2:rt_poll_degrade"].passed,
+                "RealtimePoll 最新批次无降级 → 通过")
+        # 六项齐全
+        need = {"l2:dsde116_zero_sample", "l2:dsde116_coverage", "l2:dsde118_write_rows",
+                "l2:dsde118_s5_pass", "l2:rt_poll_coverage", "l2:rt_poll_degrade"}
+        _assert(need.issubset(set(metrics)), "L2 六项指标全部有输出")
+
+
+def test_alert_dedup():
+    """回归 E：同任务同指标 30 分钟内连续 3 次告警只放行 1 次。"""
+    print("\n=== T11: 告警去重（问题 E 回归）===")
+    from scripts.monitor_tasks import MonitorRunner, CheckResult
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        cfg_path = tmp_path / "cfg.yaml"
+        cfg_path.write_text("global:\n  alert_dedup_minutes: 30\ntasks: []\n", encoding="utf-8")
+        runner = MonitorRunner(cfg_path)
+        # 重定向告警目录到临时目录（不污染 data/monitor/）
+        import scripts.monitor_tasks as mt
+        orig_dir = mt.ALERT_DIR
+        mt.ALERT_DIR = tmp_path
+        try:
+            r = CheckResult(task_name="t1", check_type="X", timestamp="now",
+                            level="critical", message="boom",
+                            details={"metric": "m1"}, passed=False)
+            first = runner.should_alert(r)
+            second = runner.should_alert(r)
+            third = runner.should_alert(r)
+            _assert(first is True and second is False and third is False,
+                    "连续 3 次同任务同指标只放行 1 次")
+            # 不同 metric 不受影响
+            r2 = CheckResult(task_name="t1", check_type="X", timestamp="now",
+                             level="warning", message="other",
+                             details={"metric": "m2"}, passed=False)
+            _assert(runner.should_alert(r2) is True,
+                    "同任务不同指标不互相去重")
+            # info 不告警
+            r3 = CheckResult(task_name="t1", check_type="X", timestamp="now",
+                             level="info", message="ok", details={"metric": "m3"}, passed=True)
+            _assert(runner.should_alert(r3) is False, "info 级别不触发告警")
+            # 过期窗口后放行
+            af = runner._alert_file("t1", "m1")
+            af.write_text((datetime.now() - timedelta(minutes=31)).isoformat(timespec="seconds"),
+                          encoding="utf-8")
+            _assert(runner.should_alert(r) is True, "超 30 分钟窗口后再次放行")
+            # 去重文件命名符合派单 last_alert_{task}_{metric}.txt
+            _assert(af.name.startswith("last_alert_t1_m1"), "去重文件命名 last_alert_*.txt")
+        finally:
+            mt.ALERT_DIR = orig_dir
+
+
 def main():
     print("=" * 50)
-    print("DS-DE-152 监控任务自测")
+    print("DS-DE-152/154 监控任务自测")
     print("=" * 50)
-    
+
     test_config_watcher()
     test_state_manager()
     test_disk_space_checker()
     test_log_error_rate_checker()
     test_notify_cmd()
     test_config_yaml_syntax()
+    # DS-DE-154 返工回归（问题 A~E）
+    test_heartbeat_uses_taskinfo()
+    test_process_cmdline_match()
+    test_data_freshness_real_query()
+    test_l2_metrics_real_output()
+    test_alert_dedup()
     
     print("\n" + "=" * 50)
     print(f"结果: ✅ {len(PASS)} 通过 | ❌ {len(FAIL)} 失败")

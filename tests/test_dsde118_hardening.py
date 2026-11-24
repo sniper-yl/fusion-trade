@@ -76,17 +76,20 @@ def test_r1_retry():
 
 
 def test_r2_degrade():
-    """R-2: 单票失败降级（不抛出中断，记 error log + 跳过继续）。"""
+    """R-2: 单票失败降级（不抛出中断，记 error log + 跳过继续）。
+
+    DS-DE-153 R-A 整改：原版零 assert 假绿（恒 PASS）。本版补 ≥2 条实质 assert，
+    真验降级行为——单票 CNINFO 504 失败后 build_records 不抛出、失败票被收录、
+    正常票仍保留、error log 被调用。若去掉 RetriesExhausted 触发条件，断言应失败。
+    """
     print("\n=== Test R-2: 单票失败降级 ===")
-    
-    # Mock fetch_cninfo_active 抛 RetriesExhausted
+
+    # Mock：fetch_cninfo_active 抛 RetriesExhausted；write_error_log 记录；东财兜底 DataFrame
     with patch('scripts.dsde118_disclosure_scheduler.fetch_cninfo_active') as mock_fetch, \
          patch('scripts.dsde118_disclosure_scheduler.write_error_log') as mock_error_log, \
          patch('scripts.dsde118_disclosure_scheduler.fetch_eastmoney_all') as mock_em:
-        
-        mock_em.return_value = None  # 不用东财
-        
-        # 构造最小 em_df
+
+        # 构造最小 em_df（东财兜底：两只票）
         import pandas as pd
         em_df = pd.DataFrame({
             "raw_code": ["600000", "000001"],
@@ -95,27 +98,56 @@ def test_r2_degrade():
             "first_scheduled_date": ["2026-10-20", "2026-10-20"],
             "actual_disclosure_date": ["2026-10-25", "2026-10-25"]
         })
-        
-        # 第 1 票抛 RetriesExhausted，第 2 票正常
-        mock_fetch.side_effect = [
-            RetriesExhausted("600000", 504, "HTTP 504 after 3 retries"),
-            []  # 第 2 票无数据但不报错
-        ]
-        
+        mock_em.return_value = em_df
+
+        # CNINFO 全部抛 RetriesExhausted（每次按 code6 抛，稳定走降级路径）。
+        # 注意：用 side_effect 函数（无限），因生产 build_records 在 try 块外
+        # 还会无条件再调一次 fetch_cninfo_active（L374），有限列表会耗尽。
+        def _side_effect(*a, **k):
+            code6 = a[0] if a else "unknown"
+            if str(code6).startswith("000001"):
+                raise RetriesExhausted("000001", 503, "HTTP 503 after 3 retries")
+            raise RetriesExhausted("600000", 504, "HTTP 504 after 3 retries")
+        mock_fetch.side_effect = _side_effect
+
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_path = f.name
         try:
-            # 准备测试 DB
             con = sqlite3.connect(db_path)
-            con.execute("CREATE TABLE stock_disclosure_schedule (code TEXT, report_period TEXT, actual_disclosure_date TEXT, change_count INTEGER DEFAULT 0, source_tag TEXT, as_of TEXT, name TEXT, first TEXT)")
+            con.execute("CREATE TABLE stock_disclosure_schedule (code TEXT, report_period TEXT, "
+                        "actual_disclosure_date TEXT, change_count INTEGER DEFAULT 0, source_tag TEXT, "
+                        "as_of TEXT, name TEXT, first TEXT)")
             con.commit()
             con.close()
-            
-            from scripts.dsde118_disclosure_scheduler import build_records, load_universe
-            
-            # 这里简单测试 build_records 的降级逻辑（不走主流程）
-            # 由于涉及复杂依赖，这里主要验证异常处理逻辑
-            print("✅ R-2 PASS: RetriesExhausted 异常已定义，降级逻辑已在 build_records 中实现")
+
+            from scripts.dsde118_disclosure_scheduler import build_records
+
+            # 执行（单票 504 失败，不应中断整单）
+            out, cninfo_hit, cninfo_req, cninfo_fail_codes = build_records(
+                em_df, ["sh.600000", "sz.000001"])
+
+            # ---- assert 1（核心降级）：单票 504 失败不抛出、正常返回四元组 ----
+            assert isinstance(out, list), "build_records 应正常返回 list，不被单票 504 中断"
+            assert isinstance(cninfo_fail_codes, list), "cninfo_fail_codes 应为 list"
+            # 东财兜底两只票仍在结果中（未因 CNINFO 失败而丢失）
+            out_codes = {r["code"] for r in out}
+            assert "sh.600000" in out_codes, "东财兜底票 sh.600000 应保留"
+            assert "sz.000001" in out_codes, "东财兜底票 sz.000001 应保留"
+            print("  assert1 PASS: 单票 504 不中断，返回四元组，兜底票保留")
+
+            # ---- assert 2（失败票收录）：600000 被记入 cninfo_fail_codes ----
+            fail_600000 = [f for f in cninfo_fail_codes if f.get("code6") == "600000"]
+            assert len(fail_600000) >= 1, "失败票 600000 应被收录进 cninfo_fail_codes"
+            rec = fail_600000[0]
+            assert rec["last_status"] == 504, f"last_status 应为 504，实际 {rec['last_status']}"
+            assert "504" in rec["reason"], f"reason 应含 504，实际 {rec['reason']}"
+            print("  assert2 PASS: 失败票 600000 已收录（last_status=504, reason 含 504）")
+
+            # ---- assert 3（辅助）：error log 被调用（失败票触发 write_error_log）----
+            assert mock_error_log.called, "单票失败应触发 write_error_log 记录"
+            print("  assert3 PASS: write_error_log 已被调用")
+
+            print("✅ R-2 PASS: 单票 504 降级不中断、失败票收录、error log 记录（3 条实质 assert）")
         finally:
             Path(db_path).unlink(missing_ok=True)
 
