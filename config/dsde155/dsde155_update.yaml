@@ -1,0 +1,181 @@
+# DS-DE-155 · TDX 本地数据每日定期更新入库 + 未更新检测提示 · 机制配置
+# 设计：
+#  - 三类数据分别配置「本地源路径/产物 → 库内目标表 → 刷新频率 → 检测口径」
+#  - 日线/分钟线走「每日增量入库」（R-1/R-2），维度数据走「手动/按周可触发的刷新入口」（R-3）
+#  - 检测模块（R-4）只读，对比「本地产物最新日期 vs 库内最新日期 vs 预期交易日」，落后则提示
+#  - 计划任务（R-5）交易日触发，复用 data/de030/trade_calendar_hist.json（非 weekday<5）
+#  - 硬边界：不造数、不改业务代码、写库走 DS-DE-008 六步、不改既有业务计划任务、不装包、不常驻
+
+# =============== R-1 日线每日增量入库 ===============
+daily:
+  enabled: true
+  source:
+    tdx_dir: "D:\\new_tdx"                  # 通达信本地客户端根目录
+    market_subdirs:
+      - "sh"
+      - "sz"
+      - "bj"                                  # 北交按既有口径如实登记，MVP 默认只 sh+sz 入主库
+    file_glob: "*.day"
+  db:
+    target_table: "stock_daily"
+    db_path: "data/fusiontrader.db"
+    vendor: "tdx_local"
+    source_tag: "post_close"
+    level_tag: "advice"
+    adj_factor_none: true                    # R1 不回填复权因子，COALESCE 保留既有值
+  code_set:
+    a_list_cache: "data/.a_list_cache.txt"   # 权威全 A 股 sh+sz（MVP 口径）
+    include_bj_in_db: false                  # 北交本地有数据但 MVP 不入库，仅检测
+  freshness:
+    # 库内 stock_daily 最新 trade_date 落后本地产物最新日期 ≥N 个交易日 → 提示
+    stale_trading_days: 1
+    # 检测时对照的「预期最新交易日」来源（取本地产物最大日期，若本地产物空则用 today 对照交易日历）
+    expected_date_from: "local_max"          # local_max | today
+
+# =============== R-2 分钟线（现状：不入 min_bar，仅检测本地文件新鲜度） ===============
+minute:
+  enabled: true
+  # 现状核实（data/dsde155/minute_status_check.json）：
+  #   实时库 min_bar=0 行、sync_state 1m/5m 行数=0（DS-DE-058 11-16 建基准后未灌入）；
+  #   realtime_minute_snapshot=12 行（tencent 源、当日采样）；
+  #   → 设计口径：分钟线「实时走 realtime_minute_snapshot 采样」「历史走 DS-DE-026 手动全量灌 min_bar」，
+  #   本机制不自动灌 min_bar（避免与手动全量/实时采样双写冲突），仅做「本地文件新鲜度检测」。
+  policy: "detect_only"                      # detect_only | incremental_import
+  source:
+    tdx_root: "D:\\new_tdx\\vipdoc"
+    markets:
+      - "sh"
+      - "sz"
+      - "bj"
+    files:
+      - {freq: "1m", subdir: "minline", ext: ".lc1"}
+      - {freq: "5m", subdir: "fzline",  ext: ".lc5"}
+    # 本地文件「最新记录日期」= 抽样 200 个文件的末条记录日期（避免全量扫描 19,258 文件）
+    sample_files: 200
+    sample_seed: 42                           # 固定 seed，结果可复现
+  db:
+    target_table: "min_bar"                  # 仅检测用，不写
+    db_path: "data/store_sys_realtime.db"
+    # 若 policy=incremental_import，则复用 scripts/parse_minute_store.parse_lc_file + INSERT OR REPLACE
+    incremental_import: false
+  freshness:
+    # 本地产物最新记录日期 落后「预期最新交易日」≥N 个交易日 → 提示
+    stale_trading_days: 1
+
+# =============== R-3 维度数据定期刷新（手动/按周可触发） ===============
+dimension:
+  enabled: true
+  # 每类数据：本地产物 → 目标表 → 刷新频率 → 一致性核对方式
+  # 频率：daily=每日增量 / weekly=每周手动 / snapshot=低频按需
+  mappings:
+    - id: "industry"
+      label: "行业表（通达信 3 级 + 申万 3 级）"
+      source_artifact: "data/tdx_parsed/B4_blocks/tdx_blocks_industry.parquet"
+      target_table: "stock_industry"
+      frequency: "weekly"
+      refresh_enabled: false               # 待 PM 确认本地产物格式与目标表 schema 映射后启用
+      snapshot_date_column: "snapshot_date"
+      consistency_check:
+        min_rows: 5000
+        expect_snapshot_date: "today"
+    - id: "industry_tree"
+      label: "行业树（ZJHHY/SWHY/TDXNHY）"
+      source_artifact: "data/tdx_parsed/B4_blocks/tdxhy.parquet"
+      target_table: "industry_tree"
+      frequency: "snapshot"
+      refresh_enabled: false               # 待 PM 确认映射后启用
+      snapshot_date_column: null
+      consistency_check:
+        min_rows: 500
+    - id: "concept_block"
+      label: "概念板块（东财 BK + 通达信 88 系）"
+      source_artifact: "data/tdx_parsed/B4_blocks/tdx_blocks_concept.parquet"
+      target_table: "concept_block"
+      frequency: "weekly"
+      refresh_enabled: false               # 待 PM 确认映射后启用
+      snapshot_date_column: "snapshot_date"
+      consistency_check:
+        min_rows: 700
+        expect_snapshot_date: "today"
+    - id: "concept_membership"
+      label: "概念-股票归属"
+      source_artifact: "data/tdx_parsed/B4_blocks/tdx_blocks_stock_to_hy.parquet"
+      target_table: "concept_membership"
+      frequency: "weekly"
+      refresh_enabled: false               # 待 PM 确认映射后启用
+      snapshot_date_column: "snapshot_date"
+      consistency_check:
+        min_rows: 100000
+        expect_snapshot_date: "today"
+    - id: "zs_index"
+      label: "指数/风格板块（通达信 88 系）"
+      source_artifact: "data/tdx_parsed/B4_blocks/tdx_blocks_zs_map.parquet"
+      target_table: "zs_index"
+      frequency: "snapshot"
+      refresh_enabled: false               # 待 PM 确认映射后启用
+      snapshot_date_column: "snapshot_date"
+      consistency_check:
+        min_rows: 500
+        expect_snapshot_date: "today"
+    - id: "stock_meta"
+      label: "代码基础表（B3 base.dbf）"
+      source_artifact: "data/tdx_parsed/B3_base_dbf/base_dbf.csv"
+      target_table: "stock_meta"
+      frequency: "snapshot"
+      refresh_enabled: false               # 待 PM 确认映射后启用
+      snapshot_date_column: null
+      consistency_check:
+        min_rows: 5000
+    - id: "trade_calendar"
+      label: "交易日历"
+      source_artifact: "data/de030/trade_calendar_hist.json"
+      target_table: "trade_calendar"
+      frequency: "daily"
+      refresh_enabled: true                 # 唯一 daily 启用项（JSON 格式、schema 已知、幂等 INSERT OR IGNORE）
+      snapshot_date_column: null
+      # daily 检测口径：库内 MAX(trade_date) ≥ 本地产物最大日期（无新交易日则 info）
+      daily_check:
+        use_max_trade_date: true
+      consistency_check:
+        min_rows: 4000
+  refresh_entrypoint:
+    # 手动/按周触发：python scripts/dsde155/dsde155_main.py --dimension industry
+    # 全部刷新：python scripts/dsde155/dsde155_main.py --dimension all
+    # 仅检测不刷新：python scripts/dsde155/dsde155_main.py --dimension detect-only
+
+# =============== R-4 本地未更新检测提示（只读，不写库修复） ===============
+detect:
+  enabled: true
+  trade_calendar_json: "data/de030/trade_calendar_hist.json"
+  # 去重：同一天同一条提示只输出一次（参考 monitor 30 分钟去重思路，这里按「自然日」去重）
+  dedup:
+    enabled: true
+    scope: "per_day_per_metric"               # per_day_per_metric | per_30min
+    state_dir: "data/monitor/last_alert"      # 与 monitor_tasks.py 共用目录，文件名前缀 dsde155_
+  output:
+    log_dir: "data/dsde155/detect"
+    console_visible: true                     # 控制台打印 + 落日志双通道
+    log_filename_pattern: "detect_{ts}.json"  # ts=YYYYMMDD_HHMMSS
+    # 提示内容字段（每条）：data_class / local_latest / db_latest / expected_date / lag_trading_days / severity
+    severity_levels: ["info", "warning", "critical"]
+    # severity 判据（YAML 热改）
+    critical_lag_trading_days: 3              # 滞后 ≥3 交易日 → critical
+    warning_lag_trading_days: 1               # 滞后 ≥1 交易日 → warning；否则 info
+
+# =============== R-5 每日计划任务（交易日触发，短进程） ===============
+schedule:
+  task_name: "FusionTrader-DE155-TdxDailyUpdate"
+  # 触发器：交易日 16:30 触发（盘后 30 分钟，通达信本地数据通常 16:00 前完成当日落盘）
+  trigger:
+    type: "trading_day"
+    time: "16:30"
+    trade_calendar_json: "data/de030/trade_calendar_hist.json"
+  # 命令（短进程，--once 式）
+  command: "python scripts/dsde155/dsde155_main.py --once"
+  # 不干扰既有业务任务（RealtimePoll/DSDE116/DSDE118/DSDE119 触发器一律不动）
+  do_not_touch_business_tasks:
+    - "FusionTrader-RealtimePoll"
+    - "FusionTrader-DSDE116-Sampler"
+    - "FusionTrader-DSDE118-Scheduler"
+    - "FusionTrader-DSDE119-Guard"
+    - "FusionTrader-DE152-Monitor"
