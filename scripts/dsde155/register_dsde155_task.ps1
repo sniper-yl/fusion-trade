@@ -23,7 +23,7 @@ param(
 
 # 常量
 $TaskName = "FusionTrader-DE155-TdxDailyUpdate"
-$ProjectRoot = Split-Path -Parent -Parent -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path))
 $MainScript = Join-Path $ProjectRoot "scripts\dsde155\dsde155_main.py"
 $PythonExe = "C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\python.exe"
 $WorkDir = $ProjectRoot
