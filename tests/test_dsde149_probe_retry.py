@@ -25,12 +25,21 @@ import scripts.dsde116_live_sampler as S  # noqa: E402
 
 
 class _FakeLog:
-    """捕获 log_line 输出，供断言日志留痕（R-1 逐次留痕）。"""
+    """monkeypatch 到 S.log_line，捕获日志输出供断言（R-1 逐次留痕）。"""
     def __init__(self):
         self.lines = []
 
     def __call__(self, logp, msg):
         self.lines.append(msg)
+
+
+_DUMMY_LOGP = Path("dummy.log")   # log_line 已被 monkeypatch，logp 不会被真正打开
+
+
+def _install_fake_log(monkeypatch):
+    log = _FakeLog()
+    monkeypatch.setattr(S, "log_line", log)
+    return log
 
 
 # ---------------------------------------------------------------------------
@@ -67,9 +76,9 @@ class TestLagThenTrading:
         sleeps = []
         monkeypatch.setattr(S, "sample_once", fake_probe)
         monkeypatch.setattr(S.time, "sleep", lambda s: sleeps.append(s))
-        log = _FakeLog()
+        log = _install_fake_log(monkeypatch)
 
-        st = S.probe_trading_session("u", "h", log)
+        st = S.probe_trading_session("u", "h", _DUMMY_LOGP)
         assert st == "trading", st
         assert calls["n"] == 3           # 第 3 次才确认
         assert len(sleeps) == 2          # 前两次各退避一次
@@ -87,8 +96,9 @@ class TestLagThenTrading:
         sleeps = []
         monkeypatch.setattr(S, "sample_once", fake_probe)
         monkeypatch.setattr(S.time, "sleep", lambda s: sleeps.append(s))
+        _install_fake_log(monkeypatch)
 
-        st = S.probe_trading_session("u", "h", _FakeLog())
+        st = S.probe_trading_session("u", "h", _DUMMY_LOGP)
         assert st == "trading"
         assert calls["n"] == 1
         assert sleeps == []
@@ -108,9 +118,9 @@ class TestConfirmedNonTrading:
 
         monkeypatch.setattr(S, "sample_once", fake_probe)
         monkeypatch.setattr(S.time, "sleep", lambda s: None)
-        log = _FakeLog()
+        log = _install_fake_log(monkeypatch)
 
-        st = S.probe_trading_session("u", "h", log)
+        st = S.probe_trading_session("u", "h", _DUMMY_LOGP)
         assert st == "confirmed_non_trading", st
         assert calls["n"] == S.PROBE_RETRIES     # 重试耗尽
         # 日志含确认字样 + 平台口径 caveat
@@ -122,9 +132,9 @@ class TestConfirmedNonTrading:
         monkeypatch.setattr(S, "sample_once",
                             lambda url, hdr, counted=True: [{"market_status": "午间休市"}])
         monkeypatch.setattr(S.time, "sleep", lambda s: None)
-        log = _FakeLog()
+        log = _install_fake_log(monkeypatch)
 
-        st = S.probe_trading_session("u", "h", log)
+        st = S.probe_trading_session("u", "h", _DUMMY_LOGP)
         assert st == "confirmed_non_trading"
         assert any("打点≠交易所" in m for m in log.lines)   # 不自行改判、提请裁定
 
@@ -143,9 +153,9 @@ class TestExhaustedError:
 
         monkeypatch.setattr(S, "sample_once", fake_probe)
         monkeypatch.setattr(S.time, "sleep", lambda s: None)
-        log = _FakeLog()
+        log = _install_fake_log(monkeypatch)
 
-        st = S.probe_trading_session("u", "h", log)
+        st = S.probe_trading_session("u", "h", _DUMMY_LOGP)
         assert st == "exhausted_error", st
         assert calls["n"] == S.PROBE_RETRIES
         assert any("PROBE_FAIL_EXHAUSTED" in m for m in log.lines)
@@ -165,8 +175,9 @@ class TestExhaustedError:
 
         monkeypatch.setattr(S, "sample_once", fake_probe)
         monkeypatch.setattr(S.time, "sleep", lambda s: None)
+        _install_fake_log(monkeypatch)
 
-        st = S.probe_trading_session("u", "h", _FakeLog())
+        st = S.probe_trading_session("u", "h", _DUMMY_LOGP)
         assert st == "confirmed_non_trading"
 
 

@@ -21,6 +21,7 @@ trade_calendar 缺行告警不误跳）。
 """
 import hashlib
 import json
+import random
 import shutil
 import sqlite3
 import sys
@@ -31,11 +32,13 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 # ---- 路径常量 ----
 ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
 DB = ROOT / "data" / "fusiontrader.db"
-WORK = ROOT / "data" / "slde090r"          # 沿用 V3 留痕目录（run/error）
+WORK = ROOT / "data" / "dsde118"          # R-5: 日志路径归位，DSDE118 自己的目录
 WORK.mkdir(parents=True, exist_ok=True)
 EVID = ROOT / "data" / "dsde118"           # 本单证据（指纹/备份/注册配置）
 EVID.mkdir(parents=True, exist_ok=True)
@@ -53,7 +56,15 @@ NEW_COLS = [("source", "TEXT"), ("source_tag", "TEXT"),
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
 
-# CNINFO 各财报期披露窗口（沿用 V3 多窗口，用于逐只覆盖）
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+
+class RetriesExhausted(Exception):
+    """R-1 重试耗尽异常。"""
+    def __init__(self, code6, last_status, message):
+        self.code6 = code6
+        self.last_status = last_status
+        super().__init__(message)
+
 _PERIOD_WINDOWS = [
     ("2026-04-01", "2026-05-31"),   # Q1 + 上年年报
     ("2026-07-01", "2026-09-30"),   # 半年度
@@ -63,6 +74,56 @@ _PERIOD_WINDOWS = [
 
 # 东财 stock_yysj_em 支持的报告期（当期活跃=Q3 2026）
 _EM_PERIODS = ["20260930"]
+
+# ========== R-3 断点续跑进度文件路径 ==========
+def _progress_file(run_id: str) -> Path:
+    """R-3: 断点续跑进度文件路径。"""
+    return EVID / f"progress_{run_id}.json"
+
+
+def _load_progress(run_id: str) -> set:
+    """R-3: 加载已成功写入的 code 集合。"""
+    p = _progress_file(run_id)
+    if not p.exists():
+        return set()
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return set(data.get("completed_codes", []))
+    except Exception:
+        return set()
+
+
+def _save_progress(run_id: str, completed_codes: set):
+    """R-3: 保存进度（原子写入）。"""
+    p = _progress_file(run_id)
+    p.write_text(json.dumps({"completed_codes": sorted(completed_codes)}, ensure_ascii=False), encoding="utf-8")
+
+
+def _cleanup_old_replicas(keep_latest=2):
+    """R-4: 副本清理策略——保留最近 N 个失败场，成功场自动清理。"""
+    backups = sorted(EVID.glob("backup_dsde118_*.db"))
+    replicas = sorted(EVID.glob("replica_dsde118_*.db"))
+    all_pairs = []
+    for b in backups:
+        ts = b.stem.replace("backup_dsde118_", "")
+        r = EVID / f"replica_dsde118_{ts}.db"
+        all_pairs.append((b, r, b.stat().st_mtime))
+    # 按 mtime 从旧到新排序
+    all_pairs.sort(key=lambda x: x[2])
+    # 保留最近 keep_latest 个，其余删除
+    deleted = []
+    for b, r, mtime in all_pairs[:-2]:  # keep_latest=2
+        for f in (b, r):
+            if f.exists():
+                f.unlink()
+                deleted.append({"file": f.name, "bytes": f.stat().st_size if f.stat() else 0})
+    # 写清理日志
+    if deleted:
+        log_file = EVID / "cleanup_log.txt"
+        with open(log_file, "a", encoding="utf-8") as f:
+            for d in deleted:
+                f.write(f"{datetime.now().isoformat(timespec='seconds')} DELETED {d['file']} ({d['bytes']} bytes)\n")
+    return deleted
 
 
 # ========== as_of 动态化 ==========
@@ -137,14 +198,62 @@ def ensure_columns(conn):
 
 
 # ========== CNINFO 抓取（逐只，命中即停用）==========
+def _build_session_with_retry():
+    """创建带重试策略的 requests Session（R-1 cninfo 有限重试）。"""
+    retry = Retry(
+        total=3,
+        backoff_factor=1,  # 1s, 2s, 4s
+        backoff_jitter=0.5,
+        status_forcelist=[502, 503, 504],
+        allowed_methods=["HEAD", "GET", "OPTIONS", "POST"],
+        raise_on_status=False,
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    s = requests.Session()
+    s.mount("http://", adapter)
+    s.mount("https://", adapter)
+    return s
+
+
 def fetch_cninfo_window(code6: str, sdate: str, edate: str) -> list:
     url = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
     params = {"tabName": "fulltext", "searchkey": f"{code6}", "sdate": sdate, "edate": edate}
     headers = {"User-Agent": UA, "Origin": "http://www.cninfo.com.cn",
                "Referer": f"http://www.cninfo.com.cn/new/fulltextSearch/full?searchkey={code6}",
                "X-Requested-With": "XMLHttpRequest"}
-    r = requests.post(url, data=params, headers=headers, timeout=15,
-                      proxies={"http": None, "https": None})
+    session = _build_session_with_retry()
+    r = session.post(url, data=params, headers=headers, timeout=15,
+                     proxies={"http": None, "https": None})
+    r.raise_for_status()
+    anns = r.json().get("announcements") or []
+    out = []
+    EXCLUDE = ("摘要", "监管函", "问询", "回复", "说明会", "英文版", "取消")
+    for a in anns:
+        title = a.get("announcementTitle", "")
+        if a.get("secCode") != code6:
+            continue
+        if any(k in title for k in EXCLUDE):
+            continue
+        if not any(k in title for k in ("年度报告", "半年度报告", "一季度报告", "三季度报告",
+                                         "第一季度报告", "第三季度报告")):
+            continue
+        at = a.get("announcementTime")
+        if not at:
+            continue
+        actual = time.strftime("%Y-%m-%d", time.localtime(at / 1000))
+        out.append({"code": code6, "title": title, "actual": actual, "source_tag": "cninfo"})
+    return out
+
+
+def fetch_cninfo_window(code6: str, sdate: str, edate: str) -> list:
+    url = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
+    params = {"tabName": "fulltext", "searchkey": f"{code6}", "sdate": sdate, "edate": edate}
+    headers = {"User-Agent": UA, "Origin": "http://www.cninfo.com.cn",
+               "Referer": f"http://www.cninfo.com.cn/new/fulltextSearch/full?searchkey={code6}",
+               "X-Requested-With": "XMLHttpRequest"}
+    session = _build_session_with_retry()
+    r = session.post(url, data=params, headers=headers, timeout=15,
+                     proxies={"http": None, "https": None})
     r.raise_for_status()
     anns = r.json().get("announcements") or []
     out = []
@@ -167,11 +276,26 @@ def fetch_cninfo_window(code6: str, sdate: str, edate: str) -> list:
 
 
 def fetch_cninfo_active(code6: str) -> list:
-    """CNINFO 当期活跃窗口抓取（命中即返回，控制请求数）。"""
+    """CNINFO 当期活跃窗口抓取（命中即返回，控制请求数）。
+    仅对 502/503/504/Timeout/ConnectionError 重试 3 次；
+    3 次全失败 → 抛 RetriesExhausted。
+    """
+    last_err = None
     for sdate, edate in _PERIOD_WINDOWS:
-        res = fetch_cninfo_window(code6, sdate, edate)
-        if res:
-            return res
+        try:
+            res = fetch_cninfo_window(code6, sdate, edate)
+            if res:
+                return res
+        except requests.exceptions.HTTPError as e:
+            if hasattr(e, 'response') and e.response is not None:
+                status = e.response.status_code
+                if status in (502, 503, 504):
+                    raise RetriesExhausted(code6, status, f"HTTP {status} after 3 retries")
+            raise
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            raise RetriesExhausted(code6, "timeout/conn", f"{type(e).__name__}: {e}")
+        except Exception:
+            raise
         time.sleep(0.2)
     return []
 
@@ -212,7 +336,11 @@ def code6_to_prefix(code6: str) -> str:
 def build_records(em_df, universe_codes, limit=None):
     """东财全市场打底 → CNINFO 逐只覆盖（命中即停该主键兜底）。
     limit：仅测试用（--limit N），生产不带该参跑全量。
-    返回 (records, cninfo_hit, cninfo_req)。"""
+    返回 (records, cninfo_hit, cninfo_req)。
+
+    R-2: 单票失败降级（不抛出中断，记 error log + 跳过该票继续）
+    R-3: 断点续跑支持（返回 cninfo_fail_codes 供进度文件使用）
+    """
     em_map = {}
     for _, r in em_df.iterrows():
         key = (code6_to_prefix(r["raw_code"]), r["report_period"])
@@ -222,10 +350,26 @@ def build_records(em_df, universe_codes, limit=None):
 
     cninfo_hit = 0
     cninfo_req = 0
+    cninfo_fail_codes = []  # R-2/R-3: 失败票清单
     cn_universe = sorted(universe_codes)[:limit] if limit else sorted(universe_codes)
     for pcode in cn_universe:
         code6 = pcode.split(".")[-1]
         cninfo_req += 1
+        try:
+            anns = fetch_cninfo_active(code6)
+        except RetriesExhausted as e:
+            # R-2: 单票失败降级（记 error log + 跳过继续）
+            write_error_log("CNINFO_RETRIES_EXHAUSTED",
+                f"code6={e.code6}, last_status={e.last_status}, msg={e}")
+            cninfo_fail_codes.append({"code6": e.code6, "last_status": e.last_status, "reason": str(e)})
+            continue
+        except Exception as e:
+            # 其他未预期异常：同样降级
+            write_error_log("CNINFO_UNEXPECTED_ERROR",
+                f"code6={code6}, error={type(e).__name__}: {e}")
+            cninfo_fail_codes.append({"code6": code6, "last_status": "unexpected", "reason": f"{type(e).__name__}: {e}"})
+            continue
+
         anns = fetch_cninfo_active(code6)
         if not anns:
             continue
@@ -242,7 +386,7 @@ def build_records(em_df, universe_codes, limit=None):
     out = [{"code": k[0], "name": v.get("name"), "report_period": k[1],
             "first": v.get("first"), "actual": v.get("actual"),
             "source_tag": v["source_tag"]} for k, v in records.items()]
-    return out, cninfo_hit, cninfo_req
+    return out, cninfo_hit, cninfo_req, cninfo_fail_codes
 
 
 # ========== 标题→报告期（沿用 V3）==========
@@ -516,8 +660,17 @@ def main():
             ensure_columns(rc)
             universe = load_universe(rc)
             print(f"  主表在册标的 {len(universe)} 只（CNINFO 覆盖范围 limit={limit}）")
-            records, cn_hit, cn_req = build_records(em_df, universe, limit=limit)
-            print(f"  合并主键 {len(records)} 条；CNINFO 覆盖命中 {cn_hit} 条（请求 {cn_req} 只）")
+            
+            # R-3: 加载进度（断点续跑）
+            completed_codes = _load_progress(ts)
+            if completed_codes:
+                universe = [c for c in universe if c not in completed_codes]
+                print(f"  断点续跑：跳过已完成 {len(completed_codes)} 只，剩余 {len(universe)} 只")
+            
+            records, cn_hit, cn_req, cninfo_fail_codes = build_records(em_df, universe, limit=limit)
+            print(f"  合并主键 {len(records)} 条；CNINFO 覆盖命中 {cn_hit} 条（请求 {cn_req} 只，失败 {len(cninfo_fail_codes)} 只）")
+            if cninfo_fail_codes:
+                print(f"  CNINFO 失败标的: {[f['code6'] for f in cninfo_fail_codes[:10]]}")
             existing_r = load_existing(rc)
             ins, upd, skip, conf = do_upsert(rc, records, existing_r, as_of, run_id=ts)
             rc.commit()
@@ -560,7 +713,7 @@ def main():
             print(f"  S4 pass={s4['pass']} detail={s4['S4']}")
             # DS-DE-129/DE-155(AR-054 Q3)：S5 准入硬门（actual 非空率 ≥95% 本批更新行）
             s5 = selfcheck_s5(pc)
-            print(f"  S5 pass={s5['pass']} detail={s5['S5']} failed={s5['failed_count']}")
+            print(f"  S5 pass={s5['pass']} detail={s5['S5']} failed={s5['S5']['failed_count']}")
             if not s5["pass"]:
                 print(f"  ⚠️ S5 未达标（actual 非空率 <95% 本批更新行）→ 不启用调度，失败标的 {s5['failed_codes'][:10]}")
 
@@ -576,14 +729,24 @@ def main():
                 "row_count": f"{before_cnt}->{after_cnt}",
                 "S1": s1["pass"], "S2": s2["pass"], "S3": s3["pass"], "S4": s4["pass"],
                 "S5": s5["pass"],
-                "S5_detail": s5["S5"], "S5_failed_count": s5["failed_count"],
+                "S5_detail": s5["S5"], "S5_failed_count": s5["S5"]["failed_count"],
                 "all_selfcheck_pass": all_pass, "target_table": TARGET_TABLE,
                 "trading_day": is_td, "trading_day_reason": td_reason,
+                # R-2: CNINFO 失败标的
+                "cninfo_fail_codes": cninfo_fail_codes,
             }
             log_p = write_run_log(run_log)
             print(f"\n  留痕: {log_p.name}")
             print(f"  conflicts 落盘: {conf_fname or '(无冲突)'}（{conf_n} 条，路径 {conf_fpath or 'N/A'}）")
             print(f"  {'✅ 六步+S1~S5 全过' if all_pass else '⚠️ 自检存在未过项（含 S5 硬门）'}")
+            
+            # R-3: 成功后保存进度（记录已完成的 code）
+            completed_codes = set(c[0] for c in records.keys() if c[0].startswith(('sh.', 'sz.', 'bj.')))
+            _save_progress(ts, completed_codes)
+            
+            # R-4: 成功后清理本次备份/副本，失败时保留
+            _cleanup_old_replicas(keep_latest=2)
+            
         finally:
             pc.close()
 

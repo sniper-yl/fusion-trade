@@ -52,10 +52,17 @@ A_PREFIX = ("600", "601", "603", "605", "688", "689",
             "000", "001", "002", "003", "300", "301", "302")
 MARKET_MAP = {"sh": "1", "sz": "0"}  # 东财 secid 市场前缀
 
-SLEEP_SEC = 0.15   # 限速：东财接口频率限制如实遵守，不暴力请求
-MAX_RETRY = 4      # 失败重试上限
+SLEEP_SEC = 1.0    # 限速：东财接口频率限制如实遵守、不暴力请求。1.0s/票（首轮 0.15s 跑 1.2h
+                   # 后触发限流封禁，连续 29/30 票 RemoteDisconnected，故大幅降速）。
+MAX_RETRY = 4      # 单票失败重试上限
 REQ_TIMEOUT = 15   # ⚠️ 显式请求超时（秒）——akshare 内部 requests.get 无 timeout 会无限挂起，
                    # 故本脚本绕过 akshare 高层函数、直接 requests 调同一端点并强制 timeout。
+
+# —— 限流熔断（降低封禁风险核心）——
+CONSEC_FAIL_LIMIT = 8    # 连续失败达此数 → 判定限流/封禁，进入长冷却
+COOLDOWN_BASE_S = 600.0  # 冷却基数 10 分钟
+COOLDOWN_MAX_S = 3600.0  # 冷却上限 60 分钟
+COOLDOWN_ROUNDS = 3      # 最多连续冷却 3 轮；仍大面积失败则停，如实登记覆盖率
 
 # 东财个股资金流日kline 端点（= akshare stock_individual_fund_flow 底层同一 URL，PM-459 已证可达）
 URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
@@ -195,6 +202,8 @@ def main():
     ok_n = fail_n = 0
     row_total = 0
     t0 = time.time()
+    consec_fail = 0        # 连续失败计数（成功清零）
+    cooldown_round = 0     # 已连续冷却轮数
     for i, (code, exch) in enumerate(universe, 1):
         if args.resume and code in done and done[code].get("status") == "ok":
             row_total += done[code].get("rows", 0)
@@ -206,15 +215,33 @@ def main():
             done[code] = {"status": "ok", "rows": len(rows), "as_of": _now()}
             ok_n += 1
             row_total += len(rows)
+            consec_fail = 0
+            cooldown_round = 0
         else:
             done[code] = {"status": "failed", "rows": 0, "error": err,
                           "as_of": _now()}
             fail_n += 1
+            consec_fail += 1
+            # —— 限流熔断：连续失败达阈值 → 判定限流/封禁 → 长冷却（指数退避）——
+            if consec_fail >= CONSEC_FAIL_LIMIT:
+                cooldown_round += 1
+                if cooldown_round > COOLDOWN_ROUNDS:
+                    _log("限流熔断：连续 %d 轮冷却后仍大面积失败，判定接口限制未解除，"
+                         "停止采集（已采 ok=%d fail=%d）。如实登记覆盖率，勿暴力重试。"
+                         % (COOLDOWN_ROUNDS, ok_n, fail_n))
+                    break
+                cd = min(COOLDOWN_BASE_S * (2 ** (cooldown_round - 1)),
+                         COOLDOWN_MAX_S)
+                _log("限流熔断：连续 %d 票失败，判定限流/封禁 → 冷却 %.0fs（第 %d/%d 轮），"
+                     "冷却后续跑当前票。"
+                     % (consec_fail, cd, cooldown_round, COOLDOWN_ROUNDS))
+                time.sleep(cd)
+                consec_fail = 0
         if i % 25 == 0 or i == total:
             el = time.time() - t0
             rate = i / el if el > 0 else 0
             eta = (total - i) / rate if rate > 0 else 0
-            _log("进度 %d/%d ok=%d fail=%d rows=%d (%.1f 票/s, ETA %.0fs)"
+            _log("进度 %d/%d ok=%d fail=%d rows=%d (%.2f 票/s, ETA %.0fs)"
                  % (i, total, ok_n, fail_n, row_total, rate, eta))
             CHECKPOINT.write_text(json.dumps(done, ensure_ascii=False, indent=0),
                                   encoding="utf-8")

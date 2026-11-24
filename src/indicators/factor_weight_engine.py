@@ -145,10 +145,16 @@ def get_current_weights(icir_dict: Optional[Dict[str, float]] = None,
                      else "ICIR 加权已启用（用户经配置文件覆盖默认）"),
         }
 
-    # ICIR 加权仅在「显式 mode='icir'」或「配置启用」时生效；否则一律等权（默认不配）
-    if eff_mode == "icir" and (mode == "icir" or enabled):
-        return compute_weights(icir_dict, mode="icir", min_icir=min_icir)
-    return compute_weights(icir_dict, mode="equal")
+    # ICIR 加权优先级：显式 mode='icir' > enabled=true 开关 > eff_mode 默认值
+    # 修正 C-1（SL-QA-057）：enabled=true 时即便 default_mode=equal 也应走 ICIR 加权
+    if mode == "icir":
+        eff_actual = "icir"
+    elif enabled:
+        eff_actual = "icir"  # enabled 开关覆盖 default_mode
+    else:
+        eff_actual = eff_mode  # 默认不配 = 默认值
+
+    return compute_weights(icir_dict, mode=eff_actual, min_icir=min_icir)
 
 
 __all__ = ["compute_weights", "get_current_weights"]

@@ -119,6 +119,56 @@ def test_09b_pkg_level_import_available():
 
 
 # ===========================================================================
+# C-1 修正后新增单测（SL-DEV-033）：enabled=true 场景
+# ===========================================================================
+def test_11_enabled_true_default_mode_equal_walks_icir(monkeypatch):
+    """enabled=true + default_mode=equal → 走 ICIR 加权（C-1 修正核心场景）。"""
+    # 模拟配置：default_mode=equal, enabled=true
+    import src.indicators.factor_weight_engine as fwe
+    original_read = fwe._read_config
+
+    def mock_read():
+        return {
+            "version": "1.0.0",
+            "default_mode": "equal",
+            "icir_weighting": {"enabled": True, "min_icir": 0.0},
+        }
+
+    monkeypatch.setattr(fwe, "_read_config", mock_read)
+    try:
+        w = get_current_weights({"a": 1.0, "b": 3.0})  # 无显式 mode
+        # enabled=true 应走 ICIR 加权：a=1.0, b=3.0 → a=0.25, b=0.75
+        assert abs(w["a"] - 0.25) < 1e-12
+        assert abs(w["b"] - 0.75) < 1e-12
+        assert abs(sum(w.values()) - 1.0) < 1e-12
+    finally:
+        monkeypatch.setattr(fwe, "_read_config", original_read)
+
+
+def test_12_enabled_true_default_mode_icir_walks_icir(monkeypatch):
+    """enabled=true + default_mode=icir → 走 ICIR 加权（显式配置 + 开关双保险）。"""
+    import src.indicators.factor_weight_engine as fwe
+    original_read = fwe._read_config
+
+    def mock_read():
+        return {
+            "version": "1.0.0",
+            "default_mode": "icir",
+            "icir_weighting": {"enabled": True, "min_icir": 0.0},
+        }
+
+    monkeypatch.setattr(fwe, "_read_config", mock_read)
+    try:
+        w = get_current_weights({"a": 2.0, "b": 1.0})  # 无显式 mode
+        # ICIR 加权：a=2.0, b=1.0 → a=2/3, b=1/3
+        assert abs(w["a"] - 2.0 / 3.0) < 1e-12
+        assert abs(w["b"] - 1.0 / 3.0) < 1e-12
+        assert abs(sum(w.values()) - 1.0) < 1e-12
+    finally:
+        monkeypatch.setattr(fwe, "_read_config", original_read)
+
+
+# ===========================================================================
 # 10 零写库自证
 # ===========================================================================
 def test_10_no_sql_write_in_engine():
