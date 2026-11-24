@@ -144,8 +144,19 @@ def load_icir_from_validation(db_path, as_of: Optional[str] = None,
     """从 factor_validation_results 取 as-of 可得的 ICIR（历史验证值，只读）。
 
     来源表/字段：factor_validation_results.icir（is_latest=1）。
-    as-of 口径：仅取 ts <= as_of 的验证行（若 as_of 为 None 则取全部 is_latest=1，
-    此时调用方须自行保证所取 ICIR 不含未来信息——最终合规裁定归架构/守门人）。
+
+    ⚠️ as-of 前视过滤（DS-AR-062 / AR-065 裁定，DS-DEV-016 实装）：
+      过滤字段为 **window_end ≤ as_of**（信息闭合日 ≤ 决策日），**非旧的 ts ≤ as_of**。
+      window_end ＝ 验证窗口内最后一个已完整回收未来收益的截面日 + H 个交易日
+      （T_last_closed + H，口径唯一来源 `src/selection/window_end_caliber.py`）。
+      用 window_end 而非 ts 是因为：末截面 IC 用到 T+H 交易日价格，标 ts 或截面末日
+      都会混入未来信息；只有「窗口已完整闭合」的 ICIR 对决策日严格无前视。
+      - window_end IS NULL 的行（未定窗口/宁缺不造）→ 不满足过滤、不取（R1），
+        **两个分支一致排除**（有/无 as_of 均不消费未定窗口行）。
+      - as_of 为 None → 不按窗口上界过滤、取全部 is_latest=1 且 window_end 非 NULL 行
+        （调用方仍须自行保证无前视，最终合规裁定归架构/守门人）。
+      - 旧 `ts ≤ as_of` 过滤分支已删除（AR-062 §三.3：旧分支恒取 0 行、徒增歧义）；
+        `ts` 降级为审计字段保留在 SELECT/ORDER BY（不删列，AR-064 ts 一字不动）。
 
     ⚠️ holding_period 口径过滤（SL-AR-009 双口径并行，SL-DE-127 落地，R7 只增不改）：
       holding_period='h5' / 'h20' → 只取该持有期口径的验证行；None（默认）→ 不按口径过滤、
@@ -158,7 +169,7 @@ def load_icir_from_validation(db_path, as_of: Optional[str] = None,
     非「因子是否合格」判据（不判 gate/admission）。
 
     返回:
-      {factor: icir}（取每个 factor 在 as-of + holding_period 内最新一行 icir）。
+      {factor: icir}（取每个 factor 在 window_end≤as_of + holding_period 内最新一行 icir）。
     """
     import sqlite3
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
@@ -168,21 +179,24 @@ def load_icir_from_validation(db_path, as_of: Optional[str] = None,
         period_clause = " AND holding_period = ?" if holding_period else ""
         params: list = []
         if as_of:
-            sql = ("SELECT factor, icir, ts FROM factor_validation_results "
-                   "WHERE is_latest=1 AND icir IS NOT NULL AND ts <= ?" + period_clause +
+            # AR-065：前视过滤唯一化 window_end ≤ as_of；NULL window_end 不取；ts 仅排序
+            sql = ("SELECT factor, icir, ts, window_end FROM factor_validation_results "
+                   "WHERE is_latest=1 AND icir IS NOT NULL AND window_end IS NOT NULL "
+                   "AND window_end <= ?" + period_clause +
                    " ORDER BY factor, ts")
             params = [as_of] + ([holding_period] if holding_period else [])
         else:
-            sql = ("SELECT factor, icir, ts FROM factor_validation_results "
-                   "WHERE is_latest=1 AND icir IS NOT NULL" + period_clause +
-                   " ORDER BY factor, ts")
+            # 无 as_of：仍排除 window_end NULL 行（未定窗口/宁缺不造，引擎不消费）
+            sql = ("SELECT factor, icir, ts, window_end FROM factor_validation_results "
+                   "WHERE is_latest=1 AND icir IS NOT NULL AND window_end IS NOT NULL" +
+                   period_clause + " ORDER BY factor, ts")
             params = [holding_period] if holding_period else []
         rows = conn.execute(sql, params).fetchall()
     finally:
         conn.close()
     # 同一 factor 多行（不同 code）→ 取最后一个（最新 ts）的 icir
     out: Dict[str, float] = {}
-    for factor, icir, _ts in rows:
+    for factor, icir, _ts, _window_end in rows:
         out[factor] = float(icir)
     return out
 

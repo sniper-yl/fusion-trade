@@ -223,42 +223,35 @@ def test_09_weight_sum_conservation():
 
 
 # ===========================================================================
-# 10. load_icir_from_validation（ICIR 来源切片 + as_of 过滤）
+# 10. load_icir_from_validation（ICIR 来源切片 + window_end 前视过滤，DS-DEV-016）
 # ===========================================================================
 def test_10_load_icir_from_validation():
-    """load_icir_from_validation 返回 {factor: icir}，只读，ICIR 为历史验证值。"""
+    """load_icir_from_validation 返回 {factor: icir}，只读，ICIR 为历史验证值。
+
+    DS-DEV-016（AR-065）：前视过滤已从 ts≤as_of 改为 **window_end≤as_of**。
+    prod 库存量行 window_end 全 NULL（回填归 DS-DE-158），故 as_of 过滤预期空转（AR-062
+    §三.3「空转=已知可接受≠需求满足」）；无 as_of 取全部非 NULL window_end 行。
+    逐行 window_end 过滤的确定性用例见 tests/test_window_end_caliber.py（slim fixture 注入）。
+    """
+    # 无 as_of：取全部 is_latest=1 且 window_end 非 NULL 的行（两分支一致排除 NULL）。
+    # prod 存量 window_end 全 NULL（未回填）→ 空 dict（预期，非报错）。
     icir_all = load_icir_from_validation(DB)
     assert isinstance(icir_all, dict)
-    assert len(icir_all) > 0
-    for v in icir_all.values():
-        assert isinstance(v, float)
+    assert icir_all == {}, "prod 存量 window_end 全 NULL，无 as_of 也应排除 NULL 行 → 空"
 
-    # as_of 过滤行为验证（C-1 缺口补单测，R-2）
-    # 数据库中有 3 个时间戳，各 23 行（共 69 行，23 因子各 3 行）：
-    # 2026-11-12T12:26:12.384373 (23行) / 12:26:42.379992 (23行) / 13:13:55.397822 (23行)
-    # 函数按 factor 分组取最新 ts 行的 icir，因此 as_of 过滤会改变每个 factor 取到的 icir 值
-
-    # 1. 无 as_of：取全部 is_latest=1，每个 factor 取最新 ts (13:13:55) 的 icir
-    icir_all = load_icir_from_validation(DB)
-    n_all = len(icir_all)
-    assert n_all == 23
-
-    # 2. as_of=中位时刻(12:50:00)：过滤掉 13:13:55 的行，每个 factor 取 12:26:42 的 icir
-    # 因子数仍为 23，但 icir 值应与全部取数时不同（更早时刻的验证值）
-    icir_mid = load_icir_from_validation(DB, as_of="2026-11-12T12:50:00")
-    assert len(icir_mid) == n_all  # 因子数不变（每个因子都有更早的验证行）
-    # 至少有一个因子的 icir 值不同（因为取的是更早的验证行）
-    diff_count = sum(1 for f in icir_all if f in icir_mid and abs(icir_all[f] - icir_mid[f]) > 1e-10)
-    assert diff_count > 0, "as_of 过滤应导致部分因子的 icir 值回退到更早的验证值"
-
-    # 3. as_of=极早时刻（2000-01-01）→ 过滤掉全部行，返回空 dict
+    # as_of 前视过滤走 window_end：存量 window_end 全 NULL → 恒空（AR-065 口径）
+    icir_asof = load_icir_from_validation(DB, as_of="2026-11-12T12:50:00")
+    assert icir_asof == {}, "存量 window_end 全 NULL，window_end≤as_of 应空转（非旧 ts 过滤）"
     icir_early = load_icir_from_validation(DB, as_of="2000-01-01")
     assert icir_early == {}
 
-    # 4. as_of 格式兼容：支持 ISO 日期、datetime 字符串
-    icir_iso = load_icir_from_validation(DB, as_of="2026-11-12")
-    assert isinstance(icir_iso, dict)
-    assert len(icir_iso) <= n_all
+    # holding_period 口径过滤不回归（R7 只增不改，SL-AR-009 双口径）
+    # prod 有 h5/h20 标注行（SL-DE-127 C2 补录），但 window_end 未回填 → as_of 过滤后仍空；
+    # 无 as_of 时按 holding_period 过滤应能取到对应口径行（若其 window_end 已回填则非空）。
+    icir_h5 = load_icir_from_validation(DB, holding_period="h5")
+    icir_h20 = load_icir_from_validation(DB, holding_period="h20")
+    assert isinstance(icir_h5, dict) and isinstance(icir_h20, dict)
+    # 双口径禁混合：任一 as_of 下 h5/h20 取数互斥（此处仅验证接口可按口径过滤、不报错）
 
 
 if __name__ == "__main__":
