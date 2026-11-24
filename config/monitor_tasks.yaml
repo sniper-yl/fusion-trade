@@ -1,0 +1,181 @@
+# 监控任务配置
+# 所有阈值支持热加载（修改后自动生效，无需重启）
+
+# 全局配置
+global:
+  # 检查间隔（秒）
+  check_interval_seconds: 60
+  # 最大并发检查数
+  max_concurrent_checks: 5
+  # 推送命令（预留，未配置则仅落文件）
+  # 支持占位符：{title} {message} {level} {timestamp} {task_name}
+  notify_cmd: ""
+  # 日志目录
+  log_dir: "data/monitor/logs"
+  # 状态文件目录
+  state_dir: "data/monitor/state"
+
+# 任务定义
+tasks:
+  # 任务：计划任务心跳检查
+  - name: "scheduled_tasks_heartbeat"
+    enabled: true
+    type: "scheduled_task_heartbeat"
+    description: "检查 Windows 计划任务最近运行时间是否在预期窗口内"
+    schedule:
+      # cron 表达式或间隔
+      interval_seconds: 300
+    params:
+      # 任务名称列表（支持通配符）
+      task_names:
+        - "FusionTrader-*"
+      # 最大允许延迟（秒），超过则告警
+      max_delay_seconds: 1800
+      # 预期运行时间窗口（如有）
+      expected_windows:
+        - "09:30-15:00"
+    thresholds:
+      warning_delay_seconds: 900
+      critical_delay_seconds: 1800
+
+  # 任务：进程存活检查
+  - name: "process_alive_check"
+    enabled: true
+    type: "process_alive"
+    description: "检查关键进程是否存活"
+    schedule:
+      interval_seconds: 60
+    params:
+      # 进程名称或 PID 文件路径
+      processes:
+        - name: "fusiontrader_scheduler"
+          # 支持精确匹配或正则
+          match: "regex"
+          pattern: "python.*dsde118_disclosure_scheduler"
+          # 进程必须存活
+          required: true
+    thresholds:
+      restart_count_warning: 3
+      restart_count_critical: 5
+
+  # 任务：磁盘空间检查
+  - name: "disk_space_check"
+    enabled: true
+    type: "disk_space"
+    description: "检查磁盘剩余空间"
+    schedule:
+      interval_seconds: 300
+    params:
+      # 监控的路径
+      paths:
+        - "D:/文档/WorkBuddy/FusionTrader/data"
+        - "C:/"
+      # 最小可用空间（GB）
+      min_free_gb: 5
+    thresholds:
+      warning_free_gb: 10
+      critical_free_gb: 5
+
+  # 任务：数据库大小检查
+  - name: "database_size_check"
+    enabled: true
+    type: "database_size"
+    description: "检查 SQLite 数据库文件大小异常增长"
+    schedule:
+      interval_seconds: 3600
+    params:
+      db_paths:
+        - "D:/文档/WorkBuddy/FusionTrader/data/fusiontrader.db"
+      # 最大允许单次增长（MB/小时）
+      max_growth_mb_per_hour: 100
+    thresholds:
+      warning_growth_mb_per_hour: 50
+      critical_growth_mb_per_hour: 100
+
+  # 任务：日志错误率检查
+  - name: "log_error_rate_check"
+    enabled: true
+    type: "log_error_rate"
+    description: "检查日志中错误/异常的频率"
+    schedule:
+      interval_seconds: 300
+    params:
+      log_dirs:
+        - "data/monitor/logs"
+        - "data/dsde118"
+        - "data/slde094"
+      # 关键词
+      error_keywords:
+        - "ERROR"
+        - "Exception"
+        - "Traceback"
+        - "CRITICAL"
+        - "Failed"
+        - "Failed to"
+      # 时间窗口（秒）
+      window_seconds: 300
+    thresholds:
+      warning_count_per_window: 5
+      critical_count_per_window: 20
+
+  # 任务：数据新鲜度检查
+  - name: "data_freshness_check"
+    enabled: true
+    type: "data_freshness"
+    description: "检查关键数据表最新数据是否在预期时间范围内"
+    schedule:
+      interval_seconds: 1800
+    params:
+      tables:
+        - name: "stock_disclosure_schedule"
+          date_column: "actual_disclosure_date"
+          max_age_hours: 24
+        - name: "stock_daily"
+          date_column: "trade_date"
+          max_age_hours: 48
+        - name: "stock_l4_fund_flow_eastmoney"
+          date_column: "trade_date"
+          max_age_hours: 72
+    thresholds:
+      warning_hours_overdue: 12
+      critical_hours_overdue: 24
+
+  # 任务：内存使用检查
+  - name: "memory_usage_check"
+    enabled: true
+    type: "memory_usage"
+    description: "检查关键进程内存使用"
+    schedule:
+      interval_seconds: 120
+    params:
+      processes:
+        - pattern: "python.*dsde118"
+          max_mb: 1000
+        - pattern: "python.*slde094"
+          max_mb: 500
+    thresholds:
+      warning_percent: 80
+      critical_percent: 95
+
+# 告警级别定义
+alert_levels:
+  info:
+    color: "blue"
+    description: "信息性通知"
+  warning:
+    color: "yellow"
+    description: "警告，需关注但不紧急"
+  critical:
+    color: "red"
+    description: "严重，需立即处理"
+
+# 通知模板
+notification_templates:
+  default: |
+    [{level}] {timestamp} - {task_name}
+    {message}
+    详情: {details}
+  markdown: |
+    **[{level}] {task_name}** ({timestamp})
+    {message}
+    > {details}
