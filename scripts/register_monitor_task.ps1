@@ -32,7 +32,7 @@ param(
 
 # 常量
 $TaskName = "FusionTrader-DE152-Monitor"
-$ProjectRoot = Split-Path -Parent -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $MonitorScript = Join-Path $ProjectRoot "scripts\monitor_tasks.py"
 $PythonExe = "C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\python.exe"
 $WorkDir = $ProjectRoot
