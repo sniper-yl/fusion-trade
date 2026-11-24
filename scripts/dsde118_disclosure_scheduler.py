@@ -115,8 +115,9 @@ def _cleanup_old_replicas(keep_latest=2):
     for b, r, mtime in all_pairs[:-2]:  # keep_latest=2
         for f in (b, r):
             if f.exists():
+                size = f.stat().st_size
                 f.unlink()
-                deleted.append({"file": f.name, "bytes": f.stat().st_size if f.stat() else 0})
+                deleted.append({"file": f.name, "bytes": size})
     # 写清理日志
     if deleted:
         log_file = EVID / "cleanup_log.txt"
