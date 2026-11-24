@@ -1,22 +1,34 @@
 # 迁移-UOS-完整执行文档（方案②：代码克隆 + data 全量同步）
 
-> **版本**：2026-11-24 定版
-> **策略**：① 远端克隆代码 ② rsync 全量同步 data ③ 定时任务重挂 ④ WorkBuddy 自动化重建 ⑤ 通达信路径映射
+> **版本**：2026-11-24 定版  
+> **策略**：① 远端克隆代码 ② rsync 全量同步 data ③ 定时任务重挂 ④ WorkBuddy 自动化重建 ⑤ 通达信路径映射  
 > **前置条件**：UOS 桌面版已装好、能 SSH 进去、Gitee 认证已配、磁盘 ≥ 80G 预留
 
 ---
 
 ## 0. 关键参数（先填，下文命令里直接引用）
 
-| 参数 | 你的值 | 说明 |
-|---|---|---|
-| `UOS_IP` | **<填 UOS 的 IP>** | 如 `192.168.1.100` 或公网 IP |
-| `UOS_USER` | **<填 UOS 登录用户名>** | 如 `uos` / `kevin` |
-| `UOS_PORT` | **22** | SSH 端口，默认 22，改过填改后的 |
-| `UOS_SSH_KEY` | **~/.ssh/id_ed25519** | 本机私钥路径（已在 Gitee 贴过公钥） |
-| `UOS_GITEE_AUTH` | **SSH / Token** | UOS 上用 SSH 免密还是 Access Token 克隆私有仓 |
-| `REMOTE_WORKDIR` | **~/workbuddy/fusion-trade** | UOS 上的工作目录 |
-| `LOCAL_PROJECT` | **D:/文档/WorkBuddy/FusionTrader** | 本机项目根目录 |
+| 参数               | 你的值                              | 说明                                 |
+| ---------------- | -------------------------------- | ---------------------------------- |
+| `UOS_IP`         | 172.18.56.80                     | 如 `192.168.1.100` 或公网 IP           |
+| `UOS_USER`       | **super**                        | 如 `uos` / `kevin`                  |
+| `UOS_PORT`       | **22**                           | SSH 端口，默认 22，改过填改后的                |
+| `UOS_SSH_KEY`    | **~/.ssh/id_ed25519**            | 本机私钥路径（已在 Gitee 贴过公钥）              |
+| `UOS_GITEE_AUTH` | **SSH / Token**                  | UOS 上用 SSH 免密还是 Access Token 克隆私有仓 |
+| `REMOTE_WORKDIR` | `/home/super/FusionTrader`       | UOS 上的工作目录                         |
+| `LOCAL_PROJECT`  | **D:/文档/WorkBuddy/FusionTrader** | 本机项目根目录                            |
+
+你是 FusionTrader 的**数据工程**。
+
+**任务文件**：`D:/文档/WorkBuddy/FusionTrader/虚拟团队/流转/诊断指令-SL-DE-094-R-DIAG-东财资金流续跑停止与失败根因诊断-数据工程.md`
+
+**任务性质**：东财历史资金流续跑（SL-DE-094-R）**​停止空转 + 失败根因诊断**。当前续跑进程在空转——0 成功、688 行失败重试全为 curl 56/空响应（连续深市 `secid=0.` 票）。
+
+**三步做**：①**立即停止**本采集进程，停止前把 `data/slde094/` 的 run_r_full.log / rate_limit_log.txt / checkpoint.json 复制到 `data/slde094/diag/` 留现场 ②**根因诊断**（三假设：A 域名被拦 / B secid 参数错 / C 频率限流），**只读探测、不批量重试、不重新起跑**，用对照实验取证（东财域名 vs baostock/腾讯对照组；sh.6 主板票 vs `0.` 前缀票）③给根因结论 + 后续选项建议，**不自行重启续跑**，等 PM/用户拍板。
+
+**红线**：诊断只读、不写生产库、不造数；**只停本采集进程，不动其它在途任务**（DS-DE-155 同步、DS-DE-154 监控、SL-QA-063/064 复核一律不碰）；不起子代理；不为补齐开新管道（守门人已裁资金流只做展示、跑完即停）。
+
+交付：`data/slde094/diag/` 取证 + 诊断结论报告 + 权威台账回合（写 `虚拟团队/05-台账.md`）。
 
 > **填完后**，把下文所有 `${UOS_IP}` 等占位替换成你的值即可直接跑。
 
@@ -115,6 +127,7 @@ ssh -p ${UOS_PORT} ${UOS_USER}@${UOS_IP} \
 在 **UOS 终端** 逐条执行：
 
 ### 4.1 RealtimePoll 常驻进程（原 PID 22800 那个）
+
 ```bash
 cd ${REMOTE_WORKDIR}
 source .venv/bin/activate
@@ -125,6 +138,7 @@ echo $! > ~/realtime_poll.pid
 ```
 
 ### 4.2 monitor_tasks / DSDE118 调度器（原 `register_monitor_task.ps1` → cron）
+
 ```bash
 # 4.2.1 先看 monitor_tasks.yaml 里的定时表达式
 cat ${REMOTE_WORKDIR}/config/monitor_tasks.yaml
@@ -139,6 +153,7 @@ crontab -l
 ```
 
 ### 4.3 Windows 计划任务补跑（StartWhenAvailable / Kernel-Power 唤醒）→ systemd timer
+
 ```bash
 # 建 systemd timer 替代“睡眠唤醒补跑”
 sudo tee /etc/systemd/system/fusion-scheduler.service > /dev/null <<'EOF'
@@ -172,6 +187,7 @@ systemctl list-timers --all | grep fusion
 ```
 
 ### 4.4 如需 RealtimePoll 开机自启，写 systemd 服务
+
 ```bash
 sudo tee /etc/systemd/system/fusion-realtimepoll.service > /dev/null <<'EOF'
 [Unit]
@@ -204,6 +220,7 @@ systemctl status fusion-realtimepoll
 原项目台账/脚本里写死 `D:\new_tdx`（Windows 路径），UOS 上**不存在**，必须做以下二选一：
 
 ### 方案 A（推荐）：远端也建通达信同构数据目录
+
 ```bash
 # 5.1 UOS 上建同名目录结构（按原 D:\new_tdx 结构）
 mkdir -p /home/${UOS_USER}/tdx_data/new_tdx
@@ -222,6 +239,7 @@ grep -r "D[:/\\\\]new_tdx" --include="*.py" --include="*.yaml" .
 ```
 
 ### 方案 B：切到远端可达源（westock / iFinD / NeoData），不依赖本地通达信
+
 ```bash
 # 若你已决定用 westock-mcp / iFinD / NeoData 作为主源
 # 1) 在 .venv 里确保对应 connector 可用
@@ -238,6 +256,7 @@ grep -r "D[:/\\\\]new_tdx" --include="*.py" --include="*.yaml" .
 在 **UOS 上的 WorkBuddy 会话** 里执行（远端桌面版 WorkBuddy 里新建会话，workspace 指向 `${REMOTE_WORKDIR}`）：
 
 ### 6.1 确认 .git/hooks/post-commit 已生效
+
 ```bash
 cd ${REMOTE_WORKDIR}
 git commit --allow-empty -m "test: 验证钩子自动 push"
@@ -245,6 +264,7 @@ git commit --allow-empty -m "test: 验证钩子自动 push"
 ```
 
 ### 6.2 重建“git 每小时自动提交”自动化（照规范 §⑥ 抄）
+
 在 UOS 会话里跑（或用 WorkBuddy 自动化面板新建）：
 
 ```json
@@ -260,37 +280,38 @@ git commit --allow-empty -m "test: 验证钩子自动 push"
 > **注意**：WorkBuddy 自动化最小粒度 1 小时（不支持 30 分钟），已按规范 §⑥ 如实注明。
 
 ### 6.3 验证自动化
+
 - 等下一个整点或手动触发一次，看是否产出 `PM-xxx` / `SL-xxx` commit 并自动 push。
 
 ---
 
 ## 7. 迁移后验收清单（逐项打钩）
 
-| # | 项目 | 验收标准 | ✅ |
-|---|---|---|---|
-| 1 | 代码克隆 | `git log -1` 与本机一致、分支对齐 | ☐ |
-| 2 | data 同步 | `du -sh data/` 总量 ~60G+、dsde118/slde241/dsde117 等大目录对齐 | ☐ |
-| 3 | RealtimePoll | `systemctl status fusion-realtimepoll` active、日志持续写入 | ☐ |
-| 4 | monitor 定时 | `crontab -l` 有监控任务、下个整点日志产出 | ☐ |
-| 3 | DSDE118 调度 | `systemctl list-timers` 有 fusion-scheduler.timer、下个整点触发 | ☐ |
-| 4 | 通达信路径 | 脚本里 `D:\new_tdx` 已全替换为 `/home/${UOS_USER}/tdx_data/new_tdx`，或已切源 | ☐ |
-| 5 | 取数跑通 | 手动跑一次 `python scripts/dsde118_disclosure_scheduler.py`、或对应取数脚本，无路径报错、能写 data/ | ☐ |
-| 6 | git 钩子 | 空 commit 能触发自动 push 到 Gitee | ☐ |
-| 7 | 每小时自动提交 | 自动化任务在 UOS WorkBuddy 里 ACTIVE、下个整点产出 PM-xxx/SL-xxx 并 push | ☐ |
-| 8 | 备忘/台账同步 | 本机 `.workbuddy/memory/`、台账已随代码克隆，无缺失 | ☐ |
-| 9 | 本地可删 data | 远端全通过后，本机 `data/` 可删（释放 60G+） | ☐ |
+| # | 项目           | 验收标准                                                                          | ✅ |
+| - | ------------ | ----------------------------------------------------------------------------- | - |
+| 1 | 代码克隆         | `git log -1` 与本机一致、分支对齐                                                       | ☐ |
+| 2 | data 同步      | `du -sh data/` 总量 ~60G+、dsde118/slde241/dsde117 等大目录对齐                        | ☐ |
+| 3 | RealtimePoll | `systemctl status fusion-realtimepoll` active、日志持续写入                          | ☐ |
+| 4 | monitor 定时   | `crontab -l` 有监控任务、下个整点日志产出                                                   | ☐ |
+| 3 | DSDE118 调度   | `systemctl list-timers` 有 fusion-scheduler.timer、下个整点触发                       | ☐ |
+| 4 | 通达信路径        | 脚本里 `D:\new_tdx` 已全替换为 `/home/${UOS_USER}/tdx_data/new_tdx`，或已切源              | ☐ |
+| 5 | 取数跑通         | 手动跑一次 `python scripts/dsde118_disclosure_scheduler.py`、或对应取数脚本，无路径报错、能写 data/ | ☐ |
+| 6 | git 钩子       | 空 commit 能触发自动 push 到 Gitee                                                   | ☐ |
+| 7 | 每小时自动提交      | 自动化任务在 UOS WorkBuddy 里 ACTIVE、下个整点产出 PM-xxx/SL-xxx 并 push                     | ☐ |
+| 8 | 备忘/台账同步      | 本机 `.workbuddy/memory/`、台账已随代码克隆，无缺失                                          | ☐ |
+| 9 | 本地可删 data    | 远端全通过后，本机 `data/` 可删（释放 60G+）                                                 | ☐ |
 
 ---
 
 ## 8. 回滚/兜底预案
 
-| 风险 | 兜底动作 |
-|---|---|
-| rsync 中断/损坏 | 重跑同一 rsync 命令续传；实在不行删远端 `data/` 重传 |
-| 通达信路径改错导致取数全挂 | 先把替换脚本的操作备份（`cp -r scripts scripts.bak`），出错 `mv scripts.bak scripts` 恢复 |
-| 定时任务跑不起来 | `journalctl -u fusion-scheduler -f` / `crontab -l` 排查；先手动跑脚本确认脚本本身没问题 |
-| WorkBuddy 自动化不触发 | 确认 UOS WorkBuddy 会话在线、workspace 指对、`automation_update` 建成功、日志里无报错 |
-| 磁盘不够 | `df -h` 看剩余；清理 `data/` 里 `backup_*`、`ql_backstop` 等可再生目录，或挂载更大磁盘到 `~/workbuddy/fusion-trade/data` |
+| 风险               | 兜底动作                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| rsync 中断/损坏      | 重跑同一 rsync 命令续传；实在不行删远端 `data/` 重传                                                                |
+| 通达信路径改错导致取数全挂    | 先把替换脚本的操作备份（`cp -r scripts scripts.bak`），出错 `mv scripts.bak scripts` 恢复                           |
+| 定时任务跑不起来         | `journalctl -u fusion-scheduler -f` / `crontab -l` 排查；先手动跑脚本确认脚本本身没问题                             |
+| WorkBuddy 自动化不触发 | 确认 UOS WorkBuddy 会话在线、workspace 指对、`automation_update` 建成功、日志里无报错                                 |
+| 磁盘不够             | `df -h` 看剩余；清理 `data/` 里 `backup_*`、`ql_backstop` 等可再生目录，或挂载更大磁盘到 `~/workbuddy/fusion-trade/data` |
 
 ---
 
@@ -333,6 +354,6 @@ python scripts/monitor_tasks.py
 
 ---
 
-> **文档定版**：2026-11-24
-> **执行原则**：照着跑、一项一项打钩、出问题看附录、不确定停下来问。
+> **文档定版**：2026-11-24  
+> **执行原则**：照着跑、一项一项打钩、出问题看附录、不确定停下来问。  
 > **单一事实源**：《开发流程规范》§Git 提交规范 + §⑥ 全自动提交方案 + §⑥-A 归属裁决规则库 + scripts/dispatch_template.md §十

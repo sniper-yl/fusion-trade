@@ -219,11 +219,14 @@ def run_daily_incremental(cfg: dict, out_dir: Path, ts: str,
     print("[2/6] 副本验证...")
     replica = out_dir / f"replica_{ts}.db"
     shutil.copy2(backup, replica)
+    # 大库（14M+ 行）VACUUM 会因磁盘/内存压力报 "disk image is malformed"；
+    # 改用 wal_checkpoint 合并 WAL（copy2 复制的副本 WAL 未合并，需 checkpoint 使数据可见），
+    # 避免 upsert 内部多连接锁冲突。VACUUM 非必需（只为紧凑，验证不依赖）。
     vc = sqlite3.connect(str(replica), timeout=60)
-    vc.execute("VACUUM")
+    vc.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     vc.close()
     before_cnt = storage.count_rows(str(replica))
-    before_max = sqlite3.connect(f"file:{replica}?mode=ro", uri=True).execute(
+    before_max = sqlite3.connect(f"file:{replica}?mode=ro", uri=True, timeout=60).execute(
         "SELECT MAX(trade_date) FROM stock_daily").fetchone()[0]
     us.upsert_daily_ohlcv(rows, str(replica))
     after_cnt = storage.count_rows(str(replica))

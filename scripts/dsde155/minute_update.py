@@ -172,14 +172,13 @@ def detect_minute_freshness(cfg: dict, out_dir: Path, ts: str,
         if d <= today:
             expected = d
             break
-    # 滞后交易日数
+    # 滞后交易日数：只数 local_latest（不含）到 today（含）之间的交易日，
+    # 不数 today 之后的未来交易日（trade_calendar 含至 2026-12-31 的未来日期）
     lag = 0
     if local_latest:
-        for d in reversed(trade_calendar):
-            if d > local_latest:
+        for d in trade_calendar:
+            if local_latest < d <= today:
                 lag += 1
-            else:
-                break
     severity = "info"
     if lag >= critical_td:
         severity = "critical"
