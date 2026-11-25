@@ -33,7 +33,7 @@ import json, os, sys, time, sqlite3, urllib.request, urllib.error, traceback
 from pathlib import Path
 from datetime import datetime, date
 
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+ROOT = Path(__file__).resolve().parents[1]
 # DS-DE-145 R-6：计划任务以 python scripts/xxx.py 启动时 sys.path[0]=scripts/，
 # 不含项目根目录 → from src.gateway_discover import 会 ModuleNotFoundError。
 # 补同款兜底（与 dsde116_live_sampler.py L46 一致）。

@@ -39,12 +39,13 @@ import sys
 import time
 import traceback
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 CST = timezone(timedelta(hours=8))
 now_ts = lambda: datetime.now(CST).isoformat(timespec="seconds")
 
-ROOT = r"D:\文档\WorkBuddy\FusionTrader"
-PYEXE = r"C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\python.exe"
+ROOT = str(Path(__file__).resolve().parents[1])
+PYEXE = sys.executable   # 原硬编码 Windows 解释器，改为当前解释器
 OUT = os.path.join(ROOT, "data", "de065")
 LOG = os.path.join(OUT, "baostock_monitor.log")
 STATE = os.path.join(OUT, "monitor_state.json")

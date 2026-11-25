@@ -25,7 +25,7 @@ import traceback
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-ROOT = Path(r"D:/文档/WorkBuddy/FusionTrader")
+ROOT = Path(__file__).resolve().parents[1]
 PROD_DB = ROOT / "data" / "fusiontrader.db"
 RT_DB = ROOT / "data" / "store_sys_realtime.db"
 LOG_DIR = ROOT / "data" / "rt_poll_log"          # 降级事件 agent 侧日志（B62-02，不上页面）

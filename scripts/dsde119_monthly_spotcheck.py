@@ -37,7 +37,7 @@ import urllib.error
 from datetime import datetime, timedelta
 from pathlib import Path
 
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 WORK = ROOT / "data" / "dsde119"
 CFG = ROOT / "config" / "neodata_connector.json"

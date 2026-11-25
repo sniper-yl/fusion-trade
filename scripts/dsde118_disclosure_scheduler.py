@@ -36,7 +36,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ---- 路径常量 ----
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 WORK = ROOT / "data" / "dsde118"          # R-5: 日志路径归位，DSDE118 自己的目录
 WORK.mkdir(parents=True, exist_ok=True)

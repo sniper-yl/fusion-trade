@@ -39,7 +39,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+ROOT = Path(__file__).resolve().parents[1]
 # 开盘前止血（PM-489）：计划任务以 python scripts/xxx.py 启动时 sys.path[0]=scripts/，
 # 不含项目根，导致下方 from src.gateway_discover import 报 ModuleNotFoundError。
 # 与 slde091_as_of.py / rt_realtime_poll.py 既有正确写法一致，纯新增不改逻辑。
