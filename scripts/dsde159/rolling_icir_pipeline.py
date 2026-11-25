@@ -281,13 +281,12 @@ def fingerprint(db_path: Path) -> dict:
 
 def apply_changes() -> None:
     """B1 范围落库：仅最近 4 个前瞻调仓日 × 3 因子（约 12 行）。"""
-    EV.mkdir(parents=True, exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(f"file:{DB}?mode=ro&query_only=1", uri=True)
     Ds = _b1_scope_Ds(conn)
     conn.close()
     rows, cands, Ds, flagged = _plan_rows_for_Ds(Ds)
 
-    EV.mkdir(parents=True, exist_ok=True)
     (OUT / "rolling_apply_plan.json").write_text(json.dumps({
         "task": "DS-DE-159 ICIR 滚动重算管道（B1 前瞻范围落库）",
         "generated_at": datetime.now().isoformat(timespec="seconds"),
