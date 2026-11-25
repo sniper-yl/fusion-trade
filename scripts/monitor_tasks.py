@@ -52,8 +52,12 @@ def _resolve(p: str) -> Path:
     return q if q.is_absolute() else ROOT / q
 
 
-def _sqlite_readonly(db_path: Path, query_timeout_s: int = 10) -> sqlite3.Connection:
-    """只读连库（DS-DE-154 R-3：mode=ro 硬边界；timeout=busy_timeout 防写方锁库）。"""
+def _sqlite_readonly(db_path: Path, query_timeout_s: int = 30) -> sqlite3.Connection:
+    """只读连库（DS-DE-154 R-3：mode=ro 硬边界；timeout=busy_timeout 防写方锁库）。
+
+    DS-DE-196：busy_timeout 10s→30s，消除盘中 RealtimePoll 写库高峰时
+    data_freshness_check 只读查询偶发 `database is locked`（改默认值，4 调用点受益）。
+    """
     uri = f"file:{db_path.as_posix()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True, timeout=query_timeout_s)
     return conn
