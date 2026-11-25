@@ -10,7 +10,7 @@
 daily:
   enabled: true
   source:
-    tdx_dir: "D:\\new_tdx"                  # 通达信本地客户端根目录
+    tdx_dir: "/home/kelvin/tdx_data/new_tdx"   # 通达信根目录（Ubuntu 主运行机；环境变量 TDX_DIR 优先）
     market_subdirs:
       - "sh"
       - "sz"
@@ -42,7 +42,8 @@ minute:
   #   本机制不自动灌 min_bar（避免与手动全量/实时采样双写冲突），仅做「本地文件新鲜度检测」。
   policy: "detect_only"                      # detect_only | incremental_import
   source:
-    tdx_root: "D:\\new_tdx\\vipdoc"
+    # 注意：本字段含 vipdoc 层（daily.source.tdx_dir 不含），层级不同，勿互换
+    tdx_root: "/home/kelvin/tdx_data/new_tdx/vipdoc"
     markets:
       - "sh"
       - "sz"

@@ -18,7 +18,7 @@ import sqlite3
 import datetime
 from pathlib import Path
 
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+ROOT = Path(__file__).resolve().parents[2]  # 仓库根；2026-11-25 迁 Ubuntu 时由硬编码改为 __file__ 推导
 os.chdir(ROOT)
 sys = None
 import sys as _sys

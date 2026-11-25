@@ -8,12 +8,17 @@ DS-DE-015 · 分钟数据解析器（store_sys_realtime）
 2. 目录：.lc5 在 vipdoc/{sh,sz,bj}/fzline/，.lc1 在 vipdoc/{sh,sz,bj}/minline/
 3. 本库只做收盘后增量，不含当日；末日=最近已收市交易日
 """
+import os
 import struct
 import sqlite3
 from pathlib import Path
 from datetime import datetime
 
-TDX_ROOT = Path(r"D:\new_tdx\vipdoc")
+# 2026-11-25 迁至 Ubuntu：改为读环境变量 TDX_DIR（指向含 vipdoc/ 的目录）。
+# 未设置时为 None，凡是真正用到的地方都会显式报错，不做静默相对路径回退
+# （静默回退会表现为「文件找不到」而非「配置缺失」，极难排查）。
+_TDX_BASE = os.environ.get("TDX_DIR", "")
+TDX_ROOT = (Path(_TDX_BASE) / "vipdoc") if _TDX_BASE else None
 RECORD_SIZE = 32
 RECORD_FMT = "<HHfffffII"  # 实测有效：5x float32 + 2x uint32（date,time,open,high,low,close,amount,volume,extra）
 
@@ -84,6 +89,11 @@ def import_file(conn: sqlite3.Connection, path: Path, freq: str, market: str, co
 def regression_check():
     """回归断言：sh600000 2026-07-06 首根 O≈8.56；lc5 单日 48 根；lc1 单日 240 根"""
     print("=== 回归断言（S2）===")
+    if TDX_ROOT is None:
+        raise RuntimeError(
+            "regression_check 需要环境变量 TDX_DIR（指向含 vipdoc/ 的目录）。\n"
+            "  临时：export TDX_DIR=/home/kelvin/tdx_data/new_tdx\n"
+            "  永久：已写入 ~/.bashrc")
     # sh600000.lc5
     p5 = TDX_ROOT / "sh" / "fzline" / "sh600000.lc5"
     rows5, _ = parse_lc_file(p5, "5m", "sh", "sh600000")

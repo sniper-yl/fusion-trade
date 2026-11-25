@@ -20,7 +20,7 @@ import sqlite3
 import datetime
 from pathlib import Path
 
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+ROOT = Path(__file__).resolve().parents[2]  # 仓库根；2026-11-25 迁 Ubuntu 时由硬编码改为 __file__ 推导
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 
@@ -108,9 +108,15 @@ def db_latest_date(db_path: str = "data/fusiontrader.db") -> str:
 
 
 def fetch_incremental(codes: list, start: str, end: str, cache_path: Path = None,
-                      tdx_dir: str = r"D:\new_tdx") -> tuple:
+                      tdx_dir: str = None) -> tuple:
     """抓取 start~end 区间增量，带本地缓存（避免重跑重复抓取）。
-    返回 (rows, no_data_codes)。"""
+    返回 (rows, no_data_codes)。
+
+    tdx_dir 必须显式传入：2026-11-25 迁至 Ubuntu 时移除了 Windows 默认值
+    D:\new_tdx。原因是未传参时静默使用该路径，在 Ubuntu 上表现为
+    「今天没有数据」而不是「路径错误」，极难排查。"""
+    if not tdx_dir:
+        raise ValueError("fetch_incremental 必须显式传入 tdx_dir（生产链路见 run_daily_incremental）")
     if cache_path and cache_path.exists():
         data = json.loads(cache_path.read_text(encoding="utf-8"))
         print(f"  [缓存命中] 读 {len(data['rows'])} 行 / no_data {len(data['no_data'])}（{cache_path.name}）")
@@ -155,7 +161,8 @@ def run_daily_incremental(cfg: dict, out_dir: Path, ts: str,
     db_path = daily_cfg["db"]["db_path"]
     target = daily_cfg["db"]["target_table"]
     a_list_cache = daily_cfg["code_set"]["a_list_cache"]
-    tdx_dir = daily_cfg["source"]["tdx_dir"]
+    # 优先读环境变量 TDX_DIR（Ubuntu 上由 ~/.bashrc / systemd 提供），回退到 YAML
+    tdx_dir = os.environ.get("TDX_DIR") or daily_cfg["source"]["tdx_dir"]
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"=== DS-DE-155 R-1 日线每日增量入库 ({ts}) ===")

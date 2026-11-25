@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys = None  # 避免与模块级 sys 冲突
 import sys as _sys
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+ROOT = Path(__file__).resolve().parents[2]  # 仓库根；2026-11-25 迁 Ubuntu 时由硬编码改为 __file__ 推导
 _sys.path.insert(0, str(ROOT))
 
 from scripts.parse_minute_store import parse_lc_file, TDX_ROOT
