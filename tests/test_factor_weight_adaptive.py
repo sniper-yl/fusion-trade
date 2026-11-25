@@ -229,29 +229,30 @@ def test_10_load_icir_from_validation():
     """load_icir_from_validation 返回 {factor: icir}，只读，ICIR 为历史验证值。
 
     DS-DEV-016（AR-065）：前视过滤已从 ts≤as_of 改为 **window_end≤as_of**。
-    prod 库存量行 window_end 全 NULL（回填归 DS-DE-158），故 as_of 过滤预期空转（AR-062
-    §三.3「空转=已知可接受≠需求满足」）；无 as_of 取全部非 NULL window_end 行。
+    DS-DE-158 回填后 prod 有 3 行非空 window_end：gtja191_171@h5=2026-10-14、
+    alpha101_040@h20=2026-11-04、gtja191_144@h20=2026-11-04；其余 1334 行
+    holding_period=NULL 无法定 H → window_end=NULL 不取（宁缺不造）。
     逐行 window_end 过滤的确定性用例见 tests/test_window_end_caliber.py（slim fixture 注入）。
     """
     # 无 as_of：取全部 is_latest=1 且 window_end 非 NULL 的行（两分支一致排除 NULL）。
-    # prod 存量 window_end 全 NULL（未回填）→ 空 dict（预期，非报错）。
+    # DS-DE-158 回填后 prod 有 3 行非空 window_end → 取到这 3 行。
     icir_all = load_icir_from_validation(DB)
     assert isinstance(icir_all, dict)
-    assert icir_all == {}, "prod 存量 window_end 全 NULL，无 as_of 也应排除 NULL 行 → 空"
+    assert set(icir_all) == {"gtja191_171", "alpha101_040", "gtja191_144"}, \
+        f"回填后应取到 3 个非 NULL window_end 因子，得 {sorted(icir_all)}"
 
-    # as_of 前视过滤走 window_end：存量 window_end 全 NULL → 恒空（AR-065 口径）
-    icir_asof = load_icir_from_validation(DB, as_of="2026-11-12T12:50:00")
-    assert icir_asof == {}, "存量 window_end 全 NULL，window_end≤as_of 应空转（非旧 ts 过滤）"
+    # as_of 前视过滤走 window_end：早于全部 window_end 的 as_of → 空（前视防线）
     icir_early = load_icir_from_validation(DB, as_of="2000-01-01")
     assert icir_early == {}
 
-    # holding_period 口径过滤不回归（R7 只增不改，SL-AR-009 双口径）
-    # prod 有 h5/h20 标注行（SL-DE-127 C2 补录），但 window_end 未回填 → as_of 过滤后仍空；
-    # 无 as_of 时按 holding_period 过滤应能取到对应口径行（若其 window_end 已回填则非空）。
+    # holding_period 口径过滤不回归（R7 只增不改，SL-AR-009 双口径禁混合）
     icir_h5 = load_icir_from_validation(DB, holding_period="h5")
     icir_h20 = load_icir_from_validation(DB, holding_period="h20")
-    assert isinstance(icir_h5, dict) and isinstance(icir_h20, dict)
-    # 双口径禁混合：任一 as_of 下 h5/h20 取数互斥（此处仅验证接口可按口径过滤、不报错）
+    assert set(icir_h5) == {"gtja191_171"}, f"h5 口径应只取 171，得 {sorted(icir_h5)}"
+    assert set(icir_h20) == {"alpha101_040", "gtja191_144"}, \
+        f"h20 口径应只取 040/144，得 {sorted(icir_h20)}"
+    # 双口径禁混合：h5 与 h20 取数互斥
+    assert not (set(icir_h5) & set(icir_h20)), "h5 与 h20 取数不应混合"
 
 
 if __name__ == "__main__":
