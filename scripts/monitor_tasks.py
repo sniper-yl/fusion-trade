@@ -308,10 +308,27 @@ class SystemdUnitHeartbeatChecker(Checker):
                 raw = self._show(timer, ['LastTriggerUSec'])[0]
                 last_dt = self._parse_last_trigger(raw)
                 if last_dt is None:
+                    # DS-DEV-018 返工：已安装但从未触发 ≠ 立即故障。
+                    # 首装当日，timer 的首次触发点可能仍在未来（如 09:30/16:00/月任务），
+                    # 属"首次触发未到"，应判 INFO/NORMAL；仅当当前已过首次应触发点
+                    # （NextElapseUSec 为空或已过）且 LastTrigger 仍为空，才判真故障 CRITICAL。
+                    next_raw = self._show(timer, ['NextElapseUSecRealtime'])[0]
+                    next_dt = self._parse_last_trigger(next_raw)  # 同格式解析 NEXT 时刻
+                    if next_dt is not None and next_dt > now:
+                        results.append(self._make_result(
+                            'info',
+                            f"oneshot {name} 首次触发待定（timer {timer} NEXT={next_dt:%Y-%m-%d %H:%M}，"
+                            f"首装后首触点未到，非故障）",
+                            {'unit': name, 'timer': timer, 'next_trigger': str(next_dt),
+                             'first_trigger_pending': True},
+                            True, metric=metric))
+                        continue
                     results.append(self._make_result(
                         'critical',
-                        f"oneshot {name} 已安装但定时器 {timer} 从未触发（真故障，非过渡期）",
-                        {'unit': name, 'timer': timer, 'last_trigger_raw': raw},
+                        f"oneshot {name} 已安装但定时器 {timer} 从未触发且首触点已过"
+                        f"（真故障，非过渡期）",
+                        {'unit': name, 'timer': timer, 'last_trigger_raw': raw,
+                         'next_trigger_raw': next_raw},
                         False, metric=metric))
                     continue
                 gap_h = (now - last_dt).total_seconds() / 3600.0
@@ -421,12 +438,28 @@ class DataFreshnessChecker(Checker):
                 trading = _is_trading_day(datetime.now())
 
                 # 心跳 1：交易日最新 trade_date==今天
+                # DS-DEV-018 返工：区分「交易时段」与「非交易时段」。
+                #   交易时段（09:25~15:05 交易日）无当日数据 → CRITICAL（应已开盘写入）；
+                #   非交易时段（当日 09:25 前 / 15:00 后 / 周末 / 节假日）无当日数据 → INFO
+                #   （当日尚未开盘或已收盘，无当日数据是正常的）。
+                in_sess_now = _in_session(datetime.now())
                 if trading and latest_date != today:
-                    out.append(self._make_result(
-                        'critical',
-                        f"实时库心跳异常：最新 trade_date={latest_date}，今天={today}（交易日无当日数据）",
-                        {'latest_trade_date': latest_date, 'today': today},
-                        False, metric='rt:trade_date'))
+                    if in_sess_now:
+                        out.append(self._make_result(
+                            'critical',
+                            f"实时库心跳异常：最新 trade_date={latest_date}，今天={today}"
+                            f"（交易时段无当日数据）",
+                            {'latest_trade_date': latest_date, 'today': today,
+                             'in_session': True},
+                            False, metric='rt:trade_date'))
+                    else:
+                        out.append(self._make_result(
+                            'info',
+                            f"实时库心跳正常（非交易时段）：最新 trade_date={latest_date}，"
+                            f"今天={today}（非交易时段无当日数据属预期）",
+                            {'latest_trade_date': latest_date, 'today': today,
+                             'in_session': False},
+                            True, metric='rt:trade_date'))
                 else:
                     out.append(self._make_result(
                         'info', f"实时库当日心跳正常：latest trade_date={latest_date}，总行数={total}",
