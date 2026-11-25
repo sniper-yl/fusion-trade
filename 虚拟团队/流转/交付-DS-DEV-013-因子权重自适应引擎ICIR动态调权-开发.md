@@ -240,3 +240,11 @@ QA-077 确认 core_before==core_after 对象级全等、四口径 md5 before==af
 **R7 更正小结**：C-1（as_of 调用层缺口已修，取数过滤实证）、C-3（test_10 补 as_of 断言，12/12 不回归）、C-4（md5 38cd7efa 口径已锁定可复现）三项更正落地；C-2 字节级一致成立未回退。**上方原文一字未删，本注记为 R7 追加。** 已落 DS-DEV-014 返工单，返工后重走 R11 独立复核。
 
 *R7 更正 · 开发 · 2026-11-23 · 据 DS-QA-077 PASS_WITH_CAVEAT C-1~C-4 · 原文一字不删 · 零写库 md5 未变 · 不判 gate/admission · 待 R11 独立复核*
+
+---
+
+## R7 注记 · DS-DEV-015 追加（2026-11-25）· C-1 as_of 口径补正（以最终实现为准）
+
+**本单 C-1 更正注记所记 `_as_of = max(dates.values())`（§C-1「已修复」首项）系中途 NameError bug 调试版口径**，与最终实现不一致——最终实现为 `MAX(rebalance_date) FROM universe_snapshot`（选股基准日 = 成分池最新调仓日，已由 DS-QA-080 独立探针坐实 as_of=2026-10-30 非 None、非全量取数）。**以最终实现 `MAX(rebalance_date) FROM universe_snapshot` 为准，此处理清以防误引**（引用本单 as_of 口径勿引 `max(dates.values())` 调试版）。代码逻辑正确，本注记仅为口径文字同步、不改任何代码/单测/配置。
+
+*DS-DEV-015 追加 · 开发 · 2026-11-25 · R7 口径补正（CAVEAT 登记项落地）· 原文一字不删 · 零写生产库 md5 未变 · 纯文档 R7*
