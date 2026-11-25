@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# =============================================================================
+# FusionTrader · 7 个原 Windows 计划任务的 systemd 单元安装器
+#
+# 产物构成（2 常驻 service + 5 timer）：
+#   常驻：fusiontrader-realtime-poll.service / fusiontrader-de065-bmonitor.service
+#   timer：dsde116-sampler / dsde118-disclosure / dsde119-spotcheck
+#          dsde122-monthly / dsde125-guard
+#
+# 用法：
+#   ./install_all_units.sh --check        # 只读校验（免 root，检查文件与语法）
+#   sudo ./install_all_units.sh           # 安装并启动
+#   sudo ./install_all_units.sh --uninstall
+# =============================================================================
+set -euo pipefail
+
+REPO="/home/kelvin/workbuddy/fusion-trade"
+UNIT_SRC="$REPO/scripts/systemd"
+SYS_UNIT="/etc/systemd/system"
+LOG_DIR="$REPO/data/systemd"
+
+SERVICES=(
+  fusiontrader-realtime-poll.service
+  fusiontrader-de065-bmonitor.service
+)
+TIMERS=(
+  fusiontrader-dsde116-sampler.timer
+  fusiontrader-dsde118-disclosure.timer
+  fusiontrader-dsde119-spotcheck.timer
+  fusiontrader-dsde122-monthly.timer
+  fusiontrader-dsde125-guard.timer
+)
+ONESHOOT=(
+  fusiontrader-dsde116-sampler.service
+  fusiontrader-dsde118-disclosure.service
+  fusiontrader-dsde119-spotcheck.service
+  fusiontrader-dsde122-monthly.service
+  fusiontrader-dsde125-guard.service
+)
+ALL_UNITS=("${SERVICES[@]}" "${ONESHOOT[@]}" "${TIMERS[@]}")
+
+MODE="install"
+case "${1:-}" in
+  --check)     MODE="check" ;;
+  --uninstall) MODE="uninstall" ;;
+  "" )         MODE="install" ;;
+  *) echo "未知参数：$1（可用：--check / --uninstall）" >&2; exit 2 ;;
+esac
+
+say() { printf '%-8s %s\n' "$1" "$2"; }
+
+# ---------------------------------------------------------------- 预检
+precheck() {
+  local fail=0
+  echo "=== 预检 ==="
+  if [[ -d "$REPO" ]]; then say "[OK]" "仓库 $REPO"; else say "[FAIL]" "仓库不存在 $REPO"; fail=1; fi
+  if [[ -x "$REPO/.venv/bin/python" ]]; then
+    say "[OK]" "venv python $("$REPO/.venv/bin/python" -V 2>&1)"
+  else
+    say "[FAIL]" "venv python 不可执行 $REPO/.venv/bin/python"; fail=1
+  fi
+  local s
+  for s in rt_realtime_poll de065_baostock_monitor dsde116_live_sampler \
+           dsde118_disclosure_scheduler dsde119_monthly_spotcheck \
+           dsde122_monthly_spotcheck dsde125_integrity_guard; do
+    if [[ -f "$REPO/scripts/$s.py" ]]; then say "[OK]" "脚本 scripts/$s.py"; else say "[FAIL]" "缺脚本 scripts/$s.py"; fail=1; fi
+  done
+  local u
+  for u in "${ALL_UNITS[@]}"; do
+    if [[ -f "$UNIT_SRC/$u" ]]; then say "[OK]" "单元 $u"; else say "[FAIL]" "缺单元 $u"; fail=1; fi
+  done
+  echo
+  return $fail
+}
+
+# ---------------------------------------------------------------- 语法校验
+verify_units() {
+  echo "=== systemd-analyze verify ==="
+  # verify 会抱怨 WantedBy/append: 等运行时才解析的项，只按语法是否报错过滤关键行
+  local u rc=0
+  for u in "${ALL_UNITS[@]}"; do
+    if out=$(systemd-analyze verify "$UNIT_SRC/$u" 2>&1); then
+      say "[OK]" "$u"
+    else
+      say "[FAIL]" "$u"
+      printf '%s\n' "$out" | sed 's/^/         /'
+      rc=1
+    fi
+  done
+  return $rc
+}
+
+case "$MODE" in
+  check)
+    precheck || exit 1
+    verify_units || exit 1
+    echo "校验通过。安装请执行：sudo $0"
+    ;;
+
+  install)
+    if [[ $EUID -ne 0 ]]; then
+      echo "安装需要 root：sudo $0" >&2; exit 1
+    fi
+    precheck || { echo "预检未通过，中止。" >&2; exit 1; }
+    verify_units || { echo "单元语法未通过，中止。" >&2; exit 1; }
+
+    echo "=== 准备日志目录 ==="
+    install -d -o kelvin -g kelvin "$LOG_DIR"
+
+    echo "=== 安装单元 ==="
+    local u
+    for u in "${ALL_UNITS[@]}"; do
+      install -m 644 -o root -g root "$UNIT_SRC/$u" "$SYS_UNIT/$u"
+      say "[OK]" "$u -> $SYS_UNIT/"
+    done
+
+    systemctl daemon-reload
+    say "[OK]" "daemon-reload"
+
+    echo "=== 启用常驻服务 ==="
+    for u in "${SERVICES[@]}"; do
+      systemctl enable --now "$u"
+      say "[OK]" "enable --now $u"
+    done
+
+    echo "=== 启用定时器 ==="
+    for u in "${TIMERS[@]}"; do
+      systemctl enable --now "$u"
+      say "[OK]" "enable --now $u"
+    done
+
+    echo
+    echo "=== 结果 ==="
+    systemctl list-timers "${TIMERS[@]}" --no-pager || true
+    echo
+    systemctl --no-pager --lines=0 status "${SERVICES[@]}" || true
+    echo
+    echo "查看日志：journalctl -u <unit> -n 50   或  tail -f $LOG_DIR/*.log"
+    ;;
+
+  uninstall)
+    if [[ $EUID -ne 0 ]]; then
+      echo "卸载需要 root：sudo $0 --uninstall" >&2; exit 1
+    fi
+    echo "=== 停止并禁用 ==="
+    local u
+    for u in "${TIMERS[@]}" "${SERVICES[@]}"; do
+      systemctl disable --now "$u" 2>/dev/null && say "[OK]" "已停 $u" || say "[--]" "$u 本来未运行"
+    done
+    echo "=== 删除单元文件 ==="
+    for u in "${ALL_UNITS[@]}"; do
+      rm -f "$SYS_UNIT/$u" && say "[OK]" "rm $u"
+    done
+    systemctl daemon-reload
+    systemctl reset-failed 2>/dev/null || true
+    say "[OK]" "卸载完成（日志目录保留：$LOG_DIR）"
+    ;;
+esac

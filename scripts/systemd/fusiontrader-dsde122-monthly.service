@@ -1,0 +1,16 @@
+[Unit]
+Description=FusionTrader DSDE122 · 月度抽查（一次性执行后退出）
+Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kelvin
+WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde122_monthly_spotcheck.py
+TimeoutStartSec=3h
+StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde122-monthly.log
+StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde122-monthly.log
+Nice=10

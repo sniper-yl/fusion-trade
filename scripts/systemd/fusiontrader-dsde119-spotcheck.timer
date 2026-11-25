@@ -1,0 +1,11 @@
+[Unit]
+Description=DSDE119 spotcheck trigger · 每日 18:30（是否实际抽检由脚本 --scheduled 内部判定）
+
+[Timer]
+OnCalendar=*-*-* 18:30:00
+Persistent=true
+AccuracySec=1min
+Unit=fusiontrader-dsde119-spotcheck.service
+
+[Install]
+WantedBy=timers.target

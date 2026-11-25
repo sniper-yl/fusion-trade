@@ -1,0 +1,14 @@
+[Unit]
+Description=DSDE122 monthly trigger · 每月 1 日 17:40
+
+[Timer]
+# 原 Windows：DailyTrigger DaysInterval=30（每 30 天滚动，日期会漂移）。systemd 无等价"每 N 天"日历，
+# 改为每月 1 日固定执行，语义更稳定可预期；若需严格 30 天滚动，改用 OnUnitActiveSec=30d 方案。
+# 17:40 而非 17:30，避开 PostCloseIntegrityGuard(dsde125) 的 17:30，避免两者同时读主库抢 IO。
+OnCalendar=*-*-01 17:40:00
+Persistent=true
+AccuracySec=1min
+Unit=fusiontrader-dsde122-monthly.service
+
+[Install]
+WantedBy=timers.target

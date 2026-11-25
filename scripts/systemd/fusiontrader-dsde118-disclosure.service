@@ -1,0 +1,16 @@
+[Unit]
+Description=FusionTrader DSDE118 · 披露调度（一次性执行后退出）
+Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kelvin
+WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde118_disclosure_scheduler.py
+TimeoutStartSec=2h
+StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde118-disclosure.log
+StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde118-disclosure.log
+Nice=10

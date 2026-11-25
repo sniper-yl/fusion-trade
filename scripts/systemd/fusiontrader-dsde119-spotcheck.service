@@ -1,0 +1,16 @@
+[Unit]
+Description=FusionTrader DSDE119 · 月度抽查（--scheduled 由脚本内判定当日是否实际执行）
+Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kelvin
+WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde119_monthly_spotcheck.py --scheduled
+TimeoutStartSec=2h
+StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde119-spotcheck.log
+StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde119-spotcheck.log
+Nice=10

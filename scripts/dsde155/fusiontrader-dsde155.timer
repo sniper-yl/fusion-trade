@@ -1,9 +1,10 @@
 [Unit]
-Description=DS-DE-155 daily trigger at 16:30 CST (non-trading day => no-op)
+Description=DS-DE-155 daily trigger at 20:00 CST (non-trading day => no-op)
 
 [Timer]
-# 与 Windows 原触发器 -Daily -At 16:30 对齐
-OnCalendar=*-*-* 16:30:00
+# 2026-11-25 由 16:30 调整为 20:00：通达信数据约 16:26 才落地，
+# 且人工同步常在盘后较晚完成，16:30 会撞空跑。留足同步窗口后再跑。
+OnCalendar=*-*-* 20:00:00
 # 对应 StartWhenAvailable：关机/休眠错过则开机后补跑一次
 Persistent=true
 # 允许 1 分钟抖动，避免与其他整点任务同时抢占

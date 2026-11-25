@@ -1,0 +1,12 @@
+[Unit]
+Description=DSDE118 disclosure trigger · 每周五 16:00
+
+[Timer]
+# 原 Windows：WeeklyTrigger DOW=42 / 16:00。42 的位掩码含义不可靠，按"每周五盘后"语义固定。
+OnCalendar=Fri *-*-* 16:00:00
+Persistent=true
+AccuracySec=1min
+Unit=fusiontrader-dsde118-disclosure.service
+
+[Install]
+WantedBy=timers.target

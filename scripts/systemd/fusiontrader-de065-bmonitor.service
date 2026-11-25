@@ -1,0 +1,22 @@
+[Unit]
+Description=FusionTrader DE065-BMonitor · baostock 可用性/限流长期探测（常驻）
+Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=kelvin
+WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+# 无 --once 即进入 while True 长期探测；B 族断点续跑由脚本自带 done 集合管理
+ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/de065_baostock_monitor.py
+Restart=on-failure
+RestartSec=60
+StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/de065-bmonitor.log
+StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/de065-bmonitor.log
+
+[Install]
+WantedBy=multi-user.target

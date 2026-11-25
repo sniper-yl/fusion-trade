@@ -1,0 +1,14 @@
+[Unit]
+Description=DSDE116 sampler trigger · 交易日 09:30 与 13:00（原 Windows DOW 掩码 14 语义不可靠，改按工作日）
+
+[Timer]
+# 原 Windows 为 WeeklyTrigger DOW=14，掩码本身不足以表达"每交易日"，改按周一至周五触发。
+# 节假日/非交易日由脚本内部 is_trading_day_today() + market_status 探测否决，正确退出不产样本。
+OnCalendar=Mon..Fri *-*-* 09:30:00
+OnCalendar=Mon..Fri *-*-* 13:00:00
+Persistent=false
+AccuracySec=30s
+Unit=fusiontrader-dsde116-sampler.service
+
+[Install]
+WantedBy=timers.target
