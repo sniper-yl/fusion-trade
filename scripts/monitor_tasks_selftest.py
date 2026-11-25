@@ -1,18 +1,23 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""DS-DE-152/154 监控任务自测脚本
+"""DS-DE-152/154/DEV-018/DEV-019 监控任务自测脚本
 
 自测 monitor_tasks.py 的核心功能：
 - 配置热加载 / 状态持久化 / 通用运维检查器 / 通知占位符 / YAML 语法
-- DS-DE-154 返工新增：问题 A~E 回归用例
-  A: 心跳用 Get-ScheduledTaskInfo（mock 验证命令行含权威读法 + 不再误报从未运行）
+- DS-DE-154 返工新增：问题 B~E 回归用例
   B: 进程存活按命令行匹配（mock psutil，命中输出 PID、未命中才 CRITICAL）
   C: DataFreshness 真正只读连库（临时 sqlite 实测心跳/写入增量数值）
   D: L2 六项业务指标真实输出（临时样本文件 + 临时库）
   E: last_alert 30 分钟去重（连续 3 次同告警只放行 1 次）
+- DS-DEV-018/DEV-019：心跳改 systemd 后，问题 A 用例重写为 mock systemctl 自测
+  （不依赖真实已装单元，本机过渡期即可跑通），覆盖三类分流 + 过渡期 not-found：
+  ① service_resident（常驻按 ActiveState/SubState 判）
+  ② enable_only（de065 只看 is-enabled、inactive 不算故障）
+  ③ oneshot（按对应 timer 的 LastTriggerUSec 判延迟）
+  ④ not-found → warning（过渡期未安装，非 critical 误报）
 
-红线遵守：不写库、不改业务代码、不改计划任务、不装包、不常驻。
-运行时使用独立临时目录，不污染 data/monitor/ 生产目录。
+红线遵守：不写库、不改业务代码、不装包、不常驻。
+运行时使用独立临时目录 + mock systemctl，不污染 data/monitor/ 生产目录、不依赖真实单元。
 """
 
 import json
@@ -191,77 +196,102 @@ def test_config_yaml_syntax():
 # DS-DE-154 返工回归用例（问题 A~E）
 # =========================================================================
 
-def test_heartbeat_uses_taskinfo():
-    """回归 A：心跳必须用 Get-ScheduledTaskInfo 权威读法，不再误报"从未运行"。"""
-    print("\n=== T7: 心跳权威读法（问题 A 回归）===")
-    from scripts.monitor_tasks import ScheduledTaskHeartbeatChecker, StateManager
+def test_heartbeat_systemd():
+    """回归 A（DS-DEV-018/019 重写）：心跳改 systemd，按三类分流 + 过渡期 not-found。
 
-    with tempfile.TemporaryDirectory() as tmp:
-        sm = StateManager(Path(tmp))
-        cfg = {
-            "name": "hb", "type": "scheduled_task_heartbeat",
-            "params": {
-                "tasks": [
-                    {"name": "FusionTrader-DSDE116-Sampler",
-                     "warn_gap_hours": 24, "crit_gap_hours": 30},
-                    {"name": "FusionTrader-Disabled-One",
-                     "warn_gap_hours": 24, "crit_gap_hours": 30},
-                ],
-            },
-            "thresholds": {},
-        }
-        now_iso = datetime.now().isoformat()
-        fake = json.dumps([
-            {"TaskName": "FusionTrader-DSDE116-Sampler", "State": "Ready",
-             "LastRunTime": now_iso, "NextRunTime": "", "LastTaskResult": 0},
-            {"TaskName": "FusionTrader-Disabled-One", "State": "Disabled",
-             "LastRunTime": "", "NextRunTime": "", "LastTaskResult": 4294967295},
-        ])
-        captured = {}
+    mock systemctl（is-enabled / show），不依赖真实已装单元，本机过渡期即可跑通。
+    覆盖：① service_resident ② enable_only ③ oneshot ④ not-found→warning（非 critical）。
+    """
+    print("\n=== T7: systemd 心跳三类分流 + 过渡期（问题 A 回归·systemd 版）===")
+    from scripts.monitor_tasks import SystemdUnitHeartbeatChecker, StateManager
 
-        def fake_run(cmd, **kw):
-            captured["cmd"] = " ".join(cmd)
-            r = mock.Mock(returncode=0, stdout=fake, stderr="")
-            return r
+    sm = StateManager(Path(tempfile.mkdtemp()))
 
-        with mock.patch("scripts.monitor_tasks.subprocess.run", side_effect=fake_run):
-            checker = ScheduledTaskHeartbeatChecker("hb", cfg, sm)
+    def run_case(units_cfg, is_enabled_map, show_map):
+        """构造 checker，mock _is_installed / _show，返回逐 unit 结果 dict。"""
+        cfg = {"name": "hb", "type": "systemd_unit_heartbeat",
+               "params": {"units": units_cfg}, "thresholds": {}}
+        checker = SystemdUnitHeartbeatChecker("hb", cfg, sm)
+        with mock.patch.object(checker, "_is_installed",
+                               side_effect=lambda u: is_enabled_map[u]), \
+             mock.patch.object(checker, "_show", side_effect=lambda u, props: show_map[u]):
             results = checker.check()
+        return {r.details["unit"]: r for r in results}
 
-        # A-1 命令行必须含 Get-ScheduledTaskInfo（权威读法），不能只有 Get-ScheduledTask
-        _assert("Get-ScheduledTaskInfo" in captured.get("cmd", ""),
-                "心跳查询含 Get-ScheduledTaskInfo 权威读法")
-        _assert("LastTaskResult" in captured.get("cmd", ""),
-                "心跳查询取 LastTaskResult")
-        # A-2 有 LastRunTime 的任务不再误报"从未运行"，级别 info
-        by = {r.details.get("task_name"): r for r in results}
-        ok = by.get("FusionTrader-DSDE116-Sampler")
-        _assert(ok is not None and ok.level == "info" and "从未运行" not in ok.message,
-                "正常任务不误报『从未运行』")
-        # A-3 Disabled 任务跳过延迟判定、不误报
-        dis = by.get("FusionTrader-Disabled-One")
-        _assert(dis is not None and "禁用" in dis.message and dis.passed,
-                "Disabled 任务跳过延迟判定")
-        # A-4 按各任务周期判延迟：同一延迟(40h)在日任务=critical、月任务=info
-        cfg2 = {"name": "hb2", "type": "scheduled_task_heartbeat",
-                "params": {"tasks": [
-                    {"name": "T-Daily", "warn_gap_hours": 24, "crit_gap_hours": 30},
-                    {"name": "T-Monthly", "warn_gap_hours": 744, "crit_gap_hours": 800}]},
-                "thresholds": {}}
-        ago40 = (datetime.now() - timedelta(hours=40)).isoformat()
-        fake2 = json.dumps([
-            {"TaskName": "T-Daily", "State": "Ready", "LastRunTime": ago40,
-             "NextRunTime": "", "LastTaskResult": 0},
-            {"TaskName": "T-Monthly", "State": "Ready", "LastRunTime": ago40,
-             "NextRunTime": "", "LastTaskResult": 0},
-        ])
-        with mock.patch("scripts.monitor_tasks.subprocess.run",
-                        side_effect=lambda cmd, **kw: mock.Mock(
-                            returncode=0, stdout=fake2, stderr="")):
-            res2 = ScheduledTaskHeartbeatChecker("hb2", cfg2, sm).check()
-        by2 = {r.details["task_name"]: r for r in res2}
-        _assert(by2["T-Daily"].level == "critical" and by2["T-Monthly"].level == "info",
-                "同一延迟按各自触发周期分级（日任务告警、月任务不告警）")
+    # ① service_resident：active → info 通过；inactive → critical 故障
+    by = run_case(
+        [{"name": "svc-active.service", "kind": "service_resident"},
+         {"name": "svc-dead.service", "kind": "service_resident"}],
+        is_enabled_map={"svc-active.service": (True, "enabled"),
+                        "svc-dead.service": (True, "enabled")},
+        show_map={"svc-active.service": ["active", "running"],
+                  "svc-dead.service": ["inactive", "dead"]})
+    _assert(by["svc-active.service"].passed and by["svc-active.service"].level == "info"
+            and by["svc-active.service"].details["active_state"] == "active",
+            "① 常驻 service active → info 通过")
+    _assert(not by["svc-dead.service"].passed and by["svc-dead.service"].level == "critical"
+            and by["svc-dead.service"].details["active_state"] == "inactive",
+            "① 常驻 service inactive → critical 故障")
+
+    # ② enable_only：enabled + inactive → 不算故障（passed）；未 enable → warning
+    by = run_case(
+        [{"name": "de065.service", "kind": "enable_only"},
+         {"name": "de065-noenable.service", "kind": "enable_only"}],
+        is_enabled_map={"de065.service": (True, "enabled"),
+                        "de065-noenable.service": (True, "disabled")},
+        show_map={"de065.service": ["inactive", "dead"],
+                  "de065-noenable.service": ["inactive", "dead"]})
+    _assert(by["de065.service"].passed and by["de065.service"].level == "info"
+            and "inactive 不算故障" in by["de065.service"].message,
+            "② enable_only 已 enable + inactive → 不算故障（passed）")
+    _assert(not by["de065-noenable.service"].passed
+            and by["de065-noenable.service"].level == "warning",
+            "② enable_only 未设自启 → warning")
+
+    # ③ oneshot：按 timer LastTriggerUSec 判延迟；同延迟(40h) 日任务 critical、月任务 info
+    ago40 = (datetime.now() - timedelta(hours=40))
+    ts40 = ago40.strftime("%a %Y-%m-%d %H:%M:%S UTC")
+    by = run_case(
+        [{"name": "one-daily.service", "kind": "oneshot",
+          "timer": "one-daily.timer", "warn_gap_hours": 24, "crit_gap_hours": 30},
+         {"name": "one-monthly.service", "kind": "oneshot",
+          "timer": "one-monthly.timer", "warn_gap_hours": 744, "crit_gap_hours": 800}],
+        is_enabled_map={"one-daily.service": (True, "static"),
+                        "one-monthly.service": (True, "static")},
+        show_map={"one-daily.service": [""], "one-monthly.service": [""],
+                  "one-daily.timer": [ts40], "one-monthly.timer": [ts40]})
+    _assert(by["one-daily.service"].level == "critical"
+            and by["one-daily.service"].details["gap_hours"] >= 40,
+            "③ oneshot 日任务 40h 前触发 → critical")
+    _assert(by["one-monthly.service"].level == "info",
+            "③ oneshot 月任务 40h 前触发（在 744h 阈值内）→ info")
+
+    # ③-b oneshot 已装但 timer 从未触发 → critical（真故障，非过渡期）
+    by = run_case(
+        [{"name": "one-never.service", "kind": "oneshot",
+          "timer": "one-never.timer", "warn_gap_hours": 24, "crit_gap_hours": 30}],
+        is_enabled_map={"one-never.service": (True, "static")},
+        show_map={"one-never.service": [""], "one-never.timer": [""]})
+    _assert(not by["one-never.service"].passed and by["one-never.service"].level == "critical"
+            and "从未触发" in by["one-never.service"].message,
+            "③-b oneshot 已装但 timer 从未触发 → critical（真故障）")
+
+    # ④ 过渡期：unit 未安装（is-enabled=not-found）→ warning 非 critical，标记 transitional
+    by = run_case(
+        [{"name": "future-realtime-poll.service", "kind": "service_resident"},
+         {"name": "future-dsde116.service", "kind": "oneshot",
+          "timer": "future-dsde116.timer", "warn_gap_hours": 24, "crit_gap_hours": 30}],
+        is_enabled_map={"future-realtime-poll.service": (False, "not-found"),
+                        "future-dsde116.service": (False, "not-found")},
+        show_map={"future-realtime-poll.service": ["inactive", "dead"],
+                  "future-dsde116.service": ["inactive", "dead"],
+                  "future-dsde116.timer": [""]})
+    for u in ("future-realtime-poll.service", "future-dsde116.service"):
+        r = by[u]
+        _assert(r.level == "warning" and not r.passed
+                and r.details.get("transitional") is True
+                and "未安装" in r.message and "过渡期" in r.message,
+                f"④ {u} not-found → warning（过渡期，非 critical）")
 
 
 def test_process_cmdline_match():
@@ -473,8 +503,8 @@ def main():
     test_log_error_rate_checker()
     test_notify_cmd()
     test_config_yaml_syntax()
-    # DS-DE-154 返工回归（问题 A~E）
-    test_heartbeat_uses_taskinfo()
+    # DS-DE-154 返工回归（问题 B~E）+ DEV-018/019 systemd 心跳（问题 A）
+    test_heartbeat_systemd()
     test_process_cmdline_match()
     test_data_freshness_real_query()
     test_l2_metrics_real_output()

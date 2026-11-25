@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # =============================================================================
-# FusionTrader · 7 个原 Windows 计划任务的 systemd 单元安装器
+# FusionTrader · systemd 单元安装器
 #
-# 产物构成（2 常驻 service + 5 timer）：
-#   常驻：fusiontrader-realtime-poll.service / fusiontrader-de065-bmonitor.service
-#   timer：dsde116-sampler / dsde118-disclosure / dsde119-spotcheck
-#          dsde122-monthly / dsde125-guard
+# 产物构成（原 7 个 Windows 计划任务 + 新增监控自身单元）：
+#   常驻 service（2）：fusiontrader-realtime-poll / fusiontrader-de065-bmonitor
+#   oneshot service（5）：dsde116-sampler / dsde118-disclosure / dsde119-spotcheck /
+#                        dsde122-monthly / dsde125-guard
+#   timer（5，对应上列 oneshot）
+#   监控自身（DS-DEV-018，1 service + 1 timer）：
+#                        fusiontrader-de152-monitor（每 5min 跑 monitor_tasks.py --once）
 #
 # 用法：
 #   ./install_all_units.sh --check        # 只读校验（免 root，检查文件与语法）
@@ -37,7 +40,13 @@ ONESHOOT=(
   fusiontrader-dsde122-monthly.service
   fusiontrader-dsde125-guard.service
 )
-ALL_UNITS=("${SERVICES[@]}" "${ONESHOOT[@]}" "${TIMERS[@]}")
+# 监控自身单元（DS-DEV-018）：监控 service（oneshot，跑 monitor_tasks.py --once）
+# + 触发 timer（每 5min）。单独分组，安装时随 timer 一起 enable --now。
+MONITOR_SERVICE=( fusiontrader-de152-monitor.service )
+MONITOR_TIMER=( fusiontrader-de152-monitor.timer )
+
+ALL_UNITS=("${SERVICES[@]}" "${ONESHOOT[@]}" "${TIMERS[@]}" \
+           "${MONITOR_SERVICE[@]}" "${MONITOR_TIMER[@]}")
 
 MODE="install"
 case "${1:-}" in
@@ -132,14 +141,14 @@ case "$MODE" in
     # 所有 timer 首装均 Persistent=false：见各 .timer 内说明。
     # 若为 true，首次激活会按官方语义把 inactive 期间错过的触发点全部补齐，
     # 4 个 timer 同时 enable 会在同一分钟内并发触发、共同读主库。
-    for u in "${TIMERS[@]}"; do
+    for u in "${TIMERS[@]}" "${MONITOR_TIMER[@]}"; do
       systemctl enable --now "$u"
       say "[OK]" "enable --now $u"
     done
 
     echo
     echo "=== 结果 ==="
-    systemctl list-timers "${TIMERS[@]}" --no-pager || true
+    systemctl list-timers "${TIMERS[@]}" "${MONITOR_TIMER[@]}" --no-pager || true
     echo
     systemctl --no-pager --lines=0 status "${SERVICES[@]}" || true
     echo
@@ -151,7 +160,7 @@ case "$MODE" in
       echo "卸载需要 root：sudo $0 --uninstall" >&2; exit 1
     fi
     echo "=== 停止并禁用 ==="
-    for u in "${TIMERS[@]}" "${SERVICES[@]}"; do
+    for u in "${TIMERS[@]}" "${MONITOR_TIMER[@]}" "${SERVICES[@]}"; do
       systemctl disable --now "$u" 2>/dev/null && say "[OK]" "已停 $u" || say "[--]" "$u 本来未运行"
     done
     echo "=== 删除单元文件 ==="

@@ -1,0 +1,21 @@
+[Unit]
+Description=FusionTrader DS-DEV-018 monitor · 监控自检（oneshot，跑 monitor_tasks.py --once）
+Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kelvin
+WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+# --once 跑全部检查器（含 systemd 心跳 / 进程存活 / 磁盘 / db 大小 / 日志错误率 /
+# 数据新鲜度 / L2 业务指标）。全部只读探测（生产库一律 file:...?mode=ro），不写库。
+# 退出码非 0 仅表示有告警项，不影响 timer 继续 5min 后再触发。
+ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/monitor_tasks.py --once
+StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/de152-monitor.log
+StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/de152-monitor.log
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

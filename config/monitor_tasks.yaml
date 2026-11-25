@@ -14,43 +14,52 @@ global:
 
 tasks:
   # ------------------------------------------------------------------
-  # R-1 计划任务心跳：Get-ScheduledTaskInfo 权威读法 + 按各任务触发周期判延迟
-  # 周期依据（PM 实查 + register 脚本）：
-  #   RealtimePoll/DSDE116 每日（09:25 / 09:30+13:00）；DSDE118 周一三五 16:00；
-  #   DSDE119 每日 18:30；PostCloseIntegrityGuard 每日 17:30；
-  #   DSDE122 每月 21 日 23:10；DE065-BMonitor 当前 Disabled（跳过延迟判定）。
-  # warn/crit_gap_hours = 各自触发间隔 + 缓冲；非触发日不误报。
+  # R-1 systemd 单元心跳（DS-DEV-018 Ubuntu 迁移）
+  # 按 kind 分流：
+  #   service_resident: 常驻服务，ActiveState=active 即正常
+  #   enable_only:      设计上只 enable 不 start（de065-bmonitor），inactive 不算故障
+  #   oneshot:          定时触发，按对应 timer 的 LastTriggerUSec 判延迟
+  # 过渡期：unit 尚未安装（systemctl is-enabled=not-found）→ transitional warning，
+  # 与「已安装但从未触发（真故障）」严格区分，避免误报。
   # ------------------------------------------------------------------
-  - name: "scheduled_tasks_heartbeat"
+  - name: "systemd_unit_heartbeat"
     enabled: true
-    type: "scheduled_task_heartbeat"
-    description: "计划任务心跳（权威读法 Get-ScheduledTaskInfo，按任务周期判延迟）"
+    type: "systemd_unit_heartbeat"
+    description: "systemd 单元心跳（常驻/enable-only/oneshot 按类型分流，过渡期不误报）"
     schedule:
       interval_seconds: 300
     params:
-      running_stuck_minutes: 30   # State=Running 超此时长且非交易时段 → 告警
-      session_start: "09:25"
-      session_end: "15:05"
-      tasks:
-        - name: "FusionTrader-RealtimePoll"
+      units:
+        # ---- 常驻服务 ----
+        - name: "fusiontrader-realtime-poll.service"
+          kind: "service_resident"
+        # ---- enable_only（只 enable 不 start，inactive 不算故障）----
+        - name: "fusiontrader-de065-bmonitor.service"
+          kind: "enable_only"
+        # ---- oneshot（按对应 timer 的 LastTriggerUSec 判延迟）----
+        - name: "fusiontrader-dsde116-sampler.service"
+          kind: "oneshot"
+          timer: "fusiontrader-dsde116-sampler.timer"
           warn_gap_hours: 24
           crit_gap_hours: 30
-        - name: "FusionTrader-DSDE116-Sampler"
-          warn_gap_hours: 24
-          crit_gap_hours: 30
-        - name: "FusionTrader-DSDE118-DisclosureScheduler"
-          warn_gap_hours: 74      # 周一三五 16:00，周末最长间隔 72h + 2h 缓冲
+        - name: "fusiontrader-dsde118-disclosure.service"
+          kind: "oneshot"
+          timer: "fusiontrader-dsde118-disclosure.timer"
+          warn_gap_hours: 74      # 周一三五 16:00，周末最长 72h + 2h 缓冲
           crit_gap_hours: 78
-        - name: "FusionTrader-DSDE119-Spotcheck"
+        - name: "fusiontrader-dsde119-spotcheck.service"
+          kind: "oneshot"
+          timer: "fusiontrader-dsde119-spotcheck.timer"
           warn_gap_hours: 26
           crit_gap_hours: 30
-        - name: "FusionTrader-PostCloseIntegrityGuard"
-          warn_gap_hours: 26
-          crit_gap_hours: 30
-        - name: "FusionTrader-DSDE122-MonthlySpotcheck"
-          warn_gap_hours: 744     # 每月一次，31 天 = 744h
+        - name: "fusiontrader-dsde122-monthly.service"
+          kind: "oneshot"
+          timer: "fusiontrader-dsde122-monthly.timer"
+          warn_gap_hours: 744     # 每月一次，31 天
           crit_gap_hours: 800
-        - name: "FusionTrader-DE065-BMonitor"
+        - name: "fusiontrader-dsde125-guard.service"
+          kind: "oneshot"
+          timer: "fusiontrader-dsde125-guard.timer"
           warn_gap_hours: 26
           crit_gap_hours: 30
 
@@ -88,8 +97,8 @@ tasks:
       interval_seconds: 300
     params:
       paths:
-        - "D:/文档/WorkBuddy/FusionTrader/data"
-        - "C:/"
+        - "data"          # 数据分区（data/ 约 128G，独立关注）
+        - "/"             # 根分区
       min_free_gb: 5
     thresholds:
       warning_free_gb: 10
@@ -104,7 +113,7 @@ tasks:
       interval_seconds: 3600
     params:
       db_paths:
-        - "D:/文档/WorkBuddy/FusionTrader/data/fusiontrader.db"
+        - "data/fusiontrader.db"
       max_growth_mb_per_hour: 100
     thresholds:
       warning_growth_mb_per_hour: 50

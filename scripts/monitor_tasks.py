@@ -4,8 +4,10 @@
 FusionTrader 监控任务主程序（DS-DE-154 返工版）
 - 读取 config/monitor_tasks.yaml 配置，所有阈值热加载（改后无需重启）
 - DS-DE-154 整改五项：
-  R-1 计划任务心跳改用 Get-ScheduledTaskInfo 权威读法 + 按各任务触发周期判延迟
-      + State=Running 超 30 分钟且非交易时段判定
+  R-1 systemd 单元心跳（DS-DEV-018 Ubuntu 迁移：常驻 service 按 ActiveState/SubState 判；
+      enable_only 设计上只 enable 不 start，inactive 不算故障；oneshot 按对应 timer 的
+      LastTriggerUSec 判延迟；过渡期严格区分「未安装（transitional warning）」与
+      「已安装但从未触发（真故障）」，不误报）
   R-2 进程存活按命令行匹配真实业务进程（RealtimePoll=rt_realtime_poll.py）
   R-3 DataFreshnessChecker 真正只读连库（mode=ro）：实时库心跳 + 写入增量 + 表新鲜度
   R-4 补齐 L2 六项业务指标（DSDE116 零样本/覆盖率、DSDE118 写入行数/S5 通过率、
@@ -178,107 +180,153 @@ def _in_session(dt: datetime, start: str = "09:25", end: str = "15:05") -> bool:
 
 
 # ---------------------------------------------------------------------------
-# R-1 · 计划任务心跳（Get-ScheduledTaskInfo 权威读法 + 按任务周期判延迟）
+# R-1 · systemd 单元心跳（DS-DEV-018 Ubuntu 迁移）
+#       常驻 service 按 ActiveState/SubState 判；enable_only 设计上只 enable 不
+#       start（inactive 不算故障）；oneshot service 按对应 timer 的 LastTriggerUSec
+#       判延迟。过渡期严格区分「未安装（transitional warning）」与「已安装但从未
+#       运行（真故障）」。
 # ---------------------------------------------------------------------------
-class ScheduledTaskHeartbeatChecker(Checker):
-    """计划任务心跳检查。
+class SystemdUnitHeartbeatChecker(Checker):
+    """systemd 单元心跳检查（DS-DEV-018，替代原 Windows Get-ScheduledTaskInfo 读法）。
 
-    根因（DS-DE-154 问题 A）：`Get-ScheduledTask` 的自定义对象上没有可靠的
-    LastRunTime 属性（Select-Object 取到 null），导致恒误报「从未运行」。
-    权威读法 = 对每个任务再调 `Get-ScheduledTaskInfo` 取 LastRunTime/NextRunTime/
-    LastTaskResult，并显式 ToString('o') 保证 JSON 可解析。
-    延迟判定按每个任务各自的触发周期（YAML warn_gap_hours / crit_gap_hours），
-    不用统一阈值硬套（否则非触发日误报）。
+    按 unit 类型分流：
+      service_resident : 常驻服务（realtime-poll）。ActiveState=active 即正常。
+      enable_only      : 设计上只 enable 不 start（de065-bmonitor）。inactive 不算
+                         故障，只看是否已 enable；其 inactive 仅作信息记录。
+      oneshot          : 定时触发（dsde116/118/119/122/125）。按对应 timer 的
+                         LastTriggerUSec 判距上次触发的延迟（warn/crit_gap_hours）。
+
+    过渡期关键：7 个业务 unit 可能尚未安装——`systemctl is-enabled` 返回 not-found
+    （rc=4）。此时判为 transitional warning（非故障），与「已安装但从未触发（真故障）」
+    严格区分，避免误报。注意 `systemctl show` 对已装/未装 unit 都返回 inactive/dead
+    且 rc=0，无法据此区分，故必须以 is-enabled 的 not-found 作判据。
     """
 
-    def _query(self, names: List[str]) -> List[Dict]:
-        joined = ",".join(f"'{n}'" for n in names)
-        script = (
-            f"$names=@({joined}); "
-            "$ids=[guid[]]@(); "
-            "Get-ScheduledTask | Where-Object { $names -contains $_.TaskName } | ForEach-Object { "
-            "$i=Get-ScheduledTaskInfo -TaskName $_.TaskName -TaskPath $_.TaskPath; "
-            "$lr=if($i.LastRunTime.Year -le 1901){''}else{$i.LastRunTime.ToString('o')}; "
-            "$nr=if($i.NextRunTime.Year -le 1901){''}else{$i.NextRunTime.ToString('o')}; "
-            "[pscustomobject]@{TaskName=$_.TaskName;State=$_.State.ToString();"
-            "LastRunTime=$lr;NextRunTime=$nr;LastTaskResult=$i.LastTaskResult} } | ConvertTo-Json -Compress"
-        )
-        cmd = ['powershell', '-NoProfile', '-NonInteractive', '-Command', script]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-        if r.returncode != 0:
-            raise RuntimeError(f"powershell 查询失败 rc={r.returncode}: {r.stderr[:200]}")
-        out = r.stdout.strip()
-        if not out:
-            return []
-        data = json.loads(out)
-        return data if isinstance(data, list) else [data]
+    def _is_installed(self, unit: str) -> tuple:
+        """返回 (installed: bool, enabled_state: str)。
+
+        `systemctl is-enabled` 对未安装 unit 返回 'not-found'（rc=4），对已安装返回
+        enabled/disabled/static/alias/...。以是否 not-found 区分「未安装/已安装」。
+        """
+        try:
+            r = subprocess.run(['systemctl', 'is-enabled', unit],
+                               capture_output=True, text=True, timeout=20)
+            state = (r.stdout or '').strip() or (r.stderr or '').strip()
+            return state != 'not-found', state
+        except Exception as e:
+            return False, f"error:{e}"
+
+    def _show(self, unit: str, props: List[str]) -> List[str]:
+        """`systemctl show --value`，按 props 顺序返回各行（缺行补空串）。"""
+        cmd = ['systemctl', 'show', unit]
+        for p in props:
+            cmd += ['-p', p]
+        cmd += ['--value']
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        lines = (r.stdout or '').splitlines()
+        while len(lines) < len(props):
+            lines.append('')
+        return lines
+
+    def _parse_last_trigger(self, raw: str) -> Optional[datetime]:
+        """解析 timer 的 LastTriggerUSec（--value 人类可读串，如
+        'Tue 2026-11-25 20:00:07 UTC 2min ago'）。取日期+时间当本地 naive 处理
+        （systemd 默认按本地时区显示，与 datetime.now() 同基准）。空/无法解析=从未触发。
+        """
+        s = (raw or '').strip()
+        if not s:
+            return None
+        m = re.search(r'(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})', s)
+        if not m:
+            return None
+        try:
+            return datetime(*map(int, m.groups()))
+        except Exception:
+            return None
 
     def check(self) -> List[CheckResult]:
         results: List[CheckResult] = []
-        task_cfgs = self.params.get('tasks', []) or []
-        names = [t.get('name') for t in task_cfgs if t.get('name')]
-        stuck_minutes = self.params.get('running_stuck_minutes', 30)
-        sess_start = self.params.get('session_start', "09:25")
-        sess_end = self.params.get('session_end', "15:05")
         now = datetime.now()
-
-        try:
-            info = {t['TaskName']: t for t in self._query(names)}
-        except Exception as e:
-            return [self._make_result('critical', f"心跳查询失败: {e}",
-                                      {'error': str(e)}, False, metric='query')]
-
-        for tc in task_cfgs:
+        for tc in self.params.get('units', []) or []:
             name = tc.get('name')
-            warn_h = float(tc.get('warn_gap_hours', 26))
-            crit_h = float(tc.get('crit_gap_hours', 30))
-            t = info.get(name)
-            if t is None:
-                results.append(self._make_result('warning', f"计划任务不存在: {name}",
-                                                 {'task_name': name}, False, metric=f"task:{name}"))
+            if not name:
                 continue
-            state = t.get('State', 'Unknown')
-            last_run = t.get('LastRunTime') or ''
-            last_result = t.get('LastTaskResult')
+            kind = tc.get('kind', 'oneshot')
+            metric = f"unit:{name}"
 
-            if state == 'Disabled':
-                results.append(self._make_result('info', f"任务 {name} 已禁用，跳过延迟判定",
-                                                 {'task_name': name, 'state': state},
-                                                 True, metric=f"task:{name}"))
-                continue
-            if not last_run:
-                # 权威读法下仍读不到 → 真·从未运行（不再误报）
-                results.append(self._make_result('critical', f"任务 {name} 从未运行",
-                                                 {'task_name': name, 'state': state},
-                                                 False, metric=f"task:{name}"))
+            installed, en_state = self._is_installed(name)
+            if not installed:
+                # 过渡期：unit 文件未安装到 /etc/systemd/system，属预期，非故障
+                results.append(self._make_result(
+                    'warning',
+                    f"unit {name} 未安装（systemctl is-enabled={en_state}）——过渡期，非故障",
+                    {'unit': name, 'kind': kind, 'enabled_state': en_state,
+                     'transitional': True},
+                    False, metric=metric))
                 continue
 
-            try:
-                last_dt = datetime.fromisoformat(last_run.replace('Z', '+00:00'))
-                if last_dt.tzinfo:
-                    last_dt = last_dt.astimezone().replace(tzinfo=None)
-            except Exception:
-                results.append(self._make_result('warning', f"任务 {name} LastRunTime 解析失败: {last_run}",
-                                                 {'task_name': name}, False, metric=f"task:{name}"))
-                continue
+            if kind == 'service_resident':
+                active, sub = self._show(name, ['ActiveState', 'SubState'])[0:2]
+                if active == 'active':
+                    results.append(self._make_result(
+                        'info', f"常驻服务 {name} 运行中（ActiveState={active}, SubState={sub}）",
+                        {'unit': name, 'active_state': active, 'sub_state': sub},
+                        True, metric=metric))
+                elif active == 'activating':
+                    results.append(self._make_result(
+                        'warning', f"常驻服务 {name} 启动中（SubState={sub}）",
+                        {'unit': name, 'active_state': active, 'sub_state': sub},
+                        False, metric=metric))
+                else:
+                    results.append(self._make_result(
+                        'critical', f"常驻服务 {name} 未运行（ActiveState={active}, SubState={sub}）",
+                        {'unit': name, 'active_state': active, 'sub_state': sub},
+                        False, metric=metric))
 
-            gap_h = (now - last_dt).total_seconds() / 3600.0
-            level, passed = ('critical', False) if gap_h > crit_h else \
-                            ('warning', False) if gap_h > warn_h else ('info', True)
-            msg = f"任务 {name} LastRun={last_dt:%Y-%m-%d %H:%M}（{gap_h:.1f}h 前，State={state}，Result={last_result}）"
+            elif kind == 'enable_only':
+                active, sub = self._show(name, ['ActiveState', 'SubState'])[0:2]
+                if en_state == 'enabled':
+                    lvl, passed, note = 'info', True, "已设自启（enable-only，设计不常驻）"
+                else:
+                    lvl, passed, note = 'warning', False, f"未设自启（is-enabled={en_state}）"
+                results.append(self._make_result(
+                    lvl, f"enable-only 服务 {name}：{note}，当前 ActiveState={active}"
+                         f"（inactive 不算故障）",
+                    {'unit': name, 'enabled_state': en_state,
+                     'active_state': active, 'sub_state': sub},
+                    passed, metric=metric))
 
-            # L1 第 5 项：State=Running 超过 stuck_minutes 且当前非交易时段 → 卡死告警
-            if state == 'Running' and gap_h * 60 > stuck_minutes and \
-                    not _in_session(now, sess_start, sess_end):
-                level, passed = 'warning', False
-                msg += f" ⚠ Running 已 {gap_h:.1f}h 且处于非交易时段，疑似卡死"
-
-            results.append(self._make_result(level, msg,
-                                             {'task_name': name, 'state': state,
-                                              'last_run': str(last_dt),
-                                              'gap_hours': round(gap_h, 2),
-                                              'last_result': last_result},
-                                             passed, metric=f"task:{name}"))
+            elif kind == 'oneshot':
+                timer = tc.get('timer')
+                warn_h = float(tc.get('warn_gap_hours', 26))
+                crit_h = float(tc.get('crit_gap_hours', 30))
+                if not timer:
+                    results.append(self._make_result(
+                        'warning', f"oneshot unit {name} 未配置对应 timer",
+                        {'unit': name, 'kind': kind}, False, metric=metric))
+                    continue
+                raw = self._show(timer, ['LastTriggerUSec'])[0]
+                last_dt = self._parse_last_trigger(raw)
+                if last_dt is None:
+                    results.append(self._make_result(
+                        'critical',
+                        f"oneshot {name} 已安装但定时器 {timer} 从未触发（真故障，非过渡期）",
+                        {'unit': name, 'timer': timer, 'last_trigger_raw': raw},
+                        False, metric=metric))
+                    continue
+                gap_h = (now - last_dt).total_seconds() / 3600.0
+                level, passed = ('critical', False) if gap_h > crit_h else \
+                                ('warning', False) if gap_h > warn_h else ('info', True)
+                results.append(self._make_result(
+                    level, f"oneshot {name} 上次触发={last_dt:%Y-%m-%d %H:%M}"
+                           f"（{gap_h:.1f}h 前，timer={timer}）",
+                    {'unit': name, 'timer': timer, 'last_trigger': str(last_dt),
+                     'gap_hours': round(gap_h, 2)},
+                    passed, metric=metric))
+            else:
+                results.append(self._make_result(
+                    'warning', f"unit {name} 未知 kind={kind}",
+                    {'unit': name, 'kind': kind}, False, metric=metric))
         return results
 
 
@@ -822,7 +870,7 @@ class MemoryUsageChecker(Checker):
 # ---------------------------------------------------------------------------
 class MonitorRunner:
     CHECKERS: Dict[str, type] = {
-        'scheduled_task_heartbeat': ScheduledTaskHeartbeatChecker,
+        'systemd_unit_heartbeat': SystemdUnitHeartbeatChecker,
         'process_alive': ProcessAliveChecker,
         'disk_space': DiskSpaceChecker,
         'database_size': DatabaseSizeChecker,
