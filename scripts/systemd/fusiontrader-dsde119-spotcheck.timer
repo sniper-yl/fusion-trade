@@ -3,7 +3,7 @@ Description=DSDE119 spotcheck trigger · 每日 18:30（是否实际抽检由脚
 
 [Timer]
 OnCalendar=*-*-* 18:30:00
-Persistent=true
+Persistent=false
 AccuracySec=1min
 Unit=fusiontrader-dsde119-spotcheck.service
 

@@ -3,7 +3,7 @@ Description=DSDE125 post-close guard trigger · 每日 17:30
 
 [Timer]
 OnCalendar=*-*-* 17:30:00
-Persistent=true
+Persistent=false
 AccuracySec=1min
 Unit=fusiontrader-dsde125-guard.service
 

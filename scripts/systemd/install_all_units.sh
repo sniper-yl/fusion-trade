@@ -118,12 +118,21 @@ case "$MODE" in
     say "[OK]" "daemon-reload"
 
     echo "=== 启用常驻服务 ==="
-    for u in "${SERVICES[@]}"; do
-      systemctl enable --now "$u"
-      say "[OK]" "enable --now $u"
-    done
+    # realtime-poll：非交易时段内部 sleep 60s，立即启动无副作用
+    systemctl enable --now fusiontrader-realtime-poll.service
+    say "[OK]" "enable --now fusiontrader-realtime-poll.service"
+
+    # de065：只设开机自启，不立即启动。
+    # 原因：它探测到 baostock 恢复且 B 族抓取未完成时会自动 start_b_family() 拉起大批量抓取，
+    # 深夜无人值守启动会与 dsde155 / 回补任务抢网络和 IO。需人工择时 start。
+    systemctl enable fusiontrader-de065-bmonitor.service
+    say "[HOLD]" "enable（不启动）fusiontrader-de065-bmonitor.service"
+    say "[HOLD]" "  → 需择时手动：sudo systemctl start fusiontrader-de065-bmonitor.service"
 
     echo "=== 启用定时器 ==="
+    # 所有 timer 首装均 Persistent=false：见各 .timer 内说明。
+    # 若为 true，首次激活会按官方语义把 inactive 期间错过的触发点全部补齐，
+    # 4 个 timer 同时 enable 会在同一分钟内并发触发、共同读主库。
     for u in "${TIMERS[@]}"; do
       systemctl enable --now "$u"
       say "[OK]" "enable --now $u"
