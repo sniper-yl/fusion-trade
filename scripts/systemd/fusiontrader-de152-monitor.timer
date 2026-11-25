@@ -4,6 +4,7 @@ Description=FusionTrader DS-DEV-018 monitor trigger · 每 5 分钟（OnUnitActi
 [Timer]
 # 每 5 分钟触发一次 monitor 自检。Persistent=false：重启后不补跑错过的触发点
 # （监控是周期性快照，补跑历史无意义，且避免首装并发触发）。
+OnBootSec=2min
 OnUnitActiveSec=5min
 Persistent=false
 AccuracySec=30s
