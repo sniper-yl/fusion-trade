@@ -169,35 +169,60 @@ def load_icir_from_validation(db_path, as_of: Optional[str] = None,
     非「因子是否合格」判据（不判 gate/admission）。
 
     返回:
-      {factor: icir}（取每个 factor 在 window_end≤as_of + holding_period 内最新一行 icir）。
+      {factor: icir}（取每个 factor 在 window_end≤as_of + holding_period 内、按 AR-068 优先级
+      排序最优的一行 icir：window_end 最大 → 同 window_end 静态(post_close)优先于滚动 → ts 最新）。
+
+    ⚠️ AR-068 §Q2 取数语义（DS-DEV-017 实装）：
+      同一 factor 可多行 is_latest=1（静态 gate1 + N 条滚动）合法共存，is_latest 唯一性约束不变。
+      消费侧取数按优先级排序（见函数内 order_clause），**gate1 权威静态行不再被滚动行按「最新 ts」
+      静默覆盖**。取数结果日志标注每因子来源（静态/滚动），供 AR-068 §临时口径事后审计（R-5）。
     """
+    import logging
     import sqlite3
+    logger = logging.getLogger(__name__)
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.execute("PRAGMA query_only=ON")
     try:
         # 口径过滤子句（holding_period 非空时启用；空值行 holding_period IS NULL 不匹配）
         period_clause = " AND holding_period = ?" if holding_period else ""
         params: list = []
+        # AR-068 §Q2 取数排序（DS-DEV-017 实装）：
+        #   同一 factor 可有多行 is_latest=1（静态 gate1 + N 条滚动）共存，取数须按优先级：
+        #   ① window_end DESC（信息最闭合优先）② 同 window_end 静态(post_close)优先于滚动
+        #   ③ ts DESC（最后兜底）。**不改 is_latest 写入逻辑、ts 仅排序保留**（AR-064 一字不动）。
+        #   效果：gate1 权威行不再被滚动行按「最新 ts」静默覆盖。
+        order_clause = (" ORDER BY factor, window_end DESC, "
+                        "CASE WHEN source='post_close' THEN 0 ELSE 1 END, ts DESC")
         if as_of:
-            # AR-065：前视过滤唯一化 window_end ≤ as_of；NULL window_end 不取；ts 仅排序
-            sql = ("SELECT factor, icir, ts, window_end FROM factor_validation_results "
+            # AR-065：前视过滤唯一化 window_end ≤ as_of；NULL window_end 不取
+            sql = ("SELECT factor, icir, ts, window_end, source FROM factor_validation_results "
                    "WHERE is_latest=1 AND icir IS NOT NULL AND window_end IS NOT NULL "
-                   "AND window_end <= ?" + period_clause +
-                   " ORDER BY factor, ts")
+                   "AND window_end <= ?" + period_clause + order_clause)
             params = [as_of] + ([holding_period] if holding_period else [])
         else:
             # 无 as_of：仍排除 window_end NULL 行（未定窗口/宁缺不造，引擎不消费）
-            sql = ("SELECT factor, icir, ts, window_end FROM factor_validation_results "
+            sql = ("SELECT factor, icir, ts, window_end, source FROM factor_validation_results "
                    "WHERE is_latest=1 AND icir IS NOT NULL AND window_end IS NOT NULL" +
-                   period_clause + " ORDER BY factor, ts")
+                   period_clause + order_clause)
             params = [holding_period] if holding_period else []
         rows = conn.execute(sql, params).fetchall()
     finally:
         conn.close()
-    # 同一 factor 多行（不同 code）→ 取最后一个（最新 ts）的 icir
+    # 同一 factor 多行（静态+滚动共存）→ 取排序最优一行（见 order_clause 优先级）
     out: Dict[str, float] = {}
-    for factor, icir, _ts, _window_end in rows:
-        out[factor] = float(icir)
+    src_map: Dict[str, str] = {}  # 审计：每因子取到行的来源
+    for factor, icir, _ts, _window_end, source in rows:
+        if factor not in out:  # 首次出现＝排序最优行（后续同 factor 行被优先级压过）
+            out[factor] = float(icir)
+            src_map[factor] = str(source)
+    # R-5 审计日志（AR-068 §临时口径加严标注）：记录每因子取到行的来源（静态/滚动），供事后审计
+    if out:
+        static_f = sorted(f for f, s in src_map.items() if s == "post_close")
+        rolling_f = sorted(f for f, s in src_map.items() if s != "post_close")
+        logger.info(
+            "load_icir_from_validation 取数 %d 因子：静态(post_close)=%s 滚动(%s)=%s "
+            "[as_of=%s holding_period=%s]（来源标注供 AR-068 审计）",
+            len(out), static_f or "无", "rolling", rolling_f or "无", as_of, holding_period)
     return out
 
 

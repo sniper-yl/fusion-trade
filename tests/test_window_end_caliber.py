@@ -252,23 +252,27 @@ def test_C4_no_asof_returns_all_nonnull(slim_with_window_end):
 
 
 def test_C5_prod_db_window_end_filter_runs():
-    """prod 库（DEV-016 加列 + DE-158 回填）→ as_of 前视过滤按 window_end 取数正确。
+    """prod 库（DEV-016 加列 + DE-158 静态回填 + DE-159 滚动回填）→ as_of 前视过滤按 window_end 取数正确。
 
-    回填后 prod 有 3 行非空 window_end：gtja191_171@h5=2026-10-14、
-    alpha101_040@h20=2026-11-04、gtja191_144@h20=2026-11-04（DS-DE-158）。
-    as_of=2026-10-30 时：h5 行（10-14≤10-30 已闭合）取到；h20 行（11-04>10-30 未闭合）不取
-    ——双口径分别取数（禁混合），前视防线正确（早于 window_end 不取）。
+    回填后 prod 有 12 行非空 window_end：静态 3 行（171@h5=10-14、040/144@h20=11-04，DS-DE-158）
+    + 滚动 9 行（DE-159，window_end∈{09-07,09-29,10-14}，含 rolling_icir/rolling_cross_sectional）。
+    as_of=2026-10-30 时：
+      - h5：171 静态(10-14≤10-30)取到；
+      - h20：静态(11-04>10-30)被前视过滤挡掉，取滚动(09-29≤10-30 已闭合，数值正确无前视)。
+    双口径分别取数（禁混合），前视防线正确（window_end>as_of 不取）。
+    AR-068 §Q2 新排序（DS-DEV-017）见 tests/test_decision_date_ar068.py。
     """
     prod = os.path.join(ROOT, "data/fusiontrader.db")
-    # h5 口径：171@h5 window_end=10-14 ≤ 10-30 → 取到
+    # h5 口径：171 window_end=10-14 ≤ 10-30 → 取到
     h5 = load_icir_from_validation(prod, as_of="2026-10-30", holding_period="h5")
     assert h5.get("gtja191_171") is not None, "h5 行 window_end=10-14 ≤ as_of=10-30 应取到"
-    # h20 口径：040/144@h20 window_end=11-04 > 10-30 未闭合 → 不取（前视防线）
+    # h20 口径：静态(11-04>10-30)未闭合不取；滚动(09-29≤10-30 已闭合)取到（无前视，DE-159 B1）
     h20 = load_icir_from_validation(prod, as_of="2026-10-30", holding_period="h20")
-    assert h20 == {}, "h20 行 window_end=11-04 > as_of=10-30 未闭合应不取"
-    # 早于所有 window_end 的 as_of → 全不取（前视防线）
-    assert load_icir_from_validation(prod, as_of="2026-09-30", holding_period="h5") == {}
-    assert load_icir_from_validation(prod, as_of="2026-09-30", holding_period="h20") == {}
+    assert set(h20) == {"alpha101_040", "gtja191_144"}, \
+        f"h20 as_of=10-30 应取到滚动 09-29 行(040/144)，得 {sorted(h20)}"
+    # 早于所有 window_end（含滚动最早 09-07）的 as_of → 全不取（前视防线）
+    assert load_icir_from_validation(prod, as_of="2026-09-01", holding_period="h5") == {}
+    assert load_icir_from_validation(prod, as_of="2026-09-01", holding_period="h20") == {}
 
 
 if __name__ == "__main__":

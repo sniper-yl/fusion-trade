@@ -16,9 +16,12 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import signal
 import sqlite3
 import sys
 import time
+import traceback
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -80,6 +83,74 @@ def dump_degradation(event, where: str) -> dict:
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     log.warning("[N-5 降级] %s → 已写 agent 侧日志 %s", reason, where)
     return {"logged": True, "dedup": False}
+
+
+# ---------------------------------------------------------------------------
+# 退出兜底日志（DS-DE-161 R-1）：任何退出路径均落一条含退出码/堆栈/时间/账号/PID 的
+# JSON 到 data/rt_poll_log/exit_*.json，使"无声退出"可诊断。仅加可观测性，不改采样/写库。
+# ---------------------------------------------------------------------------
+class _PollSignalExit(BaseException):
+    """信号触发的受控退出（继承 BaseException 以免被业务 except Exception 吞掉）。"""
+    def __init__(self, signum, signame):
+        super().__init__("signal %s(%s)" % (signame, signum))
+        self.signum = signum
+        self.signame = signame
+
+
+def write_exit_log(reason: str, exit_code: int, exc: BaseException | None = None,
+                   extra: dict | None = None) -> dict:
+    """落一条退出兜底日志；任何失败只 warn 不抛（日志不能影响退出本身）。"""
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        now = datetime.now(CST)
+        ts = now.strftime("%Y%m%d_%H%M%S_%f")[:-3]
+        payload = {
+            "event": "rt_poll_exit",
+            "reason": reason,                       # signal | exception | normal | shutdown
+            "exit_code": int(exit_code),
+            "exited_at": now.isoformat(timespec="seconds"),
+            "pid": os.getpid(),
+            "user": os.environ.get("USERNAME") or os.environ.get("USER") or "",
+            "mode": "loop" if "--loop" in sys.argv else ("once" if "--once" in sys.argv else "?"),
+            "exception_type": type(exc).__name__ if exc is not None else None,
+            "exception_message": str(exc) if exc is not None else None,
+            "traceback": "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+                         if exc is not None else None,
+        }
+        if extra:
+            payload["extra"] = extra
+        path = LOG_DIR / f"exit_{ts}.json"
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        log.warning("[EXIT-TRACE] reason=%s code=%s pid=%s → %s",
+                    reason, exit_code, os.getpid(), path.name)
+        return {"logged": True, "path": str(path)}
+    except Exception as e:  # noqa: BLE001
+        log.warning("[EXIT-TRACE] 兜底日志落盘失败（不影响退出）: %s", e)
+        return {"logged": False, "error": str(e)}
+
+
+def _install_exit_signals():
+    """注册 SIGINT/SIGTERM/SIGBREAK → 抛 _PollSignalExit，走统一兜底落盘。
+
+    仅在 --loop 常驻模式注册（--once 保持系统默认语义）。signal handler 只抛异常，
+    不做任何采样/写库动作。Windows 下 SIGTERM/SIGBREAK 需在主线程注册。
+    """
+    def _handler(signum, frame):
+        signame = {getattr(signal, "SIGINT", -1): "SIGINT",
+                   getattr(signal, "SIGTERM", -2): "SIGTERM",
+                   getattr(signal, "SIGBREAK", -3): "SIGBREAK"}.get(signum, str(signum))
+        raise _PollSignalExit(signum, signame)
+
+    installed = []
+    for sig in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGBREAK", None)):
+        if sig is None:
+            continue
+        try:
+            signal.signal(sig, _handler)
+            installed.append(str(sig))
+        except (ValueError, OSError) as e:
+            log.warning("[EXIT-TRACE] 信号 %s 注册失败（非主线程/平台不支持）: %s", sig, e)
+    return installed
 
 
 def build_service():
@@ -256,6 +327,10 @@ def main(argv) -> int:
     pconn = sqlite3.connect(f"file:{PROD_DB}?mode=ro", uri=True)
 
     exit_code = 0
+    _exit_logged = {"done": False}   # 防止 exception 与 finally 重复落盘
+    _signal_state = {"paths": []}
+    if loop:
+        _signal_state["paths"] = _install_exit_signals()
     try:
         if once:
             summary = poll_once(service, rconn, pconn, dry_run=dry_run)
@@ -282,7 +357,24 @@ def main(argv) -> int:
                 summary = poll_once(service, rconn, pconn, dry_run=False)
                 log.info("轮询：%s", json.dumps({k: summary[k] for k in ("written", "failed", "source")}, ensure_ascii=False))
                 time.sleep(POLL_INTERVAL_S)
+    except _PollSignalExit as se:
+        # 信号退出（taskkill/Stop-ScheduledTask/Ctrl+C）：落盘后按 128+signum 返回
+        exit_code = 128 + int(se.signum)
+        write_exit_log("signal", exit_code, se,
+                       {"signum": se.signum, "signame": se.signame,
+                        "signal_handlers_installed": _signal_state["paths"]})
+        _exit_logged["done"] = True
+        raise
+    except BaseException as be:
+        # 未捕获异常（原无声退出的真凶）：落盘含堆栈后原样抛出，保持原退出码语义
+        write_exit_log("exception", 1, be,
+                       {"signal_handlers_installed": _signal_state["paths"]})
+        _exit_logged["done"] = True
+        raise
     finally:
+        if not _exit_logged["done"]:
+            # 正常退出/其它受控退出（含 --once）：兜底落一条
+            write_exit_log("normal", exit_code)
         rconn.close()
         pconn.close()
     return exit_code
