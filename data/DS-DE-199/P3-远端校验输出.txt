@@ -1,0 +1,14 @@
+== 体积 ==
+87357853696  data/store_str_minute_history.db
+4042919936  data/fusiontrader.db
+1374400512  data/store_sys_margin.db
+== 证据文件数 ==
+4911
+== 主库完整性 ==
+ok
+stock_daily: 14259231
+== 分钟库 page_count ==
+pages: 21327601
+== 目录总量 ==
+88G	data
+/dev/sda2       590G  119G  441G   22% /
