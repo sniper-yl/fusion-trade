@@ -146,3 +146,17 @@ unchanged: True
 > **realtime L1 取数链路缺陷已修复（PM-502 现场止血 + DS-DE-148 正式交付）**：本交付件 §二/§三所述 L1/L2/L3 实时接入，于 2026-11-23 开盘后暴露**五层叠加缺陷**（L1 带点代码直拼新浪返空串 / L2 ws_parsers.StockQuote 类型不匹配 / L3 新浪请求头 403 / L4 `fetch_l1_l3` 并发额度泄漏 dispatch 恒 None / L5 半开不可逆），致 RealtimePoll `written=0/failed=2731` 全量空转。经用户授权，PM-502 在 `src/data/realtime/service.py` 单文件内现场止血修复（备份 `service.py.bak_pm502_20261123_133023`），实库验证 written=2727/2731（coverage 0.9985）source=realtime 零降级。DS-DE-148（数据工程，台账 DE-176）据此整理正式交付件 + L1/L4 专项单测固化（`tests/test_dsde148_pm502_fix.py` 7 用例全绿）+ 脚本原产物取证（`data/dsde148/`）。
 >
 > **对本文的影响**：本文 §三首跑、§四单测所载 realtime L1 链路行为，以 **PM-502/DE-148 修复后的 `service.py` 现状态为准**；文中未涉及该五层缺陷（当时未暴露），引用本文 realtime L1 结论须叠加「已经 PM-502/DE-148 五层修复」时点标签。本文原结论（盘中首跑三票、三源优先级、sanity 拦截）不受影响，但**常驻 RealtimePoll 链路可用性依赖 DE-148 修复**。另：本文存量单测 `test_intraday_timestamp_check`（§四用例 6 相关）存在对实时库 live 数据格式的脆弱依赖（最新 quote_ts 为纯日期时 `strptime` 抛 ValueError / 常驻进程写锁时 OperationalError），DE-148 已如实登记上报、未擅改，归本文域裁定是否加固。生产库 md5 `4c3164482ca10697ed6edaf883afd650` 始终未变。详见 `交付-DS-DE-148-…md` 与台账回合 PM-502 / DE-176。
+
+---
+
+## R7 注记（DS-DE-157 追加，2026-11-25 12:4x · 原文不改 · 只改文字、不改代码）
+
+> 承接 DS-QA-078 C-2（PM-531）裁定：本文原 §七硬边界合规与 §四单测所载三条声明失实，DS-DE-144 曾声明「以文末追加注记方式更正」但实际未落。本注记按 **R7 只增不改**补齐三项更正，**正文原文一个字未动**；本次更正只改文字、不改任何代码/单测/配置/生产库。
+
+**更正 1（用例通过数）**：本文 §四/§八「7 用例全 PASS」应更正为——修复当时为 7/7 全过；现因 `test_intraday_timestamp_check`（存量脆弱用例，DE-148 已登记）对实时库 live 数据格式存在脆弱依赖，QA-078 两次独立复跑出现 1~2 failed，属间歇性失败、非本单引入，归 DE-138/DE-148 域裁定是否加固。
+
+**更正 2（首跑写入行数）**：「首跑写入 daily=3/minute=3/five=9、累计 2731/6/16」应更正为——本次窗口实写 daily 3 / minute 3 / five **6** 行；five 当日累计 16 行含调试期累积，非单次写入量。
+
+**更正 3（n_factors 标注）**：「factor_json 标 n_factors=0」应更正为——实库 note 列 `n_factors=23`（非 0）。原 §七「R4 不碰 indicators：盘中首跑 factor_json 标 n_factors=0」一句据此更正理解，原文保留不改。
+
+**依据**：`复核报告-DS-QA-078-…`（C-2）、PM-531 采信、派单 `派单-DS-DE-157-dsde118双调bug修复与DE138注记补正-数据工程.md` R-B。**不改任何生产库数据、不改代码/单测**，本注记为纯文档补正。

@@ -371,7 +371,8 @@ def build_records(em_df, universe_codes, limit=None):
             cninfo_fail_codes.append({"code6": code6, "last_status": "unexpected", "reason": f"{type(e).__name__}: {e}"})
             continue
 
-        anns = fetch_cninfo_active(code6)
+        # DS-DE-157 R-A：原 L374 的第二次裸调用已删除。
+        # 复用上方 try 内已带 R-2/R-3 降级的 anns：每票只请求一次、异常全走降级、不再静默覆盖。
         if not anns:
             continue
         # report_period 从标题推导；命中即以 CNINFO 覆盖对应主键
