@@ -1,6 +1,7 @@
 # ===== 数据层：不进版本库（~60GB，数据库副本/证据件，靠 .bak 备份流程管理）=====
 # DS-DE-010 本地通达信解析中间产物（约数 GB，不提交）
-data/
+# 注意：必须写 `/data/`（锚定仓库根），否则会连带匹配 src/data/ 等代码目录
+/data/
 
 # ===== 凭证配置（含 Authorization / 密钥，禁止提交）=====
 # DS-DE-116 connector 凭证配置（含 Authorization/MCP-Context，禁止提交）
