@@ -108,7 +108,6 @@ case "$MODE" in
     install -d -o kelvin -g kelvin "$LOG_DIR"
 
     echo "=== 安装单元 ==="
-    local u
     for u in "${ALL_UNITS[@]}"; do
       install -m 644 -o root -g root "$UNIT_SRC/$u" "$SYS_UNIT/$u"
       say "[OK]" "$u -> $SYS_UNIT/"
@@ -152,7 +151,6 @@ case "$MODE" in
       echo "卸载需要 root：sudo $0 --uninstall" >&2; exit 1
     fi
     echo "=== 停止并禁用 ==="
-    local u
     for u in "${TIMERS[@]}" "${SERVICES[@]}"; do
       systemctl disable --now "$u" 2>/dev/null && say "[OK]" "已停 $u" || say "[--]" "$u 本来未运行"
     done
