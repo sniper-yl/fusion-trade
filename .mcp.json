@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "fusiontrader-sqlite-ro": {
+      "command": ".venv/bin/python",
+      "args": ["scripts/zcode_sqlite_ro_mcp.py"],
+      "env": {
+        "FT_MCP_DB": "data/fusiontrader.db",
+        "FT_MCP_MAX_ROWS": "500"
+      }
+    }
+  }
+}
