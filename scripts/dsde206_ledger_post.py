@@ -22,16 +22,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 OUT = ROOT / "data" / "dsde206" / "ledger_record.json"
-EVIDENCE = ROOT / "data" / "dsde206" / "no_sample_evidence.json"
+EVIDENCE = ROOT / "data" / "dsde206" / "no_sample_evidence_20261126.json"
 
 TRADE_DATE = "2026-11-26"
 ISSUE_TYPE = "sampler_mcp_gateway_missing"
+CODE = "pool:dsde116"
 DETAIL = (
-    "rounds=09:30/13:00 both empty; cause=neodata gateway undiscoverable on Ubuntu "
-    "(env/port/config 3 fallbacks all dead, PM-588 evidence; ExecMainStatus=2 at 09:30:16, "
-    "journalctl 复核见 data/dsde206/no_sample_evidence.json); "
+    "rounds=09:30/13:00 both empty; "
+    "cause=neodata gateway undiscoverable on Ubuntu (CODEBUDDY_MCP_CONFIG unset / "
+    "port 11583 absent / config missing / gateway_discover ROOT Windows-only); "
+    "evidence=journal_dsde116_20261126.log + 0 sample files; ref=PM-588/PM-620; "
     "second_blocker=TRADING_DAYS_TARGET whitelist 未含 11-26 (修好网关亦需同步改白名单, 归实施单); "
-    "scope=pool级单条: pool=600519.SH/000933.SZ/603235.SH (一事件一行, 不按3票拆行避免重复计数)"
+    "scope=pool级单条 pool=600519.SH/000933.SZ/603235.SH (一事件一行, 不按3票拆行避免重复计数)"
 )
 
 
@@ -50,7 +52,7 @@ def main():
     hm = now.strftime("%H:%M")
     guards = {}
 
-    guards["window_1505_2000"] = "15:05" <= hm < "20:00"
+    guards["window_1505_1945"] = "15:05" <= hm < "19:45"
     if EVIDENCE.exists():
         ev = json.loads(EVIDENCE.read_text(encoding="utf-8"))
         guards["evidence_no_sample"] = bool(ev.get("no_sample"))
@@ -78,7 +80,7 @@ def main():
     ck_before = cur.fetchone()
     sha_before, rows_before = row_snapshot(cur)
 
-    proposed = (now.strftime("%Y-%m-%dT%H:%M:%S"), None, TRADE_DATE, ISSUE_TYPE, DETAIL, 0, "advice")
+    proposed = (now.strftime("%Y-%m-%dT%H:%M:%S"), CODE, TRADE_DATE, ISSUE_TYPE, DETAIL, 0, "advice")
     print("[dry-run] 拟写行:" if not execute else "[execute] 写入行:", proposed)
     if not execute:
         con.close()
@@ -113,6 +115,13 @@ def main():
             "rows_before": len(rows_before), "rows_after": len(rows_after),
             "diff_is_exactly_one_new_row": hashlib.sha256(blob_wo.encode()).hexdigest() == sha_before
                                            and len(rows_after) == len(rows_before) + 1,
+            "fp_diff": {
+                "target": "quality_ledger",
+                "added_ids": [new_id],
+                "removed_ids": [],
+                "modified_ids": [],
+                "unexpected": [],
+            },
             "wal_checkpoint_before": list(ck_before), "wal_checkpoint_after": list(ck_after),
             "hygiene_note": "指纹均在 wal_checkpoint(TRUNCATE) 之后采集（DS-DE-205 §四）",
         },

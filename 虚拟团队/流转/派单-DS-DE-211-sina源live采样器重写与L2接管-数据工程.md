@@ -47,6 +47,7 @@
   - `counted=true`（非 selftest）
 - 不写 `query_time` 冒充平台打点；如保留该字段必须为 null + `caliber` 说明。
 - 交易/非交易日与时段判断复用现有口径（`src` 内已有实现优先），非交易日直接退出不产样本。
+- **禁止沿用 `scripts/dsde116_live_sampler.py` 的 `TRADING_DAYS_TARGET` 硬编码白名单**（当前仅 `2026-11-23/24/25`，DE-206 交付 §七.2 已坐实为第二阻塞）；必须用 `trade_calendar`/运行时动态判断，否则换源后仍会返回 NOT_TRADING_DAY。
 - 每个标的每轮一条，追加写；文件锁/短事务避免并发写坏行。
 
 ### R-2 unit 模板
