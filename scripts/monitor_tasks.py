@@ -605,9 +605,21 @@ class L2BusinessMetricsChecker(Checker):
             return [self._make_result('critical', "DSDE116 无任何样本文件",
                                       {'dir': str(d)}, False, metric='l2:dsde116_zero_sample')]
         # 最近一轮 = 最新 mtime 文件所在采样日（文件名 samples_<date>_<code>.jsonl）
+        # 注意：mtime 差异≠ 采样日差异（本次盲区来源：break日期文件很旧，但最近 mtime 是上周样本）
         latest = files[0]
         m = re.match(r'samples_(\d{4}-\d{2}-\d{2})_(\S+)\.jsonl$', latest.name)
         sample_date = m.group(1) if m else ''
+        # 新增：断链判据——交易日且已过当日采样点（>09:31），样本日≠今天 → critical
+        now = datetime.now()
+        sample_cutoff = now.replace(hour=9, minute=31, second=0, microsecond=0)
+        if _is_trading_day(now) and now > sample_cutoff:
+            if sample_date != now.strftime('%Y-%m-%d'):
+                # 交易时段内且最新样本非今天 → 断链，报 critical
+                return [self._make_result('critical',
+                    f"DSDE116 今日断链：交易时段内（{now.strftime('%H:%M')}），最新样本{sample_date} ≠ 今天{now.strftime('%Y-%m-%d')}",
+                    {'file': latest.name, 'sample_date': sample_date,
+                     'today': now.strftime('%Y-%m-%d')},
+                    False, metric='l2:dsde116_stale')]
         day_files = [f for f in files if sample_date and f.name.startswith(f'samples_{sample_date}_')]
         rows = sum(1 for _ in open(latest, encoding='utf-8', errors='ignore'))
         total_rows = sum(sum(1 for _ in open(f, encoding='utf-8', errors='ignore')) for f in day_files)
