@@ -5,7 +5,9 @@
 口径依据：
   - 架构判定-DS-AR-061 §四4.1：路线A，上市首日=1.0 起算，逐事件累乘 f *= P_prev/ref
   - 数据字典 §二 AD-012：ref = (P_prev − D + 配股价×配股率) / (1 + 送股率 + 配股率)
-  - 前视截断 ASOF_CUTOFF=20261030（沿用 scripts/run_adjfactor_backfill.py）
+  - 前视防护：逐行动态 ev_date<=trade_date（数据字典 §二 AD-012 既有口径）。
+    【DS-DE-207 更正】原硬编码 ASOF_CUTOFF=20261030 全局截断已删除（错误沿用 10 月 IS 窗口值，
+    全局排除 10-31 起事件致 ~210 只票 11-23/24/25 静默偏离）；前视仅按逐行 ev_date<=trade_date。
   - source_tag=tdx_gbbq / vendor=tdx_local / source=post_close（AR-061 §三6 + 派单）
 
 PM 实测纠偏（已内建，勿回退）：
@@ -47,7 +49,11 @@ CODE_LIST = DATA_DIR / ".a_list_cache.txt"
 TDX_ROOT = Path("/home/kelvin/tdx_data/new_tdx")
 GBBQ_PATH = TDX_ROOT / "T0002" / "hq_cache" / "gbbq"
 
-ASOF_CUTOFF = 20261030  # 前视截断（硬编码，沿用既有回补脚本）
+# 【DS-DE-207 P0 缺陷修复】原 ASOF_CUTOFF = 20261030 硬编码常量已删除。
+#   该值从 run_adjfactor_backfill.py（10 月 IS 窗口的前视防护）错误沿用，在 L167 全局
+#   排除 10-31 起所有真实除权事件 → ~210 只票 11-23/24/25 值静默偏离（PM 抽验 20/20 全偏）。
+#   前视防护正解为逐行动态 ev_date<=trade_date（见 compute_factor_series 尾部，数据字典 §二既有口径）。
+#   本单不改口径、不改公式，仅删此过时常量恢复正确口径。
 MAIN_WIN_START, MAIN_WIN_END = "2026-11-21", "2026-11-25"
 
 # J1/J2 阈值（规范 v1.0 §三.2 / 数据字典 §二 PASS 判据）
@@ -153,8 +159,10 @@ def load_day_closes(code: str) -> tuple[list[int], list[float]] | None:
 def compute_factor_series(code: str, dates: list[int], closes: list[float],
                           events: list[tuple]) -> dict[int, float]:
     """按路线A 递推每交易日 adj_factor。
-    上市首日=1.0；每事件 f *= P_prev/ref（ev_date<=ASOF_CUTOFF）；
-    某交易日的因子 = 截至该日（ev_date<=trade_date）所有事件累乘结果。
+    上市首日=1.0；每事件 f *= P_prev/ref；
+    某交易日的因子 = 截至该日（动态前视 ev_date<=trade_date）所有事件累乘结果。
+    （DS-DE-207：移除原 ASOF_CUTOFF 全局截断，前视仅按逐行 ev_date<=trade_date；
+     未来预案事件（ev_date>最新交易日）天然不被任何 t 匹配，仍安全。）
     返回 {trade_date_int: adj_factor}。"""
     # 预处理事件：算每事件乘数与累计因子
     # P_prev = 事件日之前最近交易日收盘
@@ -164,8 +172,8 @@ def compute_factor_series(code: str, dates: list[int], closes: list[float],
     cum = 1.0
     ev_cum: list[tuple[int, float]] = []  # (ev_date, cum_factor)
     for (ev_date, D, pei_price, song, pei) in ev_sorted:
-        if ev_date > ASOF_CUTOFF:
-            continue
+        # 【DS-DE-207】原 `if ev_date > ASOF_CUTOFF: continue` 全局截断已删除。
+        # 全部事件入 ev_cum，前视改由尾部逐行动态 ev_date<=trade_date 处理（数据字典既有口径）。
         # P_prev：严格早于 ev_date 的最近交易日
         i = bisect.bisect_left(dates, ev_date)
         if i == 0:
@@ -276,7 +284,9 @@ def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn):
     cur_conn.commit()
     log.info("[六步-3] 主库写入完成")
 
-    # 4 前后指纹
+    # 4 前后指纹（DS-DE-205 §四卫生项 / DS-DE-207 §二.2：先 wal_checkpoint(TRUNCATE)
+    #   把 WAL 合并进主库、-wal 归零，再取 sha —— 修前因 WAL 未落盘致 before==after 失真）
+    cur_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     sha_after = hashlib.sha256(MAIN_DB.read_bytes()).hexdigest()
     log.info(f"[六步-4 指纹] after={sha_after[:16]}…")
 
