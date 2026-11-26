@@ -64,3 +64,15 @@ PM-598 已判定 ZCode=Ubuntu 本机安装（server active/Linger）——若确
 ---
 
 *PM 派单 · 2026-11-26 · DS-DEV-021*
+---
+
+## §尾活修订注记（2026-11-26 PM-606 用户征询、PM 决定；R7 只增不改，覆盖 §八? 无——本追加为准）
+
+原尾活"二选一（environment.d / systemd override）由开发择安全者"已定案，修订为明确路线：
+
+1. **令牌轮换先行**：用户在 Gitee 网页重新生成私人令牌（最小 scope：repo 读写即可），旧值作废。
+2. **注入链定为 systemd user override**：`systemctl --user edit com.zhipu.zcode.server.<id>.service` 加 `Environment=GITEE_TOKEN=<新值>`，drop-in 文件 `chmod 600`；**不用 environment.d**（广播面大）。
+3. **副本收敛**：删除 `~/.bashrc` L127 的明文 export（早退块后本就无效，留之只有风险）；`~/.zcode/v2/credentials.json` 的 `gitee:private_token` 更新为新值（若 ZCode 原生引用该键则保留，纯冗余则报告说明后移除）。最终令牌明文仅存 drop-in（+credentials 视机制）。
+4. **新会话实测**：重启 server（`systemctl --user restart` 或等自愈）→ 新会话经 gitee MCP 实读一次仓库信息贴结果（脱敏）→ 结案。回报仍禁贴任何令牌值。
+
+其余原派单条款（连通/四则/红线）不变。
