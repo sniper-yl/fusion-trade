@@ -12,6 +12,19 @@
   - 不碰 TDX 原有锚点行（11-20 及以前）——边界日 11-20 值保持不动
   - 只写 stock_daily.adj_factor（置 NULL）+ quality_ledger（挂账），不碰其他表/列
   - 不判 gate、不触 OOS、不升 admission、不起子代理
+
+【R7 勘误注记 · 2026-11-26 · DS-DE-205 附带】
+  缺陷：本脚本六步-4 的 sha_after 在 conn.close()/WAL checkpoint 之前读取主库文件，
+        此时 12 条置 NULL + 4 条台账仍在 WAL 未合并 → 读到写前状态，fp_diff json 的
+        before==after 短暂失真（误值 adfb4ec4…）。数据写入本身正确（行级已验证 12 NULL
+        + 4 台账），仅指纹取值时点错。
+  勘误：① 交付报告 fp_diff 一节已如实标注，权威留痕改用行级逻辑指纹
+        {null_cells:12, anchor11_20_preserved:4, ledger_rows:4}。
+        ② 后续写库脚本（含 dsde200/dsde202 系）取 sha 指纹前必须先执行
+           wal_checkpoint(TRUNCATE) 把 WAL 合并进主库再 hashlib，确保 before/after
+           反映真实落盘状态。此为 DS-DE-205 附带整改项，本脚本不再重跑（4 只已按
+           AR-062 选项③ 落定为 NULL，重跑会重复写）。
+  本注记只增不改，原执行逻辑与结果不作废（R7）。
 """
 from __future__ import annotations
 

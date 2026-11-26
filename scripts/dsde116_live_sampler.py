@@ -1,4 +1,20 @@
 #!/usr/bin/env python
+
+# ====================================================================
+# 【R7 勘误注记 · 2026-11-26 · DS-DE-209 问题 A · 下线处置】
+# 本脚本已于 2026-11-26 判 A=下线（timer disabled, service 停用）。
+# 根因：MCP 网关四层断链——
+#   ① CODEBUDDY_MCP_CONFIG 环境变量未设置（Ubuntu 会话）
+#   ② config/neodata_connector.json 不存在（未迁移）
+#   ③ 11583 端口无命中（gateway_discover 依赖项不在 Ubuntu 本机）
+#   ④ gateway_discover.py:29 Windows ROOT 硬编码（路径不可达）
+# 以上四层同时断裂 → sampler 启动后 `sys.exit(2)` INVALIDARGUMENT（09:30/13:00 两轮坐实）。
+# 判定依据：文档地图 L88-90 tdx-connector 判 A=会话级限定 + DS-QA-081 C-1 配额不可靠
+#   + PM-588 实锤。禁止修复网关（会话级 ≠ ETL 直连，架构已裁）。
+# 影响面：不影响 rt_realtime_poll 主实时链（13630 行/99.6% 覆盖）。
+# 系统级 timer 当前仍 enabled+active（sudo 不可用），下线动作待 PM 侧补做：
+#   `sudo systemctl disable --now fusiontrader-dsde116-sampler.timer`
+# ====================================================================
 # -*- coding: utf-8 -*-
 """DS-DE-116 · DA-SYS-05 覆盖度增强·盘中定时 live 采样器（计划任务专用）
 
