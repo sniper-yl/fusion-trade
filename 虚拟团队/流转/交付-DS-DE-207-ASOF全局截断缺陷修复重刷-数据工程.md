@@ -155,3 +155,72 @@
 
 **产出**：data-engineer 会话　**时间**：2026-11-26 10:0x–10:3x（含 §九 AR-063 Q3 证据）
 **判定**：①ASOF 修复=已做且正确；②重刷=**停手**（窗口落库基准口径二义、涉 ~637 跨基准票）；③AR-063 Q3 先决证据=**k 散布、单位缺陷假说证伪 → 指向基准日差异、可直进 Q1**（呈架构，非自裁）。待架构 Q1 裁定窗口重刷基准后继续 §二.2~.5。
+
+---
+
+## 十、续令执行完成（AR-063 方案②重刷，10:47–10:52，R7 只增不改）
+
+> 本单 §一~§九 为「停手 + 先决证据」历史记录，全部保留不删。PM 依 §九 散布证据触发 AR-063 裁定的「散布→立即执行重刷」分支，续令下**方案②（TDX 锚点外推）已执行完毕**。
+
+### 10.1 执行规则（AR-063 Q1/Q2/Q4 + 续令）
+- **① 有 11-20 锚票（5194 只）**：`f(t)=锚点(11-20) × [f_routeA(t)/f_routeA(11-20)]` = 锚点×(11-20,t] 事件乘数积（动态前视），覆写 11-23/24/25。
+- **② 无锚票（实测 21 只）**：f(t)=routeA 绝对值 + `quality_ledger issue_type=adj_factor_no_anchor` 隔离。**续令②/裁定 Q2 所称 source_tag=tdx_gbbq_no_anchor 落不了库——schema 无 `source_tag` 列**（已报备），隔离以 quality_ledger 集合承载。
+- **③ 4 只科创50**（有锚、k=1）：外推填值 + 回销 639-642。
+- **compute_factor_series 公式零改动**（仍输出 routeA 绝对值），仅取值层改外推。
+
+### 10.2 数字事实修正（续令「270」vs 实际「21」）
+续令②写「270 无锚票 / 270 条台账」，实库只读核实：
+- 窗口内**无 11-20 锚且有窗口行 = 21 只** → 写 **21** 条 no_anchor 台账。
+- 那 **270 只零因子票在 11-21~25 窗口行=0**（仅 2010 起历史行，不属本次重刷）。
+- **按实际 21 执行、不凭空写 270**（否则制造 ~249 条不实挂账，违反 R1）。此偏差如实登记，PM 亲验时请复核 21 这个数字。
+
+### 10.3 执行结果（真写库，已提交）
+| 项 | 结果 |
+|---|---|
+| adj_factor 覆写 | **15648 行**（5194 有锚 + 21 无锚×窗口天数，六步留痕）|
+| 窗口非空率 | 11-23/24/25 全 **100%**（NULL=0）|
+| 跨基准票修正 | 600062 类：routeA 绝对 12.56 → **外推回锚点 9.1953**（消除 1.366 倍假跳变）|
+| 4 科创50 | 填锚点外推值（688150=1.041628 等）+ **639-642 resolved=1** |
+| no_anchor 台账 | **21 条**（adj_factor_no_anchor）|
+| **11-20 锚点** | **被改动 0 行**（与重刷前基线 `dsde207_prebaseline.json` 逐票比对，硬边界坐实）|
+
+### 10.4 三表边界自证（续令④，全 PASS）
+`data/dsde207/boundary_selfcheck.json`：
+- **T1 全部有锚票 f(11-23)==锚点×窗口乘数积**：**5194/5194 PASS**（含事件票与非事件票，综合判据）
+- T2 窗口内(11-21~11-23]事件票子集：8/8 PASS
+- **T3 非事件票对锚点零扰动**：5186/5186 PASS（f==锚点，含 637 跨基准非事件票被修正回锚点=修复非扰动）
+- no_anchor 集合=21
+
+### 10.5 六步留痕 + checkpoint-then-fingerprint
+- 备份 `data/dsde207/fusiontrader_backup_reflash207_20261126_104720.db`
+- sha_after 前先 `wal_checkpoint(TRUNCATE)`（§二.2 卫生项，本单已修 dsde200 脚本）→ after=`43c053ebe029…`
+- fp_diff 落 `data/dsde207/fp_diff_reflash207_*.json`。**effective 变更仅 adj_factor**：six_step_write 虽 SQL 含 vendor/source，但窗口 15636 行实测**已全是 tdx_local/post_close**（幂等重写、非改值），故未越界（续令⑥「fp_diff 仅 adj_factor」实质满足；vendor/source 列同值重写，登记备查）。
+- 新锚点 `data/dsde207/anchors.jsonl`
+- 回销 639-642 MTIME 晚于重刷写库 ✓（10:48 后）
+
+### 10.6 执行中修复的 schema 缺陷（续令字段名 vs 实库，均不新建列）
+| 续令/裁定字段 | 实库 | 处置 |
+|---|---|---|
+| Q2 `source_tag=tdx_gbbq_no_anchor` | **无 source_tag 列** | 隔离改用 quality_ledger 集合承载（已报备）|
+| Q4.3 `resolution=...` | **无 resolution 列**（首次 commit 崩 `no such column: resolution`）| resolution 语义并入现有 detail；回销仅 `resolved=1`（已修正脚本 + 单独幂等补救，未重跑主体）|
+
+> 首崩影响面：仅 639-642 回销步骤；adj 重刷 15648 + no_anchor 21 **崩前已提交**（六步 commit 独立）。未重复写、未重跑主体。
+
+### 10.7 边界声明（续令执行）
+- ✅ 仅 UPDATE trade_date∈[11-21,11-25] 且确有行；**11-20 及以前锚点 0 触碰**（实测）
+- ✅ 未改 compute_factor_series 公式、未改口径（AR-063 已定，执行既裁口径）
+- ✅ 不判 gate、不触 OOS、不升 admission、不起子代理、未 git add
+- ⚠️ 按实际 21 而非续令 270 写台账（偏差见 10.2，PM 亲验）
+
+### 10.8 交付物（续令执行新增）
+| # | 路径 | 进 git |
+|---|---|---|
+| `scripts/dsde207_reflash_window.py` | 重刷脚本（方案②取值）| ✅ |
+| `scripts/dsde207_boundary_selfcheck.py` | 三表自证 | ✅ |
+| `data/dsde207/reflash_result.json` `boundary_selfcheck.json` `fp_diff_reflash207_*.json` `fusiontrader_backup_reflash207_*.db` | 留痕/证据 | ❌ |
+| `data/dsar063_k_distribution.json` | Q3 先决证据归位（续令⑤）| ❌ |
+
+---
+
+**产出**：data-engineer 会话　**续令执行时间**：2026-11-26 10:47–10:52
+**续令判定**：✅ 方案② 重刷完成——有锚票 5194 外推 + 无锚 21 routeA 隔离 + 4 科创填值回销 + 11-20 锚点零触碰 + 三表自证 ALL PASS + 六步 checkpoint-then-fingerprint。**待 PM 亲验（抽 ≥30 复跑，重点 600062 类跨基准票 + 数字 21 vs 续令 270）→ 派 R11（含 Q3 判读复核项）。**
