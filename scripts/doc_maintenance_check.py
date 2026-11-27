@@ -20,7 +20,6 @@
     python scripts/doc_maintenance_check.py --with-remote  # 追加 ssh 核对 Ubuntu HEAD（需连通）
 """
 import argparse
-import os
 import re
 import subprocess
 import sys
@@ -90,25 +89,21 @@ def check_index():
 
 
 def check_archive():
-    """归档积压量级：主表结案行数 vs 根目录活跃文件数。粗筛，不自动搬。"""
+    """归档积压：只报根目录活跃文件总量这一可确证事实，不制造假数、不永久亮红灯。
+
+    为什么不数"已结案但没归档"：
+      - 主表正文与变更记录里都含"结案"字样，正则全表数会把变更记录也数进去（虚高）；
+      - mtime 被 PM-225 批量重写，无法机械判定"满30天"；
+      - 根目录活跃文件里还有大量规划/规则/取证件，本就不属于归档对象。
+    因此这里只给"根目录活跃总量"作为**规模提示**（INFO），搬不搬按 README 三条件人工裁定。
+    """
     root_active = max(0, _md_count(FLOW) - 1)
-    closed = 0
-    if CLOSED_INDEX.is_file():
-        text = CLOSED_INDEX.read_text(encoding="utf-8", errors="replace")
-        # 主表行形如 | **392** | **DS-DE-151** | ✅ ... 结案 ... | ... |
-        for line in text.splitlines():
-            if not line.startswith("|"):
-                continue
-            if re.search(r"结案|已闭环|PASS|复核放行", line):
-                closed += 1
-    if root_active <= 40 and closed <= root_active:
-        return OK, "根目录活跃 %d 份、主表结案 %d 条，归档压力不明显" % (root_active, closed), ""
-    action = ("按 虚拟团队/流转/_归档/README_归档规则.md 三条件（已结案+满30天+零在途引用）分批人工搬入；"
-              "搬后登记 _移动映射.md 并重跑流转索引。mtime 曾被批量重写，不作硬判据。")
-    return WARN, \
-        "根目录活跃 %d 份，主表结案/闭环记录 %d 条——大量已结案文件可能仍留在根目录" % (
-            root_active, closed), \
-        action
+    archived = sum(_md_count(FLOW / d) for d in ("_已结案", "_存档", "_归档", "DS-DE-199"))
+    msg = ("根目录活跃 %d 份、归档分层 %d 份——存量规模如此（历史积压是事实，非本周新增）"
+           % (root_active, archived))
+    action = ("若要做归档，按 `流转/_归档/README_归档规则.md` 三条件人工筛选；"
+              "搬后登记 _移动映射.md 并重跑流转索引。本项只给规模，不判定谁该搬。")
+    return INFO, msg, action
 
 
 def _tail_text(path, n=120):
@@ -157,15 +152,12 @@ def check_backup_and_git(with_remote):
                 except OSError:
                     pass
     if latest is None:
-        notes.append("data/ 下未见 backup* 痕迹")
-        status = WARN
+        notes.append("data/ 下未见 backup* 痕迹（若近期无写库任务属正常）")
+        # 备份痕迹是写库任务触发的副产品，非周期机制；无痕迹不判违规
     else:
         age = (TODAY - latest).days
-        if age <= BACKUP_FRESH_DAYS:
-            notes.append("最近备份痕迹 %s（%s，%d 天前）" % (latest, latest_name, age))
-        else:
-            notes.append("最近备份痕迹 %s（%s，%d 天前）" % (latest, latest_name, age))
-            status = WARN
+        tag = "近" if age <= BACKUP_FRESH_DAYS else "距今较久"
+        notes.append("最近备份痕迹 %s（%s，%d 天前，%s）" % (latest, latest_name, age, tag))
     # git 本地状态
     head, rc = _git(["rev-parse", "--short", "HEAD"])
     if rc == 0:
