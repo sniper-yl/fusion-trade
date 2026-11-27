@@ -1,0 +1,14 @@
+[Unit]
+Description=DS-DE-211 sina sampler trigger · 工作日 09:30 与 13:00 双窗口
+
+[Timer]
+# 节假日/非交易日由脚本内分动态读 trade_calendar 判定：is_open=0 → exit 0 不产样本；
+# 超出日历覆盖 → fail-closed exit 3（防静默采到错误日期）。
+OnCalendar=Mon..Fri *-*-* 09:30:00
+OnCalendar=Mon..Fri *-*-* 13:00:00
+Persistent=false
+AccuracySec=30s
+Unit=fusiontrader-live-sampler-sina.service
+
+[Install]
+WantedBy=timers.target

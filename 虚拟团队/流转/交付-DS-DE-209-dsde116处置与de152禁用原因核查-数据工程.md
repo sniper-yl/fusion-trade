@@ -44,6 +44,10 @@
 - rt-poll 主实时链：**active**（未受影响，13630 行 99.6% 覆盖）。
 - de152 监控已把 `DSDE116 今日断链` 降为 CRITICAL 记录（非阻断），`memory_usage_check: 无匹配进程 dsde116_live_sampler.py（未运行）` 正常记录——**下线后监控不再告警**。
 
+> **R7 更正（PM-621，2026-11-27 重交补回）**：上句「下线后监控不再告警」**仅对进程检查成立**；`DS-DEV-020` 的 `l2:dsde116_stale` 在每个交易日 09:31 后仍会 CRITICAL，直至新采样器（DS-DE-211）接管后方消除。原文不删。
+
+> **R7 更正（PM-626，2026-11-27 重交补回）**：除 `l2:dsde116_stale` 外，`systemd_unit_heartbeat` 仍以旧 `fusiontrader-dsde116-sampler.timer` 为 oneshot 判据；该 timer disable 后 `LastTriggerUSec/NextElapseUSecRealtime` 为空，PM 于 2026-11-26 15:35 实测已 CRITICAL。新采样器（DS-DE-211）接管样本后，此条**不会自动清零**；须由 PM 另立监控配置单，改指 `fusiontrader-live-sampler-sina.timer` 或退役旧 entry。该续令未改 `monitor_tasks.py`/配置。
+
 ---
 
 ## §二 问题 B · de152 timer/service 禁用原因核查

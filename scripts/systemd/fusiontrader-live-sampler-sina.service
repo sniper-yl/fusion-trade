@@ -1,0 +1,18 @@
+[Unit]
+Description=FusionTrader DS-DE-211 · sina 源 live 采样器（工作日双窗口，进入窗口每 120s 一轮，到收盘自退）
+Documentation=file:///home/super/workbuddy/fusion-trade/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+# 无参数调用：脚本自行读 trade_calendar 判交易日、按当前时刻判 AM/PM 窗口，跑到 stop 时间退出
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/live_sampler_sina.py
+# 单窗口最长 2h（09:30-11:30 / 13:00-15:00），留足余量
+TimeoutStartSec=4h
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/live-sampler-sina.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/live-sampler-sina.log
+Nice=5

@@ -743,7 +743,7 @@ def main():
             print(f"  {'✅ 六步+S1~S5 全过' if all_pass else '⚠️ 自检存在未过项（含 S5 硬门）'}")
             
             # R-3: 成功后保存进度（记录已完成的 code）
-            completed_codes = set(c[0] for c in records.keys() if c[0].startswith(('sh.', 'sz.', 'bj.')))
+            completed_codes = {r["code"] for r in records if (r.get("code") or "").startswith(("sh.", "sz.", "bj."))}
             _save_progress(ts, completed_codes)
             
             # R-4: 成功后清理本次备份/副本，失败时保留
