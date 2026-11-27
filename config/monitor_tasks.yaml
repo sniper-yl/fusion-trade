@@ -37,9 +37,14 @@ tasks:
         - name: "fusiontrader-de065-bmonitor.service"
           kind: "enable_only"
         # ---- oneshot（按对应 timer 的 LastTriggerUSec 判延迟）----
-        - name: "fusiontrader-dsde116-sampler.service"
+        - name: "fusiontrader-live-sampler-sina.service"
           kind: "oneshot"
-          timer: "fusiontrader-dsde116-sampler.timer"
+          timer: "fusiontrader-live-sampler-sina.timer"
+          # DS-DEV-023：周一~周五 09:30/13:00，周五 13:00 → 周一 09:30 = 68.5h，
+          # 长假更久。裸 gap 阈值必然在每周一/节后误报，故改为 schedule_aware：
+          # 以 timer 的 NEXT（最近一个应有触发时刻）判空档，gap 阈值仅作 NEXT 不可用时的兜底。
+          schedule_aware: true
+          next_grace_minutes: 10
           warn_gap_hours: 24
           crit_gap_hours: 30
         - name: "fusiontrader-dsde118-disclosure.service"
@@ -80,9 +85,9 @@ tasks:
           match: "contains"
           pattern: "rt_realtime_poll.py"   # 真实常驻：python.exe scripts/rt_realtime_poll.py --loop
           required: true
-        - name: "DSDE116-Sampler"
+        - name: "SinaSampler"
           match: "contains"
-          pattern: "dsde116_live_sampler.py"  # 短进程（09:30/13:00 触发），非必需
+          pattern: "live_sampler_sina.py"  # 短进程（09:30/13:00 触发），非必需
           required: false
     thresholds:
       restart_count_warning: 3
@@ -209,7 +214,7 @@ tasks:
       processes:
         - pattern: "rt_realtime_poll.py"
           max_mb: 1000
-        - pattern: "dsde116_live_sampler.py"
+        - pattern: "live_sampler_sina.py"
           max_mb: 500
     thresholds:
       warning_percent: 80

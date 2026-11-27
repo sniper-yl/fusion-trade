@@ -179,6 +179,36 @@ def _in_session(dt: datetime, start: str = "09:25", end: str = "15:05") -> bool:
     return _is_trading_day(dt) and start <= hm <= end
 
 
+def _trading_calendar_state(dt: datetime, db_path: Path) -> str:
+    """DS-DEV-023：按 trade_calendar 精确判某日是否开市。
+
+    返回 'open' / 'closed' / 'unknown'：
+      - 该日有行且 is_open=1   → open
+      - 该日在 [min,max] 覆盖内但无行（或 is_open=0）→ closed（节假日=日历无行）
+      - 库不可读 / 该日超出覆盖（日历未续期）→ unknown
+    调用方对 unknown 一律退回工作日粗判，即**宁可告警也不静默降级**。
+    只读：mode=ro。
+    """
+    d = dt.strftime('%Y-%m-%d')
+    try:
+        conn = _sqlite_readonly(db_path)
+        try:
+            row = conn.execute(
+                "select is_open from trade_calendar where trade_date=?", (d,)).fetchone()
+            if row is not None:
+                return 'open' if int(row[0]) else 'closed'
+            lo_hi = conn.execute(
+                "select min(trade_date), max(trade_date) from trade_calendar").fetchone()
+        finally:
+            conn.close()
+    except Exception:
+        return 'unknown'
+    lo, hi = (lo_hi or (None, None))
+    if not lo or not hi:
+        return 'unknown'
+    return 'closed' if str(lo)[:10] <= d <= str(hi)[:10] else 'unknown'
+
+
 # ---------------------------------------------------------------------------
 # R-1 · systemd 单元心跳（DS-DEV-018 Ubuntu 迁移）
 #       常驻 service 按 ActiveState/SubState 判；enable_only 设计上只 enable 不
@@ -332,14 +362,37 @@ class SystemdUnitHeartbeatChecker(Checker):
                         False, metric=metric))
                     continue
                 gap_h = (now - last_dt).total_seconds() / 3600.0
+                # DS-DEV-023 R-3 方案B：schedule_aware 条目改为与「最近一个应有触发时刻」
+                # （timer 的 NEXT）比较。NEXT 仍在未来（含宽容窗口）→ 属计划内空档
+                # （周末/节假日/夜间），不告警；NEXT 缺失或已逾期 → 退回 gap 阈值判真故障。
+                schedule_aware = bool(tc.get('schedule_aware', False))
+                next_raw = ''
+                next_dt = None
+                if schedule_aware:
+                    next_raw = self._show(timer, ['NextElapseUSecRealtime'])[0]
+                    next_dt = self._parse_last_trigger(next_raw)
+                    grace_min = float(tc.get('next_grace_minutes', 10))
+                    if next_dt is not None and now < next_dt + timedelta(minutes=grace_min):
+                        results.append(self._make_result(
+                            'info', f"oneshot {name} 上次触发={last_dt:%Y-%m-%d %H:%M}"
+                                    f"（{gap_h:.1f}h 前），下次应触发={next_dt:%Y-%m-%d %H:%M}，"
+                                    f"当前属计划内空档（timer={timer}）",
+                            {'unit': name, 'timer': timer, 'last_trigger': str(last_dt),
+                             'next_trigger': str(next_dt), 'gap_hours': round(gap_h, 2),
+                             'basis': 'next_elapse'},
+                            True, metric=metric))
+                        continue
                 level, passed = ('critical', False) if gap_h > crit_h else \
                                 ('warning', False) if gap_h > warn_h else ('info', True)
+                detail = {'unit': name, 'timer': timer, 'last_trigger': str(last_dt),
+                          'gap_hours': round(gap_h, 2)}
+                if schedule_aware:
+                    detail['basis'] = 'gap_threshold'
+                    detail['next_trigger'] = str(next_dt) if next_dt else (next_raw or '')
                 results.append(self._make_result(
                     level, f"oneshot {name} 上次触发={last_dt:%Y-%m-%d %H:%M}"
                            f"（{gap_h:.1f}h 前，timer={timer}）",
-                    {'unit': name, 'timer': timer, 'last_trigger': str(last_dt),
-                     'gap_hours': round(gap_h, 2)},
-                    passed, metric=metric))
+                    detail, passed, metric=metric))
             else:
                 results.append(self._make_result(
                     'warning', f"unit {name} 未知 kind={kind}",
@@ -612,13 +665,18 @@ class L2BusinessMetricsChecker(Checker):
         # 新增：断链判据——交易日且已过当日采样点（>09:31），样本日≠今天 → critical
         now = datetime.now()
         sample_cutoff = now.replace(hour=9, minute=31, second=0, microsecond=0)
-        if _is_trading_day(now) and now > sample_cutoff:
+        # DS-DEV-023 R-3：交易日判定改用 trade_calendar（周末/节假日不误报断链）；
+        # 日历不可读或超出覆盖 → unknown，退回工作日粗判（宁可告警，不静默降级）。
+        cal_state = _trading_calendar_state(
+            now, _resolve(self.params.get('prod_db', 'data/fusiontrader.db')))
+        is_td = _is_trading_day(now) if cal_state == 'unknown' else (cal_state == 'open')
+        if is_td and now > sample_cutoff:
             if sample_date != now.strftime('%Y-%m-%d'):
                 # 交易时段内且最新样本非今天 → 断链，报 critical
                 return [self._make_result('critical',
                     f"DSDE116 今日断链：交易时段内（{now.strftime('%H:%M')}），最新样本{sample_date} ≠ 今天{now.strftime('%Y-%m-%d')}",
                     {'file': latest.name, 'sample_date': sample_date,
-                     'today': now.strftime('%Y-%m-%d')},
+                     'today': now.strftime('%Y-%m-%d'), 'calendar': cal_state},
                     False, metric='l2:dsde116_stale')]
         day_files = [f for f in files if sample_date and f.name.startswith(f'samples_{sample_date}_')]
         rows = sum(1 for _ in open(latest, encoding='utf-8', errors='ignore'))
