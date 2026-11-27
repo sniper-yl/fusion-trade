@@ -12,7 +12,9 @@ FusionTrader 监控任务主程序（DS-DE-154 返工版）
   R-3 DataFreshnessChecker 真正只读连库（mode=ro）：实时库心跳 + 写入增量 + 表新鲜度
   R-4 补齐 L2 六项业务指标（DSDE116 零样本/覆盖率、DSDE118 写入行数/S5 通过率、
       RealtimePoll 覆盖率/降级率），全部只读探测
-  R-5 同任务同指标告警 30 分钟去重（data/monitor/last_alert_{task}_{metric}.txt）
+  R-5 告警去重（DS-DE-214 定版，AlertDedup）：WARNING 30 分钟窗口去重；
+      CRITICAL 持续态心跳（critical_heartbeat_hours 默认 1h 必报一次，永不永久静默）；
+      恢复确认（异常→passed 推 resolved 事件，不去重）
 - 硬边界：不改业务代码、不写生产库（一律 file:...?mode=ro）、不装包、不常驻
 - 推送预留 NOTIFY_CMD 环境变量，未配置则仅落文件
 """
@@ -969,7 +971,136 @@ class MemoryUsageChecker(Checker):
 
 
 # ---------------------------------------------------------------------------
-# 运行器（含 R-5 去重）
+# DS-DE-214 · 告警去重引擎（独立成类，供 MonitorRunner 复用 + 单测直接 import）
+#   维度一 分级别：WARNING 30 分钟窗口去重；CRITICAL 无去重窗口但改心跳。
+#   维度二 持续态：同一 CRITICAL 持续期间每 critical_heartbeat_hours 发一次心跳，
+#          永不永久静默（心跳间隔内仅抑制，heartbeat_count 持续累计留痕）。
+#   维度三 恢复确认：上一级别 warning/critical 且本轮 passed → 放行 resolved 事件。
+#   时钟与状态目录可注入（单测用可控时钟，不 mock datetime 模块）。
+# ---------------------------------------------------------------------------
+class AlertDedup:
+    STATE_FILE_PREFIX = "alert_state_"
+
+    def __init__(self, config_watcher, state_dir: Optional[Path] = None, now_fn=None):
+        self.config_watcher = config_watcher
+        self._state_dir_override = Path(state_dir) if state_dir else None   # None = 读配置
+        self._now = now_fn or datetime.now
+
+    # ---------------- 配置 ----------------
+    def config(self) -> dict:
+        """读取去重配置（热加载）；兼容旧字段 alert_dedup_minutes。"""
+        cfg = self.config_watcher.get() or {}
+        dedup = (cfg.get('global') or {}).get('alert_dedup', {}) or {}
+        warning_min = dedup.get('warning_minutes')
+        if warning_min is None:
+            warning_min = (cfg.get('global') or {}).get('alert_dedup_minutes', 30)
+        return {
+            'warning_minutes': float(warning_min),
+            'critical_heartbeat_hours': float(dedup.get('critical_heartbeat_hours', 1)),
+            'resolve_notify': bool(dedup.get('resolve_notify', True)),
+            'state_dir': dedup.get('state_dir', 'data/monitor/alert_state'),
+        }
+
+    # ---------------- 状态读写 ----------------
+    def _resolve_state_dir(self) -> Path:
+        d = self._state_dir_override or _resolve(str(self.config()['state_dir']))
+        return Path(d)
+
+    def state_file(self, task_name: str, metric: str) -> Path:
+        key = re.sub(r'[^A-Za-z0-9_一-鿿-]', '_', f"{task_name}_{metric}")
+        if len(key) > 80:
+            key = key[:60] + "_" + hashlib.md5(key.encode('utf-8')).hexdigest()[:12]
+        return self._resolve_state_dir() / f"{self.STATE_FILE_PREFIX}{key}.json"
+
+    def load(self, task_name: str, metric: str) -> dict:
+        f = self.state_file(task_name, metric)
+        try:
+            if f.exists():
+                with open(f, 'r', encoding='utf-8') as fp:
+                    return json.load(fp)
+        except Exception as e:
+            print(f"告警状态读取失败（按无状态处理，放行告警）: {e}")
+            return {}
+        return {}
+
+    def save(self, task_name: str, metric: str, state: dict) -> None:
+        f = self.state_file(task_name, metric)
+        try:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            tmp = f.with_suffix('.json.tmp')
+            tmp.write_text(json.dumps(state, ensure_ascii=False), encoding='utf-8')
+            tmp.replace(f)
+        except Exception as e:
+            print(f"告警状态保存失败: {e}")
+
+    # ---------------- 判定 ----------------
+    def should_alert(self, result: CheckResult) -> bool:
+        """返回 True=放行推送；结果为 resolved 时会把 details['resolved'] 置 True。"""
+        metric = str(result.details.get('metric', result.check_type))
+        cfg = self.config()
+        state = self.load(result.task_name, metric) or {}
+        now = self._now()
+        last_level = state.get('last_level')
+        last_alert_str = state.get('last_alert_time')
+
+        def _parse(s):
+            try:
+                return datetime.fromisoformat(s) if s else None
+            except Exception:
+                return None
+
+        # 维度三：恢复确认（上一级别异常且本轮 passed → resolved 事件）
+        if last_level in ('warning', 'critical') and result.passed:
+            if cfg['resolve_notify']:
+                result.details['resolved'] = True
+                result.details['previous_level'] = last_level
+                state['last_level'] = 'resolved'
+                state['last_alert_time'] = now.isoformat(timespec='seconds')
+                state['heartbeat_count'] = 0
+                self.save(result.task_name, metric, state)
+                return True
+            state['last_level'] = None
+            state['last_alert_time'] = None
+            state['heartbeat_count'] = 0
+            self.save(result.task_name, metric, state)
+            return False
+
+        if result.level == 'info':
+            return False  # info 不告警，只落日志
+
+        # 维度一：WARNING → 30 分钟窗口去重
+        if result.level == 'warning':
+            last_alert = _parse(last_alert_str)
+            if last_alert and (now - last_alert).total_seconds() < cfg['warning_minutes'] * 60:
+                return False  # 去重窗口内（含 30 分钟内由 warning 升级来的 critical 不影响本分支）
+            state['last_level'] = 'warning'
+            state['last_alert_time'] = now.isoformat(timespec='seconds')
+            state['heartbeat_count'] = 0
+            self.save(result.task_name, metric, state)
+            return True
+
+        # 维度二：CRITICAL → 持续态心跳（首次必报；之后每 critical_heartbeat_hours 报一次）
+        if result.level == 'critical':
+            last_alert = _parse(last_alert_str)
+            if last_level == 'critical' and last_alert is not None:
+                elapsed_h = (now - last_alert).total_seconds() / 3600.0
+                if elapsed_h < cfg['critical_heartbeat_hours']:
+                    # 心跳间隔内：仅抑制本轮推送，状态与计数照常留痕（不静默化）
+                    state['suppressed_count'] = int(state.get('suppressed_count', 0)) + 1
+                    self.save(result.task_name, metric, state)
+                    return False
+            state['last_level'] = 'critical'
+            state['last_alert_time'] = now.isoformat(timespec='seconds')
+            state['heartbeat_count'] = int(state.get('heartbeat_count', 0)) + 1
+            self.save(result.task_name, metric, state)
+            result.details['heartbeat_count'] = state['heartbeat_count']
+            return True
+
+        return False
+
+
+# ---------------------------------------------------------------------------
+# 运行器（含 DS-DE-214 去重）
 # ---------------------------------------------------------------------------
 class MonitorRunner:
     CHECKERS: Dict[str, type] = {
@@ -988,35 +1119,12 @@ class MonitorRunner:
         self.config_watcher = ConfigWatcher(config_path)
         self.state_manager = StateManager(STATE_DIR)
         self._stop_event = threading.Event()
+        self.alert_dedup = AlertDedup(self.config_watcher)
 
-    # ---------------- R-5 去重 ----------------
-    def _alert_file(self, task_name: str, metric: str) -> Path:
-        key = re.sub(r'[^A-Za-z0-9_\u4e00-\u9fff-]', '_', f"{task_name}_{metric}")
-        if len(key) > 80:
-            key = key[:60] + "_" + hashlib.md5(key.encode('utf-8')).hexdigest()[:12]
-        return ALERT_DIR / f"last_alert_{key}.txt"
-
-    def _dedup_window_minutes(self) -> float:
-        cfg = self.config_watcher.get()
-        return float((cfg.get('global') or {}).get('alert_dedup_minutes', 30))
-
+    # ---------------- DS-DE-214 去重（委托 AlertDedup） ----------------
     def should_alert(self, result: CheckResult) -> bool:
-        """同任务同指标 dedup 分钟内只放行一次告警。"""
-        if result.level not in ('warning', 'critical'):
-            return False  # info 不告警，只落日志
-        metric = str(result.details.get('metric', result.check_type))
-        f = self._alert_file(result.task_name, metric)
-        window = self._dedup_window_minutes()
-        try:
-            if f.exists():
-                last = datetime.fromisoformat(f.read_text(encoding='utf-8').strip())
-                if (datetime.now() - last).total_seconds() < window * 60:
-                    return False
-            f.write_text(datetime.now().isoformat(timespec='seconds'), encoding='utf-8')
-            return True
-        except Exception as e:
-            print(f"去重状态读写失败（放行告警）: {e}")
-            return True
+        """分级别窗口去重 + 持续态心跳 + 恢复确认，见 AlertDedup。"""
+        return self.alert_dedup.should_alert(result)
 
     # ---------------- 主流程 ----------------
     def _get_checker(self, task_config: Dict) -> Optional[Checker]:
@@ -1052,20 +1160,34 @@ class MonitorRunner:
         return all_results
 
     def _handle_result(self, result: CheckResult):
-        # 落文件（全量，含被去重的，details.suppressed 标记）
+        # 落文件（全量，含被去重的，suppressed 标记）
         log_file = LOG_DIR / f"monitor_{datetime.now().strftime('%Y%m%d')}.jsonl"
         if result.level in ('warning', 'critical'):
+            # should_alert：分级别窗口去重 + 持续态心跳（DS-DE-214）
             result.suppressed = not self.should_alert(result)
+        else:
+            # info：仅用于探测恢复确认事件（上一级别异常且本轮 passed → resolved）
+            self.should_alert(result)
         with open(log_file, 'a', encoding='utf-8') as f:
             f.write(json.dumps(asdict(result), ensure_ascii=False) + '\n')
+
+        if result.details.get('resolved'):
+            # 恢复确认：异常已解除，推 resolved（此前为 warning/critical，独立于去重窗口）
+            print(f"[{result.timestamp}] ✅ [RESOLVED] {result.task_name}: "
+                  f"{result.message}（此前 {result.details.get('previous_level', '?').upper()}）")
+            self._send_notification(result)
+            return
 
         if result.level in ('warning', 'critical'):
             if result.suppressed:
                 print(f"[{result.timestamp}] 🔇 [去重] [{result.level.upper()}] "
                       f"{result.task_name}: {result.message}")
-                return  # 30 分钟内同任务同指标不重复推送
+                return  # 窗口内 / 心跳间隔内不重复推送
             icon = {'warning': '⚠️', 'critical': '🔴'}.get(result.level, '📝')
-            print(f"[{result.timestamp}] {icon} [{result.level.upper()}] {result.task_name}: {result.message}")
+            hb = result.details.get('heartbeat_count')
+            hb_note = f"（持续态第 {hb} 次心跳）" if result.level == 'critical' and hb and hb > 1 else ''
+            print(f"[{result.timestamp}] {icon} [{result.level.upper()}] "
+                  f"{result.task_name}: {result.message}{hb_note}")
             self._send_notification(result)
         else:
             print(f"[{result.timestamp}] ℹ️ [INFO] {result.task_name}: {result.message}")
