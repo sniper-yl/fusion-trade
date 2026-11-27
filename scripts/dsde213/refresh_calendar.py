@@ -105,6 +105,21 @@ def analyze(dates: list) -> dict:
     cross = [g for g in relevant_gaps
              if g["from"][:4] == str(int(TARGET_YEAR) - 1) and g["to"][:4] == TARGET_YEAR]
 
+    # ---- 续令① R-1：大空档否决（有头有尾但中间挖洞的日历不得写入）----
+    gap_veto = any(g["gap_days"] > 12 for g in relevant_gaps)
+
+    # ---- 续令① R-2：跨年连续性显式断言：2027 首个交易日 - 2026 最后交易日 ≤ 12 天 ----
+    prev_year = str(int(TARGET_YEAR) - 1)
+    d_prev = [d for d in ds if d[:4] == prev_year]
+    d_tgt = [d for d in ds if d[:4] == TARGET_YEAR]
+    cross_days = None
+    if d_prev and d_tgt:
+        cross_days = (datetime.strptime(d_tgt[0], "%Y-%m-%d").date()
+                      - datetime.strptime(d_prev[-1], "%Y-%m-%d").date()).days
+        cross_veto = cross_days > 12
+    else:
+        cross_veto = True                 # 无法验证即否决（fail-closed，不猜）
+
     reasons = []
     if len(raw) != len(set(raw)):
         reasons.append(f"存在重复日期（原始 {len(raw)} 条 / 去重 {len(set(raw))} 条）")
@@ -112,11 +127,18 @@ def analyze(dates: list) -> dict:
         reasons.append("原始返回非升序")
     if weekend:
         reasons.append(f"含 {len(weekend)} 个周末日期（如 {weekend[:3]}）")
-    if any(g["gap_days"] > 12 for g in relevant_gaps):
-        reasons.append(f"目标年前后存在 >12 天空档（{max(g['gap_days'] for g in relevant_gaps)} 天），疑似缺失交易日")
+    if gap_veto:
+        worst = max(g["gap_days"] for g in relevant_gaps)
+        reasons.append(f"大空档否决：目标年前后存在 {worst} 天空档（>12 天），判定为挖洞日历")
+    if cross_days is None:
+        reasons.append(f"源{'无' if not d_tgt else '缺'}{TARGET_YEAR if not d_tgt else prev_year}数据，"
+                       f"跨年连续性无法验证（fail-closed）")
+    elif cross_veto:
+        reasons.append(f"跨年不连续：{d_prev[-1]} → {d_tgt[0]} 间隔 {cross_days} 天（>12 天）")
     structural_ok = (len(raw) == len(set(raw))) and (raw == sorted(raw)) and not weekend
     complete = (structural_ok and ds[-1] == TARGET_MAX
-                and TARGET_COUNT_RANGE[0] <= n_target <= TARGET_COUNT_RANGE[1])
+                and TARGET_COUNT_RANGE[0] <= n_target <= TARGET_COUNT_RANGE[1]
+                and not gap_veto and not cross_veto)
     if not structural_ok:
         reasons.append("A-1 结构校验未过（重复/乱序/周末），不得写入")
     if ds[-1] != TARGET_MAX:
@@ -129,7 +151,9 @@ def analyze(dates: list) -> dict:
         "year_counts": dict(sorted(year_counts.items())),
         "weekend_dates": weekend[:20], "weekend_count": len(weekend),
         "long_gaps": relevant_gaps, "cross_year_gaps": cross,
-        "long_gaps_rule": "仅列目标年(2027)及前一年(2026)内 ≥4 天自然日空档，供法定长假逐段人工核对",
+        "gap_veto": bool(gap_veto),
+        "cross_year_gap_days": cross_days, "cross_year_veto": bool(cross_veto),
+        "long_gaps_rule": "仅列目标年(2027)及前一年(2026)内 ≥4 天自然日空档；任一 >12 天 → 否决写库",
         "complete": bool(complete), "reasons": reasons,
         "dates": ds,
     }
@@ -152,8 +176,47 @@ def write_new_json(dates: list, ts: str) -> dict:
     tmp = CAL_JSON.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     tmp.replace(CAL_JSON)
-    return {"backup": str(backup.relative_to(ROOT)), "json": str(CAL_JSON.relative_to(ROOT)),
+    return {"backup": _rel(backup), "backup_path": str(backup),
+            "json": _rel(CAL_JSON),
+            "pre_sha256": _sha256(backup), "post_sha256": _sha256(CAL_JSON),
             "count": len(dates), "min": dates[0], "max": dates[-1]}
+
+
+def _rel(p) -> str:
+    """相对仓库根展示路径；沙箱/临时目录下退化为绝对路径。"""
+    try:
+        return str(Path(p).relative_to(ROOT))
+    except ValueError:
+        return str(p)
+
+
+def _sha256(p) -> str:
+    import hashlib
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def rollback_json(backup_path: str) -> dict:
+    """续令① R-3：写库失败时用既有备份把 trade_calendar_hist.json 回滚为原内容。
+
+    只允许在「库未发生变更」时调用（库已变更则回滚会造成反向不一致，见 main 分支）。
+    """
+    backup = Path(backup_path)
+    tmp = CAL_JSON.with_suffix(".json.rollback")
+    shutil.copy2(backup, tmp)
+    tmp.replace(CAL_JSON)
+    ok = _sha256(CAL_JSON) == _sha256(backup)
+    return {"restored_from": str(backup), "sha256": _sha256(CAL_JSON), "verified": ok}
+
+
+def db_state() -> dict:
+    """只读探测 trade_calendar 行数/上限，用于判断写库是否真的发生。"""
+    import sqlite3
+    con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    try:
+        rows, mx = con.execute("SELECT COUNT(*), MAX(trade_date) FROM trade_calendar").fetchone()
+    finally:
+        con.close()
+    return {"rows": rows, "max": mx}
 
 
 def wal_checkpoint() -> None:
@@ -215,7 +278,27 @@ def main() -> int:
     if rep["complete"] and args.commit:
         j = write_new_json(dates, ts)
         log(f"新 JSON 已落盘（旧件备份 {j['backup']}）", logp)
-        res = commit_to_db(ts)
+        before = db_state()
+        try:
+            res = commit_to_db(ts)
+        except Exception as e:                                   # noqa: BLE001 — 必须回滚，不留半完成
+            after = db_state()
+            record["error"] = f"{type(e).__name__}: {e}"
+            if after != before:
+                # 库已变更 → 回滚 JSON 会造成反向不一致，保留新 JSON 并标记人工处理
+                record["status"] = "db_partial_manual"
+                log(f"写库调用抛错但库已变更（{before}→{after}）：不回滚 JSON，"
+                    f"保留新件并标记人工核对 err={record['error']}", logp)
+            else:
+                rb = rollback_json(j["backup_path"])
+                record["rollback"] = rb
+                record["status"] = "db_failed_rolled_back"
+                log(f"写库失败（库未变更）：已用备份回滚 JSON，verified={rb['verified']} "
+                    f"sha256={rb['sha256']} err={record['error']}", logp)
+            record["db_before"] = before
+            (EVID / f"retry_{ts}.json").write_text(
+                json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+            return 1
         record["json"] = j
         record["db_result"] = res
         record["status"] = res.get("status", "ok")
