@@ -5,7 +5,7 @@
 
 set -e
 
-PROJECT_ROOT="D:/文档/WorkBuddy/FusionTrader"
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 INDEX_FILE="$PROJECT_ROOT/虚拟团队/流转/00-任务闭环索引.md"
 TAIACCOUNT_FILE="$PROJECT_ROOT/虚拟团队/05-台账.md"
 WHITELIST_FILE="$PROJECT_ROOT/虚拟团队/白名单.md"
@@ -85,7 +85,7 @@ fi
 # 3. 读交付件/复核报告 mtime
 echo ""
 echo "【3/3】读交付件/复核报告 mtime..."
-DELIVERABLES=$(find "D:/文档/WorkBuddy/FusionTrader/虚拟团队/流转" -name "*$TASK_ID*" -name "交付-*" -o -name "*$TASK_ID*" -name "复核报告-*" 2>/dev/null | head -5)
+DELIVERABLES=$(find "$PROJECT_ROOT/虚拟团队/流转" -name "*$TASK_ID*" -name "交付-*" -o -name "*$TASK_ID*" -name "复核报告-*" 2>/dev/null | head -5)
 if [ -n "$DELIVERABLES" ]; then
     echo "$DELIVERABLES" | while read f; do
         if [ -n "$f" ]; then
