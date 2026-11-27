@@ -1,16 +1,16 @@
 [Unit]
 Description=FusionTrader DSDE125 · 盘后完整性守门（--quiet）
-Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+Documentation=file:///home/super/workbuddy/fusion-trade/docs
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=kelvin
-WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+User=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde125_integrity_guard.py --quiet
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde125_integrity_guard.py --quiet
 TimeoutStartSec=1h
-StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde125-guard.log
-StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde125-guard.log
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/dsde125-guard.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/dsde125-guard.log
 Nice=10

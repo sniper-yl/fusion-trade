@@ -1,18 +1,18 @@
 [Unit]
 Description=FusionTrader DSDE116 · 实盘采样器（会话型，进入 AM/PM 窗口跑到收盘自退）
-Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+Documentation=file:///home/super/workbuddy/fusion-trade/docs
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=kelvin
-WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+User=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
 Environment=PYTHONUNBUFFERED=1
 # 无参数调用：脚本自行判断交易/非交易日、AM/PM 窗口，跑到 stop 时间退出
-ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde116_live_sampler.py
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde116_live_sampler.py
 # 单个时段最长约 2h（09:30-11:30 / 13:00-15:00），留足余量
 TimeoutStartSec=4h
-StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde116-sampler.log
-StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/dsde116-sampler.log
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/dsde116-sampler.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/dsde116-sampler.log
 Nice=5

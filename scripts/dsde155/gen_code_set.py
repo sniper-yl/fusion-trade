@@ -88,7 +88,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", choices=["local", "akshare"], default="local")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--tdx-dir", default=os.environ.get("TDX_DIR") or "/home/kelvin/tdx_data/new_tdx")
+    ap.add_argument("--tdx-dir", default=os.environ.get("TDX_DIR") or "/home/super/tdx_data/new_tdx")
     args = ap.parse_args()
 
     db_n = tdx_n = -1

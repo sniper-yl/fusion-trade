@@ -17,7 +17,7 @@
 # =============================================================================
 set -euo pipefail
 
-REPO="/home/kelvin/workbuddy/fusion-trade"
+REPO="/home/super/workbuddy/fusion-trade"
 UNIT_SRC="$REPO/scripts/systemd"
 SYS_UNIT="/etc/systemd/system"
 LOG_DIR="$REPO/data/systemd"
@@ -114,7 +114,7 @@ case "$MODE" in
     verify_units || { echo "单元语法未通过，中止。" >&2; exit 1; }
 
     echo "=== 准备日志目录 ==="
-    install -d -o kelvin -g kelvin "$LOG_DIR"
+    install -d -o super -g super "$LOG_DIR"
 
     echo "=== 安装单元 ==="
     for u in "${ALL_UNITS[@]}"; do

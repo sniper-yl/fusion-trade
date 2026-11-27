@@ -8,9 +8,9 @@
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
-REPO="/home/kelvin/workbuddy/fusion-trade"
-RUN_USER="kelvin"
-RUN_GROUP="kelvin"
+REPO="/home/super/workbuddy/fusion-trade"
+RUN_USER="super"
+RUN_GROUP="super"
 UNIT_DIR="/etc/systemd/system"
 SVC="fusiontrader-dsde155.service"
 TMR="fusiontrader-dsde155.timer"
@@ -56,7 +56,7 @@ else
 fi
 
 # 通达信目录
-TDX="${TDX_DIR:-/home/kelvin/tdx_data/new_tdx}"
+TDX="${TDX_DIR:-/home/super/tdx_data/new_tdx}"
 [ -d "$TDX/vipdoc" ] || warn "  ✗ 通达信目录异常：$TDX/vipdoc"
 say "  ✓ TDX_DIR=$TDX"
 

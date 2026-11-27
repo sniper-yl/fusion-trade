@@ -1,28 +1,28 @@
 [Unit]
 Description=FusionTrader DS-DE-155 · TDX daily incremental update (--once)
-Documentation=file:///home/kelvin/workbuddy/fusion-trade/scripts/dsde155/install_dsde155_timer.sh
+Documentation=file:///home/super/workbuddy/fusion-trade/scripts/dsde155/install_dsde155_timer.sh
 # 收盘后跑，但--once 内部自查交易日历，非交易日 no-op；不依赖外网（本地 .day 读取）
 After=local-fs.target
 Wants=local-fs.target
 
 [Service]
 Type=oneshot
-User=kelvin
-Group=kelvin
-WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+User=super
+Group=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
 
 # ── 环境（systemd 不读 .bashrc/.profile，必须在此显式声明）──
-Environment=TDX_DIR=/home/kelvin/tdx_data/new_tdx
+Environment=TDX_DIR=/home/super/tdx_data/new_tdx
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONIOENCODING=utf-8
 Environment=LANG=C.UTF-8
 Environment=LC_ALL=C.UTF-8
 
 # ── 命令（已在 Ubuntu 上实测过的完整路径）──
-ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python /home/kelvin/workbuddy/fusion-trade/scripts/dsde155/dsde155_main.py --once
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbuddy/fusion-trade/scripts/dsde155/dsde155_main.py --once
 
 # ── 日志（与 Windows 原设计 data/dsde155/schedule/ 对齐；journal 亦有启停记录）──
-StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/dsde155/schedule/dsde155.log
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/dsde155/schedule/dsde155.log
 StandardError=inherit
 
 # ── 与 Windows 原计划任务 ExecutionTimeLimit 2h 对齐 ──

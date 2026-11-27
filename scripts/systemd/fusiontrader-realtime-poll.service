@@ -1,6 +1,6 @@
 [Unit]
 Description=FusionTrader RealtimePoll · 实时行情轮询（常驻，脚本自判交易时段）
-Documentation=file:///home/kelvin/workbuddy/fusion-trade/docs
+Documentation=file:///home/super/workbuddy/fusion-trade/docs
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=300
@@ -8,15 +8,15 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-User=kelvin
-WorkingDirectory=/home/kelvin/workbuddy/fusion-trade
+User=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
 Environment=PYTHONUNBUFFERED=1
 # --loop 模式自带 SESSION_START/SESSION_END 判断，非交易时段内部 sleep 60s
-ExecStart=/home/kelvin/workbuddy/fusion-trade/.venv/bin/python -u scripts/rt_realtime_poll.py --loop
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/rt_realtime_poll.py --loop
 Restart=on-failure
 RestartSec=15
-StandardOutput=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/realtime-poll.log
-StandardError=append:/home/kelvin/workbuddy/fusion-trade/data/systemd/realtime-poll.log
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/realtime-poll.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/realtime-poll.log
 Nice=5
 
 [Install]
