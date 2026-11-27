@@ -27,14 +27,16 @@ SERVICES=(
   fusiontrader-de065-bmonitor.service
 )
 TIMERS=(
-  fusiontrader-dsde116-sampler.timer
+  # fusiontrader-dsde116-sampler.timer  ← 2026-11-27 PM-658 退役（由 live-sampler-sina 取代）
+  fusiontrader-live-sampler-sina.timer
   fusiontrader-dsde118-disclosure.timer
   fusiontrader-dsde119-spotcheck.timer
   fusiontrader-dsde122-monthly.timer
   fusiontrader-dsde125-guard.timer
 )
 ONESHOOT=(
-  fusiontrader-dsde116-sampler.service
+  # fusiontrader-dsde116-sampler.service  ← 同上退役
+  fusiontrader-live-sampler-sina.service
   fusiontrader-dsde118-disclosure.service
   fusiontrader-dsde119-spotcheck.service
   fusiontrader-dsde122-monthly.service
