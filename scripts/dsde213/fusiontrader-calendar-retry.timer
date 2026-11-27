@@ -1,0 +1,12 @@
+[Unit]
+Description=DS-DE-213 retry trigger · 自 2026-12-01 起每日 20:30 检查一次源是否已公布 2027 交易日历
+
+[Timer]
+# 每日（含非交易日）检查：源公布时间不确定，不能只在交易日跑。
+OnCalendar=*-*-* 20:30:00
+Persistent=true
+AccuracySec=5min
+Unit=fusiontrader-calendar-retry.service
+
+[Install]
+WantedBy=timers.target

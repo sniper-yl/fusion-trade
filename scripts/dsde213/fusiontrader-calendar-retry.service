@@ -1,0 +1,19 @@
+[Unit]
+Description=FusionTrader DS-DE-213 · trade_calendar 2027 续期重试（每日一次短任务；命中完整覆盖才写库）
+Documentation=file:///home/super/workbuddy/fusion-trade/data/dsde213
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=super
+Group=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+# --commit：只有 A-0/A-1 闸门判定「完整覆盖 2027-12-31 且 240-250 条」才落 JSON + 走六步写库；
+# 否则只落证据并 exit 0（分支B），不造数、不写库。
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python scripts/dsde213/refresh_calendar.py --commit
+TimeoutStartSec=10min
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/dsde213/logs/retry_service.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/dsde213/logs/retry_service.log
+Nice=10
