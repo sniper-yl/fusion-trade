@@ -26,3 +26,4 @@ __pycache__/
 /fusiontrader.db
 /nul
 script.log
+/web/dist/
