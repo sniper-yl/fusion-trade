@@ -171,3 +171,64 @@ systemctl list-timers | grep live-sampler-sina
 - 若 PM 在 **交付后 4 小时内（即 2026-11-28 01:05 前）**未提交，本会话保留 §二 第 4 项兜底授权（`[自保提交·未复核]`），届时执行并告知 PM。
 
 ——数据工程 · 2026-11-27 21:05 · DS-DE-211 续令②
+
+---
+
+# 续令③ 更正注记（DS-QA-122 FAIL 返工）
+
+> **交付完成时间戳：2026-11-27 21:18（+0800）**
+> 派单：`派单-DS-DE-211-续令3-L2契约失败样本隔离与节拍修正-数据工程.md`（PM-647）
+> 依据：`复核报告-DS-QA-122-…-测试质量.md` §六 F-1~F-4、§七返工清单；`粗评-DS-DE-211-QA-122-PM.md`
+> 台账回合：**PM-650**　单号：DS-DE-211 续令③（索引 #442，不新增）
+> **本注记只追加，上文原文（含 21:05 交付内容）一字未删。**
+
+## 一、改了什么（4 项，对应派单 §二）
+
+| 项 | 修复内容 | 代码位置 |
+|---|---|---|
+| **R-1【阻断】契约只写成功样本** | 新增 `split_samples()`；`append_samples()` 只接受 `ok=true` 行（收到非成功行直接 `ValueError`），全失败时**返回空、零文件**；失败/缺票改由 `append_failures()` 写 `data/dsde211/failures_<ts>.jsonl`（含 `code`/`trade_date`/`sample_ts`/`reason`/`attempts`） | `live_sampler_sina.py` `split_samples` / `append_samples` / `append_failures` |
+| **R-2 节拍修正** | 删除 `INTERVAL - now().second % INTERVAL`（实为 61–120s）；改为 `wait_next_tick()`：按 `monotonic` 的「上一 tick 到期时刻 + INTERVAL」累加，间隔恒 120s，不受本轮耗时影响；日志新增 `interval=` 实测值 | `wait_next_tick()` + main 循环 |
+| **R-3 耐久 + 死参** | 契约与 failures 写入均 `flush()` 后 `os.fsync()`；`_fetch_once(host, …)` 的 `host` 改为真正参与 URL 拼接（`http://{host}/list=…`），删除常量 `SINA_URL` | `_fetch_once()` / `append_samples()` / `append_failures()` |
+| **R-4 文档说明（不改代码）** | `trade_calendar` 表内只存开市日（实测 4,128 行 `is_open` 全为 1），**「is_open=0」分支实际不可达**；当天不在日历 → `trading_calendar_state()` 返回 `missing/beyond` → 主流程记 `CALENDAR_*` 并 **exit 3**（fail-closed，不产样本），而非 `NOT_TRADING_DAY exit 0`。**未为让该分支可达而插入 `is_open=0` 行**（与 DS-DE-213 §四 冲突） | 文档说明 |
+
+## 二、怎么验收（复制即可复跑）
+
+```bash
+cd /home/super/workbuddy/fusion-trade
+.venv/bin/python -m py_compile scripts/live_sampler_sina.py scripts/dsde211/test_l2_contract.py
+.venv/bin/python scripts/dsde211/test_l2_contract.py          # 期望 8/8 passed, EXIT=0
+.venv/bin/python scripts/dsde211/test_sample_ts_receive_time.py  # 期望 5/5 passed（原断言未回退）
+.venv/bin/python scripts/live_sampler_sina.py --selftest       # 期望 ok=3/3、EXIT=0、契约不增
+.venv/bin/python scripts/live_sampler_sina.py --once           # 盘后期望 OUT_OF_WINDOW、EXIT=0
+```
+
+**本轮实测结果**（原始输出全部落 `data/dsde211/`）：
+
+| 验收点（派单 §四） | 实测 | 证据 |
+|---|---|---|
+| 两档 host 全失败 → 契约零新增 | 契约 **0 文件**；`failures` **3 条**（字段齐、attempts 2 条） | `04_l2_contract_tests.txt`、`07_monitor_linkage.txt` A |
+| 3 只只回 2 只 | 契约 **2 文件各 1 行**；缺票 603235 **无文件**、进 failures（`reason=no_price_in_response`） | 同上 C |
+| 监控联动 | 全失败 → `[critical] l2:dsde116_zero_sample`；缺 1 票 → `[warning] l2:dsde116_coverage 2/3`；**对照**旧语义（3 行 ok=false）→ `[info] 正常 3 行 + 3/3` 立即复现 F-1 盲区 | `07_monitor_linkage.txt` A/B/C |
+| 节拍 | 注入时钟、每轮耗时 2.3s：连续 4 tick 间隔 **120.000/120.000/120.000/120.000s**（旧实现 61–120s） | `06_pacing_sim.txt` |
+| fsync / 死参 | `os.fsync` 调用计数 ≥1（单测断言）；`host` 已参与 URL | `04_l2_contract_tests.txt`、`09_caliber_unchanged.txt` |
+| 原 5 条单测 | **5/5 passed** | `05_original_tests.txt` |
+| 五项口径未改 | `git diff` 中对五字段**无任何删除/改写行**，仅新增 failures 记录里原样复制字段名 | `09_caliber_unchanged.txt` |
+| 真实链路 | `--selftest` ok=3/3、契约样本 0→0；`--once` OUT_OF_WINDOW exit=0 | `08_real_selftest_and_once.txt` |
+
+## 三、口径与边界声明（本续令）
+
+- **五项口径（`sample_ts`/`query_time`/`caliber`/`market_status`/`trade_date`）零改动**：`git diff` 无删除行；`query_time` 仍恒 `null`、`caliber=sina_local_rtt`、`sample_ts` 仍取接收时刻。
+- **未改监控侧**：`scripts/monitor_tasks.py` 与 `config/monitor_tasks.yaml` 零改动；监控"只数行数/文件数"的既有语义保持不变——本单是通过"不写失败行"让该语义重新有效。
+- **未删既有样本**：`data/dsde116/` 全程 0 个 `samples_*.jsonl`（前 0 / 后 0），未删未改任何文件。
+- **未写生产库**：`trade_calendar` 仅 `mode=ro` 只读；无任何 INSERT/UPDATE。
+- 未 sudo、未装/启停 unit、未装包、未起子代理、**未 `git add`**。
+- 新增文件：`scripts/dsde211/test_l2_contract.py`（8 断言）、`data/dsde211/04~09_*` 证据。
+
+## 四、遗留
+
+1. 旧 oneshot 心跳仍 CRITICAL（DS-DEV-023，R11 通过后派）。
+2. `trade_calendar` 上限 2026-12-31（DS-DE-213 在办；本单未越界处理 `is_open=0`）。
+3. 次日 09:30 盘中 `counted=true` 真实样本仍待验收，须在 R11 通过后进行（F-1 已修，具备意义）。
+4. `failures_*.jsonl` 目前无消费方（仅留痕）；如需纳入监控，另立单（不改 `monitor_tasks.py`）。
+
+——数据工程 · 2026-11-27 21:18 · DS-DE-211 续令③

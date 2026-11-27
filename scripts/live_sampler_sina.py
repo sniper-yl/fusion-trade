@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import os
 import sqlite3
 import sys
 import time
@@ -63,7 +64,6 @@ INTERVAL = 120                    # 采样间隔（秒），沿 DS-DE-116 设计
 AM_START, AM_STOP = "09:30", "11:30"
 PM_START, PM_STOP = "13:00", "15:00"
 
-SINA_URL = "http://hq.sinajs.cn/list="
 DEFAULT_HEADERS = {
     "Referer": "https://finance.sina.com.cn",
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -132,9 +132,13 @@ def trading_calendar_state(today_str: str, db_path: Path = DB_PATH) -> str:
 # ----------------------------------------------------------------------
 # 采集：host 池 → direct 回退
 # ----------------------------------------------------------------------
-def _fetch_once(host: str, url: str, headers: dict, trust_env: bool):
-    """单次真实请求；返回 (text, rtt_ms)。不做任何重试（重试由 attempt 层负责留痕）。"""
+def _fetch_once(host: str, codes: list, headers: dict, trust_env: bool):
+    """单次真实请求；返回 (text, rtt_ms)。不做任何重试（重试由 attempt 层负责留痕）。
+
+    DS-DE-211 续令③ R-3：`host` 参与 URL 拼接（不再是从未使用的死参）。
+    """
     import requests
+    url = f"http://{host}/list=" + ",".join(codes)
     sess = requests.Session()
     sess.trust_env = bool(trust_env)      # DS-AR-006 §1.3 写法铁律
     t0 = time.perf_counter()
@@ -152,11 +156,10 @@ def fetch_round(codes: list) -> tuple:
     每次尝试都写入 attempts；全部失败返回 (None, meta)，**不抛未捕获异常**。
     """
     cfg = load_sina_domain_cfg()
-    url = SINA_URL + ",".join(codes)
     attempts = []
     for mode, trust_env in (("pool", cfg["trust_env"]), ("direct", False)):
         try:
-            text, rtt_ms = _fetch_once(cfg["host"], url, cfg["headers"], trust_env)
+            text, rtt_ms = _fetch_once(cfg["host"], codes, cfg["headers"], trust_env)
             parsed = parse_sina(text)
             ok = bool(parsed)
             attempts.append({"mode": mode, "trust_env": bool(trust_env),
@@ -258,6 +261,8 @@ def build_samples(parsed: dict, received_at: datetime, request_ts: datetime,
                 "caliber": "sina_local_rtt", "market_status": "unknown",
                 "quote_ts": None, "query_time": None, "counted": bool(counted),
                 "attempts": meta.get("attempts", []),
+                # 续令③ R-1：失败原因随行留痕，写入 failures_*.jsonl（不进 L2 契约）
+                "reason": ("no_price_in_response" if parsed else "fetch_failed_all_attempts"),
             })
             continue
         t_parse0 = time.perf_counter()
@@ -310,11 +315,26 @@ def sample_once(counted: bool = True, fetch_fn=None) -> list:
 # ----------------------------------------------------------------------
 # 落盘（契约路径 + 文件锁防并发写坏行）
 # ----------------------------------------------------------------------
-def append_samples(samples: list) -> list:
-    """按 code 分组追加到 samples_<YYYY-MM-DD>_<code>.jsonl；单文件一次写完整批行。"""
+def split_samples(samples: list) -> tuple:
+    """按 ok 拆成 (成功行, 失败行)。续令③ R-1：只有成功行可以进 L2 契约文件。"""
+    ok_rows = [s for s in samples if s.get("ok") is True]
+    fail_rows = [s for s in samples if s.get("ok") is not True]
+    return ok_rows, fail_rows
+
+
+def append_samples(ok_rows: list) -> list:
+    """按 code 分组追加到 samples_<YYYY-MM-DD>_<code>.jsonl；**仅接受 ok=true 行**。
+
+    续令③ R-1：失败/缺票不得写契约文件（也不写空文件/占位行走后门）。
+    """
+    if not ok_rows:
+        return []                       # 全失败：零文件（监控才能看到「无样本」）
+    bad = [s for s in ok_rows if s.get("ok") is not True]
+    if bad:                             # 防御：调用方绕过 split 时直接拒绝
+        raise ValueError(f"append_samples 拒绝非成功行 {len(bad)} 条（应走 append_failures）")
     SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
     by_file = {}
-    for s in samples:
+    for s in ok_rows:
         f = SAMPLES_DIR / f"samples_{s['trade_date']}_{s['code']}.jsonl"
         by_file.setdefault(f, []).append(s)
     written = []
@@ -325,6 +345,7 @@ def append_samples(samples: list) -> list:
                 for r in rows:
                     fp.write(json.dumps(r, ensure_ascii=False) + "\n")
                 fp.flush()
+                os.fsync(fp.fileno())   # 续令③ R-3：断电不丢尾行
             finally:
                 fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
         try:
@@ -332,6 +353,31 @@ def append_samples(samples: list) -> list:
         except ValueError:            # 测试注入的临时目录不在仓库根之下
             written.append(str(f))
     return written
+
+
+def append_failures(fail_rows: list, ts: str = None) -> list:
+    """失败/缺票改写 data/dsde211/failures_<ts>.jsonl（续令③ R-1，data/ 永不入 git）。"""
+    if not fail_rows:
+        return []
+    ts = ts or datetime.now().strftime("%Y%m%d_%H%M%S")
+    EVID_DIR.mkdir(parents=True, exist_ok=True)
+    path = EVID_DIR / f"failures_{ts}.jsonl"
+    with open(path, "a", encoding="utf-8") as fp:
+        fcntl.flock(fp.fileno(), fcntl.LOCK_EX)
+        try:
+            for r in fail_rows:
+                fp.write(json.dumps({
+                    "code": r.get("code"),
+                    "trade_date": r.get("trade_date"),
+                    "sample_ts": r.get("sample_ts"),
+                    "reason": r.get("reason") or "not_ok",
+                    "attempts": r.get("attempts", []),
+                }, ensure_ascii=False) + "\n")
+            fp.flush()
+            os.fsync(fp.fileno())
+        finally:
+            fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
+    return [str(path)]
 
 
 def acquire_singleton_lock():
@@ -348,6 +394,22 @@ def acquire_singleton_lock():
 # ----------------------------------------------------------------------
 # main
 # ----------------------------------------------------------------------
+def wait_next_tick(next_due: float, sleep_fn=None, clock=None) -> float:
+    """按 monotonic 绝对时刻等待下一 tick，返回再下一 tick 的时刻。
+
+    续令③ R-2：原实现 `INTERVAL - now().second % INTERVAL` 得 61–120s（均值≈90s）。
+    改为「上一 tick 到期时刻 + INTERVAL」累加，间隔恒为 INTERVAL，不受本轮耗时影响。
+    """
+    sleep_fn = sleep_fn or time.sleep
+    clock = clock or time.monotonic
+    delay = next_due - clock()
+    if delay > 0:
+        sleep_fn(delay)
+        return next_due + INTERVAL
+    log_line(f"PACING_OVERRUN: 本轮耗时超出节拍 {-delay:.1f}s，节拍重置")
+    return clock() + INTERVAL
+
+
 def _window(hhmm: str):
     if AM_START <= hhmm < AM_STOP:
         return AM_START, AM_STOP
@@ -395,10 +457,16 @@ def main() -> int:
 
     try:
         n = 0
+        next_due = time.monotonic() + INTERVAL
+        prev_tick = None
         while True:
+            tick_start = time.monotonic()
             samples = sample_once(counted=not selftest)
             n += 1
-            ok_n = sum(1 for s in samples if s["ok"])
+            ok_rows, fail_rows = split_samples(samples)
+            ok_n = len(ok_rows)
+            gap = f"{tick_start - prev_tick:.1f}s" if prev_tick is not None else "-"
+            prev_tick = tick_start
             if selftest:
                 ts = datetime.now().strftime("%Y%m%d_%H%M%S")
                 ev = EVID_DIR / f"selftest_{ts}.json"
@@ -411,15 +479,15 @@ def main() -> int:
                 }, ensure_ascii=False, indent=2), encoding="utf-8")
                 log_line(f"selftest ok={ok_n}/{len(samples)} 证据 -> {ev.relative_to(ROOT)}")
                 return 0 if ok_n == len(samples) else 1
-            written = append_samples(samples)
-            log_line(f"tick#{n} ok={ok_n}/{len(samples)} "
+            written = append_samples(ok_rows)
+            fail_paths = append_failures(fail_rows)
+            log_line(f"tick#{n} interval={gap} ok={ok_n}/{len(samples)} "
                      f"mkt={samples[0]['market_status']} quote_ts={samples[0]['quote_ts']} "
-                     f"-> {written}")
+                     f"-> samples={written} failures={fail_paths}")
             hm = datetime.now().strftime("%H:%M")
             if once or hm >= win[1]:
                 break
-            # 对齐 120s 网格，避免漂移累积
-            time.sleep(max(5, INTERVAL - (datetime.now().second % INTERVAL)))
+            next_due = wait_next_tick(next_due)
         log_line(f"done ticks={n}")
         return 0
     finally:
