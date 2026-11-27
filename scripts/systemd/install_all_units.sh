@@ -34,6 +34,7 @@ TIMERS=(
   fusiontrader-dsde122-monthly.timer
   fusiontrader-dsde125-guard.timer
   fusiontrader-dsde155.timer              # 2026-11-27 PM-663 补入（原 /etc 孤本）
+  fusiontrader-calendar-retry.timer       # 2026-11-27 PM-669 补入（原 dsde213/ 未纳入安装器）
 )
 ONESHOOT=(
   # fusiontrader-dsde116-sampler.service  ← 同上退役
@@ -43,6 +44,7 @@ ONESHOOT=(
   fusiontrader-dsde122-monthly.service
   fusiontrader-dsde125-guard.service
   fusiontrader-dsde155.service            # 同上补入
+  fusiontrader-calendar-retry.service     # 同上补入
 )
 # 监控自身单元（DS-DEV-018）：监控 service（oneshot，跑 monitor_tasks.py --once）
 # + 触发 timer（每 5min）。单独分组，安装时随 timer 一起 enable --now。
@@ -75,7 +77,8 @@ precheck() {
   local s
   for s in rt_realtime_poll de065_baostock_monitor dsde116_live_sampler \
            dsde118_disclosure_scheduler dsde119_monthly_spotcheck \
-           dsde122_monthly_spotcheck dsde125_integrity_guard; do
+           dsde122_monthly_spotcheck dsde125_integrity_guard \
+           dsde155/dsde155_main dsde213/refresh_calendar; do
     if [[ -f "$REPO/scripts/$s.py" ]]; then say "[OK]" "脚本 scripts/$s.py"; else say "[FAIL]" "缺脚本 scripts/$s.py"; fail=1; fi
   done
   # dsde155 主脚本在子目录 scripts/dsde155/（非 scripts/ 根）
