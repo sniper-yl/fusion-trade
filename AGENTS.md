@@ -8,7 +8,7 @@
 | 项 | 唯一权威路径 |
 |---|---|
 | 运行主库 | `data/fusiontrader.db` |
-| 分钟线库 | `data/store_str_minute_history.db`（83G，禁全表扫） |
+| 分钟线库 | `data/store_str_minute_history.db`（约82G，禁全表扫） |
 | 通达信原始数据 | `/home/super/tdx_data/new_tdx` |
 | 开发流程规范 | `FusionTrader_开发流程规范.md` |
 | 派单模板 | `scripts/dispatch_template.md` |
@@ -16,6 +16,8 @@
 | 任务闭环索引 | `虚拟团队/流转/00-任务闭环索引.md` |
 | 角色定义（源，进 git） | `虚拟团队/agents/*.md` |
 | 角色定义（加载点） | Trae 直接读仓库源文件 `虚拟团队/agents/*.md`；`~/.zcode/agents/*.md` 为 ZCode 兼容副本，由 `scripts/sync_agents.sh` 单向同步，禁手改 |
+
+> **分钟线库定位注记（2026-11-27 补正）**：`data/store_str_minute_history.db` 为**全市场历史分钟 K 线**，由通达信分钟数据长期累积导入；**全球仅此一份、重建以周计**，禁改动 / 清理 / 压缩 / 全表重建（迁移基线 81.4 GiB，表中「约82G」为同口径四舍五入）；禁全表扫、`integrity_check`、`count(*)`，只准只读 URI（`file:...?mode=ro&immutable=1`）**按日期范围**查。
 
 > 根目录的 `05-台账.md.陈旧副本-禁读`（原 `05-台账.md`，11-24 停更）已于 2026-11-25 封存，**不得读取、不得引用**。
 > 台账约 4.4MB / 1200+ 回合，读它必须用 `tail` 或按任务号 grep，不要整文件读入。
