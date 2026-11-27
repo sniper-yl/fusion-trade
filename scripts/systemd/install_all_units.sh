@@ -4,9 +4,9 @@
 #
 # 产物构成（原 7 个 Windows 计划任务 + 新增监控自身单元）：
 #   常驻 service（2）：fusiontrader-realtime-poll / fusiontrader-de065-bmonitor
-#   oneshot service（5）：dsde116-sampler / dsde118-disclosure / dsde119-spotcheck /
-#                        dsde122-monthly / dsde125-guard
-#   timer（5，对应上列 oneshot）
+#   oneshot service（6）：dsde116-sampler / dsde118-disclosure / dsde119-spotcheck /
+#                        dsde122-monthly / dsde125-guard / dsde155
+#   timer（6，对应上列 oneshot）
 #   监控自身（DS-DEV-018，1 service + 1 timer）：
 #                        fusiontrader-de152-monitor（每 5min 跑 monitor_tasks.py --once）
 #
@@ -33,6 +33,7 @@ TIMERS=(
   fusiontrader-dsde119-spotcheck.timer
   fusiontrader-dsde122-monthly.timer
   fusiontrader-dsde125-guard.timer
+  fusiontrader-dsde155.timer              # 2026-11-27 PM-663 补入（原 /etc 孤本）
 )
 ONESHOOT=(
   # fusiontrader-dsde116-sampler.service  ← 同上退役
@@ -41,6 +42,7 @@ ONESHOOT=(
   fusiontrader-dsde119-spotcheck.service
   fusiontrader-dsde122-monthly.service
   fusiontrader-dsde125-guard.service
+  fusiontrader-dsde155.service            # 同上补入
 )
 # 监控自身单元（DS-DEV-018）：监控 service（oneshot，跑 monitor_tasks.py --once）
 # + 触发 timer（每 5min）。单独分组，安装时随 timer 一起 enable --now。
@@ -76,6 +78,12 @@ precheck() {
            dsde122_monthly_spotcheck dsde125_integrity_guard; do
     if [[ -f "$REPO/scripts/$s.py" ]]; then say "[OK]" "脚本 scripts/$s.py"; else say "[FAIL]" "缺脚本 scripts/$s.py"; fail=1; fi
   done
+  # dsde155 主脚本在子目录 scripts/dsde155/（非 scripts/ 根）
+  if [[ -f "$REPO/scripts/dsde155/dsde155_main.py" ]]; then
+    say "[OK]" "脚本 scripts/dsde155/dsde155_main.py"
+  else
+    say "[FAIL]" "缺脚本 scripts/dsde155/dsde155_main.py"; fail=1
+  fi
   local u
   for u in "${ALL_UNITS[@]}"; do
     if [[ -f "$UNIT_SRC/$u" ]]; then say "[OK]" "单元 $u"; else say "[FAIL]" "缺单元 $u"; fail=1; fi
