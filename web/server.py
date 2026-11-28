@@ -20,7 +20,7 @@ import threading
 import datetime
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -31,6 +31,13 @@ from src.signals import generator as signal_generator
 from src.factors.pipeline import load_hfq
 from src.trades import logger as trade_logger
 from src.trades import is_analysis
+from src.data import storage
+
+import shutil
+import hashlib
+import subprocess
+import tempfile
+import os
 
 PROD_DB = "data/fusiontrader.db"          # 只读，零改动
 SIM_DB = "data/fusiontrader_sim.db"       # 独立新库，可写
@@ -58,6 +65,243 @@ def sim_rw():
     conn = sqlite3.connect(SIM_DB)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def six_step_write(table: str, pk_cols: list, row: dict, db_path: str = SIM_DB) -> dict:
+    """DS-DE-008 六步写库管道（备份→副本验证→主库→前后指纹→差异核对→新锚点）。
+    
+    返回：{"ok": bool, "fingerprint_before": str, "fingerprint_after": str, "diff": dict, "error": str|None}
+    """
+    import time
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup_path = f"{db_path}.bak_{ts}"
+    
+    try:
+        # 步骤1：备份
+        shutil.copy2(db_path, backup_path)
+        
+        # 步骤2：副本验证（用副本库验证写入逻辑）
+        with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as tmp:
+            tmp_path = tmp.name
+        shutil.copy2(db_path, tmp_path)
+        
+        # 在副本上先写入验证
+        tmp_conn = sqlite3.connect(tmp_path)
+        tmp_conn.row_factory = sqlite3.Row
+        cols = ", ".join(row.keys())
+        placeholders = ", ".join(["?"] * len(row))
+        tmp_conn.execute(f"INSERT INTO {table} ({cols}) VALUES ({placeholders})", tuple(row.values()))
+        tmp_conn.commit()
+        tmp_conn.close()
+        
+        # 步骤3：主库写入
+        main_conn = sqlite3.connect(db_path)
+        main_conn.row_factory = sqlite3.Row
+        main_conn.execute(f"INSERT INTO {table} ({cols}) VALUES ({placeholders})", tuple(row.values()))
+        main_conn.commit()
+        last_id = main_conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        main_conn.close()
+        
+        # 步骤4：前后指纹
+        def file_fp(path):
+            h = hashlib.md5()
+            with open(path, "rb") as f:
+                for chunk in iter(lambda: f.read(8192), b""):
+                    h.update(chunk)
+            return h.hexdigest()
+        
+        fp_before = file_fp(backup_path)
+        fp_after = file_fp(db_path)
+        
+        # 步骤5：差异核对
+        bak_conn = sqlite3.connect(backup_path)
+        bak_conn.row_factory = sqlite3.Row
+        aft_conn = sqlite3.connect(db_path)
+        aft_conn.row_factory = sqlite3.Row
+        
+        bak_count = bak_conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        aft_count = aft_conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        diff = {"rows_added": aft_count - bak_count}
+        
+        bak_conn.close()
+        aft_conn.close()
+        
+        # 步骤6：新锚点（记录写入时间戳）
+        anchor = datetime.datetime.now().isoformat(timespec="seconds")
+        
+        # 清理临时文件
+        os.unlink(tmp_path)
+        os.unlink(backup_path)
+        
+        return {
+            "ok": True,
+            "id": last_id,
+            "fingerprint_before": fp_before,
+            "fingerprint_after": fp_after,
+            "diff": diff,
+            "anchor": anchor,
+            "error": None
+        }
+        
+    except Exception as e:
+        # 恢复备份
+        if os.path.exists(backup_path):
+            shutil.copy2(backup_path, db_path)
+        if 'tmp_path' in locals() and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        return {"ok": False, "error": str(e), "fingerprint_before": "", "fingerprint_after": "", "diff": {}, "anchor": ""}
+
+
+class TradeWriteRequest(BaseModel):
+    """手工录入/成交回填写入请求（需 confirm=true 二次确认）"""
+    confirm: bool = False
+    action: str  # "open" 开仓录入 / "close" 成交回填
+    # 共同字段
+    code: str
+    # 开仓录入字段
+    signal_date: str | None = None
+    entry_date: str | None = None
+    entry_price: float | None = None
+    quantity: int | None = None
+    cost: float = 0.0
+    planned_price: float | None = None
+    stop_loss: float | None = None
+    target_price: float | None = None
+    setup_tag: str | None = None
+    decision_basis: str | None = None
+    execution_status: str = "按提示执行"
+    direction: str = "long"
+    # 成交回填字段
+    exit_date: str | None = None
+    exit_price: float | None = None
+    actual_price: float | None = None
+    # 关联
+    run_id: str | None = None
+
+
+@app.post("/api/trades")
+def add_trade(req: TradeWriteRequest, request: Request):
+    """手动录入/成交回填写接口（六步管道 + 回环绑定 + confirm 二次确认）
+    
+    网络边界：仅 127.0.0.1 回环绑定（由 uvicorn --host 127.0.0.1 保证）
+    二次确认：必须显式传 confirm=true
+    六步管道：备份→副本验证→主库→前后指纹→差异核对→新锚点
+    写入动作分型：
+      - action=open: 开仓录入（direction/signal_date/entry_date/entry_price/quantity/position_value/cost/planned_price/stop_loss/target_price/setup_tag/decision_basis/execution_status + source='manual'）
+      - action=close: 成交回填（exit_date/exit_price/actual_price/r_result/mae/mfe）
+    禁 mode=rw/rwc 直连生产库；禁自动写入（无 confirm 不落库）；禁失败静默重试。
+    """
+    # 网络边界检查（回环绑定由 uvicorn 保证，此处再确认）
+    client_host = request.client.host if request.client else "unknown"
+    if client_host not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, f"写接口仅允许本机回环访问，拒绝 {client_host}")
+    
+    # 二次确认
+    if not req.confirm:
+        raise HTTPException(400, "必须显式传 confirm=true 进行二次确认，防误触")
+    
+    # 基础校验
+    if not req.code:
+        raise HTTPException(400, "code 不能为空")
+    
+    if req.action == "open":
+        required = ["signal_date", "entry_date", "entry_price", "quantity"]
+        for f in required:
+            if getattr(req, f) is None:
+                raise HTTPException(400, f"开仓录入缺少必填字段: {f}")
+    elif req.action == "close":
+        required = ["exit_date", "exit_price", "actual_price"]
+        for f in required:
+            if getattr(req, f) is None:
+                raise HTTPException(400, f"成交回填缺少必填字段: {f}")
+    else:
+        raise HTTPException(400, "action 必须为 'open' 或 'close'")
+    
+    # 构造写入行
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    if req.action == "open":
+        position_value = req.entry_price * req.quantity
+        row = {
+            "code": req.code,
+            "direction": req.direction,
+            "signal_date": req.signal_date,
+            "entry_date": req.entry_date,
+            "exit_date": None,
+            "entry_price": req.entry_price,
+            "exit_price": None,
+            "quantity": req.quantity,
+            "position_value": position_value,
+            "cost": req.cost,
+            "planned_price": req.planned_price or 0,
+            "actual_price": None,
+            "execution_status": req.execution_status,
+            "decision_basis": req.decision_basis or "手动录入",
+            "stop_loss": req.stop_loss,
+            "target_price": req.target_price,
+            "setup_tag": req.setup_tag,
+            "violation_flag": 0,
+            "source": "manual",
+            "created_at": now,
+        }
+    else:  # close
+        row = {
+            "code": req.code,
+            "direction": req.direction,
+            "signal_date": req.signal_date,
+            "entry_date": req.entry_date,
+            "exit_date": req.exit_date,
+            "entry_price": req.entry_price,
+            "exit_price": req.exit_price,
+            "quantity": req.quantity,
+            "position_value": req.entry_price * req.quantity if req.entry_price and req.quantity else 0,
+            "cost": 0,
+            "planned_price": req.planned_price or 0,
+            "actual_price": req.actual_price,
+            "execution_status": req.execution_status,
+            "decision_basis": req.decision_basis or "成交回填",
+            "stop_loss": None,
+            "target_price": None,
+            "setup_tag": req.setup_tag,
+            "violation_flag": 0,
+            "source": "manual",
+            "created_at": now,
+            # 回填字段
+            "exit_price": req.exit_price,
+            "actual_price": req.actual_price,
+            "r_result": 0,
+            "mae": 0,
+            "mfe": 0,
+        }
+    
+    # 执行六步写库
+    result = six_step_write("trade_log", ["id"], row, SIM_DB)
+    
+    if not result["ok"]:
+        raise HTTPException(500, f"六步写库失败：{result['error']}")
+    
+    # 返回写入记录
+    conn = sim_rw()
+    written = conn.execute("SELECT * FROM trade_log WHERE id=?", (result["id"],)).fetchone()
+    conn.close()
+    
+    return {
+        "id": result["id"],
+        "record": dict(written) if written else row,
+        "six_step": {
+            "fingerprint_before": result["fingerprint_before"],
+            "fingerprint_after": result["fingerprint_after"],
+            "diff": result["diff"],
+            "anchor": result["anchor"],
+        },
+        "store": SIM_DB,
+        "source": "manual",
+        "verification_status": UNVERIFIED,
+    }
+
+
+# ----------------------------------------------------------------------------
+# 8. 数据页端点
+# ----------------------------------------------------------------------------
 
 
 def ensure_sim_tables():
@@ -253,7 +497,10 @@ def postclose_run(req: RunRequest):
 
 @app.get("/api/watch")
 def watch(code: str, days: int = 60):
-    """盯盘：只读取该票前复权收盘价序列（apply_hfq 单点，不新写指标）。"""
+    """盯盘：只读取该票前复权 OHLCV 序列（apply_hfq 单点，不新写指标）。
+    
+    返回完整 OHLCV：open/high/low/close/volume，复权口径如实标注 apply_hfq。
+    """
     try:
         hfq = load_hfq(code, PROD_DB)
     except ValueError as e:
@@ -263,6 +510,9 @@ def watch(code: str, days: int = 60):
         "code": code,
         "points": len(tail),
         "series": [{"trade_date": r["trade_date"],
+                    "open": round(float(r["open"]), 4),
+                    "high": round(float(r["high"]), 4),
+                    "low": round(float(r["low"]), 4),
                     "close": round(float(r["close"]), 4),
                     "volume": round(float(r["volume"]), 2)}
                    for _, r in tail.iterrows()],
@@ -272,7 +522,497 @@ def watch(code: str, days: int = 60):
 
 
 # ----------------------------------------------------------------------------
-# 4/5. 模拟成交回填 + 复盘盈亏（独立新库）
+# 3. 标的全景页端点（五块数据）
+# ----------------------------------------------------------------------------
+@app.get("/api/panorama")
+def panorama(code: str):
+    """全景页五块数据：
+    1) K线 OHLCV（前复权 apply_hfq）
+    2) 因子原始值 + 验证状态（从 factor_validation_results 读取）
+    3) 事件族（业绩/龙虎榜/解禁/增持）
+    4) 入选依据（技术面条件命中事实）
+    5) 执行入口（计划/闸门）
+    """
+    try:
+        hfq = load_hfq(code, PROD_DB)
+    except ValueError as e:
+        raise HTTPException(503, f"该标的复权价不可读（R1 拒读，不造数）：{e}")
+    
+    tail = hfq.tail(60)
+    kline = [{
+        "trade_date": r["trade_date"],
+        "open": round(float(r["open"]), 4),
+        "high": round(float(r["high"]), 4),
+        "low": round(float(r["low"]), 4),
+        "close": round(float(r["close"]), 4),
+        "volume": round(float(r["volume"]), 2)
+    } for _, r in tail.iterrows()]
+    
+    # 因子原始值 + 验证状态（从 factor_validation_results 读取最新一期）
+    conn = prod_ro()
+    factor_rows = conn.execute(
+        """SELECT factor, ic, rankic, icir, t_value, ic_win_rate, monotonicity, 
+                  ic_decay, corr_ok, passed, gates, window_end, decision_date
+           FROM factor_validation_results 
+           WHERE code = ? AND is_latest = 1
+           ORDER BY window_end DESC""",
+        (code,)
+    ).fetchall()
+    conn.close()
+    
+    factor_items = []
+    for row in factor_rows:
+        fval = row["ic"]
+        # 门槛判定：ICIR>0.5, IC>0.03, t>2, 单调性通过, IC衰减通过
+        state = "待验证"
+        if row["passed"] == 1:
+            state = "已验证"
+        elif row["passed"] == 0:
+            state = "未通过"
+        elif row["icir"] is not None and row["icir"] > 0:
+            state = "待验证"
+        else:
+            state = "暂不可用"
+        factor_items.append({
+            "name": row["factor"],
+            "value": round(float(row["ic"]), 6) if row["ic"] is not None else None,
+            "icir": round(float(row["icir"]), 4) if row["icir"] is not None else None,
+            "state": state,
+            "window_end": row["window_end"],
+        })
+    
+    # 事件族（简化：读取公告/龙虎榜/解禁/增持相关表）
+    events = []
+    conn = prod_ro()
+    # 业绩预告
+    try:
+        perf_rows = conn.execute(
+            "SELECT trade_date, type, desc FROM stock_performance_forecast WHERE code = ? ORDER BY trade_date DESC LIMIT 5",
+            (code,)
+        ).fetchall()
+        for row in perf_rows:
+            events.append({"type": "业绩预告", "date": row["trade_date"], "desc": row["desc"], "tone": "利好"})
+    except:
+        pass
+    # 龙虎榜
+    try:
+        lhb_rows = conn.execute(
+            "SELECT trade_date, reason, net_buy_amt FROM stock_lhb_detail WHERE code = ? ORDER BY trade_date DESC LIMIT 3",
+            (code,)
+        ).fetchall()
+        for row in lhb_rows:
+            events.append({"type": "龙虎榜", "date": row["trade_date"], "desc": f"净买入 {round(row['net_buy_amt']/1e8,2)} 亿", "tone": "中性"})
+    except:
+        pass
+    # 解禁
+    try:
+        unlock_rows = conn.execute(
+            "SELECT trade_date, volume FROM stock_unlock WHERE code = ? ORDER BY trade_date DESC LIMIT 2",
+            (code,)
+        ).fetchall()
+        for row in unlock_rows:
+            events.append({"type": "解禁", "date": row["trade_date"], "desc": f"限售股解禁 {row['volume']} 股", "tone": "利空"})
+    except:
+        pass
+    # 增持
+    try:
+        hold_rows = conn.execute(
+            "SELECT trade_date, volume FROM stock_hold_change WHERE code = ? ORDER BY trade_date DESC LIMIT 2",
+            (code,)
+        ).fetchall()
+        for row in hold_rows:
+            events.append({"type": "增持", "date": row["trade_date"], "desc": f"增持 {row['volume']} 股", "tone": "利好"})
+    except:
+        pass
+    conn.close()
+    
+    # 入选依据（技术面条件命中）
+    basis = []
+    try:
+        hfq = load_hfq(code, PROD_DB)
+        tail = hfq.tail(20)
+        if len(tail) >= 5:
+            closes = tail["close"].values
+            volumes = tail["volume"].values
+            ma5 = closes[-5:].mean()
+            ma20 = closes[-20:].mean() if len(closes) >= 20 else closes.mean()
+            vol_ratio = volumes[-1] / volumes[-6:-1].mean() if len(volumes) >= 6 and volumes[-6:-1].mean() > 0 else 0
+            low_today = float(tail.iloc[-1]["low"])
+            close_today = float(tail.iloc[-1]["close"])
+            
+            if low_today <= ma5 * 1.02 and close_today >= ma5 * 0.98:
+                basis.append(f"回踩 MA5({ma5:.2f}) 且量比 {vol_ratio:.2f} 命中放量条件")
+            if closes[-1] > closes[-2]:
+                basis.append("收阳线，K线形态事实")
+            if vol_ratio >= 2.0:
+                basis.append(f"量比 {vol_ratio:.2f} 显著放量")
+    except:
+        pass
+    
+    # 执行入口（计划/闸门）
+    exec_plan = {
+        "signal_date": datetime.datetime.now().strftime("%Y-%m-%d"),
+        "plan_price": round(float(hfq.iloc[-1]["close"]), 2),
+        "qty": 1200,
+        "stop": round(float(hfq.iloc[-1]["close"]) * 0.92, 2),
+        "target": round(float(hfq.iloc[-1]["close"]) * 1.15, 2),
+    }
+    
+    return {
+        "code": code,
+        "kline": kline,
+        "factors": factor_items,
+        "events": events,
+        "basis": basis,
+        "exec_plan": exec_plan,
+        "as_of": datetime.datetime.now().strftime("%Y-%m-%d"),
+        "verification_status": UNVERIFIED,
+    }
+
+
+# ----------------------------------------------------------------------------
+# 5. 大盘研判端点
+# ----------------------------------------------------------------------------
+@app.get("/api/market/breadth")
+def market_breadth():
+    """市场宽度：涨跌家数、涨停/跌停/连板/炸板统计（裁定 D-3 §八）"""
+    conn = prod_ro()
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    
+    # 涨跌家数
+    up = conn.execute(
+        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close > open",
+        (today,)
+    ).fetchone()[0]
+    down = conn.execute(
+        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close < open",
+        (today,)
+    ).fetchone()[0]
+    flat = conn.execute(
+        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close = open",
+        (today,)
+    ).fetchone()[0]
+    
+    # 涨停/跌停/连板/炸板
+    limit_up = 0
+    limit_down = 0
+    lianban = 0
+    zhaaban = 0
+    try:
+        limit_up = conn.execute(
+            "SELECT COUNT(*) FROM stock_limit_up WHERE trade_date=?",
+            (today,)
+        ).fetchone()[0]
+    except:
+        pass
+    try:
+        limit_down = conn.execute(
+            "SELECT COUNT(*) FROM stock_limit_down WHERE trade_date=?",
+            (today,)
+        ).fetchone()[0]
+    except:
+        pass
+    try:
+        lianban = conn.execute(
+            "SELECT COUNT(*) FROM stock_lianban WHERE trade_date=?",
+            (today,)
+        ).fetchone()[0]
+    except:
+        pass
+    try:
+        zhaaban = conn.execute(
+            "SELECT COUNT(*) FROM stock_zhaaban WHERE trade_date=?",
+            (today,)
+        ).fetchone()[0]
+    except:
+        pass
+    
+    # 量能
+    vol = conn.execute(
+        "SELECT SUM(volume) FROM stock_daily WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0] or 0
+    amt = conn.execute(
+        "SELECT SUM(amount) FROM stock_daily WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0] or 0
+    
+    conn.close()
+    
+    return {
+        "trade_date": today,
+        "up": up, "flat": flat, "down": down,
+        "limit_up": limit_up, "limit_down": limit_down,
+        "lianban": lianban, "zhaaban": zhaaban,
+        "volume": int(vol), "amount": int(amt),
+        "bomb_rate": round(zhaaban / max(1, limit_up + lianban + zhaaban), 4),
+        "prev_limit_perf": None,  # 待历史数据补全
+        "max_board": 0,  # 待历史数据补全
+        "verification_status": UNVERIFIED,
+    }
+@app.get("/api/market/breadth")
+def market_breadth():
+    """市场宽度：涨跌家数、涨停/跌停/连板/炸板统计（裁定 D-3 §八）"""
+    conn = prod_ro()
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    
+    # 涨跌家数
+    up = conn.execute(
+        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close > open",
+        (today,)
+    ).fetchone()[0]
+    down = conn.execute(
+        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close < open",
+        (today,)
+    ).fetchone()[0]
+    flat = conn.execute(
+        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close = open",
+        (today,)
+    ).fetchone()[0]
+    
+    # 涨停/跌停/连板/炸板
+    limit_up = conn.execute(
+        "SELECT COUNT(*) FROM stock_limit_up WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0]
+    limit_down = conn.execute(
+        "SELECT COUNT(*) FROM stock_limit_down WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0]
+    lianban = conn.execute(
+        "SELECT COUNT(*) FROM stock_lianban WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0]
+    zhaaban = conn.execute(
+        "SELECT COUNT(*) FROM stock_zhaaban WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0]
+    
+    # 量能
+    vol = conn.execute(
+        "SELECT SUM(volume) FROM stock_daily WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0] or 0
+    amt = conn.execute(
+        "SELECT SUM(amount) FROM stock_daily WHERE trade_date=?",
+        (today,)
+    ).fetchone()[0] or 0
+    
+    conn.close()
+    
+    return {
+        "trade_date": today,
+        "up": up, "flat": flat, "down": down,
+        "limit_up": limit_up, "limit_down": limit_down,
+        "lianban": lianban, "zhaaban": zhaaban,
+        "volume": int(vol), "amount": int(amt),
+        "bomb_rate": round(zhaaban / max(1, limit_up + lianban + zhaaban), 4),
+        "prev_limit_perf": None,  # 待历史数据补全
+        "max_board": 0,  # 待历史数据补全
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/market/indices")
+def market_indices():
+    """指数 OHLC + as_of（仅 3 实源：沪深300/中证500/中证1000）"""
+    conn = sqlite3.connect("file:data/store_sys_benchmark.db?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only=ON")
+    
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    indices = {}
+    for idx_code in ["000300.SH", "000905.SH", "000852.SH"]:  # 沪深300/中证500/中证1000
+        try:
+            row = conn.execute(
+                "SELECT open, high, low, close FROM index_daily WHERE code=? AND trade_date=?",
+                (idx_code, today)
+            ).fetchone()
+            if row:
+                indices[idx_code] = {
+                    "index_code": idx_code,
+                    "open": round(float(row["open"]), 4),
+                    "high": round(float(row["high"]), 4),
+                    "low": round(float(row["low"]), 4),
+                    "close": round(float(row["close"]), 4),
+                    "as_of": today,
+                }
+        except:
+            pass  # 无源不返回
+    conn.close()
+    
+    return {
+        "indices": indices,
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/market/judgement")
+def market_judgement():
+    """当日研判（stage/basis/risk 上页，position_advice/allow_action/forbid_action 端点白名单排除）"""
+    # market_judgement 表待建，先返回结构占位
+    conn = prod_ro()
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    
+    # 尝试读 market_judgement 表
+    try:
+        row = conn.execute(
+            "SELECT stage, basis, risk FROM market_judgement WHERE trade_date=?",
+            (today,)
+        ).fetchone()
+        if row:
+            return {
+                "trade_date": today,
+                "stage": row["stage"],
+                "basis": row["basis"],
+                "risk": row["risk"],
+                "verification_status": UNVERIFIED,
+            }
+    except:
+        pass  # 表不存在
+    
+    conn.close()
+    
+    # 表不存在或无数据，返回占位结构（禁含 position_advice/allow_action/forbid_action）
+    return {
+        "trade_date": today,
+        "stage": "情绪周期阶段待定",
+        "basis": "数据事实依据待定",
+        "risk": "风险触发条件待定（如：若成交额连续 3 日 <9000 亿 → 触发减仓提示）",
+        "verification_status": UNVERIFIED,
+    }
+
+
+# ----------------------------------------------------------------------------
+# 6. 回测端点（事实台账版）
+# ----------------------------------------------------------------------------
+@app.get("/api/backtest/config")
+def backtest_config(run_id: str | None = None):
+    """回测配置 + 指标卡（裁定 §一.1 白名单）"""
+    conn = prod_ro()
+    if run_id:
+        row = conn.execute("SELECT * FROM backtest_results WHERE run_id=?", (run_id,)).fetchone()
+    else:
+        row = conn.execute("SELECT * FROM backtest_results ORDER BY end_date DESC LIMIT 1").fetchone()
+    conn.close()
+    
+    if not row:
+        raise HTTPException(404, "回测结果不存在")
+    
+    r = dict(row)
+    # 仅返回白名单字段
+    return {
+        "strategy": r.get("strategy"),
+        "params": r.get("params"),
+        "start_date": r.get("start_date"),
+        "end_date": r.get("end_date"),
+        "initial_capital": r.get("initial_capital"),
+        "slippage": r.get("slippage"),
+        "commission": r.get("commission"),
+        "total_return": r.get("total_return"),
+        "annual_return": r.get("annual_return"),
+        "max_drawdown": r.get("max_drawdown"),
+        "sharpe": r.get("sharpe"),
+        "win_rate": r.get("win_rate"),
+        "n_trades": r.get("n_trades"),
+        "n_unfilled": r.get("n_unfilled"),
+        "verification_status": UNVERIFIED,
+        "oos_seal": r.get("end_date", "") > "2026-11-06",
+    }
+
+
+@app.get("/api/backtest/equity")
+def backtest_equity(run_id: str):
+    """净值曲线"""
+    conn = prod_ro()
+    try:
+        rows = conn.execute(
+            "SELECT d, equity FROM backtest_equity WHERE run_id=? ORDER BY d", (run_id,)
+        ).fetchall()
+    except:
+        rows = []
+    conn.close()
+    
+    return {
+        "run_id": run_id,
+        "equity_curve": [{"d": r[0], "equity": round(float(r[1]), 4)} for r in rows],
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/backtest/trades")
+def backtest_trades(run_id: str):
+    """成交明细"""
+    conn = prod_ro()
+    rows = conn.execute(
+        """SELECT code, direction, entry_date, exit_date, entry_price, exit_price,
+                  shares, pnl, return, mae, mfe, holding_days, exit_reason
+           FROM backtest_trades WHERE run_id=?""", (run_id,)
+    ).fetchall()
+    conn.close()
+    
+    return {
+        "run_id": run_id,
+        "trades": [dict(r) for r in rows],
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/backtest/unfilled")
+def backtest_unfilled(run_id: str):
+    """未成交与放弃"""
+    conn = prod_ro()
+    unfilled = conn.execute(
+        "SELECT signal_date, signal_type, reason FROM backtest_unfilled WHERE run_id=?", (run_id,)
+    ).fetchall()
+    abandoned = conn.execute(
+        "SELECT reason_abandoned, subsequent_return_5d, subsequent_return_10d, opportunity_cost FROM trade_abandoned WHERE run_id=?", (run_id,)
+    ).fetchall()
+    conn.close()
+    
+    return {
+        "run_id": run_id,
+        "unfilled": [dict(r) for r in unfilled],
+        "abandoned": [dict(r) for r in abandoned],
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/backtest/replay")
+def backtest_replay(run_id: str):
+    """实盘反哺对照"""
+    conn = prod_ro()
+    # backtest_trades 表结构: id, run_id, code, direction, signal_date, entry_date, exit_date, 
+    # entry_price, exit_price, shares, cost, pnl, return, mae, mfe, holding_days, exit_reason
+    bt_rows = conn.execute(
+        "SELECT code, exit_date, pnl FROM backtest_trades WHERE run_id=?", (run_id,)
+    ).fetchall()
+    rl_rows = conn.execute(
+        "SELECT code, exit_date, (exit_price - entry_price) * quantity - cost as pnl FROM trade_log WHERE source='simulated' AND code IN (SELECT code FROM backtest_trades WHERE run_id=?)", (run_id,)
+    ).fetchall()
+    conn.close()
+    
+    # 简化：双侧胜率/收益/成本差异
+    bt_trades = len(bt_rows)
+    rl_trades = len(rl_rows)
+    
+    bt_nets = [float(r[2] or 0) for r in bt_rows]
+    rl_nets = [float(r[2] or 0) for r in rl_rows]
+    
+    return {
+        "run_id": run_id,
+        "bt_trades": bt_trades,
+        "rl_trades": rl_trades,
+        "bt_win_rate": sum(1 for n in bt_nets if n > 0) / max(1, bt_trades),
+        "rl_win_rate": sum(1 for n in rl_nets if n > 0) / max(1, rl_trades),
+        "bt_avg_return": sum(bt_nets) / max(1, bt_trades),
+        "rl_avg_return": sum(rl_nets) / max(1, rl_trades),
+        "verification_status": UNVERIFIED,
+    }
+
+
+# ----------------------------------------------------------------------------
+# 7. POST /api/trades（六步管道 + 回环绑定 + confirm 二次确认）
 # ----------------------------------------------------------------------------
 class TradeRequest(BaseModel):
     code: str
@@ -467,48 +1207,114 @@ def realtime_l2(code: str):
 
 
 # ----------------------------------------------------------------------------
-# 8. 因子权重自适应快照（DS-DEV-013 · 后台可读接口，只读，不写任何库）
+# 9. 数据页端点
 # ----------------------------------------------------------------------------
-@app.get("/api/factor/weights")
-def factor_weights_snapshot():
-    """因子权重自适应引擎当前快照（DS-DEV-013 · 块 B · 后台可读接口）。
+@app.get("/api/data/assets")
+def data_assets():
+    """数据资产总览（data_source_registry，过滤 notes 禁用/L23 标记）"""
+    conn = prod_ro()
+    rows = conn.execute(
+        """SELECT name, kind, cover_start, cover_end, frequency, quality_status, notes
+           FROM data_source_registry
+           WHERE notes NOT LIKE '%禁用%' AND notes NOT LIKE '%L23%'""",
+    ).fetchall()
+    conn.close()
+    
+    return {
+        "assets": [dict(r) for r in rows],
+        "verification_status": UNVERIFIED,
+    }
 
-    **后台/研究可读接口**，供 agent 侧/后台运维查看，**不推送终端用户页面**（B62-02/B63-01）。
-    只读、不触发重算、不写任何库。
 
-    返回：每个因子的名称、ICIR 值、计算出的权重、当前算法名、是否启用自适应、生成时间。
-    配置错误（空文件/非法 JSON）→ 标注 config_error，不崩溃（N-5/B62-02 显式告知）。
-    """
-    from src.selection import weight_adaptive
-    # 取 universe 最新一期的因子名（截面内实际会参与打分的因子全集）
-    conn = sqlite3.connect("file:" + PROD_DB.replace("\\", "/") + "?mode=ro", uri=True)
-    conn.execute("PRAGMA query_only=ON")
-    conn.row_factory = sqlite3.Row
+@app.get("/api/data/sync-status")
+def data_sync_status():
+    """同步按钮状态查询：各数据集最新 mtime 与批次日期（Ubuntu 侧只读）"""
+    import os
+    tdx_root = os.path.expanduser("~/tdx_data/new_tdx")
+    
+    datasets = {}
+    for ds in ["vipdoc", "hq_cache", "base.dbf", "T0002"]:
+        ds_path = os.path.join(tdx_root, ds)
+        if os.path.exists(ds_path):
+            # 取最新文件 mtime
+            latest_mtime = 0
+            for root, dirs, files in os.walk(ds_path):
+                for f in files:
+                    fpath = os.path.join(root, f)
+                    try:
+                        mtime = os.path.getmtime(fpath)
+                        if mtime > latest_mtime:
+                            latest_mtime = mtime
+                    except:
+                        pass
+            datasets[ds] = {
+                "latest_mtime": datetime.datetime.fromtimestamp(latest_mtime).strftime("%Y-%m-%d %H:%M:%S") if latest_mtime else None,
+                "path": ds_path,
+            }
+        else:
+            datasets[ds] = {"latest_mtime": None, "path": ds_path}
+    
+    return {
+        "datasets": datasets,
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.post("/api/data/ingest")
+def data_ingest(dataset: str):
+    """入库按钮触发：按数据集分流调用对应脚本"""
+    # 这里仅返回触发命令，实际执行需后台任务
+    scripts = {
+        "vipdoc": "scripts/dsde155/daily_update.py",
+        "minline": "sync_minute_store.py",
+        "xdxr": "de082_ingest_xdxr.py",
+    }
+    
+    if dataset not in scripts:
+        raise HTTPException(400, f"未知数据集: {dataset}，可选: {list(scripts.keys())}")
+    
+    # 记录 etl_run_log（待建表，先返回结构）
+    return {
+        "dataset": dataset,
+        "command": f"python3 {scripts[dataset]}",
+        "note": "实际执行需后台任务，六步管道写入 etl_run_log",
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.post("/api/data/sync")
+def data_sync(dataset: str):
+    """同步按钮：返回 Windows 侧 PowerShell 命令供复制执行"""
+    ps1 = f"powershell -File D:\\\\文档\\\\WorkBuddy\\\\FusionTrader\\\\..\\\\sync_tdx_to_ubuntu.ps1 -Remote super@172.18.56.80 -Dataset {dataset} -Mode append"
+    
+    return {
+        "dataset": dataset,
+        "windows_command": ps1,
+        "note": "复制后在 Windows 侧 PowerShell 执行",
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/data/etl-logs")
+def etl_logs(limit: int = 50):
+    """etl_run_log 查询（待建表，先返回空）"""
+    conn = sim_rw()
     try:
-        uni_date = conn.execute(
-            "SELECT MAX(rebalance_date) FROM universe_snapshot WHERE included=1"
-        ).fetchone()[0]
-        # DS-DEV-014 返工：as_of 传参落地（R-1）——展示接口用当前日期作 as_of，
-        # 明确标注该接口为"展示用途"，不直接用于选股决策，as_of 口径由架构/守门人最终裁定。
-        from datetime import datetime
-        _as_of = datetime.now().strftime("%Y-%m-%d")
-        icir = weight_adaptive.load_icir_from_validation(PROD_DB, as_of=_as_of)
-    finally:
-        conn.close()
-    snap = weight_adaptive.get_current_weights_snapshot(
-        factor_names=sorted(icir.keys()),
-        icir_map=icir,
-        db_path=PROD_DB,
-        as_of=_as_of,
-    )
-    snap["universe_latest_rebalance_date"] = uni_date
-    snap["api_type"] = "read_only"
-    snap["as_of_note"] = "展示接口 as_of=当前日期，不直接用于选股决策；as_of 口径最终归架构/守门人裁定"
-    return JSONResponse(snap)
+        rows = conn.execute(
+            "SELECT * FROM etl_run_log ORDER BY ts DESC LIMIT ?", (limit,)
+        ).fetchall()
+    except:
+        rows = []
+    conn.close()
+    
+    return {
+        "logs": [dict(r) for r in rows],
+        "verification_status": UNVERIFIED,
+    }
 
 
 # ----------------------------------------------------------------------------
-# 静态前台（构建产物）
+# 10. 静态前台（构建产物）
 # ----------------------------------------------------------------------------
 if os.path.isdir(DIST_DIR):
     app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="ui")

@@ -10,6 +10,15 @@
     全局排除 10-31 起事件致 ~210 只票 11-23/24/25 静默偏离）；前视仅按逐行 ev_date<=trade_date。
   - source_tag=tdx_gbbq / vendor=tdx_local / source=post_close（AR-061 §三6 + 派单）
 
+【SL-DE-130 改动（SL-AR-026 裁定(A) 落地 + SL-QA-106 R-1 返工，改动行清单见交付件）】
+  ① 连续性闸门改「库内锚点续算」：填充值 = 库内锚点日 adj_factor × 事件增量（AD-012），
+    不再以「库内 vs 路线A >0.2%」拦截（裁定 §零/§一.3）；锚点缺失票留 NULL 登记（no_anchor 桶）。
+  ② 只填 adj_factor IS NULL 的行：SL-DE-129 已填 9154 行与 match 票现值零动作（禁回改，派单 §三.1）。
+  ③ R-1 修复（QA-106 F1）：副本验证改独立临时副本（copy2→UPDATE→unlink），备份本体保持写前状态
+    并断言 size 不变；删除对备份的 rmtree 误用。
+  ④ CLI：--db（R-2 幂等测试指向 /tmp 临时副本，checkpoint 随 OUT_DIR 改道不触生产）、
+    --out-dir、--ignore-checkpoint（绕过 done_main 短路做真实重跑）。
+
 PM 实测纠偏（已内建，勿回退）：
   ① gbbq 正确 API = GbbqReader().get_df(str(gbbq_path))（架构伪代码 GbbqReader(path) 会 TypeError）
   ② 不复用 scripts/run_adjfactor_backfill.py（那是 baostock 主源路线）
@@ -43,6 +52,11 @@ MAIN_DB = DATA_DIR / "fusiontrader.db"
 WORK_DIR = DATA_DIR / "dsde200"
 LOG_DIR = WORK_DIR / "logs"
 CHECKPOINT = WORK_DIR / "checkpoint.json"
+# 【SL-DE-130】运行期可覆盖（main() 按 CLI 参数赋值）：--db 指向 /tmp 临时副本仅用于 R-2 幂等测试，
+# 此时 checkpoint 改道写取证目录（CKPT_PATH），绝不触碰生产 data/dsde200/checkpoint.json。
+DB_PATH = MAIN_DB
+CKPT_PATH = CHECKPOINT
+IGNORE_CKPT = False
 REPORT = WORK_DIR / "backfill_report.md"
 CODE_LIST = DATA_DIR / ".a_list_cache.txt"
 # SL-DE-129：取证目录（11-26/11-27 回补专用，不入 git）
@@ -242,13 +256,14 @@ def selfcheck_vs_db(code: str, factor_series: dict[int, float], snapshot: dict) 
 # checkpoint
 # ====================================================================
 def load_ckpt() -> dict:
-    if CHECKPOINT.exists():
-        return json.loads(CHECKPOINT.read_text())
+    # 【SL-DE-130】checkpoint 路径改走 CKPT_PATH（--db 为临时副本时随 OUT_DIR 改道，防污染生产状态）
+    if CKPT_PATH.exists():
+        return json.loads(CKPT_PATH.read_text())
     return {}
 
 
 def save_ckpt(ck: dict):
-    CHECKPOINT.write_text(json.dumps(ck, ensure_ascii=False, indent=1))
+    CKPT_PATH.write_text(json.dumps(ck, ensure_ascii=False, indent=1))
 
 
 # ====================================================================
@@ -352,12 +367,13 @@ def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn,
 
     # ---- 1 备份（sqlite backup API 一致性快照，不整库复制进仓库）----
     bak = ev / "backup_before.db"
-    src = sqlite3.connect(f"file:{MAIN_DB}?mode=ro", uri=True)
+    src = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     dst = sqlite3.connect(str(bak))
     src.backup(dst)
     dst.close()
     src.close()
-    log.info(f"[六步-1 备份] {bak} size={bak.stat().st_size}")
+    bak_size = bak.stat().st_size
+    log.info(f"[六步-1 备份] {bak} size={bak_size}")
 
     # ---- 2 幂等守卫 + 副本验证 ----
     c = cur_conn.cursor()
@@ -374,28 +390,40 @@ def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn,
         todo.append((code, td, f))
     log.info(f"[六步-2 幂等守卫] 待写 {len(todo)}；已同值跳过 {skipped_same}；库内无行 {skipped_norow}")
 
-    vconn = sqlite3.connect(str(bak))
+    # 【SL-DE-130 R-1 修复 · QA-106 F1】副本验证改在独立临时副本上执行：
+    #   原实现对 backup_before.db 直接 UPDATE（备份被原地改写为写后状态，写前快照丢失），
+    #   且以 shutil.rmtree 删除单文件必然失败被静默吞掉。现改为 copy2 出独立副本 → 副本回验 →
+    #   unlink 副本；备份本体保持写前状态，并断言其 size 与创建时一致（不一致即中止）。
+    replica = ev / "replica_verify.db"
+    shutil.copy2(bak, replica)
     try:
-        vconn.execute("BEGIN")
-        for code, td, f in todo:
-            vconn.execute("UPDATE stock_daily SET adj_factor=? WHERE code=? AND trade_date=?",
-                          (f, code, td))
-        vconn.commit()
-        bad_rows = 0
-        for code, td, f in todo:
-            got = vconn.execute("SELECT adj_factor FROM stock_daily WHERE code=? AND trade_date=?",
-                                (code, td)).fetchone()
-            if got is None or abs(float(got[0]) - f) > 1e-12:
-                bad_rows += 1
-        vconn.close()
-    except Exception:
-        vconn.rollback()
-        vconn.close()
-        raise
+        vconn = sqlite3.connect(str(replica))
+        try:
+            vconn.execute("BEGIN")
+            for code, td, f in todo:
+                vconn.execute("UPDATE stock_daily SET adj_factor=? WHERE code=? AND trade_date=?",
+                              (f, code, td))
+            vconn.commit()
+            bad_rows = 0
+            for code, td, f in todo:
+                got = vconn.execute("SELECT adj_factor FROM stock_daily WHERE code=? AND trade_date=?",
+                                    (code, td)).fetchone()
+                if got is None or abs(float(got[0]) - f) > 1e-12:
+                    bad_rows += 1
+        except Exception:
+            vconn.rollback()
+            raise
+        finally:
+            vconn.close()
+    finally:
+        replica.unlink(missing_ok=True)  # 【R-1】删副本（unlink 单文件），备份本体永不改写
     if bad_rows:
         raise SystemExit(f"[六步-2] 副本回验失败 {bad_rows} 行，中止（DB 未动）")
-    log.info(f"[六步-2 副本验证] {len(todo)} 条全部与预期逐位一致")
-    shutil.rmtree(bak, ignore_errors=True)  # 副本验证完成后删除 4GB 中间副本，保留证据 JSON
+    if bak.stat().st_size != bak_size:
+        raise SystemExit(f"[六步-2] 备份本体 size 变化 {bak_size} -> {bak.stat().st_size}，"
+                         f"备份被污染，中止（DB 未动）")
+    log.info(f"[六步-2 副本验证] {len(todo)} 条全部与预期逐位一致"
+             f"（独立副本回验；备份本体未动 size={bak_size}）")
 
     # ---- 3 主库写入（单事务；仅 adj_factor + vendor/source 标记列）----
     log.info(f"[六步-3 主库写入] {len(todo)} 条")
@@ -414,7 +442,7 @@ def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn,
     # ---- 4 前后指纹（先 wal_checkpoint 再取，避免 WAL 未落盘失真）----
     cur_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     if fp_before is not None:
-        fp_after = all_table_fp(MAIN_DB)
+        fp_after = all_table_fp(DB_PATH)
         changed = [t for t in set(fp_before) | set(fp_after)
                    if fp_before.get(t, {}).get("md5") != fp_after.get(t, {}).get("md5")]
         unexpected = [t for t in changed if t != "stock_daily"]
@@ -423,7 +451,7 @@ def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn,
     log.info(f"[六步-4 指纹] changed={changed} unexpected={unexpected}")
 
     # ---- 5 差异（含窗口前逐日指纹不变校验）----
-    agg_after = day_agg_fp(MAIN_DB, start_prev_day(start)) if start else {}
+    agg_after = day_agg_fp(DB_PATH, start_prev_day(start)) if start else {}
     agg_changed = ([d for d in agg_before if agg_before.get(d) != agg_after.get(d)]
                    if agg_before is not None and start else [])
     fp_diff = {"before": fp_before, "after": fp_after,
@@ -461,14 +489,16 @@ def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot:
               fp_before: dict | None = None, agg_before: dict | None = None,
               db_anchor: dict | None = None):
     """phase='main': 主市场窗口；phase='hist270': 270只历史全段。"""
-    ck = load_ckpt()
+    # 【SL-DE-130】IGNORE_CKPT=True 时跳过 checkpoint 短路（R-2 真实重跑/续算用），done 从零累计
+    ck = {} if IGNORE_CKPT else load_ckpt()
     ck_key = f"done_{phase}"
     done = set(ck.get(ck_key, []))
     cur = conn.cursor()
 
     stats = {"total": len(target_codes), "processed": 0, "updated_rows": 0,
              "no_day_file": [], "zero_event_1_0": 0, "j1_fail": [], "selfcheck_fail": [],
-             "event_unresolved": [], "anchor_mismatch": []}
+             "event_unresolved": [], "anchor_mismatch": [],
+             "no_anchor": [], "skipped_nonnull": 0}
 
     batch_updates: list[tuple[str, str, float]] = []
     BATCH = 300
@@ -501,37 +531,56 @@ def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot:
 
         # 4) 生成该 phase 的 UPDATE 行
         if phase == "main":
-            # 主市场窗口：库内有行的交易日（11-21~11-25），dateint 映射
-            win = [(code, f"{d//10000:04d}-{(d//100)%100:02d}-{d%100:02d}", factor_series[d])
+            # 【SL-DE-130 · SL-AR-026 裁定(A)】连续性闸门改为「库内锚点续算」：
+            #   填充值 = 库内锚点日 adj_factor × 事件增量（AD-012 现行公式），
+            #   事件增量 = 路线A序列比 factor_series[t]/factor_series[锚点日]；
+            #   无事件票增量=1.0 → 锚点值平移（裁定 §一.3）。
+            #   不再以「库内 vs 路线A 重算 >0.2%」拦截（裁定 §零：637 只全量证 k 常数缩放、
+            #   归一化后与路线A逐位等价，跳变全为历史配股旧公式，见裁定 §一）。
+            a_iso = start_prev_day(MAIN_WIN_START)
+            a_i = int(a_iso.replace("-", ""))
+            db_a = db_anchor.get(code) if db_anchor is not None else None
+            if db_anchor is not None and db_a is None:
+                # 锚点缺失（锚点日库内无行情行/因子，如 11-25 停牌）→ 无从续算，留 NULL 登记（裁定 §四）。
+                if code not in stats["no_anchor"]:
+                    stats["no_anchor"].append(code)
+                    log.warning(f"[连续性闸门·锚点续算] {code} 锚点日 {a_iso} 库内无行/因子 "
+                                f"-> 留 NULL 登记（无从续算）")
+                done.add(code)
+                stats["processed"] += 1
+                continue
+            denom = factor_series.get(a_i) if db_anchor is not None else None
+            if db_anchor is not None and denom is None:
+                # .day 无锚点日 bar → 事件增量无从计算，留 NULL 登记。
+                if code not in stats["no_anchor"]:
+                    stats["no_anchor"].append(code)
+                    log.warning(f"[连续性闸门·锚点续算] {code} .day 无锚点日 {a_iso} bar -> 留 NULL 登记")
+                done.add(code)
+                stats["processed"] += 1
+                continue
+            # 主市场窗口：库内有行的交易日；填充值 = 锚点 × 增量（db_anchor=None 时退回路线A绝对值，旧行为）
+            win = [(code, f"{d//10000:04d}-{(d//100)%100:02d}-{d%100:02d}",
+                    db_a * (factor_series[d] / denom) if db_anchor is not None else factor_series[d])
                    for d in dates if MAIN_WIN_START.replace("-", "") <= str(d) <= MAIN_WIN_END.replace("-", "")]
-            # 【连续性闸门】窗口前一日（11-25）库内锚点必须与路线A重算一致，
-            # 否则写入会造成复权序列跳变（污染收益计算）→ 该票整段留 NULL + 登记。
-            if db_anchor is not None:
-                a_key = start_prev_day(MAIN_WIN_START)
-                db_a = db_anchor.get(code)
-                my_a = factor_series.get(int(a_key.replace("-", "")))
-                if db_a is None or my_a is None or \
-                        abs(my_a - db_a) / max(abs(db_a), 1e-6) > J2_THRESHOLD:
-                    if code not in stats["anchor_mismatch"]:
-                        stats["anchor_mismatch"].append(code)
-                        log.warning(f"[连续性闸门] {code} 锚点 my={my_a} db={db_a} "
-                                    f"偏差超 {J2_THRESHOLD:.2%} -> 留 NULL 登记")
-                    done.add(code)
-                    stats["processed"] += 1
-                    continue
-            # 只更新库内确有该行的（避免 INSERT 不存在行）
             for code_, td, f in win:
                 # 【R1 守卫】该日之前存在除权事件，却算出 1.0 → 事件被跳过（ref<=0/i==0），
-                # 不得以 1.0 冒充零事件：留 NULL 并登记，交人工核查。
+                # 不得以 1.0 冒充零事件：留 NULL 并登记，交人工核查。（如 sh.601399 = 裁定 E-4 人工核）
                 if ev and any(e[0] <= int(td.replace("-", "")) for e in ev) \
                         and abs(f - 1.0) <= 1e-12:
                     if code not in stats["event_unresolved"]:
                         stats["event_unresolved"].append(code)
                     log.warning(f"[R1] {code} {td} 有除权事件但因子=1.0 -> 留 NULL 登记")
                     continue
-                cur.execute("SELECT 1 FROM stock_daily WHERE code=? AND trade_date=?", (code_, td))
-                if cur.fetchone():
-                    batch_updates.append((code_, td, f))
+                # 【SL-DE-130】只填库内 adj_factor IS NULL 的行：
+                # 已填行（SL-DE-129 的 9154 行 + match 票现值）一律零动作，禁回改（派单 §三.1）。
+                row = cur.execute("SELECT adj_factor FROM stock_daily WHERE code=? AND trade_date=?",
+                                  (code_, td)).fetchone()
+                if row is None:
+                    continue  # 库内无该行（避免 INSERT 不存在行，原行为不变）
+                if row[0] is not None:
+                    stats["skipped_nonnull"] += 1
+                    continue
+                batch_updates.append((code_, td, f))
         else:  # hist270
             for d in dates:
                 td = f"{d//10000:04d}-{(d//100)%100:02d}-{d%100:02d}"
@@ -572,6 +621,7 @@ def gap_report(conn, events: dict, stats: dict, start: str, end: str) -> dict:
     no_day = set(stats.get("no_day_file", []))
     unresolved = set(stats.get("event_unresolved", []))
     anchor_mis = set(stats.get("anchor_mismatch", []))
+    no_anchor = set(stats.get("no_anchor", []))  # 【SL-DE-130】锚点缺失桶（11-25 无行情行/无 bar）
     out: dict[str, dict] = {}
     d = datetime.strptime(start, "%Y-%m-%d")
     d_end = datetime.strptime(end, "%Y-%m-%d")
@@ -586,7 +636,9 @@ def gap_report(conn, events: dict, stats: dict, start: str, end: str) -> dict:
             (nonnull if v and v[0] is not None else nulls).append(code)
         registry, unknown = {}, []
         for code in nulls:
-            if code in anchor_mis:
+            if code in no_anchor:
+                registry[code] = "no_db_anchor_11-25_row_missing"  # 【SL-DE-130】锚点缺失，无从续算
+            elif code in anchor_mis:
                 registry[code] = "prev_anchor_mismatch_db_vs_routeA_gt_0.2pct"
             elif code in unresolved:
                 registry[code] = "event_unresolved_manual_check"
@@ -606,15 +658,31 @@ def gap_report(conn, events: dict, stats: dict, start: str, end: str) -> dict:
 
 
 def main():
-    global MAIN_WIN_START, MAIN_WIN_END
+    global MAIN_WIN_START, MAIN_WIN_END, DB_PATH, CKPT_PATH, IGNORE_CKPT, OUT_DIR
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", choices=["main", "hist270", "both"], default="both")
     ap.add_argument("--limit", type=int, default=0, help="仅处理前 N 只（调试）")
     # 【SL-DE-129】窗口参数化：默认值与既有硬编码完全一致（11-21~11-25），旧行为不变
     ap.add_argument("--start", default=MAIN_WIN_START, help="窗口起（含）YYYY-MM-DD")
     ap.add_argument("--end", default=MAIN_WIN_END, help="窗口止（含）YYYY-MM-DD")
+    # 【SL-DE-130】测试/取证参数：--db 仅允许指向 R-2 幂等测试用的 /tmp 临时副本；
+    # --ignore-checkpoint 绕过 done_main 短路（真实重跑/续算）；测试副本的 checkpoint 改道取证目录。
+    ap.add_argument("--db", default=str(MAIN_DB),
+                    help="目标库路径（默认生产库 data/fusiontrader.db；R-2 测试指向 /tmp 临时副本）")
+    ap.add_argument("--out-dir", default=None, help="取证输出目录（默认 data/slde129）")
+    ap.add_argument("--ignore-checkpoint", action="store_true",
+                    help="忽略 checkpoint 短路（真实重跑幂等证据 R-2 / SL-DE-130 续算）")
     args = ap.parse_args()
     MAIN_WIN_START, MAIN_WIN_END = args.start, args.end
+    DB_PATH = Path(args.db)
+    if args.out_dir:
+        OUT_DIR = Path(args.out_dir)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    IGNORE_CKPT = args.ignore_checkpoint
+    if DB_PATH.resolve() != MAIN_DB.resolve():
+        CKPT_PATH = OUT_DIR / "checkpoint_test.json"  # 测试副本：checkpoint 不写生产 dsde200
+    log.info(f"[SL-DE-130] DB_PATH={DB_PATH} OUT_DIR={OUT_DIR} "
+             f"IGNORE_CKPT={IGNORE_CKPT} CKPT_PATH={CKPT_PATH}")
 
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -628,7 +696,7 @@ def main():
     if args.phase in ("main", "both"):
         assert_gbbq_covers(events, MAIN_WIN_END)
 
-    conn = sqlite3.connect(str(MAIN_DB))
+    conn = sqlite3.connect(str(DB_PATH))
     cur = conn.cursor()
 
     # 启动快照：自检对原始 adj_factor 比（防 phase 顺序自恒真）
@@ -644,8 +712,8 @@ def main():
             main_codes = main_codes[:args.limit]
         log.info(f"[main] 主市场目标 {len(main_codes)} 只")
         log.info("[main] 采集写前指纹（全表 md5 + 窗口前逐日指纹），约需 3~5 分钟…")
-        fp_before = all_table_fp(MAIN_DB)
-        agg_before = day_agg_fp(MAIN_DB, start_prev_day(MAIN_WIN_START))
+        fp_before = all_table_fp(DB_PATH)
+        agg_before = day_agg_fp(DB_PATH, start_prev_day(MAIN_WIN_START))
         (OUT_DIR / "fingerprint_before.json").write_text(
             json.dumps({"as_of": datetime.now().isoformat(timespec="seconds"),
                         "window": [MAIN_WIN_START, MAIN_WIN_END],
@@ -688,9 +756,10 @@ def main():
 
     conn.close()
 
-    # 报告
-    (WORK_DIR / "run_stats.json").write_text(json.dumps(all_stats, ensure_ascii=False, indent=1))
-    log.info("完成，统计见 data/dsde200/run_stats.json")
+    # 报告（【SL-DE-130】写 OUT_DIR 带时戳，不覆盖 data/dsde200 历史 run_stats.json）
+    stats_path = OUT_DIR / f"run_stats_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    stats_path.write_text(json.dumps(all_stats, ensure_ascii=False, indent=1))
+    log.info(f"完成，统计见 {stats_path}")
 
 
 if __name__ == "__main__":

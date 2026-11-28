@@ -1,23 +1,55 @@
 # -*- coding: utf-8 -*-
 """
 DS-DE-010 · A4 除权除息（gbbq）+ base.map 结构探测
+SL-DE-131 · 路径可配置化：SRC/OUT 改为 --src/--out 参数 + 环境变量，去 Windows 盘符硬编码
 
 gbbq：pytdx GbbqReader 官方解密逻辑，本脚本直接调用（加密算法不自研），
       产出全量 CSV + 按 category 分组计数 + 起止日期。
 base.map：纯文本映射文件（非二进制），按行解析；解不出就留白，不臆测。
+
+路径解析优先级（SL-DE-131 A 项）：
+  SRC = --src 参数  >  环境变量 TDX_HQ_CACHE_DIR  >  无默认（缺失即报错退出，fail-closed）
+  OUT = --out 参数  >  环境变量 TDX_GBBQ_OUT_DIR  >  <仓库根>/data/tdx_parsed/A4_gbbq（仓库相对，可移植）
+
+Ubuntu 侧示例：
+  .venv/bin/python scripts/tdx_parse_a4_gbbq.py \
+      --src /home/super/tdx_data/new_tdx/T0002/hq_cache
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 from pytdx.reader import GbbqReader
 
-SRC = Path(r"D:\new_tdx\T0002\hq_cache")
-OUT = Path(r"D:\文档\WorkBuddy\FusionTrader\data\tdx_parsed\A4_gbbq")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUT = REPO_ROOT / "data" / "tdx_parsed" / "A4_gbbq"
+
+
+def resolve_paths(argv: list[str] | None = None) -> tuple[Path, Path]:
+    """--src/--out 参数 > 环境变量 > 默认；SRC 缺失 fail-closed，不猜路径。"""
+    ap = argparse.ArgumentParser(description="解析通达信 gbbq（除权除息）为 CSV + manifest")
+    ap.add_argument("--src", default=None,
+                    help="hq_cache 目录（含 gbbq/base.map）；缺省读环境变量 TDX_HQ_CACHE_DIR")
+    ap.add_argument("--out", default=None,
+                    help="输出目录（gbbq.csv/manifest.json）；缺省读环境变量 TDX_GBBQ_OUT_DIR，"
+                         "再缺省为 <仓库根>/data/tdx_parsed/A4_gbbq")
+    args = ap.parse_args(argv)
+
+    src = args.src or os.environ.get("TDX_HQ_CACHE_DIR")
+    if not src:
+        ap.error("未指定 gbbq 源目录：请用 --src 或环境变量 TDX_HQ_CACHE_DIR"
+                 "（如 /home/super/tdx_data/new_tdx/T0002/hq_cache）")
+    out = args.out or os.environ.get("TDX_GBBQ_OUT_DIR") or str(DEFAULT_OUT)
+    return Path(src), Path(out)
+
+
+SRC, OUT = resolve_paths()
 
 
 def md5_of(p: Path) -> str:

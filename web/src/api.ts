@@ -92,6 +92,23 @@ export const api = {
   runs: () => get<{ count: number; items: Record<string, unknown>[] }>('/api/sim/runs'),
   s14AutoRun: (nCodes: number, reb: string) =>
     post<S14Resp>('/api/s14/auto-run', { n_codes: nCodes, rebalance_date: reb }),
+  // ===== DS-DEV-028 新端点（消费 DS-DEV-027 端点层）=====
+  panorama: (code: string) => get<PanoramaResp>(`/api/panorama?code=${encodeURIComponent(code)}`),
+  marketBreadth: () => get<MarketBreadthResp>('/api/market/breadth'),
+  marketIndices: () => get<MarketIndicesResp>('/api/market/indices'),
+  marketJudgement: () => get<MarketJudgementResp>('/api/market/judgement'),
+  backtestConfig: (runId?: string) =>
+    get<BacktestConfigResp>(`/api/backtest/config${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),
+  backtestEquity: (runId: string) => get<BacktestEquityResp>(`/api/backtest/equity?run_id=${encodeURIComponent(runId)}`),
+  backtestTrades: (runId: string) => get<BacktestTradesResp>(`/api/backtest/trades?run_id=${encodeURIComponent(runId)}`),
+  backtestUnfilled: (runId: string) => get<BacktestUnfilledResp>(`/api/backtest/unfilled?run_id=${encodeURIComponent(runId)}`),
+  backtestReplay: (runId: string) => get<BacktestReplayResp>(`/api/backtest/replay?run_id=${encodeURIComponent(runId)}`),
+  dataAssets: () => get<DataAssetsResp>('/api/data/assets'),
+  dataSyncStatus: () => get<DataSyncStatusResp>('/api/data/sync-status'),
+  dataIngest: (dataset: string) => post<DataIngestResp>('/api/data/ingest', { dataset }),
+  dataSync: (dataset: string) => post<DataSyncResp>('/api/data/sync', { dataset }),
+  dataEtlLogs: () => get<EtlLogsResp>('/api/data/etl-logs'),
+  addTradeConfirm: (p: TradeConfirmPayload) => post<TradeConfirmResp>('/api/trades', p),
 };
 
 export type ReviewResp = {
@@ -109,4 +126,113 @@ export type ReviewResp = {
     opportunity_cost: number; total_is: number;
   };
   verification_status: string;
+};
+
+// ===== DS-DEV-028 新端点类型定义（消费 DS-DEV-027 端点层）=====
+
+export type PanoramaResp = {
+  code: string;
+  kline: { trade_date: string; open: number; high: number; low: number; close: number; volume: number }[];
+  factors: { name: string; value: number | null; icir?: number | null; state: string; window_end?: string }[];
+  events: { type: string; date: string; desc: string; tone: string }[];
+  basis: string[];
+  exec_plan: { signal_date: string; plan_price: number; qty: number; stop: number; target: number };
+  as_of: string;
+  verification_status: string;
+};
+
+export type MarketBreadthResp = {
+  trade_date: string; up: number; flat: number; down: number;
+  limit_up: number; limit_down: number; lianban: number; zhaaban: number;
+  volume: number; amount: number; bomb_rate: number;
+  prev_limit_perf: number | null; max_board: number;
+  verification_status: string;
+};
+
+export type MarketIndicesResp = {
+  indices: Record<string, { index_code: string; open: number; high: number; low: number; close: number; as_of: string }>;
+  verification_status: string;
+};
+
+export type MarketJudgementResp = {
+  trade_date: string; stage: string; basis: string; risk: string;
+  verification_status: string;
+};
+
+export type BacktestConfigResp = {
+  strategy: string; params: string; start_date: string; end_date: string;
+  initial_capital: number; slippage: number; commission: number;
+  total_return: number; annual_return: number; max_drawdown: number;
+  sharpe: number; win_rate: number; n_trades: number; n_unfilled: number;
+  verification_status: string; oos_seal: boolean;
+};
+
+export type BacktestEquityResp = {
+  run_id: string;
+  equity_curve: { d: string; equity: number }[];
+  verification_status: string;
+};
+
+export type BacktestTradesResp = {
+  run_id: string;
+  trades: Record<string, unknown>[];
+  verification_status: string;
+};
+
+export type BacktestUnfilledResp = {
+  run_id: string;
+  unfilled: Record<string, unknown>[];
+  abandoned: Record<string, unknown>[];
+  verification_status: string;
+};
+
+export type BacktestReplayResp = {
+  run_id: string;
+  bt_trades: number; rl_trades: number;
+  bt_win_rate: number; rl_win_rate: number;
+  bt_avg_return: number; rl_avg_return: number;
+  verification_status: string;
+};
+
+export type DataAssetsResp = {
+  assets: { name: string; kind: string; cover_start: string | null; cover_end: string | null; frequency: string; quality_status: string; notes: string }[];
+  verification_status: string;
+};
+
+export type DataSyncStatusResp = {
+  datasets: Record<string, { latest_mtime: string | null; path: string }>;
+  verification_status: string;
+};
+
+export type DataIngestResp = { dataset: string; command: string; note: string; verification_status: string };
+export type DataSyncResp = { dataset: string; windows_command: string; note: string; verification_status: string };
+export type EtlLogsResp = { logs: Record<string, unknown>[]; verification_status: string };
+
+export type TradeConfirmPayload = {
+  confirm: boolean;
+  action: string;
+  code: string;
+  signal_date?: string;
+  entry_date?: string;
+  entry_price?: number;
+  quantity?: number;
+  cost?: number;
+  planned_price?: number;
+  stop_loss?: number;
+  target_price?: number;
+  setup_tag?: string;
+  decision_basis?: string;
+  execution_status?: string;
+  direction?: string;
+  exit_date?: string;
+  exit_price?: number;
+  actual_price?: number;
+  run_id?: string;
+};
+
+export type TradeConfirmResp = {
+  id: number;
+  record: Record<string, unknown>;
+  six_step: { fingerprint_before: string; fingerprint_after: string; diff: { rows_added: number }; anchor: string };
+  store: string; source: string; verification_status: string;
 };
