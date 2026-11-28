@@ -1055,7 +1055,10 @@ class AlertDedup:
                 result.details['resolved'] = True
                 result.details['previous_level'] = last_level
                 state['last_level'] = 'resolved'
-                state['last_alert_time'] = now.isoformat(timespec='seconds')
+                # DS-QA-128 缺陷2：恢复时刻不得作为下一次 WARNING 的去重锚点，
+                # 否则恢复后 10min 内复发的 WARNING 会被 30min 窗口吞掉。
+                state['last_alert_time'] = None
+                state['last_resolved_time'] = now.isoformat(timespec='seconds')
                 state['heartbeat_count'] = 0
                 self.save(result.task_name, metric, state)
                 return True
@@ -1072,7 +1075,12 @@ class AlertDedup:
         if result.level == 'warning':
             last_alert = _parse(last_alert_str)
             if last_alert and (now - last_alert).total_seconds() < cfg['warning_minutes'] * 60:
-                return False  # 去重窗口内（含 30 分钟内由 warning 升级来的 critical 不影响本分支）
+                # 窗口内抑制推送，但必须记录当前级别（不刷新推送时刻）：
+                # 使随后的 CRITICAL 升级命中「升级立即放行」，避免升级被吞（DS-QA-128 缺陷1）。
+                state['last_level'] = 'warning'
+                state['suppressed_count'] = int(state.get('suppressed_count', 0)) + 1
+                self.save(result.task_name, metric, state)
+                return False
             state['last_level'] = 'warning'
             state['last_alert_time'] = now.isoformat(timespec='seconds')
             state['heartbeat_count'] = 0

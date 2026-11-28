@@ -10,6 +10,10 @@
   R2: WARNING 后 20 分钟内升级 CRITICAL → CRITICAL 立即放行（不被吞）
   R3: 恢复后 10 分钟内复发 → 复发被识别为独立事件（不静默）
 附加: WARNING 30 分钟窗口去重语义保持（不退化）
+返工补充（DS-QA-128 打回缺陷 1/2 + O-3）：
+  R4: 快速摆动 WARNING@0 → CRITICAL@5 → WARNING@10 → CRITICAL@15 → 第二次升级不得被吞
+  R5: WARNING@0 → 恢复@5 → WARNING@10 复发 → 复发不得被 30min 窗口吞
+  R6: 状态文件损坏 → fail-open 放行（补覆盖缺口 O-3）
 
 运行：python3 scripts/dsde214/test_dedup_strategy.py
 """
@@ -181,6 +185,89 @@ def test_extra_warning_window(state_dir: Path) -> bool:
     return ok
 
 
+def test_r4_fast_oscillation(state_dir: Path) -> bool:
+    """R4（返工）: WARNING@0 → CRITICAL@5 → WARNING@10 → CRITICAL@15。
+
+    第二次升到 CRITICAL 必须放行：+10 被窗口抑制的 WARNING 仍要写入 last_level，
+    否则 +15 会误按"持续 CRITICAL 心跳"抑制（DS-QA-128 缺陷 1）。
+    """
+    print("\n== R4: 快速摆动（第二次升 CRITICAL 不得被吞）==")
+    clock = StaticClock(datetime(2026, 11, 27, 10, 0, 0))
+    engine = make_engine(state_dir, clock)
+    metric = 'qa128:oscillation'
+    seq = [(0, 'warning'), (5, 'critical'), (10, 'warning'), (15, 'critical')]
+
+    got = []
+    for m, lv in seq:
+        clock.t = datetime(2026, 11, 27, 10, 0, 0) + timedelta(minutes=m)
+        r = make_result(lv, metric, passed=False)
+        allowed = engine.should_alert(r)
+        got.append(allowed)
+        print(f"  t=+{m:>2}min {lv:<8} -> {'ALERT' if allowed else 'SUPPRESS'}")
+
+    expected = [True, True, False, True]
+    ok = got == expected
+    print(f"  => {'PASS' if ok else 'FAIL'}  (got={got}, exp={expected})")
+    return ok
+
+
+def test_r5_warning_resolve_recur(state_dir: Path) -> bool:
+    """R5（返工）: WARNING@0 → 恢复@5 → WARNING@10 复发。
+
+    恢复不得把恢复时刻当作下一次 WARNING 的去重锚点，否则 10min 复发被吞
+    （DS-QA-128 缺陷 2）。
+    """
+    print("\n== R5: WARNING 恢复后 10min 复发（不得被吞）==")
+    clock = StaticClock(datetime(2026, 11, 27, 10, 0, 0))
+    engine = make_engine(state_dir, clock)
+    metric = 'qa128:warning_recur'
+
+    clock.t = datetime(2026, 11, 27, 10, 0, 0)
+    r1 = make_result('warning', metric, passed=False)
+    a1 = engine.should_alert(r1)
+    print(f"  t=10:00 WARNING#1 -> {'ALERT' if a1 else 'SUPPRESS'}")
+
+    clock.t = datetime(2026, 11, 27, 10, 5, 0)
+    r2 = make_result('info', metric, passed=True)
+    a2 = engine.should_alert(r2)
+    print(f"  t=10:05 RESOLVED   -> {'ALERT(resolved)' if a2 else 'SUPPRESS'} "
+          f"(resolved={r2.details.get('resolved')}, prev={r2.details.get('previous_level')})")
+
+    clock.t = datetime(2026, 11, 27, 10, 10, 0)
+    r3 = make_result('warning', metric, passed=False)
+    a3 = engine.should_alert(r3)
+    print(f"  t=10:10 WARNING#2  -> {'ALERT' if a3 else 'SUPPRESS'}")
+
+    actual, expected = [a1, a2, a3], [True, True, True]
+    ok = actual == expected and r2.details.get('resolved') is True
+    print(f"  => {'PASS' if ok else 'FAIL'}  (got={actual}, exp={expected})")
+    return ok
+
+
+def test_r6_state_corruption_fail_open(state_dir: Path) -> bool:
+    """R6（返工/补 O-3）: 状态文件损坏 → 按无状态处理并放行（宁可多报）。"""
+    print("\n== R6: 状态文件损坏 → fail-open 放行 ==")
+    clock = StaticClock(datetime(2026, 11, 27, 10, 0, 0))
+    engine = make_engine(state_dir, clock)
+    metric = 'qa128:corrupt'
+    r1 = make_result('critical', metric, passed=False)
+    a1 = engine.should_alert(r1)
+    print(f"  t=10:00 CRITICAL#1 -> {'ALERT' if a1 else 'SUPPRESS'}（先造状态）")
+
+    files = list(state_dir.glob('alert_state_*.json'))
+    files[0].write_text('{"last_level": "critical", "last_alert_ti', encoding='utf-8')
+    print(f"  已截断状态文件: {files[0].name}")
+
+    clock.t = datetime(2026, 11, 27, 10, 1, 0)
+    r2 = make_result('critical', metric, passed=False)
+    a2 = engine.should_alert(r2)
+    print(f"  t=10:01 CRITICAL#2 -> {'ALERT' if a2 else 'SUPPRESS'}（期望 ALERT）")
+
+    ok = bool(a1) and bool(a2)
+    print(f"  => {'PASS' if ok else 'FAIL'}  (got={[a1, a2]}, exp=[True, True])")
+    return ok
+
+
 def main() -> int:
     print("=" * 64)
     print("DS-DE-214 告警去重策略 · 反例自测（离线，import 真实 AlertDedup）")
@@ -191,7 +278,10 @@ def main() -> int:
         for i, fn in enumerate((test_r1_critical_persistent_3h,
                                 test_r2_warning_then_critical,
                                 test_r3_resolve_then_recur,
-                                test_extra_warning_window), 1):
+                                test_extra_warning_window,
+                                test_r4_fast_oscillation,
+                                test_r5_warning_resolve_recur,
+                                test_r6_state_corruption_fail_open), 1):
             # 每例独立沙箱状态目录，避免串扰
             case_dir = base / f"case{i}"
             case_dir.mkdir(parents=True, exist_ok=True)

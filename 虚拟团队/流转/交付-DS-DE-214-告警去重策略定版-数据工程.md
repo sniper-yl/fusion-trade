@@ -211,3 +211,15 @@ for f in data/monitor/alert_state/*.json; do echo "== $f"; cat "$f"; echo; done
 **§六 禁止事项**：未改阈值 ✅ / 未关告警 ✅ / 未写生产库 ✅ / 未 `git add` ✅（待 PM 验收入库）。
 
 ——数据工程 · 2026-11-27 23:59 · DS-DE-214
+
+---
+
+## 更正注记（DS-DE-214 返工 R1，2026-11-28 10:2x，R7 仅追加不改原文）
+
+> 依据 `复核报告-DS-QA-128`（FAIL，缺陷 2 条）与观察项 O-1/O-2。以下更正**覆盖原 §六 的对应推断**，原文保留备查。
+
+- **更正 U2（原文："warning 分支会把 `last_level` 写为 warning"）**：原文与当时实现不符——窗口内被抑制的 WARNING 直接 `return False`，**不写状态**。已随返工修复：抑制分支现写入 `last_level='warning'` 与 `suppressed_count+1`（不刷新 `last_alert_time`），使随后的 CRITICAL 升级能立即放行。对应缺陷 1。
+- **更正 U1（原文：恢复推 resolved 后 WARNING 再犯"按 30min 窗口判"）**：原文未说明 `resolved` 会把 `last_alert_time` 刷为恢复时刻，导致恢复后复发的 WARNING 被 30min 窗口吞。已随返工修复：`resolved` 时 `last_alert_time=None`，并新增 `last_resolved_time` 留痕。对应缺陷 2。
+- 原 §三 四条用例仍有效；返工新增 R4/R5/R6 三条用例覆盖上述缺陷与状态损坏 fail-open（O-3），见 `交付-DS-DE-214-返工1-...md`。
+
+——数据工程 · 2026-11-28 10:2x · DS-DE-214 返工 R1 更正注记

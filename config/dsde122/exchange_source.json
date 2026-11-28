@@ -1,0 +1,45 @@
+{
+  "_note": "DS-DE-217 · 交易所官方流通股本抽查源（无凭证、纯 HTTP）。iFinD 兜底配置 config/ifind_connector.json 保持不动。",
+  "source_tag": "exchange_official_gbjg",
+  "timeout_sec": 20,
+  "retry": 1,
+  "szse": {
+    "market": "sz",
+    "url": "https://www.szse.cn/api/report/ShowReport/data",
+    "fixed_params": {
+      "SHOWTYPE": "JSON",
+      "CATALOGID": "1110",
+      "TABKEY": "tab1",
+      "PAGENO": "1"
+    },
+    "code_param": "txtDMorJC",
+    "referer": "https://www.szse.cn/market/product/stock/list/index.html",
+    "field_code": "agdm",
+    "field_shares": "agltgb",
+    "required_field": "agltgb",
+    "field_date_from": "metadata.subname",
+    "shares_unit": "亿股",
+    "unit_multiplier": 100000000,
+    "date_format": "iso",
+    "compare_decimals": 2
+  },
+  "sse": {
+    "market": "sh",
+    "url": "https://query.sse.com.cn/commonQuery.do",
+    "fixed_params": {
+      "sqlId": "COMMON_SSE_CP_GPJCTPZ_GPLB_GPGK_GBJG_C"
+    },
+    "code_param": "COMPANY_CODE",
+    "referer": "https://www.sse.com.cn/",
+    "field_code": "COMPANY_CODE",
+    "field_shares": "A_UNLIMIT_VOL",
+    "required_field": "A_UNLIMIT_VOL",
+    "field_total_domestic": "TOTAL_DOMESTIC_VOL",
+    "field_limit": "A_LIMIT_VOL",
+    "field_date": "TRADE_DATE",
+    "shares_unit": "万股",
+    "unit_multiplier": 10000,
+    "date_format": "yyyymmdd",
+    "compare_decimals": 2
+  }
+}
