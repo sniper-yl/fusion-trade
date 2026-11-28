@@ -1,0 +1,14 @@
+[Unit]
+Description=SL-DE-094-D fundflow daily trigger · 每交易日 16:30（收盘后 ≥16:10）
+
+[Timer]
+# 交易日 16:30 触发（收盘后 ≥16:10，东财当日资金流已完备）。
+# 非交易日由脚本内部 SKIP（零抓取零写入）。
+# Persistent=true：错过触发点（停机/漏跑）后立即补跑一次，不丢交易日。
+OnCalendar=Mon..Fri 16:30:00
+Persistent=true
+AccuracySec=1min
+Unit=fusiontrader-fundflow-daily.service
+
+[Install]
+WantedBy=timers.target

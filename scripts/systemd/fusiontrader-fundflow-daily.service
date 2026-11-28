@@ -1,0 +1,24 @@
+[Unit]
+Description=FusionTrader 资金流日更（东财 eastmoney · 单源 · 目标日=最近已收盘交易日）
+Documentation=file:///home/super/workbuddy/fusion-trade/docs
+After=network-online.target
+Wants=network-online.target
+# 【续令① P-3 修 F3】StartLimit* 属 [Unit] 段；写在 [Service] 会被 systemd 忽略，导致无限重试。
+StartLimitIntervalSec=3600
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+# 【续令① P-2 修 F2】去掉无条件 --resume：常规日更必须从零采集，
+#   否则前置运行遗留 checkpoint 会让本次取回 0 行并误判半截日而中止。
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/slde094_daily_ingest.py
+TimeoutStartSec=8h
+# 失败重试 2 次（Restart=on-failure + StartLimitBurst=3 → 首次 + 2 次重试）
+Restart=on-failure
+RestartSec=300
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/fundflow-daily.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/fundflow-daily.log
+Nice=10

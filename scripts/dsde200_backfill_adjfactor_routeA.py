@@ -31,7 +31,7 @@ import os
 import sqlite3
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from pytdx.reader import GbbqReader, TdxDailyBarReader
@@ -45,8 +45,12 @@ LOG_DIR = WORK_DIR / "logs"
 CHECKPOINT = WORK_DIR / "checkpoint.json"
 REPORT = WORK_DIR / "backfill_report.md"
 CODE_LIST = DATA_DIR / ".a_list_cache.txt"
+# SL-DE-129：取证目录（11-26/11-27 回补专用，不入 git）
+OUT_DIR = DATA_DIR / "slde129"
 
-TDX_ROOT = Path("/home/kelvin/tdx_data/new_tdx")
+# 【SL-DE-129】路径可覆盖：原硬编码 /home/kelvin 在本机不存在（TDX 已迁至 /home/super）。
+# 保留 TDX_DIR 环境变量约定（与 scripts/parse_minute_store.py 一致）。
+TDX_ROOT = Path(os.environ.get("TDX_DIR", "/home/super/tdx_data/new_tdx"))
 GBBQ_PATH = TDX_ROOT / "T0002" / "hq_cache" / "gbbq"
 
 # 【DS-DE-207 P0 缺陷修复】原 ASOF_CUTOFF = 20261030 硬编码常量已删除。
@@ -248,58 +252,202 @@ def save_ckpt(ck: dict):
 
 
 # ====================================================================
+# SL-DE-129 新增：gbbq 覆盖度守卫 / 表级指纹 / 缺口清单
+# ====================================================================
+def start_prev_day(day: str) -> str:
+    """返回 day 的前一自然日（YYYY-MM-DD），用于「窗口前既有行不变」指纹上界。"""
+    d = datetime.strptime(day, "%Y-%m-%d") - timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def gbbq_coverage(events: dict[str, list[tuple]]) -> int:
+    """返回 gbbq category=1 事件的最大日期（int YYYYMMDD）。"""
+    mx = 0
+    for lst in events.values():
+        for e in lst:
+            if e[0] > mx:
+                mx = e[0]
+    return mx
+
+
+def assert_gbbq_covers(events: dict, win_end: str):
+    """【R2】gbbq 未覆盖窗口末即拒绝执行——证据不足不得判「零事件」（禁填 1.0）。"""
+    mx = gbbq_coverage(events)
+    need = int(win_end.replace("-", ""))
+    if mx < need:
+        raise SystemExit(
+            f"[R2 拒绝执行] gbbq 事件最大日期 {mx} < 窗口末 {need}："
+            f"事件窗口不全，无法判定零事件，禁止回补（不得填 1.0）")
+    log.info(f"[守卫] gbbq 覆盖检查通过：max_ev={mx} >= 窗口末 {need}")
+
+
+def all_table_fp(db_path: Path) -> dict[str, dict]:
+    """全表 md5 指纹（表级），用于 changed / unexpected 判定。"""
+    import hashlib
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    con.execute("PRAGMA query_only=1")
+    tabs = [r[0] for r in con.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+    fp: dict[str, dict] = {}
+    for t in tabs:
+        h = hashlib.md5()
+        rows = 0
+        try:
+            for row in con.execute(f'SELECT * FROM "{t}"'):
+                h.update(repr(row).encode("utf-8", "replace"))
+                rows += 1
+            fp[t] = {"md5": h.hexdigest(), "rows": rows}
+        except Exception as e:  # noqa: BLE001
+            fp[t] = {"md5": f"ERR:{e}", "rows": -1}
+    con.close()
+    return fp
+
+
+def day_agg_fp(db_path: Path, upto: str) -> dict[str, list]:
+    """<= upto 的逐日 (行数, adj 求和) 指纹：证明既有行未被改动（R3）。"""
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    con.execute("PRAGMA query_only=1")
+    out: dict[str, list] = {}
+    for td, n, s in con.execute(
+            "SELECT trade_date, COUNT(*), ROUND(COALESCE(SUM(adj_factor),0),6) "
+            "FROM stock_daily WHERE trade_date<=? GROUP BY trade_date ORDER BY trade_date",
+            (upto,)):
+        out[td] = [n, s]
+    con.close()
+    return out
+
+
+# ====================================================================
 # 六步写库
 # ====================================================================
-def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn):
-    """六步写库留痕：备份→副本验证→主库→前后指纹→差异→新锚点。
-    updates: [(code, trade_date, adj_factor)]"""
-    import hashlib
+def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn,
+                   start: str | None = None, end: str | None = None,
+                   fp_before: dict | None = None, agg_before: dict | None = None):
+    """六步写库留痕：作用域守卫→备份→幂等守卫+副本验证→主库→前后指纹→差异→锚点。
+    updates: [(code, trade_date, adj_factor)]
+    start/end: 允许改动的日期窗口（SL-DE-129 起必填；越界即拒绝写入，R3）。
+    fp_before/agg_before: 写前表级/逐日指纹（由调用方在写库前采集）。"""
     import shutil
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    # 1 备份
-    bak = WORK_DIR / f"fusiontrader_backup_{phase}_{ts}.db"
-    log.info(f"[六步-1 备份] {bak}")
-    shutil.copy2(MAIN_DB, bak)
-    sha_before = hashlib.sha256(MAIN_DB.read_bytes()).hexdigest()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    ev = OUT_DIR / f"{phase}_{ts}"
+    ev.mkdir(parents=True, exist_ok=True)
 
-    # 2 副本验证
-    log.info(f"[六步-2 副本验证] {len(updates)} 条 UPDATE")
-    vconn = sqlite3.connect(str(bak))
-    vcur = vconn.cursor()
-    for code, td, f in updates:
-        vcur.execute("UPDATE stock_daily SET adj_factor=? WHERE code=? AND trade_date=?",
-                     (f, code, td))
-    vconn.commit()
-    vconn.close()
-    log.info("[六步-2] 副本验证通过")
+    # ---- 0 作用域守卫（R3：越界即停，零写入）----
+    if start and end:
+        bad = [(c, t) for c, t, _f in updates if not (start <= t <= end)]
+        if bad:
+            raise SystemExit(f"[R3 守卫] {len(bad)} 条越界（不在 {start}~{end}）："
+                             f"{bad[:5]} -> 拒绝写入，DB 未动")
+    seen: dict[tuple[str, str], float] = {}
+    dup = 0
+    for c_, t_, f_ in updates:
+        if (c_, t_) in seen:
+            dup += 1
+        seen[(c_, t_)] = f_
+    if dup:
+        log.warning(f"[幂等守卫] 去重 {dup} 条重复 (code,trade_date)")
+    upd = [(c_, t_, f_) for (c_, t_), f_ in seen.items()]
 
-    # 3 主库写入（仅 adj_factor；vendor/source 标记列，无 source_tag 列——已核 schema）
-    log.info(f"[六步-3 主库写入] {len(updates)} 条")
+    # ---- 1 备份（sqlite backup API 一致性快照，不整库复制进仓库）----
+    bak = ev / "backup_before.db"
+    src = sqlite3.connect(f"file:{MAIN_DB}?mode=ro", uri=True)
+    dst = sqlite3.connect(str(bak))
+    src.backup(dst)
+    dst.close()
+    src.close()
+    log.info(f"[六步-1 备份] {bak} size={bak.stat().st_size}")
+
+    # ---- 2 幂等守卫 + 副本验证 ----
     c = cur_conn.cursor()
-    for code, td, f in updates:
-        c.execute("UPDATE stock_daily SET adj_factor=?, vendor=?, source=? "
-                  "WHERE code=? AND trade_date=?",
-                  (f, "tdx_local", "post_close", code, td))
-    cur_conn.commit()
+    todo, skipped_same, skipped_norow = [], 0, 0
+    for code, td, f in upd:
+        row = c.execute("SELECT adj_factor FROM stock_daily WHERE code=? AND trade_date=?",
+                        (code, td)).fetchone()
+        if row is None:
+            skipped_norow += 1
+            continue
+        if row[0] is not None and abs(float(row[0]) - f) <= 1e-12:
+            skipped_same += 1
+            continue
+        todo.append((code, td, f))
+    log.info(f"[六步-2 幂等守卫] 待写 {len(todo)}；已同值跳过 {skipped_same}；库内无行 {skipped_norow}")
+
+    vconn = sqlite3.connect(str(bak))
+    try:
+        vconn.execute("BEGIN")
+        for code, td, f in todo:
+            vconn.execute("UPDATE stock_daily SET adj_factor=? WHERE code=? AND trade_date=?",
+                          (f, code, td))
+        vconn.commit()
+        bad_rows = 0
+        for code, td, f in todo:
+            got = vconn.execute("SELECT adj_factor FROM stock_daily WHERE code=? AND trade_date=?",
+                                (code, td)).fetchone()
+            if got is None or abs(float(got[0]) - f) > 1e-12:
+                bad_rows += 1
+        vconn.close()
+    except Exception:
+        vconn.rollback()
+        vconn.close()
+        raise
+    if bad_rows:
+        raise SystemExit(f"[六步-2] 副本回验失败 {bad_rows} 行，中止（DB 未动）")
+    log.info(f"[六步-2 副本验证] {len(todo)} 条全部与预期逐位一致")
+    shutil.rmtree(bak, ignore_errors=True)  # 副本验证完成后删除 4GB 中间副本，保留证据 JSON
+
+    # ---- 3 主库写入（单事务；仅 adj_factor + vendor/source 标记列）----
+    log.info(f"[六步-3 主库写入] {len(todo)} 条")
+    try:
+        cur_conn.execute("BEGIN IMMEDIATE")
+        for code, td, f in todo:
+            cur_conn.execute("UPDATE stock_daily SET adj_factor=?, vendor=?, source=? "
+                             "WHERE code=? AND trade_date=?",
+                             (f, "tdx_local", "post_close", code, td))
+        cur_conn.execute("COMMIT")
+    except Exception:
+        cur_conn.execute("ROLLBACK")
+        raise
     log.info("[六步-3] 主库写入完成")
 
-    # 4 前后指纹（DS-DE-205 §四卫生项 / DS-DE-207 §二.2：先 wal_checkpoint(TRUNCATE)
-    #   把 WAL 合并进主库、-wal 归零，再取 sha —— 修前因 WAL 未落盘致 before==after 失真）
+    # ---- 4 前后指纹（先 wal_checkpoint 再取，避免 WAL 未落盘失真）----
     cur_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    sha_after = hashlib.sha256(MAIN_DB.read_bytes()).hexdigest()
-    log.info(f"[六步-4 指纹] after={sha_after[:16]}…")
+    if fp_before is not None:
+        fp_after = all_table_fp(MAIN_DB)
+        changed = [t for t in set(fp_before) | set(fp_after)
+                   if fp_before.get(t, {}).get("md5") != fp_after.get(t, {}).get("md5")]
+        unexpected = [t for t in changed if t != "stock_daily"]
+    else:
+        fp_after, changed, unexpected = {}, [], []
+    log.info(f"[六步-4 指纹] changed={changed} unexpected={unexpected}")
 
-    # 5 差异
-    fp_diff = {"before": sha_before, "after": sha_after,
-               "scope": "stock_daily.adj_factor (+source_tag/vendor/source 标记列)",
-               "phase": phase, "updates": len(updates)}
-    (WORK_DIR / f"fp_diff_{phase}_{ts}.json").write_text(json.dumps(fp_diff, ensure_ascii=False, indent=1))
+    # ---- 5 差异（含窗口前逐日指纹不变校验）----
+    agg_after = day_agg_fp(MAIN_DB, start_prev_day(start)) if start else {}
+    agg_changed = ([d for d in agg_before if agg_before.get(d) != agg_after.get(d)]
+                   if agg_before is not None and start else [])
+    fp_diff = {"before": fp_before, "after": fp_after,
+               "changed": changed, "unexpected": unexpected,
+               "pass": len(unexpected) == 0,
+               "scope": "stock_daily.adj_factor (+vendor/source 标记列)",
+               "phase": phase, "updates_applied": len(todo),
+               "idempotent_skipped": skipped_same + skipped_norow,
+               "prev_days_changed": agg_changed,
+               "prev_days_unchanged": len(agg_changed) == 0}
+    (ev / "fp_diff.json").write_text(json.dumps(fp_diff, ensure_ascii=False, indent=1),
+                                     encoding="utf-8")
+    if unexpected or agg_changed:
+        raise SystemExit(f"[R3 FAIL] unexpected={unexpected} prev_days_changed={agg_changed[:5]}"
+                         f" -> 改动溢出，立即停手报守门人")
+    if not (ev / "fp_diff.json").exists():
+        (WORK_DIR / f"fp_diff_{phase}_{ts}.json").write_text(
+            json.dumps(fp_diff, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # 6 新锚点
+    # ---- 6 锚点 ----
     anchor = {"ts": datetime.now().isoformat(timespec="seconds"), "phase": phase,
-              "updates": len(updates), "sha_after": sha_after}
-    with open(WORK_DIR / "anchors.jsonl", "a") as f:
+              "updates_applied": len(todo), "idempotent_skipped": skipped_same + skipped_norow,
+              "changed": changed, "unexpected": unexpected}
+    with open(OUT_DIR / "anchors.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(anchor, ensure_ascii=False) + "\n")
     log.info(f"[六步-6 锚点] {anchor}")
     return fp_diff
@@ -308,7 +456,10 @@ def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn):
 # ====================================================================
 # 主流程
 # ====================================================================
-def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot: dict):
+def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot: dict,
+              start: str | None = None, end: str | None = None,
+              fp_before: dict | None = None, agg_before: dict | None = None,
+              db_anchor: dict | None = None):
     """phase='main': 主市场窗口；phase='hist270': 270只历史全段。"""
     ck = load_ckpt()
     ck_key = f"done_{phase}"
@@ -316,7 +467,8 @@ def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot:
     cur = conn.cursor()
 
     stats = {"total": len(target_codes), "processed": 0, "updated_rows": 0,
-             "no_day_file": [], "zero_event_1_0": 0, "j1_fail": [], "selfcheck_fail": []}
+             "no_day_file": [], "zero_event_1_0": 0, "j1_fail": [], "selfcheck_fail": [],
+             "event_unresolved": [], "anchor_mismatch": []}
 
     batch_updates: list[tuple[str, str, float]] = []
     BATCH = 300
@@ -352,8 +504,31 @@ def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot:
             # 主市场窗口：库内有行的交易日（11-21~11-25），dateint 映射
             win = [(code, f"{d//10000:04d}-{(d//100)%100:02d}-{d%100:02d}", factor_series[d])
                    for d in dates if MAIN_WIN_START.replace("-", "") <= str(d) <= MAIN_WIN_END.replace("-", "")]
+            # 【连续性闸门】窗口前一日（11-25）库内锚点必须与路线A重算一致，
+            # 否则写入会造成复权序列跳变（污染收益计算）→ 该票整段留 NULL + 登记。
+            if db_anchor is not None:
+                a_key = start_prev_day(MAIN_WIN_START)
+                db_a = db_anchor.get(code)
+                my_a = factor_series.get(int(a_key.replace("-", "")))
+                if db_a is None or my_a is None or \
+                        abs(my_a - db_a) / max(abs(db_a), 1e-6) > J2_THRESHOLD:
+                    if code not in stats["anchor_mismatch"]:
+                        stats["anchor_mismatch"].append(code)
+                        log.warning(f"[连续性闸门] {code} 锚点 my={my_a} db={db_a} "
+                                    f"偏差超 {J2_THRESHOLD:.2%} -> 留 NULL 登记")
+                    done.add(code)
+                    stats["processed"] += 1
+                    continue
             # 只更新库内确有该行的（避免 INSERT 不存在行）
             for code_, td, f in win:
+                # 【R1 守卫】该日之前存在除权事件，却算出 1.0 → 事件被跳过（ref<=0/i==0），
+                # 不得以 1.0 冒充零事件：留 NULL 并登记，交人工核查。
+                if ev and any(e[0] <= int(td.replace("-", "")) for e in ev) \
+                        and abs(f - 1.0) <= 1e-12:
+                    if code not in stats["event_unresolved"]:
+                        stats["event_unresolved"].append(code)
+                    log.warning(f"[R1] {code} {td} 有除权事件但因子=1.0 -> 留 NULL 登记")
+                    continue
                 cur.execute("SELECT 1 FROM stock_daily WHERE code=? AND trade_date=?", (code_, td))
                 if cur.fetchone():
                     batch_updates.append((code_, td, f))
@@ -374,7 +549,9 @@ def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot:
                 for u in batch_updates:
                     seen[(u[0], u[1])] = u[2]
                 dedup = [(c_, t_, f_) for (c_, t_), f_ in seen.items()]
-                six_step_write(dedup, f"{phase}_b{idx}", conn)
+                six_step_write(dedup, f"{phase}_b{idx}", conn,
+                               start=start, end=end,
+                               fp_before=fp_before, agg_before=agg_before)
                 stats["updated_rows"] += len(dedup)
                 batch_updates = []
             ck[ck_key] = sorted(done)
@@ -387,17 +564,69 @@ def run_phase(phase: str, events: dict, target_codes: list[str], conn, snapshot:
     return stats
 
 
+def gap_report(conn, events: dict, stats: dict, start: str, end: str) -> dict:
+    """【R4】逐日缺口清单：非空行 + 应留 NULL 逐票清单 = 当日总行数。
+    每只 NULL 票必须能被归因（no_tdx_day_file / 事件窗口外 / 无法确证），
+    否则计入 unknown_null → 调用方据此报 FAIL（不得报「全部完成」）。"""
+    cur = conn.cursor()
+    no_day = set(stats.get("no_day_file", []))
+    unresolved = set(stats.get("event_unresolved", []))
+    anchor_mis = set(stats.get("anchor_mismatch", []))
+    out: dict[str, dict] = {}
+    d = datetime.strptime(start, "%Y-%m-%d")
+    d_end = datetime.strptime(end, "%Y-%m-%d")
+    while d <= d_end:
+        td = d.strftime("%Y-%m-%d")
+        rows = [r[0] for r in cur.execute(
+            "SELECT code FROM stock_daily WHERE trade_date=? ORDER BY code", (td,))]
+        nonnull, nulls = [], []
+        for code in rows:
+            v = cur.execute("SELECT adj_factor FROM stock_daily WHERE code=? AND trade_date=?",
+                            (code, td)).fetchone()
+            (nonnull if v and v[0] is not None else nulls).append(code)
+        registry, unknown = {}, []
+        for code in nulls:
+            if code in anchor_mis:
+                registry[code] = "prev_anchor_mismatch_db_vs_routeA_gt_0.2pct"
+            elif code in unresolved:
+                registry[code] = "event_unresolved_manual_check"
+            elif code in no_day:
+                registry[code] = "no_tdx_day_file"
+            else:
+                unknown.append(code)
+                registry[code] = "UNREGISTERED"
+        out[td] = {"total": len(rows), "nonnull": len(nonnull),
+                   "null_count": len(nulls), "null_registry": registry,
+                   "unknown_null": unknown,
+                   "balanced": len(nonnull) + len(nulls) == len(rows)}
+        log.info(f"[R4] {td}: 总 {len(rows)} = 非空 {len(nonnull)} + NULL {len(nulls)}"
+                 f"（已登记 {len(nulls)-len(unknown)}，未登记 {len(unknown)}）")
+        d += timedelta(days=1)
+    return out
+
+
 def main():
+    global MAIN_WIN_START, MAIN_WIN_END
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", choices=["main", "hist270", "both"], default="both")
     ap.add_argument("--limit", type=int, default=0, help="仅处理前 N 只（调试）")
+    # 【SL-DE-129】窗口参数化：默认值与既有硬编码完全一致（11-21~11-25），旧行为不变
+    ap.add_argument("--start", default=MAIN_WIN_START, help="窗口起（含）YYYY-MM-DD")
+    ap.add_argument("--end", default=MAIN_WIN_END, help="窗口止（含）YYYY-MM-DD")
     args = ap.parse_args()
+    MAIN_WIN_START, MAIN_WIN_END = args.start, args.end
 
     WORK_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     log.info("=" * 60)
-    log.info("DS-DE-200 路线A gbbq 单源回补启动")
+    log.info(f"DS-DE-200 路线A gbbq 单源回补启动 · 窗口 {MAIN_WIN_START}~{MAIN_WIN_END}")
+    log.info(f"TDX_ROOT={TDX_ROOT}  gbbq={GBBQ_PATH}  exists={GBBQ_PATH.exists()}")
+    if not GBBQ_PATH.exists():
+        raise SystemExit(f"[R2 拒绝执行] gbbq 不存在：{GBBQ_PATH}（证据不足，不得回补）")
 
     events = load_gbbq_events()
+    if args.phase in ("main", "both"):
+        assert_gbbq_covers(events, MAIN_WIN_END)
 
     conn = sqlite3.connect(str(MAIN_DB))
     cur = conn.cursor()
@@ -414,7 +643,25 @@ def main():
         if args.limit:
             main_codes = main_codes[:args.limit]
         log.info(f"[main] 主市场目标 {len(main_codes)} 只")
-        all_stats["main"] = run_phase("main", events, main_codes, conn, snapshot)
+        log.info("[main] 采集写前指纹（全表 md5 + 窗口前逐日指纹），约需 3~5 分钟…")
+        fp_before = all_table_fp(MAIN_DB)
+        agg_before = day_agg_fp(MAIN_DB, start_prev_day(MAIN_WIN_START))
+        (OUT_DIR / "fingerprint_before.json").write_text(
+            json.dumps({"as_of": datetime.now().isoformat(timespec="seconds"),
+                        "window": [MAIN_WIN_START, MAIN_WIN_END],
+                        "tables": fp_before,
+                        "prev_days": agg_before}, ensure_ascii=False, indent=1),
+            encoding="utf-8")
+        # 连续性闸门基准：窗口前一日（11-25）库内非空 adj_factor
+        a_date = start_prev_day(MAIN_WIN_START)
+        db_anchor = {r[0]: float(r[1]) for r in cur.execute(
+            "SELECT code, adj_factor FROM stock_daily WHERE trade_date=? AND adj_factor IS NOT NULL",
+            (a_date,))}
+        log.info(f"[连续性闸门] 锚点日 {a_date} 库内非空 {len(db_anchor)} 只")
+        all_stats["main"] = run_phase("main", events, main_codes, conn, snapshot,
+                                      start=MAIN_WIN_START, end=MAIN_WIN_END,
+                                      fp_before=fp_before, agg_before=agg_before,
+                                      db_anchor=db_anchor)
 
     if args.phase in ("hist270", "both"):
         cur.execute("SELECT code FROM stock_daily GROUP BY code HAVING COUNT(adj_factor)=0 ORDER BY code")
@@ -423,6 +670,21 @@ def main():
             codes270 = codes270[:args.limit]
         log.info(f"[hist270] 零因子目标 {len(codes270)} 只")
         all_stats["hist270"] = run_phase("hist270", events, codes270, conn, snapshot)
+
+    # ---- SL-DE-129 R4：逐日缺口清单（非空 + 应留 NULL 登记 = 当日总行数）----
+    if args.phase in ("main", "both") and "main" in all_stats:
+        gap = gap_report(conn, events, all_stats["main"], MAIN_WIN_START, MAIN_WIN_END)
+        (OUT_DIR / "gap_report.json").write_text(
+            json.dumps(gap, ensure_ascii=False, indent=1), encoding="utf-8")
+        all_stats["gap"] = {d: {"total": v["total"], "nonnull": v["nonnull"],
+                                "null": v["null_count"], "balanced": v["balanced"]}
+                            for d, v in gap.items()}
+        bad = [d for d, v in gap.items() if not v["balanced"] or v["unknown_null"]]
+        if bad:
+            log.error(f"[R4 FAIL] 缺口未登记：{bad} 详见 data/slde129/gap_report.json")
+            conn.close()
+            raise SystemExit(f"[R4 FAIL] 存在既未填值又未登记的票：{bad}")
+        log.info(f"[R4] 缺口清单完整：{ {d: (v['nonnull'], v['null_count']) for d, v in gap.items()} }")
 
     conn.close()
 
