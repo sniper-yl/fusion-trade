@@ -5,5 +5,9 @@ baostock>=0.8.8
 mootdx>=0.11
 pytdx>=1.72
 akshare==1.20.45
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.7
 # 运行环境（2026-11-25 迁至 Ubuntu）：Python 3.14.4 / venv 位于仓库根 .venv
 # 勿在本文件写死解释器绝对路径（历史 Windows 路径已移除）
+# web 层依赖（fastapi/uvicorn/pydantic）2026-11-28 DS-DEV-026 补登（此前漏登致环境重建缺 web 层）
