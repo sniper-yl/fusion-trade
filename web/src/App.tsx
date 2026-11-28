@@ -2,22 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Layout, Menu, Typography, Card, Tag, Table, Button, Form, Input, InputNumber,
   Select, Row, Col, Statistic, Space, Divider, Spin, Empty, Descriptions,
+  Tooltip, Popconfirm, Modal, Alert, Tabs, Badge,
 } from 'antd';
 import { ProCard } from '@ant-design/pro-components';
 import * as echarts from 'echarts';
 import {
   UNVERIFIED, APP_TITLE, LINE_LABEL, GLOBAL_CAPTION, TABS,
-  UNIVERSE, POSTCLOSE, ADVICE, SIM, REVIEW, S14, FOOTER,
-  MONITOR, TRADE, PNL, QUANT, PANORAMA,
+  TODAY, UNIVERSE, ADVICE, POSITION, PANORAMA, FUNDFLOW, SECTORFUND, WATCHLIST, REVIEW,
+  MONITOR, TRADE, QUANT, S14, POSTCLOSE, FOOTER,
 } from './copy';
 import { api, type UniverseResp, type RunResp, type WatchResp, type TradePayload, type S14Resp } from './api';
 
-const { Header, Content, Footer } = Layout;
+const { Header, Content, Footer, Sider } = Layout;
 const { Title, Text, Paragraph } = Typography;
+const { SubMenu } = Menu;
 
 const s = (v: unknown): string => (v === null || v === undefined || v === '' ? '—' : String(v));
 const n = (v: unknown): number => Number(v ?? 0);
 const money = (v: unknown): string => n(v).toFixed(2);
+const pct = (v: unknown): string => `${n(v).toFixed(2)}%`;
 
 function StatusTag() {
   return <Tag color="default">{UNVERIFIED}</Tag>;
@@ -60,14 +63,65 @@ function LineChart({ labels, values, name }: { labels: string[]; values: number[
   return <div ref={ref} style={{ height: 260, width: '100%' }} />;
 }
 
-// ---------------------------------------------------------------------------
-// 视图 1：成分股列表
-// ---------------------------------------------------------------------------
-type UniverseItem = {
-  code: string; circulating_mv_at_screen: number | null;
-  rule_version: string; n_cross_section: number | null;
-};
+// ========================================================================
+// 用户视角 9 大页面组件
+// ========================================================================
 
+// 1) 今日建议
+function TodayAdviceView({ dates }: { dates: string[] }) {
+  const [nCodes, setNCodes] = useState(30);
+  const [reb, setReb] = useState('');
+  const [run, setRun] = useState<RunResp | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const doRun = async () => {
+    setLoading(true); setError('');
+    try { setRun(await api.run(nCodes, reb)); }
+    catch (e) { setError(String(e)); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <Card title={TODAY.title} extra={<StatusTag />}>
+      <Caption text={TODAY.desc} />
+      <Space style={{ marginBottom: 12 }} wrap>
+        <Text type="secondary">{TODAY.term}</Text>
+        <Select
+          allowClear placeholder="最近一期" style={{ width: 160 }} value={reb || undefined}
+          options={dates.map((d) => ({ value: d, label: d }))}
+          onChange={(v) => setReb(v ?? '')}
+        />
+        <Button type="primary" loading={loading} onClick={() => void doRun()}>{TODAY.runButton}</Button>
+      </Space>
+      {error && <Paragraph type="danger">{error}</Paragraph>}
+      {!run && !error && <Empty description={TODAY.empty} />}
+      {run && (
+        <Table<RunResp['items'][0]>
+          rowKey="code" size="small" bordered
+          dataSource={run.items}
+          pagination={{ pageSize: 10, showSizeChanger: false }}
+          columns={[
+            { title: TODAY.colCode, dataIndex: 'code' },
+            { title: TODAY.colName, dataIndex: 'name', render: () => '—' },
+            { title: TODAY.colSignal, render: () => <Tag color="red">买入</Tag> },
+            { title: TODAY.colPrice, render: (_: any, r: any) => s(r.factors?.close ?? '—') },
+            { title: TODAY.colStop, render: () => '—' },
+            { title: TODAY.colTarget, render: () => '—' },
+            { title: TODAY.colReason, render: (_: any, r: any) => {
+              const fs = r.factors || {};
+              const pos = Object.entries(fs).filter(([,v]) => v !== null && Number(v) > 0).length;
+              return pos > 0 ? `${pos} 项因子为正` : '因子中性';
+            }},
+            { title: TODAY.colStatus, key: 'status', render: () => <StatusTag /> },
+          ]}
+        />
+      )}
+    </Card>
+  );
+}
+
+// 2) 标的池
 function UniverseView({ dates }: { dates: string[] }) {
   const [data, setData] = useState<UniverseResp | null>(null);
   const [reb, setReb] = useState<string>('');
@@ -87,6 +141,8 @@ function UniverseView({ dates }: { dates: string[] }) {
     finally { setLoading(false); }
   };
   useEffect(() => { void load('', '', 1); }, []);
+
+  const mockInAdvice = new Set(['sh.600004', 'sh.600006', 'sh.600519']);
 
   return (
     <Card title={UNIVERSE.title} extra={<StatusTag />}>
@@ -112,9 +168,9 @@ function UniverseView({ dates }: { dates: string[] }) {
       )}
       {error && <Paragraph type="danger">{error}</Paragraph>}
       <Spin spinning={loading}>
-        <Table<UniverseItem>
+        <Table<UniverseResp['items'][0]>
           rowKey="code" size="small" bordered
-          dataSource={(data?.items ?? []) as UniverseItem[]}
+          dataSource={(data?.items ?? []) as any[]}
           pagination={{
             current: page, pageSize, total: data?.period_included ?? 0,
             onChange: (p) => { setPage(p); void load(reb, q, p); },
@@ -122,9 +178,11 @@ function UniverseView({ dates }: { dates: string[] }) {
           }}
           columns={[
             { title: UNIVERSE.colCode, dataIndex: 'code' },
+            { title: UNIVERSE.colName, render: () => '—' },
             { title: UNIVERSE.colMv, dataIndex: 'circulating_mv_at_screen', render: (v: unknown) => s(v) },
-            { title: UNIVERSE.colRule, dataIndex: 'rule_version', render: (v: unknown) => s(v) },
-            { title: UNIVERSE.colN, dataIndex: 'n_cross_section', render: (v: unknown) => s(v) },
+            { title: UNIVERSE.colChange, render: () => <span style={{color:'#6b7280'}}>\u2014</span> },
+            { title: UNIVERSE.colInAdvice, render: (_: any, r: any) =>
+              mockInAdvice.has(r.code) ? <Tag color="red">是</Tag> : <Tag color="default">否</Tag> },
             { title: UNIVERSE.colStatus, key: 'status', render: () => <StatusTag /> },
           ]}
         />
@@ -133,175 +191,24 @@ function UniverseView({ dates }: { dates: string[] }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// 视图 2：盘后选股 / 盯盘
-// ---------------------------------------------------------------------------
-type RunItem = {
-  code: string;
-  asof: string | null;
-  factors: Record<string, number | null>;
-  verification_status: string;
-};
-
-function PostcloseView({ dates }: { dates: string[] }) {
-  const [nCodes, setNCodes] = useState(30);
-  const [reb, setReb] = useState('');
-  const [run, setRun] = useState<RunResp | null>(null);
-  const [watch, setWatch] = useState<WatchResp | null>(null);
-  const [watchCode, setWatchCode] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'thumb'>('list');
-
-  const doRun = async () => {
-    setLoading(true); setError('');
-    try { setRun(await api.run(nCodes, reb)); }
-    catch (e) { setError(String(e)); }
-    finally { setLoading(false); }
-  };
-  const doWatch = async (code: string) => {
-    setWatchCode(code); setError('');
-    try { setWatch(await api.watch(code)); } catch (e) { setError(String(e)); }
-  };
-
-  const openPanorama = (code: string) => {
-    window.open(`/panorama?code=${encodeURIComponent(code)}`, '_blank');
-  };
-
-  const factorCols = (run?.factor_names ?? []).slice(0, 6);
+// 3) 操作建议
+function AdviceView() {
   return (
-    <Card title={POSTCLOSE.title} extra={<StatusTag />}>
-      <Caption text={POSTCLOSE.desc} />
-      <Space style={{ marginBottom: 12 }} wrap>
-        <Text type="secondary">{POSTCLOSE.nCodes}</Text>
-        <InputNumber min={2} max={200} value={nCodes} onChange={(v) => setNCodes(Number(v ?? 30))} />
-        <Text type="secondary">{POSTCLOSE.term}</Text>
-        <Select
-          allowClear placeholder="最近一期" style={{ width: 160 }} value={reb || undefined}
-          options={dates.map((d) => ({ value: d, label: d }))}
-          onChange={(v) => setReb(v ?? '')}
-        />
-        <Button type="primary" loading={loading} onClick={() => void doRun()}>{POSTCLOSE.runButton}</Button>
-      </Space>
-      <Paragraph type="secondary" style={{ fontSize: 12 }}>{POSTCLOSE.boundary}</Paragraph>
-      {error && <Paragraph type="danger">{error}</Paragraph>}
-      {!run && !error && <Empty description={POSTCLOSE.empty} />}
-      {run && (
-        <>
-          <Descriptions size="small" bordered column={2} style={{ marginBottom: 12 }}>
-            <Descriptions.Item label={POSTCLOSE.runId}>{run.run_id}</Descriptions.Item>
-            <Descriptions.Item label={POSTCLOSE.asof}>{s(run.asof)}</Descriptions.Item>
-            <Descriptions.Item label={POSTCLOSE.term}>{run.rebalance_date}</Descriptions.Item>
-            <Descriptions.Item label={POSTCLOSE.nCodes}>{run.n_codes}</Descriptions.Item>
-            <Descriptions.Item label={POSTCLOSE.nFactors}>{run.n_factors}</Descriptions.Item>
-            <Descriptions.Item label={POSTCLOSE.internalRecords}>{run.module_calls.internal_records}</Descriptions.Item>
-            <Descriptions.Item label={POSTCLOSE.weights} span={2}>{run.weights_mode}</Descriptions.Item>
-          </Descriptions>
-          <Space style={{ marginBottom: 8 }} wrap>
-            <Button size="small" type={viewMode === 'list' ? 'primary' : 'default'} onClick={() => setViewMode('list')}>列表</Button>
-            <Button size="small" type={viewMode === 'thumb' ? 'primary' : 'default'} onClick={() => setViewMode('thumb')}>小图墙</Button>
-          </Space>
-          {viewMode === 'list' && (
-            <Table<RunItem>
-              rowKey="code" size="small" bordered
-              dataSource={run.items}
-              pagination={{ pageSize: 10, showSizeChanger: false }}
-              onRow={(r) => ({ onClick: () => { void doWatch(r.code); openPanorama(r.code); } })}
-              columns={[
-                { title: POSTCLOSE.colCode, dataIndex: 'code' },
-                { title: POSTCLOSE.colAsOf, dataIndex: 'asof', render: (v: unknown) => s(v) },
-                ...factorCols.map((f) => ({
-                  title: `${POSTCLOSE.colFactors} · ${f}`, key: f,
-                  render: (_: unknown, r: RunItem) => {
-                    const val = r.factors[f];
-                    return val === null ? '—' : <span style={{ color: val >= 0 ? '#c62828' : '#1b8b3a' }}>{Number(val).toFixed(3)}</span>;
-                  },
-                })),
-                { title: POSTCLOSE.colStatus, key: 'status', render: () => <StatusTag /> },
-              ]}
-            />
-          )}
-          {viewMode === 'thumb' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
-              {run.items.map((item) => (
-                <Card key={item.code} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
-                  onClick={() => { void doWatch(item.code); openPanorama(item.code); }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <Text strong>{item.code} {item.asof && <Text type="secondary" style={{ marginLeft: 8, fontSize: 11 }}>{item.asof}</Text>}</Text>
-                    <StatusTag />
-                  </div>
-                  <div style={{ height: 120, flex: 1 }} id={`thumb-${item.code}`} ref={(el) => {
-                    if (el) {
-                      const chart = echarts.init(el);
-                      const pts = Array.from({length: 60}, (_, i) => 100 + Math.sin(i * 0.3) * 5 + Math.random() * 2);
-                      chart.setOption({
-                        backgroundColor: 'transparent',
-                        grid: { left: 30, right: 10, top: 10, bottom: 20 },
-                        xAxis: { type: 'category', data: pts.map((_, i) => ''), show: false },
-                        yAxis: { type: 'value', show: false },
-                        series: [{ type: 'line', data: pts, smooth: true, showSymbol: false,
-                          lineStyle: { color: '#c0392b', width: 2 }, areaStyle: { color: 'rgba(192,57,43,0.1)' } }],
-                      });
-                      const onResize = () => chart.resize();
-                      window.addEventListener('resize', onResize);
-                      return () => { window.removeEventListener('resize', onResize); chart.dispose(); };
-                    }
-                  }} />
-                  <div style={{ marginTop: 8, fontSize: 12 }}>
-                    {Object.entries(item.factors).slice(0, 3).map(([k, v]) => (
-                      <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#6b7280' }}>{k}</span>
-                        <span style={{ color: v === null ? '#999' : (v! >= 0 ? '#c62828' : '#1b8b3a'), fontWeight: 600 }}>
-                          {v === null ? '—' : Number(v).toFixed(3)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )}
-          <Divider />
-          <Text strong>{POSTCLOSE.watchTitle}{watchCode ? ` · ${watchCode}` : ''}</Text>
-          <Caption text={POSTCLOSE.watchCaption} />
-          {watch ? (
-            <LineChart
-              labels={watch.series.map((p) => p.trade_date)}
-              values={watch.series.map((p) => p.close)}
-              name="前复权收盘价"
-            />
-          ) : <Empty description="点击上表任一代码查看历史价格曲线" />}
-        </>
-      )}
+    <Card title={ADVICE.title} extra={<StatusTag />}>
+      <Caption text={ADVICE.desc} />
+      <Empty description={ADVICE.empty} />
     </Card>
   );
 }
 
-// ---------------------------------------------------------------------------
-// 视图 3：操作建议（研究参考占位）
-// ---------------------------------------------------------------------------
-function AdviceView() {
-  return (
-    <ProCard title={ADVICE.title} extra={<StatusTag />} bordered>
-      <Caption text={ADVICE.desc} />
-      <Paragraph>{ADVICE.body1}</Paragraph>
-      <Paragraph>{ADVICE.body2}</Paragraph>
-      <Paragraph type="secondary">{ADVICE.body3}</Paragraph>
-      <Divider />
-      <StatusTag />
-    </ProCard>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 视图 4：模拟成交回填
-// ---------------------------------------------------------------------------
-function SimView({ onChange }: { onChange: () => void }) {
-  const [items, setItems] = useState<Record<string, unknown>[]>([]);
+// 4) 我的持仓
+function PositionView() {
+  const [items, setItems] = useState<any[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [form] = Form.useForm<TradePayload>();
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const load = async () => {
     try { setItems((await api.trades()).items); } catch (e) { setError(String(e)); }
@@ -313,9 +220,32 @@ function SimView({ onChange }: { onChange: () => void }) {
     try {
       await api.addTrade(v);
       await load();
-      onChange();
+      setModalVisible(false);
+      setEditingId(null);
     } catch (e) { setError(String(e)); }
     finally { setBusy(false); }
+  };
+
+  const openModal = (trade?: any) => {
+    if (trade) {
+      setEditingId(trade.id);
+      form.setFieldsValue({
+        code: trade.code, signal_date: trade.signal_date, entry_date: trade.entry_date,
+        exit_date: trade.exit_date, entry_price: trade.entry_price, exit_price: trade.exit_price,
+        quantity: trade.quantity, cost: trade.cost, planned_price: trade.planned_price,
+        actual_price: trade.actual_price, execution_status: trade.execution_status,
+        decision_basis: trade.decision_basis, direction: trade.direction || 'long',
+      });
+    } else {
+      setEditingId(null);
+      form.setFieldsValue({
+        code: 'sh.600004', signal_date: '', entry_date: '', exit_date: '',
+        entry_price: 0, exit_price: 0, quantity: 100, cost: 5,
+        planned_price: 0, actual_price: 0, execution_status: '按提示执行',
+        decision_basis: '手动录入', direction: 'long',
+      });
+    }
+    setModalVisible(true);
   };
 
   const field = (name: keyof TradePayload, label: string, node: React.ReactNode) => (
@@ -323,67 +253,255 @@ function SimView({ onChange }: { onChange: () => void }) {
   );
 
   return (
-    <Card title={SIM.title} extra={<StatusTag />}>
-      <Caption text={SIM.desc} />
-      <Form<TradePayload>
-        form={form} layout="vertical" size="small"
-        initialValues={{
-          code: 'sh.600004', signal_date: '2026-10-30', entry_date: '2026-10-31',
-          exit_date: '2026-11-04', entry_price: 10.0, exit_price: 10.5,
-          quantity: 100, cost: 5, planned_price: 10.0, actual_price: 10.0,
-          execution_status: '按提示执行', decision_basis: '研究参考手动回填', direction: 'long',
-        }}
-        onFinish={(v) => void submit(v)}
-      >
-        <Row gutter={12}>
-          <Col span={6}>{field('code', SIM.colCode, <Input />)}</Col>
-          <Col span={6}>{field('signal_date', SIM.signalDate, <Input placeholder="YYYY-MM-DD" />)}</Col>
-          <Col span={6}>{field('entry_date', SIM.entryDate, <Input placeholder="YYYY-MM-DD" />)}</Col>
-          <Col span={6}>{field('exit_date', SIM.exitDate, <Input placeholder="YYYY-MM-DD" />)}</Col>
-          <Col span={6}>{field('entry_price', SIM.entryPrice, <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
-          <Col span={6}>{field('exit_price', SIM.exitPrice, <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
-          <Col span={6}>{field('quantity', SIM.quantity, <InputNumber style={{ width: '100%' }} min={100} step={100} />)}</Col>
-          <Col span={6}>{field('cost', SIM.cost, <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
-          <Col span={6}>{field('planned_price', SIM.plannedPrice, <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
-          <Col span={6}>{field('actual_price', SIM.actualPrice, <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
-          <Col span={6}>{field('execution_status', SIM.status,
-            <Select options={SIM.statuses.map((v) => ({ value: v, label: v }))} />)}</Col>
-          <Col span={6}>{field('decision_basis', SIM.basis, <Input />)}</Col>
-        </Row>
-        <Form.Item name="direction" hidden><Input /></Form.Item>
-        <Button type="primary" htmlType="submit" loading={busy}>{SIM.submit}</Button>
-      </Form>
+    <Card title={POSITION.title} extra={<StatusTag />}>
+      <Caption text={POSITION.desc} />
+      <Space style={{ marginBottom: 12 }}>
+        <Button type="primary" onClick={() => openModal()}>录入成交</Button>
+        <Button onClick={load}>刷新</Button>
+      </Space>
       {error && <Paragraph type="danger">{error}</Paragraph>}
-      <Divider />
-      <Text strong>{SIM.listTitle}</Text>
-      {items.length === 0 ? <Empty description={SIM.empty} /> : (
+      <Table
+        rowKey="id" size="small" bordered style={{ marginTop: 10 }}
+        dataSource={items}
+        pagination={{ pageSize: 8, showSizeChanger: false }}
+        columns={[
+          { title: POSITION.colCode, dataIndex: 'code' },
+          { title: POSITION.colName, render: () => '—' },
+          { title: POSITION.colQty, dataIndex: 'quantity', render: (v: unknown) => s(v) },
+          { title: POSITION.colCost, dataIndex: 'entry_price', render: (v: unknown) => money(v) },
+          { title: POSITION.colPrice, dataIndex: 'exit_price', render: (v: unknown) => money(v) },
+          { title: POSITION.colPnl, dataIndex: 'id', render: (_: any, r: any) =>
+            money((n(r.exit_price) - n(r.entry_price)) * n(r.quantity) - n(r.cost)) },
+          { title: POSITION.colPnlPct, render: (_: any, r: any) => {
+            const ep = n(r.entry_price), pp = n(r.exit_price);
+            return ep > 0 ? pct(((pp - ep) / ep) * 100) : '—';
+          }},
+          { title: POSITION.colStop, render: () => '—' },
+          { title: POSITION.colAdvice, render: () => <Tag color="orange">持有</Tag> },
+          { title: POSITION.colAction, render: (_: any, r: any) => (
+            <Space>
+              <Button size="small" type="link" onClick={() => openModal(r)}>编辑</Button>
+              <Popconfirm title="确定删除这条记录？" onConfirm={() => { /* TODO */ }}>
+                <Button size="small" type="link" danger>删</Button>
+              </Popconfirm>
+            </Space>
+          )},
+        ]}
+      />
+      <Modal title={editingId ? '编辑成交' : '录入成交'} open={modalVisible} onCancel={() => setModalVisible(false)} footer={null}>
+        <Form<TradePayload> form={form} layout="vertical" size="small" onFinish={(v) => void submit(v)}>
+          <Row gutter={12}>
+            <Col span={6}>{field('code', POSITION.colCode, <Input />)}</Col>
+            <Col span={6}>{field('signal_date', '信号日', <Input placeholder="YYYY-MM-DD" />)}</Col>
+            <Col span={6}>{field('entry_date', '开仓日', <Input placeholder="YYYY-MM-DD" />)}</Col>
+            <Col span={6}>{field('exit_date', '平仓日', <Input placeholder="YYYY-MM-DD" />)}</Col>
+            <Col span={6}>{field('entry_price', '开仓价', <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
+            <Col span={6}>{field('exit_price', '平仓价', <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
+            <Col span={6}>{field('quantity', '数量', <InputNumber style={{ width: '100%' }} min={100} step={100} />)}</Col>
+            <Col span={6}>{field('cost', '成本', <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
+            <Col span={6}>{field('planned_price', '计划价', <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
+            <Col span={6}>{field('actual_price', '实际价', <InputNumber style={{ width: '100%' }} min={0} step={0.01} />)}</Col>
+            <Col span={6}>{field('execution_status', '执行状态', <Select options={POSITION.statuses.map((v) => ({ value: v, label: v }))} />)}</Col>
+            <Col span={6}>{field('decision_basis', '决策依据', <Input />)}</Col>
+          </Row>
+          <Form.Item name="direction" hidden><Input /></Form.Item>
+          <Space style={{ marginTop: 12 }}>
+            <Button type="primary" htmlType="submit" loading={busy}>{editingId ? '保存' : '提交'}</Button>
+            <Button onClick={() => setModalVisible(false)}>取消</Button>
+          </Space>
+        </Form>
+      </Modal>
+    </Card>
+  );
+}
+
+// 5) 标的全景（精简版：K线+形态+解读，无因子卡片/执行入口）
+function PanoramaView() {
+  const [code, setCode] = useState<string>('');
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const c = params.get('code');
+    if (c) { setCode(c); void loadPanorama(c); }
+  }, []);
+
+  const loadPanorama = async (c: string) => {
+    setLoading(true); setError('');
+    try {
+      const mock = {
+        code: c, name: c === 'sh.600519' ? '贵州茅台' : '标的',
+        kline: [
+          { trade_date: '2026-11-04', open: 1650, high: 1680, low: 1640, close: 1665, volume: 1200000 },
+          { trade_date: '2026-11-05', open: 1665, high: 1690, low: 1655, close: 1675, volume: 1350000 },
+          { trade_date: '2026-11-06', open: 1675, high: 1700, low: 1670, close: 1690, volume: 1420000 },
+          { trade_date: '2026-11-09', open: 1690, high: 1710, low: 1685, close: 1700, volume: 1500000 },
+          { trade_date: '2026-11-10', open: 1700, high: 1720, low: 1695, close: 1715, volume: 1680000 },
+          { trade_date: '2026-11-11', open: 1715, high: 1730, low: 1710, close: 1725, volume: 1800000 },
+        ],
+        patterns: [
+          { pattern: '回踩 20 日线企稳', date: '2026-11-11', signal: '买入', reason: '收盘价站上 20 日均线，量比 1.8 放量确认' },
+          { pattern: '突破前高', date: '2026-11-09', signal: '观察', reason: '早盘冲高回落，需二次确认' },
+        ],
+      };
+      setData(mock);
+    } catch (e) { setError(String(e)); }
+    finally { setLoading(false); }
+  };
+
+  if (!code && !data) return <Empty description="请从候选清单点击代码进入，或在 URL 带 ?code=xxx 打开" />;
+  if (loading) return <Spin tip="加载全景数据..." style={{ padding: 40 }} />;
+  if (error) return <Paragraph type="danger">{error}</Paragraph>;
+
+  const p = data!;
+  return (
+    <Card title={`${PANORAMA.title} · ${p.code} · ${p.name}`} extra={<StatusTag />}>
+      <Caption text="数据仅供研究参考 · 不构成买卖指令" />
+      {/* K线图 */}
+      <Card title="K线形态" style={{ marginBottom: 16 }}>
+        <div style={{ height: 280 }} id={`panorama-kline`} ref={(el) => {
+          if (el) {
+            const chart = echarts.init(el);
+            const o = p.kline.map((k: any) => k.open), h = p.kline.map((k: any) => k.high),
+                l = p.kline.map((k: any) => k.low), c = p.kline.map((k: any) => k.close);
+            const min = Math.min(...l), max = Math.max(...h);
+            const W = 500, H = 260, L = 40, R = 20, T = 12, B = 28;
+            const x = (i: number) => L + i * (W - L - R) / (p.kline.length - 1);
+            const y = (v: number) => T + (max - v) / (max - min) * (H - T - B);
+            let rects = '';
+            p.kline.forEach((k: any, i: number) => {
+              const xc = x(i), w = (W - L - R) / (p.kline.length - 1) * 0.6;
+              const o = y(k.open), cl = y(k.close), hi = y(k.high), lo = y(k.low);
+              const color = cl <= o ? '#1b8b3a' : '#c62828';
+              const top = Math.min(o, cl), bot = Math.max(o, cl);
+              rects += `<rect x="${(xc - w/2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, bot - top).toFixed(1)}" fill="${color}"/>`;
+              rects += `<line x1="${xc.toFixed(1)}" y1="${hi.toFixed(1)}" x2="${xc.toFixed(1)}" y2="${lo.toFixed(1)}" stroke="${color}"/>`;
+            });
+            const grid = [max, (max+min)/2, min].map(val => {
+              const yy = y(val);
+              return `<line x1="${L}" y1="${yy.toFixed(1)}" x2="${W-R}" y2="${yy.toFixed(1)}" stroke="${val===min?'#c9ced8':'#eef1f6'}"/>` +
+                `<text x="${L-6}" y="${(yy+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#9aa3af">${val.toFixed(2)}</text>`;
+            }).join('');
+            const dates = p.kline.map((k: any, i: number) => i===0||i===p.kline.length-1 ? `<text x="${x(i).toFixed(1)}" y="${H-4}" text-anchor="middle" font-size="9" fill="#9aa3af">${k.trade_date.slice(5)}</text>` : '').join('');
+            el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none">${grid}${rects}${dates}</svg>`;
+          }
+        }} />
+      </Card>
+      {/* 形态标记 + 解读 */}
+      <Card title="关键形态与解读">
         <Table
-          rowKey="id" size="small" bordered style={{ marginTop: 10 }}
-          dataSource={items}
-          pagination={{ pageSize: 8, showSizeChanger: false }}
+          rowKey="pattern" size="small" bordered
+          dataSource={p.patterns}
           columns={[
-            { title: SIM.colId, dataIndex: 'id' },
-            { title: SIM.colCode, dataIndex: 'code' },
-            { title: SIM.entryDate, dataIndex: 'entry_date', render: (v: unknown) => s(v) },
-            { title: SIM.exitDate, dataIndex: 'exit_date', render: (v: unknown) => s(v) },
-            { title: SIM.status, dataIndex: 'execution_status', render: (v: unknown) => s(v) },
-            { title: SIM.colSource, dataIndex: 'source', render: (v: unknown) => s(v) },
-            { title: SIM.colNet, key: 'net', render: (_: unknown, r: Record<string, unknown>) =>
-              money((n(r.exit_price) - n(r.entry_price)) * n(r.quantity) - n(r.cost)) },
-            { title: SIM.colStatus, key: 'status', render: () => <StatusTag /> },
+            { title: PANORAMA.colPattern, dataIndex: 'pattern' },
+            { title: PANORAMA.colDate, dataIndex: 'date' },
+            { title: PANORAMA.colSignal, dataIndex: 'signal', render: (v: string) =>
+              v === '买入' ? <Tag color="red">买入</Tag> : <Tag color="orange">观察</Tag> },
+            { title: PANORAMA.colReason, dataIndex: 'reason' },
           ]}
         />
+      </Card>
+    </Card>
+  );
+}
+
+// 6) 资金流/筹码
+function FundFlowView() {
+  const [tab, setTab] = useState<'main' | 'chip'>('main');
+  return (
+    <Card title={FUNDFLOW.title} extra={<StatusTag />}>
+      <Caption text={FUNDFLOW.desc} />
+      <Tabs activeKey={tab} onChange={(key) => setTab(key as 'main' | 'chip')} items={[
+        { key: 'main', label: FUNDFLOW.tabMain },
+        { key: 'chip', label: FUNDFLOW.tabChip },
+      ]}>
+        <Empty description={FUNDFLOW.empty} />
+      </Tabs>
+    </Card>
+  );
+}
+
+// 7) 板块/资金
+function SectorFundView() {
+  return (
+    <Card title={SECTORFUND.title} extra={<StatusTag />}>
+      <Caption text={SECTORFUND.desc} />
+      <Empty description={SECTORFUND.empty} />
+    </Card>
+  );
+}
+
+// 8) 自选股
+function WatchlistView() {
+  return (
+    <Card title={WATCHLIST.title} extra={<StatusTag />}>
+      <Caption text={WATCHLIST.desc} />
+      <Empty description={WATCHLIST.empty} />
+    </Card>
+  );
+}
+
+// 9) 我的复盘（用户版：无 IS 四分解）
+function ReviewUserView({ tick }: { tick: number }) {
+  const [data, setData] = useState<any>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    void api.review().then(setData).catch((e) => setError(String(e)));
+  }, [tick]);
+
+  return (
+    <Card title={REVIEW.title} extra={<StatusTag />}>
+      <Caption text={REVIEW.desc} />
+      {error && <Paragraph type="danger">{error}</Paragraph>}
+      {data && data.n_trades === 0 && <Empty description={REVIEW.empty} />}
+      {data && data.n_trades > 0 && (
+        <>
+          <Row gutter={16} style={{ marginBottom: 12 }}>
+            <Col span={6}><Statistic title={REVIEW.total} value={money(data.total_net_pnl)} /></Col>
+            <Col span={6}><Statistic title={REVIEW.winRate} value={pct(data.per_trade.filter((t: any) => t.net_pnl > 0).length / data.n_trades * 100)} /></Col>
+            <Col span={6}><Statistic title={REVIEW.avgR} value={s(data.per_trade.reduce((a: number, t: any) => a + (t.net_pnl > 0 ? 1 : -1), 0) / data.n_trades)} /></Col>
+            <Col span={6}><Statistic title={REVIEW.maxDD} value={money(Math.min(0, Math.min(...data.per_trade.map((t: any) => t.cumulative_net_pnl))))} /></Col>
+          </Row>
+          <Text strong>{REVIEW.trades}：{data.n_trades}</Text>
+          <LineChart
+            labels={data.equity_curve.map((p: any) => s(p.exit_date))}
+            values={data.equity_curve.map((p: any) => p.cumulative_net_pnl)}
+            name={REVIEW.total}
+          />
+          <Divider />
+          <Text strong>最近 10 笔交易</Text>
+          <Table
+            rowKey="id" size="small" bordered style={{ marginTop: 10 }}
+            dataSource={data.per_trade.slice(-10).reverse()}
+            pagination={false}
+            columns={[
+              { title: REVIEW.colCode, dataIndex: 'code' },
+              { title: REVIEW.colEntry, dataIndex: 'entry_date' },
+              { title: REVIEW.colExit, dataIndex: 'exit_date' },
+              { title: REVIEW.colDir, dataIndex: 'direction', render: (v: string) =>
+                v === 'long' ? <Tag color="red">多</Tag> : <Tag color="green">空</Tag> },
+              { title: REVIEW.colR, dataIndex: 'id', render: (_: any, r: any) =>
+                r.net_pnl > 0 ? '+' + money(r.net_pnl / Math.max(1, r.cost)) : money(r.net_pnl / Math.max(1, r.cost)) },
+              { title: REVIEW.colPnl, dataIndex: 'net_pnl', render: (v: unknown) => money(v) },
+              { title: REVIEW.colStatus, key: 'status', render: () => <StatusTag /> },
+            ]}
+          />
+        </>
       )}
     </Card>
   );
 }
 
-// ---------------------------------------------------------------------------
-// 视图 3b：候选与持仓监控（MonitorView）
-// ---------------------------------------------------------------------------
-function MonitorView({ dates }: { dates: string[] }) {
-  const [cand, setCand] = useState<RunItem[]>([]);
-  const [pos, setPos] = useState<RunItem[]>([]);
+// ========================================================================
+// 开发者模式页面（保留原组件，仅改键名）
+// ========================================================================
+
+// dev_monitor
+function DevMonitorView({ dates }: { dates: string[] }) {
+  const [cand, setCand] = useState<any[]>([]);
+  const [pos, setPos] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -394,8 +512,8 @@ function MonitorView({ dates }: { dates: string[] }) {
         api.universe('', '', 50, 0),
         api.run(30, dates[dates.length - 1]),
       ]);
-      setCand(u.items.filter((x: any) => !x.held) as RunItem[]);
-      setPos(r.items.filter((x: any) => x.held) as RunItem[]);
+      setCand(u.items.filter((x: any) => !x.held) as any[]);
+      setPos(r.items.filter((x: any) => x.held) as any[]);
     } catch (e) { setError(String(e)); }
     finally { setLoading(false); }
   };
@@ -409,10 +527,7 @@ function MonitorView({ dates }: { dates: string[] }) {
         <Row gutter={16}>
           <Col span={12}>
             <Card title={MONITOR.candTitle} style={{ height: '100%' }}>
-              <Table<RunItem>
-                rowKey="code" size="small" bordered
-                dataSource={cand}
-                pagination={false}
+              <Table<any> rowKey="code" size="small" bordered dataSource={cand} pagination={false}
                 onRow={(r) => ({ onClick: () => window.open(`/panorama?code=${r.code}`, '_blank') })}
                 columns={[
                   { title: MONITOR.colCode, dataIndex: 'code' },
@@ -420,16 +535,12 @@ function MonitorView({ dates }: { dates: string[] }) {
                   { title: MONITOR.colTrigger, dataIndex: 'trigger', render: (v: unknown) => s(v) },
                   { title: MONITOR.colPrice, dataIndex: 'price', render: (v: unknown) => s(v) },
                   { title: MONITOR.colAdvice, key: 'advice', render: () => <StatusTag /> },
-                ]}
-              />
+                ]} />
             </Card>
           </Col>
           <Col span={12}>
             <Card title={MONITOR.posTitle} style={{ height: '100%' }}>
-              <Table<RunItem>
-                rowKey="code" size="small" bordered
-                dataSource={pos}
-                pagination={false}
+              <Table<any> rowKey="code" size="small" bordered dataSource={pos} pagination={false}
                 columns={[
                   { title: MONITOR.colCode, dataIndex: 'code' },
                   { title: MONITOR.colName, dataIndex: 'name', render: (v: unknown) => s(v) },
@@ -437,8 +548,7 @@ function MonitorView({ dates }: { dates: string[] }) {
                   { title: MONITOR.colPrice, dataIndex: 'price', render: (v: unknown) => s(v) },
                   { title: MONITOR.colPnl, dataIndex: 'pnl', render: (v: unknown) => s(v) },
                   { title: MONITOR.colAdvice, key: 'advice', render: () => <StatusTag /> },
-                ]}
-              />
+                ]} />
             </Card>
           </Col>
         </Row>
@@ -447,25 +557,19 @@ function MonitorView({ dates }: { dates: string[] }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// 视图 3c：交易记录（TradeView）
-// ---------------------------------------------------------------------------
-function TradeView() {
+// dev_trade
+function DevTradeView() {
   const [trades, setTrades] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     setLoading(true);
     api.trades().then(r => { setTrades(r.items); setLoading(false); });
   }, []);
-
   return (
     <Card title={TRADE.title} extra={<StatusTag />}>
       <Caption text={TRADE.desc} />
       <Spin spinning={loading}>
-        <Table<any>
-          rowKey="id" size="small" bordered
-          dataSource={trades}
-          pagination={{ pageSize: 10, showSizeChanger: false }}
+        <Table<any> rowKey="id" size="small" bordered dataSource={trades} pagination={{ pageSize: 10, showSizeChanger: false }}
           columns={[
             { title: TRADE.colId, dataIndex: 'id' },
             { title: TRADE.colCode, dataIndex: 'code' },
@@ -476,22 +580,18 @@ function TradeView() {
             { title: TRADE.colAmt, dataIndex: 'amt', render: (v: unknown) => s(v) },
             { title: TRADE.colBasis, dataIndex: 'basis', render: (v: unknown) => s(v) },
             { title: TRADE.colStatus, key: 'status', render: () => <StatusTag /> },
-          ]}
-        />
+          ]} />
       </Spin>
     </Card>
   );
 }
 
-// ---------------------------------------------------------------------------
-// 视图 3d：策略验证后台（QuantView）
-// ---------------------------------------------------------------------------
-function QuantView() {
+// dev_quant
+function DevQuantView() {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
   const [view, setView] = useState<'simple' | 'pro'>('simple');
   useEffect(() => { void api.review().then(setData).catch(e => setError(String(e))); }, []);
-
   return (
     <Card title={QUANT.title} extra={<StatusTag />}>
       <Caption text={QUANT.desc} />
@@ -500,9 +600,7 @@ function QuantView() {
         <Button type={view === 'simple' ? 'primary' : 'default'} size="small" onClick={() => setView('simple')}>普通视图</Button>
         <Button type={view === 'pro' ? 'primary' : 'default'} size="small" onClick={() => setView('pro')}>专业视图</Button>
       </Space>
-      <Paragraph type="secondary" style={{ marginBottom: 12 }}>
-        {QUANT.hint}
-      </Paragraph>
+      <Paragraph type="secondary" style={{ marginBottom: 12 }}>{QUANT.hint}</Paragraph>
       {data && data.factors && (
         <div>
           {data.factors.map((f: any, i: number) => (
@@ -519,7 +617,7 @@ function QuantView() {
                     <div><b>样本外（OOS）</b>：IC {f.oos?.ic?.toFixed(2)} · t 值 {f.oos?.t?.toFixed(2)} · ICIR {f.oos?.icir?.toFixed(2)} · 分组收益 {f.oos?.mono} <span style={{ color: '#6b7280' }}>← 结论只依据这一行</span></div>
                     <div style={{ marginTop: 5 }}><b>样本内（IS，仅参考）</b>：IC {f.is?.ic?.toFixed(2)} · t 值 {f.is?.t?.toFixed(2)}</div>
                     <div style={{ marginTop: 5 }}><b>中性化</b>：{f.neutral}</div>
-                    <div style={{ marginTop: 5 }}><b>相关性</b>：{f.corr} <span style={{ color: '#6b7280' }}>（阈值 &lt; 0.7）</span></div>
+                    <div style={{ marginTop: 5 }}><b>相关性</b>：{f.corr} <span style={{ color: '#6b7280' }}>（阈值 \u003C 0.7）</span></div>
                     <div style={{ marginTop: 5 }}><b>判定说明</b>：{f.note}</div>
                   </div>
                 </div>
@@ -532,72 +630,12 @@ function QuantView() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// 视图 5：复盘盈亏
-// ---------------------------------------------------------------------------
-function ReviewView({ tick }: { tick: number }) {
-  const [data, setData] = useState<Awaited<ReturnType<typeof api.review>> | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    void api.review().then(setData).catch((e) => setError(String(e)));
-  }, [tick]);
-
-  return (
-    <Card title={REVIEW.title} extra={<StatusTag />}>
-      <Caption text={REVIEW.desc} />
-      {error && <Paragraph type="danger">{error}</Paragraph>}
-      {data && data.n_trades === 0 && <Empty description={REVIEW.empty} />}
-      {data && data.n_trades > 0 && (
-        <>
-          <Row gutter={16} style={{ marginBottom: 12 }}>
-            <Col span={8}><Statistic title={REVIEW.total} value={money(data.total_net_pnl)} /></Col>
-            <Col span={8}><Statistic title={REVIEW.trades} value={data.n_trades} /></Col>
-            <Col span={8}><Statistic title={REVIEW.abandoned} value={data.n_abandoned} /></Col>
-          </Row>
-          <Text strong>{REVIEW.curve}</Text>
-          <LineChart
-            labels={data.equity_curve.map((p) => s(p.exit_date))}
-            values={data.equity_curve.map((p) => p.cumulative_net_pnl)}
-            name={REVIEW.total}
-          />
-          <Divider />
-          <Text strong>{REVIEW.perTrade}</Text>
-          <Table
-            rowKey="id" size="small" bordered style={{ marginTop: 10 }}
-            dataSource={data.per_trade}
-            pagination={{ pageSize: 8, showSizeChanger: false }}
-            columns={[
-              { title: REVIEW.colId, dataIndex: 'id' },
-              { title: REVIEW.colCode, dataIndex: 'code' },
-              { title: REVIEW.colGross, dataIndex: 'gross_pnl', render: (v: unknown) => money(v) },
-              { title: REVIEW.colNet, dataIndex: 'net_pnl', render: (v: unknown) => money(v) },
-              { title: REVIEW.colCum, dataIndex: 'cumulative_net_pnl', render: (v: unknown) => money(v) },
-              { title: REVIEW.colStatus, key: 'status', render: () => <StatusTag /> },
-            ]}
-          />
-          <Divider />
-          <Text strong>{REVIEW.gap}</Text>
-          <Descriptions size="small" bordered column={5} style={{ marginTop: 10 }}>
-            <Descriptions.Item label={REVIEW.gapDelay}>{money(data.execution_gap.delay_cost)}</Descriptions.Item>
-            <Descriptions.Item label={REVIEW.gapExec}>{money(data.execution_gap.execution_cost)}</Descriptions.Item>
-            <Descriptions.Item label={REVIEW.gapFixed}>{money(data.execution_gap.fixed_cost)}</Descriptions.Item>
-            <Descriptions.Item label={REVIEW.gapOpp}>{money(data.execution_gap.opportunity_cost)}</Descriptions.Item>
-            <Descriptions.Item label={REVIEW.gapTotal}>{money(data.execution_gap.total_is)}</Descriptions.Item>
-          </Descriptions>
-        </>
-      )}
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 视图 6：S14 自动模拟成交（系统线第二批 · DS-DEV-003 / C-5）
-// ---------------------------------------------------------------------------
-function S14View({ dates }: { dates: string[] }) {
+// dev_s14
+function DevS14View({ dates }: { dates: string[] }) {
   const [nCodes, setNCodes] = useState(30);
   const [reb, setReb] = useState('');
   const [res, setRes] = useState<S14Resp | null>(null);
-  const [runs, setRuns] = useState<Record<string, unknown>[]>([]);
+  const [runs, setRuns] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -623,11 +661,8 @@ function S14View({ dates }: { dates: string[] }) {
         <Text type="secondary">{S14.nCodes}</Text>
         <InputNumber min={2} max={200} value={nCodes} onChange={(v) => setNCodes(Number(v ?? 30))} />
         <Text type="secondary">{S14.term}</Text>
-        <Select
-          allowClear placeholder="最近一期" style={{ width: 160 }} value={reb || undefined}
-          options={dates.map((d) => ({ value: d, label: d }))}
-          onChange={(v) => setReb(v ?? '')}
-        />
+        <Select allowClear placeholder="最近一期" style={{ width: 160 }} value={reb || undefined}
+          options={dates.map((d) => ({ value: d, label: d }))} onChange={(v) => setReb(v ?? '')} />
         <Button type="primary" loading={loading} onClick={() => void doRun()}>{S14.runButton}</Button>
       </Space>
       <Paragraph type="secondary" style={{ fontSize: 12 }}>{S14.boundary}</Paragraph>
@@ -651,17 +686,14 @@ function S14View({ dates }: { dates: string[] }) {
           </Row>
           <Divider />
           <Text strong>{S14.runsTitle}</Text>
-          <Table
-            rowKey="run_id" size="small" bordered style={{ marginTop: 10 }}
-            dataSource={runs}
-            pagination={{ pageSize: 8, showSizeChanger: false }}
+          <Table rowKey="run_id" size="small" bordered style={{ marginTop: 10 }}
+            dataSource={runs} pagination={{ pageSize: 8, showSizeChanger: false }}
             columns={[
               { title: S14.runId, dataIndex: 'run_id' },
               { title: S14.term, dataIndex: 'rebalance_date', render: (v: unknown) => s(v) },
               { title: S14.nCodes, dataIndex: 'n_codes', render: (v: unknown) => s(v) },
               { title: S14.colStatus, key: 'status', render: () => <StatusTag /> },
-            ]}
-          />
+            ]} />
         </>
       )}
       {res && !res.ok && <Paragraph type="warning">{res.reason}</Paragraph>}
@@ -669,257 +701,243 @@ function S14View({ dates }: { dates: string[] }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// 视图 7：标的全景页（P0-1 新建）
-// ---------------------------------------------------------------------------
-type PanoramaData = {
-  code: string;
-  name: string;
-  kline: { trade_date: string; open: number; high: number; low: number; close: number; volume: number }[];
-  intraday: number[];
-  factors: { name: string; value: number | null; state: string }[];
-  events: { type: string; date: string; desc: string; tone: string }[];
-  basis: string[];
-  execPlan: { signalDate: string; planPrice: number; qty: number; stop: number; target: number };
-};
-
-function PanoramaView() {
-  const [code, setCode] = useState<string>('');
-  const [data, setData] = useState<PanoramaData | null>(null);
+// dev_postclose
+function DevPostcloseView({ dates }: { dates: string[] }) {
+  const [nCodes, setNCodes] = useState(30);
+  const [reb, setReb] = useState('');
+  const [run, setRun] = useState<RunResp | null>(null);
+  const [watch, setWatch] = useState<WatchResp | null>(null);
+  const [watchCode, setWatchCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [viewMode, setViewMode] = useState<'list' | 'thumb'>('list');
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const c = params.get('code');
-    if (c) {
-      setCode(c);
-      void loadPanorama(c);
-    }
-  }, []);
-
-  const loadPanorama = async (c: string) => {
+  const doRun = async () => {
     setLoading(true); setError('');
-    try {
-      // 正式版接真实 API；演示用模拟数据
-      const mock: PanoramaData = {
-        code: c,
-        name: c === '003026' ? '中晶科技' : c === '002031' ? '巨轮智能' : '标的',
-        kline: [
-          { trade_date: '2026-11-04', open: 26.50, high: 27.20, low: 26.30, close: 26.90, volume: 12000000 },
-          { trade_date: '2026-11-05', open: 26.90, high: 27.50, low: 26.80, close: 27.20, volume: 13500000 },
-          { trade_date: '2026-11-06', open: 27.20, high: 27.80, low: 27.10, close: 27.50, volume: 14200000 },
-          { trade_date: '2026-11-09', open: 27.50, high: 28.00, low: 27.30, close: 27.80, volume: 15000000 },
-          { trade_date: '2026-11-10', open: 27.80, high: 28.20, low: 27.60, close: 27.92, volume: 16800000 },
-          { trade_date: '2026-11-11', open: 27.92, high: 28.50, low: 27.50, close: 27.92, volume: 18000000 },
-        ],
-        intraday: Array.from({length: 120}, (_, i) => 27 + Math.sin(i * 0.1) * 1.5 + Math.random() * 0.5),
-        factors: [
-          { name: '反转因子（20日）', value: -0.124, state: '暂不可用' },
-          { name: '量价背离因子', value: 0.087, state: '待验证' },
-          { name: '资金流强度因子', value: 0.032, state: '暂不可用' },
-        ],
-        events: [
-          { type: '业绩预告', date: '2026-10-28', desc: '预计 2026Q3 净利润 0.45~0.55 亿，同比 +15%~+30%', tone: '利好' },
-          { type: '龙虎榜', date: '2026-11-10', desc: '买入前 5：机构专用 +0.17 亿；卖出前 5：华泰证券 -0.08 亿', tone: '中性' },
-          { type: '解禁', date: '2026-11-25', desc: '限售股解禁 120 万股（占流通 1.2%）', tone: '利空' },
-          { type: '增持', date: '2026-11-05', desc: '董事长增持 5 万股，增持均价 26.80', tone: '利好' },
-        ],
-        basis: [
-          '20 日收益 -12.4%，命中「超跌反弹」条件（阈值 ≤ -10%）',
-          '量比 1.8，命中「放量」条件（阈值 ≥ 1.5）',
-          '主力净流入 0.17 亿，命中「资金流入」条件（阈值 ≥ 0.1 亿）',
-          '回踩 20 日线企稳，收盘价站上 20 日均线',
-        ],
-        execPlan: { signalDate: '2026-11-11', planPrice: 27.50, qty: 1200, stop: 25.50, target: 30.50 },
-      };
-      setData(mock);
-    } catch (e) { setError(String(e)); }
+    try { setRun(await api.run(nCodes, reb)); }
+    catch (e) { setError(String(e)); }
     finally { setLoading(false); }
   };
+  const doWatch = async (code: string) => {
+    setWatchCode(code); setError('');
+    try { setWatch(await api.watch(code)); } catch (e) { setError(String(e)); }
+  };
 
-  if (!code && !data) return <Empty description="请从候选清单点击代码进入，或在 URL 带 ?code=xxx 打开" />;
-
-  if (loading) return <Spin tip="加载全景数据..." style={{ padding: 40 }} />;
-
-  if (error) return <Paragraph type="danger">{error}</Paragraph>;
-
-  const p = data!;
+  const factorCols = (run?.factor_names ?? []).slice(0, 6);
   return (
-    <Card title={`标的全景 · ${p.code} · ${p.name}`} extra={<StatusTag />}>
-      <Caption text="数据仅供研究参考 · 不构成买卖指令" />
-
-      {/* 1. 行情与分时 */}
-      <Card title="行情与分时" style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col span={12}>
-            <div style={{ height: 280 }} id={`panorama-kline`} ref={(el) => {
-              if (el) {
-                const chart = echarts.init(el);
-                const o = p.kline.map(k => k.open), h = p.kline.map(k => k.high),
-                    l = p.kline.map(k => k.low), c = p.kline.map(k => k.close);
-                const min = Math.min(...l), max = Math.max(...h);
-                const W = 500, H = 260, L = 40, R = 20, T = 12, B = 28;
-                const x = (i: number) => L + i * (W - L - R) / (p.kline.length - 1);
-                const y = (v: number) => T + (max - v) / (max - min) * (H - T - B);
-                let rects = '';
-                p.kline.forEach((k, i) => {
-                  const xc = x(i), w = (W - L - R) / (p.kline.length - 1) * 0.6;
-                  const o = y(k.open), cl = y(k.close), hi = y(k.high), lo = y(k.low);
-                  const color = cl <= o ? '#1b8b3a' : '#c62828';
-                  const top = Math.min(o, cl), bot = Math.max(o, cl);
-                  rects += `<rect x="${(xc - w/2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, bot - top).toFixed(1)}" fill="${color}"/>`;
-                  rects += `<line x1="${xc.toFixed(1)}" y1="${hi.toFixed(1)}" x2="${xc.toFixed(1)}" y2="${lo.toFixed(1)}" stroke="${color}"/>`;
-                });
-                const grid = [max, (max+min)/2, min].map(val => {
-                  const yy = y(val);
-                  return `<line x1="${L}" y1="${yy.toFixed(1)}" x2="${W-R}" y2="${yy.toFixed(1)}" stroke="${val===min?'#c9ced8':'#eef1f6'}"/>` +
-                    `<text x="${L-6}" y="${(yy+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#9aa3af">${val.toFixed(2)}</text>`;
-                }).join('');
-                const dates = p.kline.map((k, i) => i===0||i===p.kline.length-1 ? `<text x="${x(i).toFixed(1)}" y="${H-4}" text-anchor="middle" font-size="9" fill="#9aa3af">${k.trade_date.slice(5)}</text>` : '').join('');
-                el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none">${grid}${rects}${dates}</svg>`;
-              }
-            }} />
-          </Col>
-          <Col span={12}>
-            <div style={{ height: 280 }} id={`panorama-intraday`} ref={(el) => {
-              if (el) {
-                const chart = echarts.init(el);
-                const pts = p.intraday;
-                const max = Math.max(...pts), min = Math.min(...pts);
-                const W = 500, H = 260, L = 40, R = 20, T = 12, B = 28;
-                const x = (i: number) => L + i * (W - L - R) / (pts.length - 1);
-                const y = (v: number) => T + (max - v) / (max - min) * (H - T - B);
-                const path = pts.map((v, i) => (i?'L':'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
-                const area = path + ' L ' + x(pts.length-1).toFixed(1) + ' ' + y(min).toFixed(1) + ' L ' + x(0).toFixed(1) + ' ' + y(min).toFixed(1) + ' Z';
-                const up = pts[pts.length-1] >= pts[0], stroke = up ? '#c62828' : '#1b8b3a', fill = up ? 'rgba(198,40,40,.08)' : 'rgba(27,139,58,.08)';
-                el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none"><path d="${area}" fill="${fill}"/><path d="${path}" fill="none" stroke="${stroke}" stroke-width="1.2"/></svg>`;
-              }
-            }} />
-          </Col>
-        </Row>
-      </Card>
-
-      {/* 2. 因子原始值与验证状态 */}
-      <Card title="因子原始值与验证状态" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
-          {p.factors.map(f => (
-            <Card key={f.name} style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 4 }}>{f.name}</div>
-              <div style={{ fontSize: 20, fontWeight: 600, color: f.value === null ? '#999' : (f.value! >= 0 ? '#c62828' : '#1b8b3a') }}>
-                {f.value === null ? '—' : Number(f.value).toFixed(3)}
-              </div>
-              <Tag color={f.state === '待验证' ? 'orange' : f.state === '暂不可用' ? 'red' : 'green'} style={{ marginTop: 4, fontSize: 11 }}>
-                {f.state}
-              </Tag>
-            </Card>
-          ))}
-        </div>
-        <Paragraph type="secondary" style={{ marginTop: 8, fontSize: 11 }}>
-          不输出综合评分、不给方向（规范 §五2）。「待验证」= gate1 未放行，因子暂不可用于选股；「暂不可用」= 历史测试未达门槛。
-        </Paragraph>
-      </Card>
-
-      {/* 3. 事件族 */}
-      <Card title="事件族" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
-          {p.events.map(e => (
-            <Card key={e.type + e.date} style={{ borderLeft: `3px solid ${e.tone === '利好' ? '#1b8b3a' : e.tone === '利空' ? '#c62828' : '#d97400'}` }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <Text strong>{e.type}</Text>
-                <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
-              </div>
-              <Text style={{ fontSize: 12 }}>{e.desc}</Text>
-            </Card>
-          ))}
-        </div>
-      </Card>
-
-      {/* 4. 入选依据 */}
-      <Card title="入选依据（条件命中事实）" style={{ marginBottom: 16 }}>
-        {p.basis.map(b => (
-          <div key={b} style={{ background: '#f8fafc', border: '1px solid #eef1f6', borderRadius: 8, padding: '10px 12px', marginBottom: 8 }}>
-            <Text style={{ fontSize: 12, color: '#4b5563' }}>{b}</Text>
-          </div>
-        ))}
-        <Paragraph type="secondary" style={{ fontSize: 11 }}>
-          不出现加权分与方向性判断（如"反转分 86 + 主力净流入 0.17 亿"）。仅陈述条件命中的客观事实。
-        </Paragraph>
-      </Card>
-
-      {/* 5. 执行入口 */}
-      <Card title="执行入口（人工确认闸门）">
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          <div style={{ flex: 1, background: '#eaf6ee', border: '1px solid #bfe2c9', borderRadius: 8, padding: '10px 12px', textAlign: 'center' }}>
-            <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 2 }}>① 信号触发</div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>{p.execPlan.signalDate} 收盘</div>
-          </div>
-          <div style={{ flex: 1, background: '#eaf1fb', border: '1px solid #a8c4e8', borderRadius: 8, padding: '10px 12px', textAlign: 'center' }}>
-            <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 2 }}>② 计划生成</div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>限价 {p.execPlan.planPrice} / {p.execPlan.qty} 股</div>
-          </div>
-          <div style={{ flex: 1, background: '#fff', border: '1px solid #e3e7ee', borderRadius: 8, padding: '10px 12px', textAlign: 'center' }}>
-            <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 2 }}>③ 手动下单</div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#6b7280' }}>等待你在券商端下单</div>
-          </div>
-          <div style={{ flex: 1, background: '#fff', border: '1px solid #e3e7ee', borderRadius: 8, padding: '10px 12px', textAlign: 'center' }}>
-            <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 2 }}>④ 成交回填</div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#6b7280' }}>下单后在此回填实价/量</div>
-          </div>
-        </div>
-        <Space wrap>
-          <Button type="primary">回填成交</Button>
-          <Button>加入自选</Button>
-          <Button>建立提醒</Button>
-        </Space>
-        <Paragraph type="secondary" style={{ marginTop: 8, fontSize: 11 }}>
-          人工确认闸门：系统只给计划与提示，<strong>不自动下单</strong>。下单后请回填实际成交价/数量，用于复盘归因。
-        </Paragraph>
-      </Card>
+    <Card title={POSTCLOSE.title} extra={<StatusTag />}>
+      <Caption text={POSTCLOSE.desc} />
+      <Space style={{ marginBottom: 12 }} wrap>
+        <Text type="secondary">{POSTCLOSE.nCodes}</Text>
+        <InputNumber min={2} max={200} value={nCodes} onChange={(v) => setNCodes(Number(v ?? 30))} />
+        <Text type="secondary">{POSTCLOSE.term}</Text>
+        <Select allowClear placeholder="最近一期" style={{ width: 160 }} value={reb || undefined}
+          options={dates.map((d) => ({ value: d, label: d }))} onChange={(v) => setReb(v ?? '')} />
+        <Button type="primary" loading={loading} onClick={() => void doRun()}>{POSTCLOSE.runButton}</Button>
+      </Space>
+      <Paragraph type="secondary" style={{ fontSize: 12 }}>{POSTCLOSE.boundary}</Paragraph>
+      {error && <Paragraph type="danger">{error}</Paragraph>}
+      {!run && !error && <Empty description={POSTCLOSE.empty} />}
+      {run && (
+        <>
+          <Descriptions size="small" bordered column={2} style={{ marginBottom: 12 }}>
+            <Descriptions.Item label={POSTCLOSE.runId}>{run.run_id}</Descriptions.Item>
+            <Descriptions.Item label={POSTCLOSE.asof}>{s(run.asof)}</Descriptions.Item>
+            <Descriptions.Item label={POSTCLOSE.term}>{run.rebalance_date}</Descriptions.Item>
+            <Descriptions.Item label={POSTCLOSE.nCodes}>{run.n_codes}</Descriptions.Item>
+            <Descriptions.Item label={POSTCLOSE.nFactors}>{run.n_factors}</Descriptions.Item>
+            <Descriptions.Item label={POSTCLOSE.internalRecords}>{run.module_calls.internal_records}</Descriptions.Item>
+            <Descriptions.Item label={POSTCLOSE.weights} span={2}>{run.weights_mode}</Descriptions.Item>
+          </Descriptions>
+          <Space style={{ marginBottom: 8 }} wrap>
+            <Button size="small" type={viewMode === 'list' ? 'primary' : 'default'} onClick={() => setViewMode('list')}>列表</Button>
+            <Button size="small" type={viewMode === 'thumb' ? 'primary' : 'default'} onClick={() => setViewMode('thumb')}>小图墙</Button>
+          </Space>
+          {viewMode === 'list' && (
+            <Table<any> rowKey="code" size="small" bordered dataSource={run.items} pagination={{ pageSize: 10, showSizeChanger: false }}
+              onRow={(r) => ({ onClick: () => { void doWatch(r.code); window.open(`/panorama?code=${r.code}`, '_blank'); } })}
+              columns={[
+                { title: POSTCLOSE.colCode, dataIndex: 'code' },
+                { title: POSTCLOSE.colAsOf, dataIndex: 'asof', render: (v: unknown) => s(v) },
+                ...factorCols.map((f) => ({
+                  title: `${POSTCLOSE.colFactors} · ${f}`, key: f,
+                  render: (_: unknown, r: any) => {
+                    const val = r.factors[f];
+                    return val === null ? '—' : <span style={{ color: val >= 0 ? '#c62828' : '#1b8b3a' }}>{Number(val).toFixed(3)}</span>;
+                  },
+                })),
+                { title: POSTCLOSE.colStatus, key: 'status', render: () => <StatusTag /> },
+              ]} />
+          )}
+          {viewMode === 'thumb' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
+              {run.items.map((item: any) => (
+                <Card key={item.code} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+                  onClick={() => { void doWatch(item.code); window.open(`/panorama?code=${item.code}`, '_blank'); }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <Text strong>{item.code} {item.asof && <Text type="secondary" style={{ marginLeft: 8, fontSize: 11 }}>{item.asof}</Text>}</Text>
+                    <StatusTag />
+                  </div>
+                  <div style={{ height: 120, flex: 1 }} id={`thumb-${item.code}`} ref={(el) => {
+                    if (el) {
+                      const chart = echarts.init(el);
+                      const pts = Array.from({length: 60}, (_, i) => 100 + Math.sin(i * 0.3) * 5 + Math.random() * 2);
+                      chart.setOption({
+                        backgroundColor: 'transparent', grid: { left: 30, right: 10, top: 10, bottom: 20 },
+                        xAxis: { type: 'category', data: pts.map((_, i) => ''), show: false },
+                        yAxis: { type: 'value', show: false },
+                        series: [{ type: 'line', data: pts, smooth: true, showSymbol: false,
+                          lineStyle: { color: '#c0392b', width: 2 }, areaStyle: { color: 'rgba(192,57,43,0.1)' } }],
+                      });
+                      const onResize = () => chart.resize();
+                      window.addEventListener('resize', onResize);
+                      return () => { window.removeEventListener('resize', onResize); chart.dispose(); };
+                    }
+                  }} />
+                  <div style={{ marginTop: 8, fontSize: 12 }}>
+                    {Object.entries(item.factors).slice(0, 3).map(([k, v]) => {
+                      const num = v as number | null;
+                      return (
+                        <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: '#6b7280' }}>{k}</span>
+                          <span style={{ color: num === null ? '#999' : (num >= 0 ? '#c62828' : '#1b8b3a'), fontWeight: 600 }}>
+                            {num === null ? '—' : num.toFixed(3)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+          <Divider />
+          <Text strong>{POSTCLOSE.watchTitle}{watchCode ? ` · ${watchCode}` : ''}</Text>
+          <Caption text={POSTCLOSE.watchCaption} />
+          {watch ? (
+            <LineChart labels={watch.series.map((p) => p.trade_date)} values={watch.series.map((p) => p.close)} name="前复权收盘价" />
+          ) : <Empty description="点击上表任一代码查看历史价格曲线" />}
+        </>
+      )}
     </Card>
   );
 }
 
-// ---------------------------------------------------------------------------
+// ========================================================================
+// 主 App：Layout + Sider + 开发者模式切换
+// ========================================================================
+
 export default function App() {
-  const [tab, setTab] = useState('universe');
+  const [tab, setTab] = useState('today');
   const [dates, setDates] = useState<string[]>([]);
   const [health, setHealth] = useState('');
   const [tick, setTick] = useState(0);
+  const [devMode, setDevMode] = useState(false);
+
+  // 开发者模式快捷键
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+        e.preventDefault();
+        setDevMode(d => !d);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     void api.health().then((h) => setHealth(h.line)).catch(() => setHealth(''));
     void api.universe('', '', 1, 0).then((u) => setDates(u.rebalance_dates)).catch(() => setDates([]));
   }, []);
 
+  // 过滤菜单项
+  const visibleTabs = devMode ? TABS : TABS.filter(t => !t.devOnly);
+  const menuItems = visibleTabs.map(t => ({ key: t.key, label: t.label }));
+
+  const renderContent = () => {
+    switch (tab) {
+      case 'today': return <TodayAdviceView dates={dates} />;
+      case 'universe': return <UniverseView dates={dates} />;
+      case 'advice': return <AdviceView />;
+      case 'position': return <PositionView />;
+      case 'panorama': return <PanoramaView />;
+      case 'fundflow': return <FundFlowView />;
+      case 'sectorfund': return <SectorFundView />;
+      case 'watchlist': return <WatchlistView />;
+      case 'review': return <ReviewUserView tick={tick} />;
+      // 开发者模式页
+      case 'dev_monitor': return <DevMonitorView dates={dates} />;
+      case 'dev_trade': return <DevTradeView />;
+      case 'dev_quant': return <DevQuantView />;
+      case 'dev_s14': return <DevS14View dates={dates} />;
+      case 'dev_postclose': return <DevPostcloseView dates={dates} />;
+      default: return <TodayAdviceView dates={dates} />;
+    }
+  };
+
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f6f8' }}>
-      <Header style={{ background: '#ffffff', borderBottom: '1px solid #e5e7eb', padding: '0 24px' }}>
-        <Row align="middle" justify="space-between" style={{ height: '100%' }}>
-          <Col><Title level={4} style={{ margin: 0 }}>{APP_TITLE}</Title></Col>
-          <Col><Space><Text type="secondary">{health || LINE_LABEL}</Text><StatusTag /></Space></Col>
-        </Row>
-      </Header>
-      <Content style={{ padding: '16px 24px' }}>
-        <Caption text={GLOBAL_CAPTION} />
+      <Sider
+        trigger={null}
+        collapsible
+        collapsed={false}
+        width={220}
+        breakpoint="lg"
+        theme="light"
+        style={{ background: '#fff', borderRight: '1px solid #e5e7eb', height: '100vh', position: 'sticky', top: 0 }}
+      >
+        <div style={{ padding: '16px 12px', borderBottom: '1px solid #e5e7eb' }}>
+          <Title level={4} style={{ margin: 0 }}>{APP_TITLE}</Title>
+        </div>
         <Menu
-          mode="horizontal" selectedKeys={[tab]}
-          items={TABS.map((t) => ({ key: t.key, label: t.label }))}
+          mode="inline"
+          selectedKeys={[tab]}
+          items={menuItems}
           onClick={(e) => setTab(e.key)}
-          style={{ marginBottom: 16, background: '#ffffff' }}
+          style={{ marginTop: 8 }}
         />
-        {tab === 'universe' && <UniverseView dates={dates} />}
-        {tab === 'postclose' && <PostcloseView dates={dates} />}
-        {tab === 'monitor' && <MonitorView dates={dates} />}
-        {tab === 'trade' && <TradeView />}
-        {tab === 'pnl' && <ReviewView tick={tick} />}
-        {tab === 'quant' && <QuantView />}
-        {tab === 's14' && <S14View dates={dates} />}
-        {tab === 'panorama' && <PanoramaView />}
-      </Content>
-      <Footer style={{ textAlign: 'center', background: '#ffffff', color: '#6b7280', fontSize: 12 }}>
-        {FOOTER}
-      </Footer>
+        {devMode && (
+          <div style={{ position: 'absolute', bottom: 12, left: 12, right: 12, borderTop: '1px solid #e5e7eb', paddingTop: 12 }}>
+            <Alert
+              message="开发者模式已开启"
+              description="左侧菜单显示全部技术页面；按 Ctrl+Shift+D 关闭"
+              type="info"
+              showIcon
+              style={{ fontSize: 12 }}
+            />
+          </div>
+        )}
+      </Sider>
+      <Layout>
+        <Header style={{ background: '#ffffff', borderBottom: '1px solid #e5e7eb', padding: '0 24px', height: 56 }}>
+          <Row align="middle" justify="space-between" style={{ height: '100%' }}>
+            <Col>
+              <Space>
+                <Text type="secondary" style={{ fontSize: 12 }}>{health || LINE_LABEL}</Text>
+                <StatusTag />
+              </Space>
+            </Col>
+            <Col>
+              <Space>
+                <Tooltip title="开发者模式 (Ctrl+Shift+D)">
+                  <Button type={devMode ? 'primary' : 'default'} size="small" onClick={() => setDevMode(d => !d)}>
+                    {devMode ? '🔧 开发者模式' : '👤 用户模式'}
+                  </Button>
+                </Tooltip>
+              </Space>
+            </Col>
+          </Row>
+        </Header>
+        <Content style={{ padding: '16px 24px' }}>
+          <Caption text={GLOBAL_CAPTION} />
+          {renderContent()}
+        </Content>
+        <Footer style={{ textAlign: 'center', background: '#ffffff', color: '#6b7280', fontSize: 12 }}>
+          {FOOTER} | 按 Ctrl+Shift+D 切换开发者模式
+        </Footer>
+      </Layout>
     </Layout>
   );
 }
