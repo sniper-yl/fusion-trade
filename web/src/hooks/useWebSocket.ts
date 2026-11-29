@@ -117,6 +117,7 @@ export const useWebSocket = () => {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        // eslint-disable-next-line no-console
         console.log('[useWebSocket] WebSocket connected');
         isConnectingRef.current = false;
         reconnectAttemptRef.current = 0;
@@ -157,6 +158,7 @@ export const useWebSocket = () => {
       };
 
       ws.onclose = () => {
+        // eslint-disable-next-line no-console
         console.log('[useWebSocket] WebSocket closed');
         isConnectingRef.current = false;
         stopHeartbeat();
@@ -185,6 +187,7 @@ export const useWebSocket = () => {
     }
 
     const delay = RECONNECT_DELAYS[reconnectAttemptRef.current];
+    // eslint-disable-next-line no-console
     console.log(`[useWebSocket] Reconnecting in ${delay}ms (attempt ${reconnectAttemptRef.current + 1})`);
     setTimeout(() => {
       reconnectAttemptRef.current++;
