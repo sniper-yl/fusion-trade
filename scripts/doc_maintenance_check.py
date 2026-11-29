@@ -4,11 +4,12 @@
 
 对齐唯一源：虚拟团队/纲领/08-文档维护机制.md。
 
-检查四类维护动作是否“还活着”：
+检查四类维护动作 + 纲领版本是否“还活着”：
   1. 流转索引是否过期（登记数 vs 实际文件数）——机械可判，最可靠
   2. 归档积压（已结案但仍留在根目录的量级）——粗筛，只给规模不自动搬
   3. 台账新鲜度（末回合距今几天）
   4. 备份与 git 同步新鲜度（最近备份时间、本地工作区是否干净、是否落后远端）
+  5. 纲领版本新鲜度（VERSION.md 指纹清单 vs 现存纲领文件）
 
 设计原则（与纲领一致）：
   - 只读：本脚本不写、不移动、不删除任何文件，也不改数据库。
@@ -20,6 +21,7 @@
     python scripts/doc_maintenance_check.py --with-remote  # 追加 ssh 核对 Ubuntu HEAD（需连通）
 """
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -32,6 +34,8 @@ INDEX = FLOW / "00-流转索引.md"
 LEDGER = ROOT / "虚拟团队" / "05-台账.md"
 CLOSED_INDEX = FLOW / "00-任务闭环索引.md"
 DATA = ROOT / "data"
+GUIDE = ROOT / "虚拟团队" / "纲领"
+GUIDE_VERSION = GUIDE / "VERSION.md"
 
 TODAY = date.today()
 LEDGER_FRESH_DAYS = 3      # 台账：建议 3 天内有回合
@@ -199,6 +203,40 @@ def check_backup_and_git(with_remote):
     return status, "；".join(notes), action
 
 
+def check_guide_version():
+    """纲领版本新鲜度：VERSION.md 指纹清单 vs 现存纲领文件（只读）。"""
+    if not GUIDE_VERSION.is_file():
+        return WARN, "纲领版本登记缺失：虚拟团队/纲领/VERSION.md 不存在", \
+            "按 AGENTS.md §〇 第 8 步建立版本登记（登记日期 + 改了哪几条 + 全目录指纹）"
+    txt = GUIDE_VERSION.read_text(encoding="utf-8")
+    m = re.search(r"```\n(.*?)```", txt, re.S)
+    if not m:
+        return WARN, "VERSION.md 内未找到指纹清单代码块", \
+            "恢复「指纹清单」代码块（每行：sha256 + 两个空格 + 文件名）"
+    recorded = {}
+    for line in m.group(1).strip().splitlines():
+        mm = re.match(r"([0-9a-f]{64})\s+(.+)$", line.strip())
+        if mm:
+            recorded[mm.group(2).strip()] = mm.group(1)
+    if not recorded:
+        return WARN, "VERSION.md 指纹清单为空", "补登记 纲领 00~08 各文件 sha256"
+    missing, mismatch = [], []
+    for name, want in recorded.items():
+        f = GUIDE / name
+        if not f.is_file():
+            missing.append(name)
+            continue
+        if hashlib.sha256(f.read_bytes()).hexdigest() != want:
+            mismatch.append(name)
+    extra = [f.name for f in GUIDE.glob("*.md")
+             if f.name != "VERSION.md" and f.name not in recorded]
+    bad = missing + mismatch + extra
+    if bad:
+        return WARN, "纲领有 %d 份与 VERSION.md 登记不符（%s）" % (len(bad), "、".join(bad[:4])), \
+            "先按 AGENTS.md §〇 第 2~5 步重读现文件（以现文件为准）；再由改纲领的那一人在同回合更新 VERSION.md 指纹（08 §一 动作3）"
+    return OK, "纲领 %d 份指纹与 VERSION.md 登记一致" % len(recorded), ""
+
+
 def main():
     ap = argparse.ArgumentParser(description="文档维护自检（只读）")
     ap.add_argument("--with-remote", action="store_true", help="追加 ssh 核对 Ubuntu HEAD")
@@ -209,6 +247,7 @@ def main():
         ("2. 归档积压", check_archive()),
         ("3. 台账新鲜度", check_ledger()),
         ("4. 备份与 git 同步", check_backup_and_git(args.with_remote)),
+        ("5. 纲领版本（VERSION.md）", check_guide_version()),
     ]
 
     print("=" * 62)
@@ -222,7 +261,7 @@ def main():
             print("  动作：%s" % action)
     n_need = sum(1 for _, (st, _, _) in results if st in (WARN, FAIL))
     print("\n" + "-" * 62)
-    print("总计：%d 项需处理 / %d 项正常" % (n_need, 4 - n_need))
+    print("总计：%d 项需处理 / %d 项正常" % (n_need, len(results) - n_need))
     print("唯一源：虚拟团队/纲领/08-文档维护机制.md ｜ 判据细节见各处指针，本脚本只提醒不做判断")
     return 0
 
