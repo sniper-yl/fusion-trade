@@ -82,7 +82,7 @@ export const BacktestView: React.FC = () => {
 
   return (
     <Card title={BACKTEST.title} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid #eef0f3', background: '#fafbfc' }}>
+      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={BACKTEST.desc} />
       </div>
       <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>

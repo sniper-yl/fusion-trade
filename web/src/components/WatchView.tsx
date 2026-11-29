@@ -5,6 +5,7 @@ import {
   Form, Modal, Row, Col, Statistic, Tooltip, Popconfirm, Checkbox, Typography,
 } from 'antd';
 import { api, type WatchResp, type PanoramaResp, type TradeConfirmPayload, type TradeConfirmResp } from '../api';
+import { useApp } from '../context/AppContext';
 import { TradingChart } from './TradingChart';
 import { WATCH, UNVERIFIED } from '../copy';
 
@@ -15,6 +16,7 @@ function Caption({ text }: { text: string }) {
 }
 
 export const WatchView: React.FC = () => {
+  const { dispatch } = useApp();
   const [selectedCode, setSelectedCode] = useState<string>('');
   const [panorama, setPanorama] = useState<PanoramaResp | null>(null);
   const [watch, setWatch] = useState<WatchResp | null>(null);
@@ -42,6 +44,8 @@ export const WatchView: React.FC = () => {
     try {
       const [t, r] = await Promise.all([api.trades(), api.review()]);
       setTrades(t.items); setReview(r);
+      // R-1 (DS-DEV-030)：同步全局 Context，供 BottomBar 成交流水消费
+      dispatch({ type: 'SET_TRADES', trades: t.items });
     } catch (e) { setError(String(e)); }
     finally { setLoading(false); }
   };
@@ -90,13 +94,13 @@ export const WatchView: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 700 }}>
       <div style={{ display: 'flex', flex: 1, minHeight: 400 }}>
         {/* 左栏：今日选股 */}
-        <div style={{ width: 380, minWidth: 380, borderRight: '1px solid #eef0f3', background: '#fff' }}>
+        <div style={{ width: 380, minWidth: 380, borderRight: '1px solid var(--border-light)', background: 'var(--bg-secondary)' }}>
           <Card title={WATCH.todayTitle} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%' }}>
-            <div style={{ padding: '8px 12px', borderBottom: '1px solid #eef0f3', background: '#fafbfc' }}>
+            <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
               <Caption text={WATCH.todayCaption} />
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
-              {loading && <Spin tip="加载中..." style={{ textAlign: 'center', marginTop: 40 }} />}
+              {loading && <Spin style={{ textAlign: 'center', marginTop: 40 }} />}
               {!loading && !panorama && !error && <Empty description={WATCH.todayEmpty} style={{ marginTop: 40 }} />}
               {panorama && (
                 <div style={{ padding: 8 }}>
@@ -156,7 +160,7 @@ export const WatchView: React.FC = () => {
       {/* 右栏：持仓/成交/盈亏 */}
       <div style={{ height: 300, marginTop: 16 }}>
         <Card title="持仓与成交" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '8px 12px', borderBottom: '1px solid #eef0f3', background: '#fafbfc' }}>
+          <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
             <Space>
               <Text type="secondary" style={{ fontSize: 12 }}>{WATCH.pnlTitle}</Text>
               {review && (

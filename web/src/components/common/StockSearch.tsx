@@ -1,45 +1,89 @@
-/** StockSearch - 股票搜索（点击触发 SELECT_STOCK 联动打开详情抽屉） */
+/** StockSearch - 股票搜索（受控弹窗；消费 /api/search 代码+名称模糊检索，禁 mock）
+ *
+ * R-A (DS-DEV-030 续令②)：TopBar ⌘K 接线；结果点击 → SELECT_STOCK 联动详情抽屉（闭环）。
+ */
 import React, { useState } from 'react';
-import { Modal, Input, Button, List, Tag } from 'antd';
+import { Modal, Input, Button, List, Tag, Empty, Spin, Space } from 'antd';
 import { useApp } from '../../context/AppContext';
-import { api } from '../../api';
+import { api, type SearchResp } from '../../api';
 
-export const StockSearch: React.FC = () => {
-  const { state, dispatch } = useApp();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<any[]>([]);
+interface StockSearchProps {
+  open?: boolean;
+  onClose?: () => void;
+}
+
+export const StockSearch: React.FC<StockSearchProps> = ({ open = false, onClose }) => {
+  const { dispatch } = useApp();
+  const [results, setResults] = useState<SearchResp['items']>([]);
   const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+
+  const doSearch = async (v: string) => {
+    setLoading(true);
+    setSearched(true);
+    try {
+      const res = await api.search(v);
+      setResults(res.items);
+    } catch {
+      setResults([]);
+    }
+    setLoading(false);
+  };
 
   return (
-    <Modal title="搜索股票" open={false} onCancel={() => {}} footer={null} width={500}>
+    <Modal
+      title="搜索股票"
+      open={open}
+      onCancel={() => onClose?.()}
+      footer={null}
+      width={500}
+      destroyOnClose
+    >
       <Input.Search
-        placeholder="输入代码/名称/拼音..."
-        onSearch={async (v) => {
-          setQuery(v);
-          setLoading(true);
-          try {
-            const res = await api.universe('', v, 20, 0);
-            setResults(res.items);
-          } catch {}
-          setLoading(false);
-        }}
+        placeholder="输入代码或名称（如 600519 / 茅台）"
+        autoFocus
+        onSearch={doSearch}
         loading={loading}
+        allowClear
+        enterButton="搜索"
       />
-      <List
-        rowKey="code"
-        size="small"
-        dataSource={results}
-        renderItem={(item: any) => (
-          <List.Item>
-            <List.Item.Meta
-              title={item.code}
-              description={item.name || '—'}
-            />
-            <Tag>{item.inAdvice ? '今日建议' : '—'}</Tag>
-            <Button size="small" onClick={() => dispatch({ type: 'SELECT_STOCK', code: item.code, source: 'search' })}>详情</Button>
-          </List.Item>
+      <div style={{ marginTop: 12, minHeight: 120 }}>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: 24 }}><Spin /></div>
+        ) : !searched ? (
+          <Empty description="输入代码或名称检索（如 600519 / 茅台）" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ) : results.length === 0 ? (
+          <Empty description="无匹配结果" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ) : (
+          <List
+            rowKey="code"
+            size="small"
+            dataSource={results}
+            renderItem={(item) => (
+              <List.Item
+                style={{ cursor: 'pointer' }}
+                onClick={() => {
+                  dispatch({ type: 'SELECT_STOCK', code: item.code, source: 'search' });
+                  onClose?.();
+                }}
+                actions={[
+                  <Button key="detail" size="small">详情</Button>,
+                ]}
+              >
+                <List.Item.Meta
+                  title={
+                    <Space>
+                      <span>{item.code}</span>
+                      {item.status === '正常' ? <Tag color="green">正常</Tag> : item.status ? <Tag>{item.status}</Tag> : null}
+                    </Space>
+                  }
+                  description={item.name || '—'}
+                />
+              </List.Item>
+            )}
+          />
         )}
-      />
+      </div>
     </Modal>
   );
 };

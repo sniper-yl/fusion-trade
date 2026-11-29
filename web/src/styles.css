@@ -92,3 +92,405 @@
 [data-theme="dark"] .echarts-for-react {
   background: var(--echarts-bg) !important;
 }
+/* ============ R-5b 变量消费层（DS-DEV-030 续令①）============
+ * 变量只有被消费才生效：body/卡片/表格/布局各层均取 CSS 变量，
+ * 深色态经 [data-theme="dark"] 覆盖 + AntD ConfigProvider darkAlgorithm 双轨生效。
+ */
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* 卡片 */
+.ant-card,
+.ant-pro-card {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+.ant-card-head {
+  background: var(--bg-card);
+  border-bottom-color: var(--border-color);
+  color: var(--text-primary);
+}
+.ant-card-extra {
+  color: var(--text-secondary);
+}
+
+/* 布局区 */
+.ant-layout {
+  background: var(--bg-primary);
+}
+.ant-layout-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+.ant-layout-sider {
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+}
+.ant-layout-footer {
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+/* 表格 */
+.ant-table {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.ant-table-thead > tr > th {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+.ant-table-tbody > tr > td {
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+.ant-table-tbody > tr:hover > td {
+  background: var(--bg-hover) !important;
+}
+.ant-table-tbody > tr.ant-table-row-selected > td {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+/* 输入类 */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-input-number,
+.ant-picker {
+  background: var(--bg-tertiary) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+.ant-select-dropdown {
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border-color);
+}
+.ant-select-item {
+  color: var(--text-primary);
+}
+.ant-select-item-option-selected {
+  background: var(--bg-hover) !important;
+}
+
+/* 弹层 */
+.ant-modal-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+}
+.ant-modal-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-light);
+}
+.ant-modal-title {
+  color: var(--text-primary);
+}
+.ant-drawer-content {
+  background: var(--bg-secondary);
+}
+.ant-drawer-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+.ant-drawer-title {
+  color: var(--text-primary);
+}
+.ant-dropdown-menu {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+}
+.ant-dropdown-menu-item {
+  color: var(--text-primary);
+}
+.ant-dropdown-menu-item:hover {
+  background: var(--bg-hover);
+}
+
+/* 菜单（侧栏 inline Menu） */
+.ant-menu {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+.ant-menu-item {
+  color: var(--text-secondary);
+}
+.ant-menu-item-selected {
+  background: rgba(59, 130, 246, 0.12) !important;
+  color: var(--color-blue) !important;
+}
+.ant-menu-item:hover {
+  color: var(--text-primary);
+}
+
+/* 标签 */
+.ant-tag {
+  border-color: var(--border-color);
+}
+
+/* 分页 */
+.ant-pagination-item {
+  background: var(--bg-tertiary);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+.ant-pagination-item-active {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+}
+.ant-pagination-item-active a {
+  color: #fff;
+}
+
+/* 统计值/文案 */
+.ant-statistic-title {
+  color: var(--text-secondary);
+}
+.ant-statistic-content {
+  color: var(--text-primary);
+}
+.ant-empty-description {
+  color: var(--text-secondary);
+}
+.ant-tabs-tab {
+  color: var(--text-secondary);
+}
+.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--color-blue) !important;
+}
+.ant-tabs-ink-bar {
+  background: var(--color-blue);
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}EOF
+wc -l src/styles.css
+__zcode_status=$?
+if [ "$__zcode_status" -eq 0 ]; then pwd -P > '/tmp/zcode-5f42896e-bbf0-4e99-8bcc-fe1e1ebac3c0-cwd'; fi
+exit "$__zcode_status"
+
+
+/* ============ R-5b 变量消费层（DS-DEV-030 续令①）============
+ * 变量只有被消费才生效：body/卡片/表格/布局各层均取 CSS 变量，
+ * 深色态经 [data-theme="dark"] 覆盖 + AntD ConfigProvider darkAlgorithm 双轨生效。
+ */
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* 卡片 */
+.ant-card,
+.ant-pro-card {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+.ant-card-head {
+  background: var(--bg-card);
+  border-bottom-color: var(--border-color);
+  color: var(--text-primary);
+}
+.ant-card-extra {
+  color: var(--text-secondary);
+}
+
+/* 布局区 */
+.ant-layout {
+  background: var(--bg-primary);
+}
+.ant-layout-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+.ant-layout-sider {
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+}
+.ant-layout-footer {
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+/* 表格 */
+.ant-table {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.ant-table-thead > tr > th {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+.ant-table-tbody > tr > td {
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+.ant-table-tbody > tr:hover > td {
+  background: var(--bg-hover) !important;
+}
+.ant-table-tbody > tr.ant-table-row-selected > td {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+/* 输入类 */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-input-number,
+.ant-picker {
+  background: var(--bg-tertiary) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+.ant-select-dropdown {
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border-color);
+}
+.ant-select-item {
+  color: var(--text-primary);
+}
+.ant-select-item-option-selected {
+  background: var(--bg-hover) !important;
+}
+
+/* 弹层 */
+.ant-modal-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+}
+.ant-modal-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-light);
+}
+.ant-modal-title {
+  color: var(--text-primary);
+}
+.ant-drawer-content {
+  background: var(--bg-secondary);
+}
+.ant-drawer-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+.ant-drawer-title {
+  color: var(--text-primary);
+}
+.ant-dropdown-menu {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+}
+.ant-dropdown-menu-item {
+  color: var(--text-primary);
+}
+.ant-dropdown-menu-item:hover {
+  background: var(--bg-hover);
+}
+
+/* 菜单（侧栏 inline Menu） */
+.ant-menu {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+.ant-menu-item {
+  color: var(--text-secondary);
+}
+.ant-menu-item-selected {
+  background: rgba(59, 130, 246, 0.12) !important;
+  color: var(--color-blue) !important;
+}
+.ant-menu-item:hover {
+  color: var(--text-primary);
+}
+
+/* 标签 */
+.ant-tag {
+  border-color: var(--border-color);
+}
+
+/* 分页 */
+.ant-pagination-item {
+  background: var(--bg-tertiary);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+.ant-pagination-item-active {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+}
+.ant-pagination-item-active a {
+  color: #fff;
+}
+
+/* 统计值/文案 */
+.ant-statistic-title {
+  color: var(--text-secondary);
+}
+.ant-statistic-content {
+  color: var(--text-primary);
+}
+.ant-empty-description {
+  color: var(--text-secondary);
+}
+.ant-tabs-tab {
+  color: var(--text-secondary);
+}
+.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--color-blue) !important;
+}
+.ant-tabs-ink-bar {
+  background: var(--color-blue);
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}

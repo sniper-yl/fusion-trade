@@ -28,9 +28,9 @@ export const Sidebar: React.FC = () => {
       collapsed={state.sidebarCollapsed}
       width={220}
       theme="light"
-      style={{ background: '#fff', borderRight: '1px solid #eef0f3', overflow: 'auto' }}
+      style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border-light)', overflow: 'auto' }}
     >
-      <div style={{ padding: '12px 12px 4px', borderBottom: '1px solid #eef0f3' }}>
+      <div style={{ padding: '12px 12px 4px', borderBottom: '1px solid var(--border-light)' }}>
         <Title level={5} style={{ margin: 0 }}>功能导航</Title>
       </div>
       <Menu
@@ -45,7 +45,23 @@ export const Sidebar: React.FC = () => {
         <Text strong>自选股速览</Text>
       </div>
       <div style={{ padding: '8px 12px', flex: 1 }}>
-        <Empty description="暂无自选股" />
+        {/* R-1 (DS-DEV-030)：消费 state.watchlist（修"只写不读"断链）；空态如实展示，禁 mock */}
+        {state.watchlist.length > 0 ? (
+          state.watchlist.map((w) => (
+            <div
+              key={w.code}
+              onClick={() => dispatch({ type: 'SELECT_STOCK', code: w.code, source: 'sidebar' })}
+              style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', cursor: 'pointer' }}
+            >
+              <Text style={{ fontSize: 12 }}>{w.code}</Text>
+              <Text type="secondary" style={{ fontSize: 12, color: w.changePct >= 0 ? '#c62828' : '#1b8b3a' }}>
+                {w.changePct >= 0 ? '+' : ''}{w.changePct.toFixed(2)}%
+              </Text>
+            </div>
+          ))
+        ) : (
+          <Empty description="暂无自选股" />
+        )}
       </div>
     </Layout.Sider>
   );

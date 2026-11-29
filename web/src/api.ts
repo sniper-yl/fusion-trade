@@ -109,6 +109,8 @@ export const api = {
   dataSync: (dataset: string) => post<DataSyncResp>('/api/data/sync', { dataset }),
   dataEtlLogs: () => get<EtlLogsResp>('/api/data/etl-logs'),
   addTradeConfirm: (p: TradeConfirmPayload) => post<TradeConfirmResp>('/api/trades', p),
+  // R-A (DS-DEV-030 续令②)：标的搜索（stock_meta 代码+名称模糊）
+  search: (q: string) => get<SearchResp>(`/api/search?q=${encodeURIComponent(q)}`),
 };
 
 export type ReviewResp = {
@@ -142,7 +144,7 @@ export type PanoramaResp = {
 };
 
 export type MarketBreadthResp = {
-  trade_date: string; up: number; flat: number; down: number;
+  trade_date: string; as_of?: string; up: number; flat: number; down: number;
   limit_up: number; limit_down: number; lianban: number; zhaaban: number;
   volume: number; amount: number; bomb_rate: number;
   prev_limit_perf: number | null; max_board: number;
@@ -235,4 +237,10 @@ export type TradeConfirmResp = {
   record: Record<string, unknown>;
   six_step: { fingerprint_before: string; fingerprint_after: string; diff: { rows_added: number }; anchor: string };
   store: string; source: string; verification_status: string;
+};
+
+export type SearchResp = {
+  count: number;
+  items: { code: string; name: string; status: string }[];
+  verification_status: string;
 };

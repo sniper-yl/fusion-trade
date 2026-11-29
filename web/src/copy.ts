@@ -384,3 +384,11 @@ export const S14 = {
 };
 
 export const FOOTER = '盘后单管线 · 手动模式 · 仅供研究参考';
+
+// ========== R-D (DS-DEV-030 续令②) 空态引导文案（统一收录，禁 mock） ==========
+export const EMPTY_GUIDE = {
+  notSynced: '暂无数据 · 可点击「同步数据」同步后查看',
+  comingSoon: '功能就绪中',
+  noSource: '暂无数据源',
+  noWatchlist: '暂无自选股 · 在标的池或标的全景中添加',
+};

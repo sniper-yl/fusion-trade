@@ -1,29 +1,201 @@
-/* TopBar 样式 - 顶栏 Logo/搜索/通知/用户菜单 */
-.topbar {
+/* TopBar 样式（R-5, DS-DEV-030 续令①）
+ * 以 TopBar.tsx JSX 18 类名为准重写；取色走 styles.css CSS 变量（浅/深主题自适应）
+ * 布局：56px 横排 flex——左（折叠+Logo）/ 中（四导航 tabs）/ 右（搜索+铃铛+主题+用户）
+ */
+
+.top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 56px;
-  padding: 0 24px;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 0 20px;
+  background: var(--bg-secondary, #ffffff);
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
-.search-button {
+.top-bar-left {
   display: flex;
   align-items: center;
-  gap: 8;
-  padding: '6px 12px';
-  border: '1px solid #eef0f3';
-  border-radius: 6;
-  background: '#fafbfc';
+  gap: 12px;
+  min-width: 200px;
+}
+
+.top-bar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 200px;
+  justify-content: flex-end;
+}
+
+/* 侧栏折叠按钮 */
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--bg-tertiary, #fafbfc);
+  color: var(--text-secondary, #6b7280);
+  font-size: 15px;
   cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.sidebar-toggle:hover {
+  background: var(--bg-hover, #f0f2f5);
+  color: var(--text-primary, #1f2937);
+  border-color: var(--border-focus, #3b82f6);
+}
+
+/* Logo */
+.logo {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: var(--text-primary, #1f2937);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.logo span:last-child {
+  color: var(--color-blue, #3498db);
+}
+
+/* 中部导航 tabs */
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-sm, 4px);
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.nav-tab:hover {
+  background: var(--bg-hover, #f0f2f5);
+  color: var(--text-primary, #1f2937);
+}
+.nav-tab.active {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--color-blue, #3498db);
+  font-weight: 600;
+}
+
+/* 右侧通用图标按钮（搜索/铃铛/主题） */
+.search-trigger,
+.notification-trigger,
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--bg-tertiary, #fafbfc);
+  color: var(--text-secondary, #6b7280);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.search-trigger:hover,
+.notification-trigger:hover,
+.theme-toggle:hover {
+  background: var(--bg-hover, #f0f2f5);
+  color: var(--text-primary, #1f2937);
+  border-color: var(--border-focus, #3b82f6);
+}
+
+.search-wrapper,
+.notification-wrapper,
+.user-menu-wrapper {
+  display: inline-flex;
+  align-items: center;
 }
 
 .search-placeholder {
-  color: '#6b7280';
-  font-size: 12;
+  font-size: 12px;
+  color: var(--text-muted, #9ca3af);
+}
+
+.search-kbd {
+  margin-left: 8px;
+  font-size: 11px;
+  padding: 1px 4px;
+  background: var(--bg-hover, #f0f2f5);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 3px;
+  color: var(--text-muted, #9ca3af);
+  font-family: var(--font-mono, monospace);
+}
+
+/* 铃铛角标：仅 unread>0 渲染（R1 红线，禁假角标） */
+.notification-trigger {
+  position: relative;
+  padding: 0 8px;
+}
+
+.notification-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  line-height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-red, #c62828);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* 用户菜单 */
+.user-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-sm, 4px);
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.user-trigger:hover {
+  background: var(--bg-hover, #f0f2f5);
+  color: var(--text-primary, #1f2937);
+}
+
+.username {
+  font-weight: 500;
+  white-space: nowrap;
 }

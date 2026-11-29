@@ -49,7 +49,7 @@ export const DataView: React.FC = () => {
 
   return (
     <Card title={DATA.title} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid #eef0f3', background: '#fafbfc' }}>
+      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={DATA.desc} />
         <Alert message={DATA.bannedNotice} type="info" showIcon style={{ marginBottom: 8 }} />
       </div>

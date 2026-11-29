@@ -255,7 +255,7 @@ export const TradingChart: React.FC<ChartProps> = ({
           <Button size="small" onClick={() => setDrawingMode(drawingMode === 'text' ? null : 'text')}>T</Button>
         </Space>
       </div>
-      <div ref={containerRef} style={{ width: '100%', height, background: '#fff' }} data-drawing-mode={drawingMode ?? ''} />
+      <div ref={containerRef} style={{ width: '100%', height, background: 'var(--bg-secondary)' }} data-drawing-mode={drawingMode ?? ''} />
     </Card>
   );
 };

@@ -20,7 +20,7 @@ import threading
 import datetime
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -675,158 +675,131 @@ def panorama(code: str):
 # ----------------------------------------------------------------------------
 @app.get("/api/market/breadth")
 def market_breadth():
-    """市场宽度：涨跌家数、涨停/跌停/连板/炸板统计（裁定 D-3 §八）"""
+    """市场宽度：涨跌家数、涨停/跌停/连板/炸板、量能（R-B, DS-DEV-030 续令② 重写）。
+
+    口径同 indices：按 trade_calendar 最近开市日回退（周日/非交易日不空窗），
+    as_of=实际取数日；stock_daily 单次扫描聚合（原 5 次分扫 ~11s → 1 次）。
+    mode=ro 只读，零写。
+    """
     conn = prod_ro()
-    today = datetime.datetime.now().strftime("%Y-%m-%d")
-    
-    # 涨跌家数
-    up = conn.execute(
-        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close > open",
-        (today,)
-    ).fetchone()[0]
-    down = conn.execute(
-        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close < open",
-        (today,)
-    ).fetchone()[0]
-    flat = conn.execute(
-        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close = open",
-        (today,)
-    ).fetchone()[0]
-    
-    # 涨停/跌停/连板/炸板
-    limit_up = 0
-    limit_down = 0
-    lianban = 0
-    zhaaban = 0
+
+    # 最近开市日（trade_calendar 小表，回退口径与 indices 一致）
+    row = conn.execute(
+        "SELECT MAX(trade_date) FROM trade_calendar WHERE is_open=1 AND trade_date <= ?",
+        (datetime.datetime.now().strftime("%Y-%m-%d"),),
+    ).fetchone()
+    asof = row[0] if row and row[0] else datetime.datetime.now().strftime("%Y-%m-%d")
+
+    # 单次扫描聚合：涨/平/跌 + 量能（替代原 5 次分扫）
+    up = flat = down = 0
+    vol = amt = 0
     try:
-        limit_up = conn.execute(
-            "SELECT COUNT(*) FROM stock_limit_up WHERE trade_date=?",
-            (today,)
-        ).fetchone()[0]
-    except:
-        pass
-    try:
-        limit_down = conn.execute(
-            "SELECT COUNT(*) FROM stock_limit_down WHERE trade_date=?",
-            (today,)
-        ).fetchone()[0]
-    except:
-        pass
-    try:
-        lianban = conn.execute(
-            "SELECT COUNT(*) FROM stock_lianban WHERE trade_date=?",
-            (today,)
-        ).fetchone()[0]
-    except:
-        pass
-    try:
-        zhaaban = conn.execute(
-            "SELECT COUNT(*) FROM stock_zhaaban WHERE trade_date=?",
-            (today,)
-        ).fetchone()[0]
-    except:
-        pass
-    
-    # 量能
-    vol = conn.execute(
-        "SELECT SUM(volume) FROM stock_daily WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0] or 0
-    amt = conn.execute(
-        "SELECT SUM(amount) FROM stock_daily WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0] or 0
-    
+        agg = conn.execute(
+            """SELECT
+                 SUM(CASE WHEN close > open THEN 1 ELSE 0 END),
+                 SUM(CASE WHEN close = open THEN 1 ELSE 0 END),
+                 SUM(CASE WHEN close < open THEN 1 ELSE 0 END),
+                 SUM(volume), SUM(amount)
+               FROM stock_daily WHERE trade_date=?""",
+            (asof,),
+        ).fetchone()
+        if agg:
+            up = int(agg[0] or 0)
+            flat = int(agg[1] or 0)
+            down = int(agg[2] or 0)
+            vol = int(agg[3] or 0)
+            amt = int(agg[4] or 0)
+    except Exception:
+        pass  # 数据未同步 → 全 0，前端给引导空态（禁造数）
+
+    # 涨停/跌停/连板/炸板（表缺/日缺如实 0）
+    limit_up = limit_down = lianban = zhaaban = 0
+    for table, key in (("stock_limit_up", "limit_up"), ("stock_limit_down", "limit_down"),
+                        ("stock_lianban", "lianban"), ("stock_zhaaban", "zhaaban")):
+        try:
+            r = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE trade_date=?", (asof,)).fetchone()
+            val = int(r[0] or 0)
+            if key == "limit_up":
+                limit_up = val
+            elif key == "limit_down":
+                limit_down = val
+            elif key == "lianban":
+                lianban = val
+            else:
+                zhaaban = val
+        except Exception:
+            pass
+
     conn.close()
-    
+
     return {
-        "trade_date": today,
+        "trade_date": asof,
+        "as_of": asof,
         "up": up, "flat": flat, "down": down,
         "limit_up": limit_up, "limit_down": limit_down,
         "lianban": lianban, "zhaaban": zhaaban,
-        "volume": int(vol), "amount": int(amt),
+        "volume": vol, "amount": amt,
         "bomb_rate": round(zhaaban / max(1, limit_up + lianban + zhaaban), 4),
         "prev_limit_perf": None,  # 待历史数据补全
         "max_board": 0,  # 待历史数据补全
         "verification_status": UNVERIFIED,
     }
-@app.get("/api/market/breadth")
-def market_breadth():
-    """市场宽度：涨跌家数、涨停/跌停/连板/炸板统计（裁定 D-3 §八）"""
+
+
+@app.get("/api/search")
+def api_search(q: str = ""):
+    """标的搜索（R-A, DS-DEV-030 续令②）：stock_meta 代码+名称模糊匹配。
+
+    mode=ro 只读；限 20 条；空 q 返回空态不报错。供顶栏 ⌘K 搜索消费。
+    """
+    q = (q or "").strip()
+    if not q:
+        return {"count": 0, "items": [], "verification_status": UNVERIFIED}
+    like = f"%{q}%"
     conn = prod_ro()
-    today = datetime.datetime.now().strftime("%Y-%m-%d")
-    
-    # 涨跌家数
-    up = conn.execute(
-        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close > open",
-        (today,)
-    ).fetchone()[0]
-    down = conn.execute(
-        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close < open",
-        (today,)
-    ).fetchone()[0]
-    flat = conn.execute(
-        "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND close = open",
-        (today,)
-    ).fetchone()[0]
-    
-    # 涨停/跌停/连板/炸板
-    limit_up = conn.execute(
-        "SELECT COUNT(*) FROM stock_limit_up WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0]
-    limit_down = conn.execute(
-        "SELECT COUNT(*) FROM stock_limit_down WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0]
-    lianban = conn.execute(
-        "SELECT COUNT(*) FROM stock_lianban WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0]
-    zhaaban = conn.execute(
-        "SELECT COUNT(*) FROM stock_zhaaban WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0]
-    
-    # 量能
-    vol = conn.execute(
-        "SELECT SUM(volume) FROM stock_daily WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0] or 0
-    amt = conn.execute(
-        "SELECT SUM(amount) FROM stock_daily WHERE trade_date=?",
-        (today,)
-    ).fetchone()[0] or 0
-    
-    conn.close()
-    
-    return {
-        "trade_date": today,
-        "up": up, "flat": flat, "down": down,
-        "limit_up": limit_up, "limit_down": limit_down,
-        "lianban": lianban, "zhaaban": zhaaban,
-        "volume": int(vol), "amount": int(amt),
-        "bomb_rate": round(zhaaban / max(1, limit_up + lianban + zhaaban), 4),
-        "prev_limit_perf": None,  # 待历史数据补全
-        "max_board": 0,  # 待历史数据补全
-        "verification_status": UNVERIFIED,
-    }
+    try:
+        rows = conn.execute(
+            """SELECT code, name, status FROM stock_meta
+               WHERE code LIKE ? OR name LIKE ?
+               ORDER BY code LIMIT 20""",
+            (like, like),
+        ).fetchall()
+        items = [dict(r) for r in rows]
+    except Exception:
+        items = []
+    finally:
+        conn.close()
+    return {"count": len(items), "items": items, "verification_status": UNVERIFIED}
 
 
 @app.get("/api/market/indices")
 def market_indices():
-    """指数 OHLC + as_of（仅 3 实源：沪深300/中证500/中证1000）"""
+    """指数 OHLC + as_of（7 实源：上证/深证成指/北证50/沪深300/中证500/中证1000/中证2000）。
+
+    R-2 (DS-DEV-030)：按各 code 的 MAX(trade_date) 最近交易日回退取数（非交易日不空窗），
+    as_of=实际取数日（不冒充今日）。mode=ro 只读。
+    """
     conn = sqlite3.connect("file:data/store_sys_benchmark.db?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA query_only=ON")
-    
-    today = datetime.datetime.now().strftime("%Y-%m-%d")
+
+    # 库内实有 7 指数（python ro 实测，DS-DEV-030 派单 §二 R-2）
+    INDEX_CODES = [
+        "000001.SH",  # 上证指数
+        "399001.SZ",  # 深证成指
+        "899050.BJ",  # 北证50
+        "000300.SH",  # 沪深300
+        "000905.SH",  # 中证500
+        "000852.SH",  # 中证1000
+        "csi932000",  # 中证2000
+    ]
     indices = {}
-    for idx_code in ["000300.SH", "000905.SH", "000852.SH"]:  # 沪深300/中证500/中证1000
+    for idx_code in INDEX_CODES:
         try:
             row = conn.execute(
-                "SELECT open, high, low, close FROM index_daily WHERE code=? AND trade_date=?",
-                (idx_code, today)
+                """SELECT trade_date, open, high, low, close FROM index_daily
+                   WHERE code=? ORDER BY trade_date DESC LIMIT 1""",
+                (idx_code,)
             ).fetchone()
             if row:
                 indices[idx_code] = {
@@ -835,12 +808,12 @@ def market_indices():
                     "high": round(float(row["high"]), 4),
                     "low": round(float(row["low"]), 4),
                     "close": round(float(row["close"]), 4),
-                    "as_of": today,
+                    "as_of": row["trade_date"],  # 实际取数日（最近交易日回退）
                 }
-        except:
-            pass  # 无源不返回
+        except Exception:
+            pass  # 无源不返回（禁 mock）
     conn.close()
-    
+
     return {
         "indices": indices,
         "verification_status": UNVERIFIED,
@@ -1306,11 +1279,50 @@ def etl_logs(limit: int = 50):
     except:
         rows = []
     conn.close()
-    
+
     return {
         "logs": [dict(r) for r in rows],
         "verification_status": UNVERIFIED,
     }
+
+
+# ----------------------------------------------------------------------------
+# 9a. 消息流端点 + HTML no-cache（R-3, DS-DEV-030）
+# ----------------------------------------------------------------------------
+@app.get("/api/messages")
+def api_messages(since: float = 0):
+    """消息流轮询端点（R-3）。
+
+    message_stream 表待建（归数据工程另单，走六步）——表缺失时返回空态，
+    不报错、不建表、不造数。前端 useWebSocket 轮询兜底可正常消费。
+    """
+    return {
+        "count": 0,
+        "items": [],
+        "note": "message_stream 表待建（归数据工程另单），空态返回",
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.websocket("/ws/messages")
+async def ws_messages(websocket: WebSocket):
+    """消息 WebSocket（R-3）：message_stream 表缺失，连接后即关。
+
+    前端 useWebSocket 收到 close 后按指数退避重连，重试耗尽自动降级轮询兜底。
+    """
+    await websocket.accept()
+    await websocket.close()
+
+
+@app.middleware("http")
+async def no_cache_html(request: Request, call_next):
+    """R-3：HTML 响应禁缓存——治本「浏览器缓存旧 index.html → CSS 404 裸样式」复发。"""
+    response = await call_next(request)
+    ctype = response.headers.get("content-type", "")
+    if "text/html" in ctype:
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 # ----------------------------------------------------------------------------
