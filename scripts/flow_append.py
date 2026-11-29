@@ -33,8 +33,8 @@ def parse_index(path=INDEX):
         if len(cols) < 3 or cols[0] in ("编号",):
             continue
         seq = cols[0].strip("* ").strip()
-        task_m = re.search(r"[A-Z]{1,2}(?:-[A-Z]+)?-\d+", cols[1])
-        tid = task_m.group(0) if task_m else seq
+        # tid = 编号列原值（含续令号 NNN-M），为唯一键；任务列单号在续令行会重复
+        tid = seq
         status = cols[2]
         # 末段结论提取（长文本取末尾六词结论）
         concl = status
