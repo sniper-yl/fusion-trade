@@ -71,7 +71,7 @@
   /* ---------- 布局 ---------- */
   main { flex: 1; display: flex; min-height: 0; }
   .sidebar {
-    width: 264px; background: var(--panel); border-right: 1px solid var(--border);
+    width: 284px; background: var(--panel); border-right: 1px solid var(--border);
     display: flex; flex-direction: column; flex-shrink: 0;
   }
   .panel-title {
@@ -84,7 +84,7 @@
   /* ---------- 标的池（行高 32px） ---------- */
   .stock-list { flex: 1; overflow-y: auto; }
   .stock-list-head {
-    display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px; gap: 6px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px 20px; gap: 6px;
     padding: 4px 12px; font-size: 11px; color: var(--dim); border-bottom: 1px solid var(--border);
     position: sticky; top: 0; background: var(--panel); z-index: 1;
   }
@@ -92,7 +92,7 @@
   .stock-item {
     height: 32px; padding: 0 12px; cursor: pointer;
     border-left: 2px solid transparent; border-bottom: 1px solid var(--line);
-    display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px; align-items: center; gap: 6px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px 20px; align-items: center; gap: 6px;
   }
   .stock-item:hover { background: var(--raise); }
   .stock-item.active { background: var(--accent-soft); border-left-color: var(--accent); }
@@ -153,7 +153,7 @@
   .subtabs button.active { color: #6ea0ff; border-bottom-color: var(--accent); font-weight: 500; }
 
   /* ---------- 盯盘中栏 ---------- */
-  .watch-center { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 12px; }
+  .watch-center { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 12px; overflow-y: auto; }
   .chart-card { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 220px; }
   .chart-toolbar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
   .chart-toolbar .sym { font-weight: 600; font-size: 15px; line-height: 20px; }
@@ -277,6 +277,31 @@
   .step.run { background: var(--accent-soft); color: #6ea0ff; }
   .hidden { display: none !important; }
 
+  /* ---------- v2 增补 ---------- */
+  .flag { color: var(--warn-text); }
+  .oos-badge {
+    display: inline-block; font-size: 11px; line-height: 16px; padding: 0 4px; margin-left: 4px;
+    border: 1px solid #5a4a24; border-radius: var(--r-sm); color: var(--warn-text);
+    vertical-align: middle; font-weight: 400;
+  }
+  .ph {
+    border: 1px dashed var(--border); border-radius: var(--r-sm);
+    padding: 8px 12px; font-size: 12px; line-height: 20px; color: var(--dim);
+  }
+  .review-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .layer-h {
+    display: flex; align-items: baseline; gap: 8px;
+    font-size: 13px; font-weight: 500; color: var(--text);
+  }
+  .layer-h span { font-size: 11px; color: var(--dim); font-weight: 400; }
+  .discipline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .stock-item .add {
+    width: 20px; height: 20px; padding: 0; line-height: 18px; font-size: 12px;
+    background: none; border: 1px solid var(--border); border-radius: var(--r-sm);
+    color: var(--dim); cursor: pointer; justify-self: end;
+  }
+  .stock-item .add:hover { border-color: var(--accent); color: #6ea0ff; }
+
   /* 滚动条 */
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -292,6 +317,7 @@
   <nav id="navTabs">
     <button data-page="market">大盘研判</button>
     <button class="active" data-page="watch">盯盘</button>
+    <button data-page="review">复盘 / 账户</button>
     <button data-page="backtest">回测</button>
     <button data-page="data">数据</button>
   </nav>
@@ -304,7 +330,7 @@
 <main>
   <aside class="sidebar" id="sidebarLeft">
     <div class="panel-title">今日选股 <small id="poolCount"></small></div>
-    <div class="stock-list-head"><span>名称 / 代码</span><span>现价</span><span>涨跌幅</span></div>
+    <div class="stock-list-head"><span>名称 / 代码</span><span>现价</span><span>涨跌幅</span><span></span></div>
     <div class="stock-list" id="stockList"></div>
     <div class="caption">来源 selection_results · 按选股批次</div>
   </aside>
@@ -352,7 +378,8 @@
           <div class="risk-box" id="judgeRisk"></div>
           <div class="caption" style="border:none;padding:9px 0 0;text-align:left;">
             数据源：stock_daily / stock_limit_up / stock_lianban / stock_zhaaban（数据时点 15:00）<br>
-            本页研判为系统当日输出，不构成投资建议
+            指数行情：store_sys_benchmark.index_benchmark（现 7 个品种，创业板指 399006 待补）<br>
+            gate1 前本区仅为版式示意：实现时未通过因子准入须整块显示「未启用」，不得填充任何结论
           </div>
         </div>
       </div>
@@ -391,6 +418,8 @@
       </div>
       <div class="kv-grid" id="verdictKv"></div>
       <div class="trend-grid" id="verdictTrend"></div>
+      <div class="layer-h" style="margin-top:10px">交易纪律检查 <span>规则项 · 只提示不阻断 · 不预测方向</span></div>
+      <div class="discipline" id="verdictDisc"></div>
       <ul class="basis-list" id="verdictBasis"></ul>
     </div>
   </section>
@@ -404,6 +433,46 @@
     <div class="right-body" id="rightBody"></div>
     <div class="caption">交易为手工录入 · 数据源 trade_log / position_snapshot</div>
   </aside>
+
+  <section class="page hidden" id="pageReview">
+    <div class="card">
+      <div class="card-h">账户总览 <small id="rvAsOf">交易为手工录入 · 数据时点 15:00</small></div>
+      <div class="card-b">
+        <div class="ph" id="rvEquityWarn">account_equity 表尚未建立：总资产与仓位占比暂以「持仓市值」口径示意。建表后本区自动切换为真实权益，仓位余量与最大回撤才具备分母。</div>
+        <div class="review-kpis" id="rvKpis" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <div class="card-h">权益与回撤 <small id="rvCurveNote">按平仓日累计 · 非账户净值</small></div>
+        <div class="card-b"><svg id="rvEquity" style="width:100%;height:180px;display:block"></svg></div>
+      </div>
+      <div class="card">
+        <div class="card-h">风险敞口 <small>只列事实，不给结论</small></div>
+        <div class="card-b" id="rvRisk"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">决策质量 · 研判准确率 <small>每日结论 vs 次日实际 · 累积曲线</small></div>
+      <div class="card-b">
+        <svg id="rvJudgeAcc" style="width:100%;height:132px;display:block"></svg>
+        <div class="ph" style="margin-top:8px">接入前保持空白：本图不得预填任何「准确率」数值，避免被读成验证通过。数据源 market_judgement 需补「结论类型 / 次日实际涨跌 / 是否应验」三列。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">决策日志 <small>为什么买 · 为什么放弃</small></div>
+      <div class="scroll" style="max-height:300px"><table id="rvDecision"></table></div>
+      <div class="caption">已成交记录取自 trade_log（含 decision_basis）；放弃记录需 trade_abandoned 有数据后并入，当前 0 行</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">持仓分布与盈利贡献 <small>复用盈亏分析口径</small></div>
+      <div class="card-b" id="rvDist"></div>
+    </div>
+  </section>
 
   <section class="page hidden" id="pageBacktest">
     <div class="card">
@@ -473,10 +542,11 @@
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <button class="btn btn-primary btn-lg" id="btnSync">开始同步</button>
-            <span class="muted" style="font-size:12px;">执行体：Windows 侧 sync_tdx_to_ubuntu.ps1（scp 至 super@172.18.56.80）</span>
+            <span class="muted" style="font-size:12px;">执行体：sync_tdx_to_ubuntu_v2.ps1 · 同步后自动跑清单自检（MISSING/SMALLER 非 0 退出码 2）</span>
           </div>
           <div class="log" id="syncLog">等待触发…</div>
           <div class="stats" id="syncStats"></div>
+          <div id="syncDiff"></div>
         </div>
       </div>
 
@@ -607,7 +677,7 @@ BT.results = { strategy: "小盘短线 v3.2", codes: "全A小盘", start_date: "
   const rnd = seededRand(4242);
   let eq = 500000; const pts = [{ d: "2026-03-01", v: eq }];
   const start = new Date(2026, 2, 1);
-  for (let i = 1; i <= 180; i++) {
+  for (let i = 1; i <= 271; i++) {
     const dt = new Date(start.getTime() + i * 86400000);
     eq *= 1 + (rnd() - 0.45) * 0.012;
     if (i === 62) eq *= 0.94;
@@ -664,7 +734,7 @@ const DATA_ASSETS = [
   ["stock_lianban 连板", "日频", "2026-01-05", "2026-11-27", "全A", "tdx_local", "正常"],
   ["stock_zhaaban 炸板", "日频", "2026-01-05", "2026-11-27", "全A", "tdx_local", "缺 11-25"],
   ["stock_lhb_detail 龙虎榜", "事件", "2026-01-05", "2026-11-27", "全A", "eastmoney", "正常"],
-  ["store_sys_benchmark 指数基准", "日频", "2025-01-02", "2026-11-27", "8 指数", "tdx_local", "正常"],
+  ["store_sys_benchmark 指数基准", "日频", "2025-01-02", "2026-11-27", "7 指数（缺 399006）", "tdx_local", "待补 399006"],
   ["store_sys_realtime 实时快照", "分钟", "2026-11-27", "2026-11-27", "全A", "eastmoney", "停更"]
 ];
 const ETL_STATE = [
@@ -684,7 +754,7 @@ const QUALITY = [
 // ==================== 持仓 / 盈亏计算 ====================
 function daysBetween(a, b) { return Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000)); }
 function computeBook() {
-  const byCode = {}, closed = [];
+  const byCode = {}, closed = [], daily = {};
   trades.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(t => {
     if (t.status === "未成交") return;
     const b = byCode[t.code] || (byCode[t.code] = { code: t.code, name: t.name, qty: 0, cost: 0, realized: 0, lots: [] });
@@ -696,6 +766,7 @@ function computeBook() {
       if (q > 0) {
         const pnl = (t.price - b.cost) * q;
         b.realized += pnl; b.qty -= q;
+        daily[t.date] = (daily[t.date] || 0) + pnl;
         const lot = b.lots.shift();
         if (lot) closed.push({ code: b.code, name: b.name, entryDate: lot.date, exitDate: t.date, qty: q,
           entry: lot.price, exit: t.price, pnl: pnl, ret: (t.price / lot.price - 1) * 100,
@@ -712,13 +783,11 @@ function computeBook() {
   });
   const mv = positions.reduce((a, p) => a + p.mv, 0);
   positions.forEach(p => { p.weight = mv ? p.mv / mv * 100 : 0; });
-  const realized = closed.reduce((a, c) => a + c.pnl, 0) + Object.values(byCode).reduce((a, b) => a + b.realized, 0);
+  const realized = Object.values(byCode).reduce((a, b) => a + b.realized, 0);
   const float = positions.reduce((a, p) => a + p.float, 0);
   const wins = closed.filter(c => c.pnl > 0), losses = closed.filter(c => c.pnl <= 0);
   const avgWin = wins.length ? wins.reduce((a, c) => a + c.pnl, 0) / wins.length : 0;
   const avgLoss = losses.length ? Math.abs(losses.reduce((a, c) => a + c.pnl, 0) / losses.length) : 0;
-  const daily = {};
-  closed.forEach(c => { daily[c.exitDate] = (daily[c.exitDate] || 0) + c.pnl; });
   let run = 0;
   const dailySeries = Object.keys(daily).sort().map(d => { run += daily[d]; return { d: d, v: run }; });
   const byName = {};
@@ -742,8 +811,12 @@ function renderStockList() {
     d.className += " sig-" + s.signal;
     d.innerHTML = '<span class="nm">' + s.name + '<i>' + s.code + '</i>' + mark + '</span>' +
       '<span class="px ' + cls(s.pct) + '">' + fmt(s.price) + '</span>' +
-      '<span class="pct ' + cls(s.pct) + '">' + pctTxt(s.pct) + '</span>';
+      '<span class="pct ' + cls(s.pct) + '">' + pctTxt(s.pct) + '</span>' +
+      '<button class="add" title="建仓并预填代码">＋</button>';
     d.addEventListener("click", function () { current = i; renderWatch(); });
+    d.querySelector(".add").addEventListener("click", function (e) {
+      e.stopPropagation(); current = i; renderWatch(); openModal();
+    });
     box.appendChild(d);
   });
 }
@@ -811,6 +884,15 @@ function renderChart() {
     tooltip.style.top = Math.max(6, my - 38) + "px";
   });
   overlay.addEventListener("mouseleave", function () { vL.style.display = hL.style.display = "none"; tooltip.style.display = "none"; });
+  // v2：点价带入成交价（图上取价，比手敲快且不串味）
+  overlay.addEventListener("click", function (e) {
+    const r = svg.getBoundingClientRect();
+    const y = e.clientY - r.top;
+    if (y < padT || y > baseY) return;
+    const price = min + (baseY - y) / ch * span;
+    window.__pickPrice = Math.round(price * 100) / 100;
+    openModal();
+  });
   el("chartFoot").innerHTML = "现价 <b class='" + cls(last.c - last.o) + "'>" + fmt(last.c) + "</b>" +
     "　涨跌幅 <b class='" + cls(last.c - last.o) + "'>" + pctTxt((last.c - last.o) / last.o * 100) + "</b>" +
     "　成交量 " + fmt(last.v / 10000, 0) + " 万手　均线 " + Object.keys(maOn).filter(n => maOn[n]).map(n => "MA" + n).join(" / ") +
@@ -931,6 +1013,122 @@ function drawPnlChart() {
   const t = mk("text", { x: 4, y: 12, "font-size": "10", fill: "var(--muted)" }); t.textContent = "累计 " + money(lastV); s.appendChild(t);
 }
 
+
+// ==================== 复盘 / 账户页 ====================
+function renderDiscipline() {
+  const s = stocks[current];
+  const pos = book.positions.find(p => p.code === s.code) || null;
+  const weight = pos ? pos.weight : 0;
+  const room = Math.max(0, 35 - weight);
+  const stop = supportOf(s) * 0.985;
+  const dist = (s.price - stop) / s.price * 100;
+  const days = pos ? pos.days : 0;
+  const cells = [
+    ["本票权重", fmt(weight, 1) + "%", "上限 35% · 余量 " + fmt(room, 1) + "pp", weight > 35 ? "flag" : ""],
+    ["建议止损位", fmt(stop), "近20日低点 × 0.985", ""],
+    ["距止损", fmt(dist, 1) + "%", "触发即离场，不加仓摊薄", dist < 3 ? "flag" : ""],
+    ["持仓天数", days + " 天", "时间止损上限 5 个交易日", days > 5 ? "flag" : ""],
+    ["市况过滤", "涨停 " + BREADTH.limitUp + " 家", "炸板率 " + BREADTH.bombRate + "% · 退潮期", ""]
+  ];
+  el("verdictDisc").innerHTML = cells.map(function (c) {
+    return '<div class="kv"><div class="l">' + c[0] + '</div><div class="v ' + c[3] + '">' + c[1] + '</div>' +
+      '<div class="l" style="margin-top:2px">' + c[2] + '</div></div>';
+  }).join("");
+}
+
+function renderReview() {
+  const b = book;
+  const mv = b.positions.reduce((a, p) => a + p.mv, 0);
+  const kpis = [
+    ["持仓市值", fmt(mv, 0), "", "非总资产 · 待 account_equity"],
+    ["累计已实现", money(b.realized), cls(b.realized), "trade_log 平仓口径"],
+    ["浮动盈亏", money(b.float), cls(b.float), "按最新价"],
+    ["胜率", fmt(b.winRate, 1) + "%", "", "已平仓 " + b.closed.length + " 笔"],
+    ["盈亏比", fmt(b.profitFactor, 2), "", "均盈 / 均亏"]
+  ];
+  el("rvKpis").innerHTML = kpis.map(function (k) {
+    return '<div class="stat"><div class="l">' + k[0] + '</div><div class="v ' + k[2] + '">' + k[1] +
+      '</div><div class="x">' + k[3] + '</div></div>';
+  }).join("");
+
+  // 风险敞口：单票最大权重 / 前三合计 / 距止损最近 / 超时持仓
+  const ps = b.positions.slice().sort((x, y) => y.weight - x.weight);
+  const top = ps[0], top3 = ps.slice(0, 3).reduce((a, p) => a + p.weight, 0);
+  let near = null;
+  ps.forEach(function (p) {
+    const st = stocks.find(x => x.code === p.code); if (!st) return;
+    const d = (p.price - supportOf(st) * 0.985) / p.price * 100;
+    if (!near || d < near.d) near = { name: p.name, d: d };
+  });
+  const over = ps.filter(p => p.days > 5).length;
+  el("rvRisk").innerHTML = [
+    ["单票最大权重", top ? top.name + " " + fmt(top.weight, 1) + "%" : "无持仓", top && top.weight > 35 ? "flag" : ""],
+    ["前三大合计", fmt(top3, 1) + "%", top3 > 70 ? "flag" : ""],
+    ["距止损最近", near ? near.name + " " + fmt(near.d, 1) + "%" : "—", near && near.d < 3 ? "flag" : ""],
+    ["超时持仓（>5日）", over + " 只", over > 0 ? "flag" : ""]
+  ].map(function (r) {
+    return '<div class="bar-row"><span class="nm" style="flex:0 0 108px">' + r[0] + '</span>' +
+      '<span class="val ' + r[2] + '" style="flex:1;text-align:left">' + r[1] + '</span></div>';
+  }).join("") + '<div class="caption" style="border:none;padding:6px 0 0">仓位占比以持仓市值合计为分母；真实仓位余量需 account_equity 就位后重算。</div>';
+
+  // 权益曲线
+  const sv = el("rvEquity"), W = sv.clientWidth || 700, H = 180;
+  sv.setAttribute("viewBox", "0 0 " + W + " " + H); sv.innerHTML = "";
+  const d = b.dailySeries;
+  if (!d.length) {
+    sv.appendChild(mk("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": "12", fill: "var(--dim)" })).textContent = "暂无平仓记录";
+  } else {
+    const vals = d.map(x => x.v), mn = Math.min(0, Math.min.apply(null, vals)), mx = Math.max(0, Math.max.apply(null, vals));
+    const sp = (mx - mn) || 1, padB = 18;
+    const yOf = v => H - padB - ((v - mn) / sp) * (H - padB - 8);
+    const xOf = i => 8 + (W - 70) * i / (d.length - 1 || 1);
+    [0, 0.5, 1].forEach(function (t) {
+      const v = mn + sp * t;
+      sv.appendChild(mk("line", { x1: 8, y1: yOf(v), x2: W - 62, y2: yOf(v), stroke: "var(--border)", "stroke-width": "0.5" }));
+      const tx = mk("text", { x: W - 56, y: yOf(v) + 3.5, "font-size": "10", fill: "var(--muted)" });
+      tx.textContent = fmt(v, 0); sv.appendChild(tx);
+    });
+    sv.appendChild(mk("polyline", { points: d.map((x, i) => xOf(i).toFixed(1) + "," + yOf(x.v).toFixed(1)).join(" "),
+      fill: "none", stroke: "var(--accent)", "stroke-width": "1.6" }));
+    const last = d[d.length - 1];
+    sv.appendChild(mk("circle", { cx: xOf(d.length - 1), cy: yOf(last.v), r: 3, fill: last.v >= 0 ? "var(--up)" : "var(--down)" }));
+    el("rvCurveNote").textContent = "按平仓日累计（仅已平仓部分）· 末值 " + money(last.v) + " · 非账户净值";
+  }
+
+  // 研判准确率：空白框架（禁止预填）
+  const ja = el("rvJudgeAcc"), JW = ja.clientWidth || 700, JH = 132;
+  ja.setAttribute("viewBox", "0 0 " + JW + " " + JH); ja.innerHTML = "";
+  for (let g = 0; g <= 2; g++) {
+    const y = 10 + g * ((JH - 30) / 2);
+    ja.appendChild(mk("line", { x1: 8, y1: y, x2: JW - 8, y2: y, stroke: "var(--border)", "stroke-width": "0.5" }));
+  }
+  const jt = mk("text", { x: JW / 2, y: JH / 2, "text-anchor": "middle", "font-size": "12", fill: "var(--dim)" });
+  jt.textContent = "待接入 · 不在原型中预填数值"; ja.appendChild(jt);
+
+  // 决策日志
+  const rows = b.closed.slice().reverse().map(function (c) {
+    return "<tr><td>" + c.entryDate + "</td><td>" + c.name + "</td><td>已买</td>" +
+      '<td style="white-space:normal;max-width:420px">' + (c.basis || "—") + "</td><td>" + c.tag + "</td>" +
+      '<td class="' + cls(c.ret) + '">' + pctTxt(c.ret) + " · " + c.days + " 天</td></tr>";
+  });
+  b.positions.forEach(function (p) {
+    rows.unshift("<tr><td>" + "—" + "</td><td>" + p.name + "</td><td>持有</td>" +
+      '<td style="white-space:normal;max-width:420px">—</td><td>—</td>' +
+      '<td class="' + cls(p.float) + '">' + pctTxt(p.floatPct) + " · " + p.days + " 天</td></tr>");
+  });
+  el("rvDecision").innerHTML = '<thead><tr><th>日期</th><th>标的</th><th>动作</th><th>依据</th><th>形态</th><th>结果</th></tr></thead><tbody>' +
+    (rows.length ? rows.join("") : '<tr><td colspan="6" class="muted">暂无记录</td></tr>') + "</tbody>";
+
+  // 持仓分布
+  const maxW = ps.length ? ps[0].weight : 1;
+  el("rvDist").innerHTML = ps.length
+    ? ps.map(function (p) {
+        return '<div class="bar-row"><span class="nm">' + p.name + '</span><span class="bar"><i style="left:0;width:' +
+          (p.weight / maxW * 100) + '%;background:var(--accent)"></i></span><span class="val">' + fmt(p.weight, 1) + '%</span></div>';
+      }).join("")
+    : '<div class="muted" style="font-size:12px">当前无持仓</div>';
+}
+
 // ==================== 大盘页 ====================
 function sparkPath(seed, base, chg, w, h) {
   const rnd = seededRand(seed), close = base * (1 + chg / 100), n = 60, pts = [];
@@ -985,16 +1183,27 @@ function renderMarket() {
 
 // ==================== 回测页 ====================
 let btTab = "trades";
+const OOS_START = "2026-11-06";
 function renderBtStats() {
   const r = BT.results;
-  el("btStats").innerHTML = [
-    ["累计收益", pctTxt(r.total_return), cls(r.total_return), "期末权益 " + fmt(r.final_equity, 0) + " 元"],
-    ["年化收益", pctTxt(r.annual_return), cls(r.annual_return), "区间 " + r.start_date + " ~ " + r.end_date],
-    ["最大回撤", pctTxt(r.max_drawdown), "down", "回撤区间见净值图"],
-    ["夏普", fmt(r.sharpe, 2), r.sharpe >= 1 ? "up" : "", "含无风险利率 2%"],
-    ["胜率", fmt(r.win_rate, 1) + "%", "", "已平仓口径"],
-    ["交易笔数", String(r.n_trades), "", "未成交 " + r.n_unfilled + " 笔"]
-  ].map(s => '<div class="stat"><div class="l">' + s[0] + '</div><div class="v ' + s[2] + '">' + s[1] + '</div><div class="x">' + s[3] + '</div></div>').join("");
+  const eq = BT.equity || [];
+  let oosRet = null, i0 = eq.findIndex(x => x.d >= OOS_START);
+  if (i0 > 0 && i0 < eq.length) oosRet = (eq[eq.length - 1].v / eq[i0 - 1].v - 1) * 100;
+  const rows = [
+    ["累计收益", pctTxt(r.total_return), cls(r.total_return), "期末权益 " + fmt(r.final_equity, 0) + " 元", "含OOS"],
+    ["年化收益", pctTxt(r.annual_return), cls(r.annual_return), "区间 " + r.start_date + " ~ " + r.end_date, "含OOS"],
+    ["最大回撤", pctTxt(r.max_drawdown), "down", "回撤区间见净值图", "含OOS"],
+    ["夏普", fmt(r.sharpe, 2), r.sharpe >= 1 ? "up" : "", "含无风险利率 2%", "含OOS"],
+    ["胜率", fmt(r.win_rate, 1) + "%", "", "已平仓口径", "含OOS"],
+    ["交易笔数", String(r.n_trades), "", "未成交 " + r.n_unfilled + " 笔", "含OOS"]
+  ];
+  if (oosRet !== null) rows.push(["样本外收益", pctTxt(oosRet), cls(oosRet), OOS_START + " 起 · 封存区回放", "OOS"]);
+  el("btStats").innerHTML = rows.map(function (s) {
+    return '<div class="stat"><div class="l">' + s[0] + '<span class="oos-badge">' + s[4] + '</span></div>' +
+      '<div class="v ' + s[2] + '">' + s[1] + '</div><div class="x">' + s[3] + '</div></div>';
+  }).join("") +
+    '<div style="grid-column:1/-1;padding:2px;font-size:11px;color:var(--dim);line-height:18px">' +
+    OOS_START + ' 起为样本外封存区：该区间不得用于参数选择。标「含OOS」的指标跨了封存区，不能当作纯样本内表现引用。</div>';
   el("btCurveNote").textContent = r.strategy + " · " + r.codes + " · 初始 " + fmt(r.initial_capital, 0) + " 元";
 }
 function renderBtChart() {
@@ -1099,12 +1308,28 @@ function renderBtSub() {
 function renderDataPage() {
   el("dataAssets").innerHTML = "<thead><tr><th>数据集</th><th>频率</th><th>覆盖起</th><th>覆盖止</th><th>标的范围</th><th>来源</th><th>质量状态</th></tr></thead><tbody>" +
     DATA_ASSETS.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] +
-      "</td><td>" + r[5] + '</td><td class="' + (r[6] === "正常" ? "" : "down") + '">' + r[6] + "</td></tr>").join("") + "</tbody>";
+      "</td><td>" + r[5] + '</td><td class="' + (r[6] === "正常" ? "" : "flag") + '">' + r[6] + "</td></tr>").join("") + "</tbody>";
   el("etlTable").innerHTML = "<thead><tr><th>任务</th><th>最近完成</th><th>备注</th></tr></thead><tbody>" +
     ETL_STATE.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>").join("") + "</tbody>";
   el("qualityTable").innerHTML = "<thead><tr><th>表</th><th>日期</th><th>问题</th><th>说明</th><th>状态</th></tr></thead><tbody>" +
     QUALITY.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] +
-      '</td><td class="' + (r[4] === "已解决" ? "" : "down") + '">' + r[4] + "</td></tr>").join("") + "</tbody>";
+      '</td><td class="' + (r[4] === "已解决" ? "" : "flag") + '">' + r[4] + "</td></tr>").join("") + "</tbody>";
+}
+function renderSyncDiff(fixed) {
+  const rows = [["漏传 MISSING", "0", "0", "源端有、目标端无"],
+    ["少传 SMALLER", "1", "0", "目标端文件更小"],
+    ["mtime 落后 MTIME_LAG", "42", "0", "源端更新更近"],
+    ["冗余 EXTRA", "0", "0", "目标端多出、源端无"]];
+  el("syncDiff").innerHTML = '<div class="scroll" style="margin-top:10px"><table>' +
+    '<thead><tr><th>自检项</th><th class="num">同步前</th><th class="num">同步后</th><th>含义</th></tr></thead><tbody>' +
+    rows.map(function (r) {
+      const after = fixed ? r[2] : "—";
+      return "<tr><td>" + r[0] + '</td><td class="num down">' + r[1] + '</td><td class="num">' + after +
+        "</td><td>" + r[3] + "</td></tr>";
+    }).join("") + "</tbody></table></div>" +
+    '<div style="padding:6px 2px 0;font-size:11px;color:var(--dim);line-height:18px">' +
+    (fixed ? "同步后四类计数已全部归零，可进入入库步骤。" : "尚未执行本轮同步：上表为上次检测到的差异。任一项不为 0 时同步脚本以退出码 2 中止，不进入入库。") +
+    "</div>";
 }
 function runSync() {
   const log = el("syncLog"), stats = el("syncStats");
@@ -1128,6 +1353,7 @@ function runSync() {
       clearInterval(timer);
       stats.innerHTML = [["已传文件", "23", ""], ["传输数据", "12.2 MB", ""], ["跳过", "118", ""], ["耗时", "41 秒", ""]]
         .map(s => '<div class="stat"><div class="l">' + s[0] + '</div><div class="v">' + s[1] + '</div></div>').join("");
+      renderSyncDiff(true);
       return;
     }
     log.innerHTML += '<span class="' + lines[i][1] + '">' + lines[i][0] + "</span>\n";
@@ -1173,7 +1399,8 @@ function runIngest() {
 function openModal() {
   const sel = el("fCode");
   sel.innerHTML = stocks.map(s => '<option value="' + s.code + '"' + (s.code === stocks[current].code ? " selected" : "") + ">" + s.name + " " + s.code + "</option>").join("");
-  el("fPrice").value = stocks[current].price.toFixed(2);
+  el("fPrice").value = (window.__pickPrice || stocks[current].price).toFixed(2);
+  window.__pickPrice = null;
   el("modalMask").classList.add("show");
 }
 function saveTrade() {
@@ -1185,7 +1412,7 @@ function saveTrade() {
     target: el("fTarget").value, basis: el("fBasis").value, tag: el("fTag").value, status: el("fStatus").value });
   el("modalMask").classList.remove("show");
   book = computeBook();
-  renderWatch(); renderRight();
+  renderWatch(); renderRight(); renderReview();
 }
 el("btnRecord").addEventListener("click", openModal);
 el("btnCancel").addEventListener("click", function () { el("modalMask").classList.remove("show"); });
@@ -1235,13 +1462,15 @@ el("navTabs").addEventListener("click", function (e) {
   el("pageMarket").classList.toggle("hidden", page !== "market");
   el("pageBacktest").classList.toggle("hidden", page !== "backtest");
   el("pageData").classList.toggle("hidden", page !== "data");
+  el("pageReview").classList.toggle("hidden", page !== "review");
   if (page === "market") renderMarket();
   if (page === "backtest") { renderBtStats(); renderBtChart(); renderBtTimeline(); renderBtSub(); }
   if (page === "data") renderDataPage();
+  if (page === "review") renderReview();
 });
-window.addEventListener("resize", function () { renderChart(); renderMarket(); renderBtChart(); });
+window.addEventListener("resize", function () { renderChart(); renderMarket(); renderBtChart(); renderReview(); });
 
-function renderWatch() { renderStockList(); renderChart(); renderVerdict(); }
+function renderWatch() { renderStockList(); renderChart(); renderVerdict(); renderDiscipline(); }
 el("nowText").textContent = new Date().toLocaleDateString("zh-CN") + " " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
 // 初始页＝盯盘（原版此处缺一行，导致打开即空白）
 el("sidebarLeft").classList.remove("hidden");
@@ -1252,6 +1481,14 @@ renderRight();
 renderMarket();
 renderBtStats(); renderBtChart(); renderBtTimeline(); renderBtSub();
 renderDataPage();
+renderDiscipline();
+renderSyncDiff(false);
+// 深链：#review / #backtest 等，便于验收截图与定位（不改默认页）
+(function () {
+  const p = (location.hash || "").replace("#", "");
+  const btn = document.querySelector('#navTabs button[data-page="' + p + '"]');
+  if (btn) btn.click();
+})();
 </script>
 </body>
 </html>
