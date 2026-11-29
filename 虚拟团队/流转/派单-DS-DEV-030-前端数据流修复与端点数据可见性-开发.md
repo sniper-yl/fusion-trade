@@ -46,6 +46,18 @@
 - `/ws/messages` WebSocket 端点：同口径，表缺失时连接后即关或空推送
 - console 3 类警告（key/TabPane/Spin tip）顺手清理
 
+### R-4：清除铃铛 mock 通知（⚠️ R1 红线，PM Playwright 实测发现，QA-141 盲区）
+
+- `web/src/components/layout/TopBar.tsx` L27-32 `mockNotifications` 硬编码 4 条假通知（"涨停预警 sh.600519 涨停，成交额 12.5 亿"等），铃铛未读数"3"即此假数据——**消息无源却展示不存在的涨停预警，违反 R1 禁造数 + AR-066 无源空态禁 mock**
+- 修复：删除 mock 数组，通知列表改空态（与 useMessages 口径一致），未读数=0 或隐藏铃铛角标；待 `/api/messages` 端点就绪后接真实源
+- `toggleTheme` L18-22 注释「需要 dispatch 更新主题状态」——补 dispatch 同步 Context（当前只改 DOM 属性，UI 状态可能不同步）
+
+### R-5：TopBar 裸样式修复（PM Playwright 实测实锤，非浏览器缓存）
+
+- 实测证据（PM-744，Playwright 新会话无缓存）：主区 AntD 组件样式正常，**TopBar 整条裸奔**（汉堡/浅色切换/搜索框/铃铛全为原始 HTML 元素样式）——`TopBar.css` 已 import 但样式未生效
+- 排查方向：① JSX 实际渲染结构是否使用了 TopBar.css 定义外的类名（`.topbar/.search-button/.search-placeholder` 是否被引用）② 该段 JSX 是否被组件库容器覆盖 ③ build 后 CSS 顺序
+- 验收：TopBar 视觉与 AntD 主题一致（对照主区组件），浅/深色主题下均正常
+
 ---
 
 ## 三、验收门槛
@@ -58,7 +70,10 @@
 | 4 | `/api/messages` 表缺失返回空态不报错 | curl |
 | 5 | 红线：ECharts 唯一 / 三禁字段零渲染 / 禁 score·rank·方向词 / 生产库零写 / demo 零改 | grep + git diff |
 | 6 | npm run build 通过 | 独立重跑 |
-| 7 | R11 独立复核 | 测试/质量 |
+| 7 | **铃铛无假通知**（mockNotifications 删除，角标 0 或隐藏） | grep mock + 浏览器实测 |
+| 8 | **TopBar 样式生效**（与主区 AntD 主题一致，浅/深色两态截图） | 浏览器实测 |
+| 9 | **PM 浏览器实测验收**：交付后 PM 以 Playwright 实测截图+DOM 断言确认（成交流水有行/指数卡有值/TopBar 正常/console 0 错误）后才进粗评 | PM-744 流程 |
+| 10 | R11 独立复核 | 测试/质量 |
 
 ---
 
