@@ -13,7 +13,8 @@
 
 告警落点（用户偏好 B62-02：不上任何用户页面，只落 agent 侧日志）：
   - 写 data/dsde125/guard_log/guard_<日期>.json + guard_log/latest.json（最新快照）
-  - 退出码：0=正常 / 1=告警（供计划任务记录，不弹窗、不上页面）
+  - 退出码（DS-DE-224 R-2 加固）：0=脚本正常完成（含 ALERT 告警，systemd 不标 failed）/
+    1=脚本自身崩溃（比对无法完成，traceback 落 stdout）
 
 用法：
   python scripts/dsde125_integrity_guard.py                 # 自检当日（生产库 mode=ro 读）
@@ -108,12 +109,20 @@ def main():
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
-    res = run_check(args.prod_db, args.rt_db, simulate_lag=args.simulate_lag)
-    # 落 agent 侧日志
-    day = datetime.now().strftime("%Y%m%d")
-    logs = [snapshot(f"guard_{day}.json"), snapshot("latest.json")]
-    for p in logs:
-        p.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 【DS-DE-224 R-2 退出码语义加固】正常完成（OK/ALERT）= exit 0：告警仍写 guard_log/
+    #   latest.json（不丢），systemd 不再标 failed；仅脚本自身崩溃（比对无法完成，
+    #   如库文件不可达）= exit 1 + traceback。
+    try:
+        res = run_check(args.prod_db, args.rt_db, simulate_lag=args.simulate_lag)
+        # 落 agent 侧日志
+        day = datetime.now().strftime("%Y%m%d")
+        logs = [snapshot(f"guard_{day}.json"), snapshot("latest.json")]
+        for p in logs:
+            p.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
 
     if not args.quiet:
         print(f"[integrity-guard] status={res['status']} "
@@ -121,8 +130,8 @@ def main():
               f"非空率={res['nonnull_rate_latest']}≥{NONNULL_RATE_MIN}={res['checks']['nonnull_rate_ok']}) "
               f"alerts={res['alerts']} simulate_lag={args.simulate_lag}")
         print(f"[sink] 已写 {list(logs)}")
-    # 退出码：0 正常 / 1 告警
-    sys.exit(0 if res["status"] == "OK" else 1)
+    # 退出码：0=正常完成（含 ALERT 告警）/ 1=脚本崩溃（DS-DE-224 R-2）
+    sys.exit(0)
 
 
 if __name__ == "__main__":

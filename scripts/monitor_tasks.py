@@ -1238,11 +1238,18 @@ def main():
     runner = MonitorRunner(Path(args.config))
     if args.once:
         print(f"[{datetime.now().isoformat()}] 执行单次检查...")
-        results = runner.run_once(only_task=args.task)
+        # 【DS-DE-224 R-1 退出码语义加固】检查正常完成（含告警/CRITICAL）= exit 0：
+        #   systemd 不再标 failed；告警仍全量落 monitor_*.jsonl + alert_state（不丢）。
+        #   仅脚本自身崩溃（检查无法完成，如配置加载异常致 run_once 抛错）= exit 1 + traceback。
+        try:
+            results = runner.run_once(only_task=args.task)
+        except Exception:
+            traceback.print_exc()
+            sys.exit(1)
         passed = sum(1 for r in results if r.passed)
         total = len(results)
-        print(f"完成: {passed}/{total} 通过")
-        sys.exit(0 if all(r.passed for r in results) else 1)
+        print(f"完成: {passed}/{total} 通过（未通过项为告警，退出码 0——DS-DE-224 R-1）")
+        sys.exit(0)
     elif args.daemon:
         runner.run_daemon(args.interval)
     else:
