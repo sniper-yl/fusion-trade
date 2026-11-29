@@ -92,7 +92,7 @@ echo "【全景检查结论】(带标注输出)"
 echo "========================================"
 
 # 扫描索引非结案项
-NON_CLOSED=$(grep -E '^\| \*\*[0-9]{3}\*\*' "$INDEX_FILE" | grep -v '✅' | grep -v '⛔' | wc -l)
+NON_CLOSED=$(grep -E '^\| \*\*[0-9]+(-[0-9]+)?\*\*' "$INDEX_FILE" | grep -vE "结案|作废" | wc -l)
 echo "非结案项：$NON_CLOSED 条"
 
 # 列出所有非结案项

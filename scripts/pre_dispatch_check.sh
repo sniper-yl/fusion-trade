@@ -40,11 +40,12 @@ fi
 # 1. 读索引实行
 echo ""
 echo "【1/3】读索引实行..."
-INDEX_LINE=$(grep -n "| \*\*[0-9]*\*\* | \*\*$TASK_ID\*\*" "虚拟团队/流转/00-任务闭环索引.md" 2>/dev/null || true)
+INDEX_LINE=$(grep -nE "^\| \*\*[0-9]+(-[0-9]+)?\*\* \| \*\*${TASK_ID}\*\*" "虚拟团队/流转/00-任务闭环索引.md" 2>/dev/null || true)
 if [ -n "$INDEX_LINE" ]; then
     echo "  索引行：$INDEX_LINE" | sed 's/^/  /'
     # 提取状态
-    STATUS=$(echo "$INDEX_LINE" | grep -oE '(✅|🟡|🆕|⛔)[^|]*' | head -1)
+    STATUS=$(echo "$INDEX_LINE" | grep -oE "(复核通过|已派发|执行中|待复核|结案|暂缓|作废)" | tail -1)
+    if [ -z "$STATUS" ]; then STATUS="未识别（需人工判读）"; fi
     echo "  当前状态：$STATUS"
 else
     echo "  ⚠️ 索引中未找到该任务"
