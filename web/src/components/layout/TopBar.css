@@ -1,0 +1,29 @@
+/* TopBar 样式 - 顶栏 Logo/搜索/通知/用户菜单 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 24px;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.search-button {
+  display: flex;
+  align-items: center;
+  gap: 8;
+  padding: '6px 12px';
+  border: '1px solid #eef0f3';
+  border-radius: 6;
+  background: '#fafbfc';
+  cursor: pointer;
+}
+
+.search-placeholder {
+  color: '#6b7280';
+  font-size: 12;
+}

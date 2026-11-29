@@ -9,7 +9,7 @@ import { Card, Select, Space, Tooltip, Button, Tag } from 'antd';
 
 type KlineItem = {
   trade_date: string;
-  open: number; high: number; low: number; close: number; volume: number;
+  open?: number; high?: number; low?: number; close: number; volume: number;
 };
 
 interface ChartProps {
@@ -98,8 +98,13 @@ export const TradingChart: React.FC<ChartProps> = ({
     chartRef.current = chart;
 
     const dates = data.map(d => d.trade_date);
-    const kline = data.map(d => [d.open, d.close, d.low, d.high]);
-    const volumes = data.map(d => ({ value: d.volume, itemStyle: { color: d.close >= d.open ? '#c62828' : '#1b8b3a' } }));
+    const kline = data.map(d => [
+      d.open ?? d.close,    // fallback to close if open missing
+      d.close,
+      d.low ?? d.close,     // fallback to close if low missing
+      d.high ?? d.close     // fallback to close if high missing
+    ]);
+    const volumes = data.map(d => ({ value: d.volume, itemStyle: { color: d.close >= (d.open ?? d.close) ? '#c62828' : '#1b8b3a' } }));
 
     // 生成 MA 线数据
     const series: any[] = [{

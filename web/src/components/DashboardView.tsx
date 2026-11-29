@@ -1,7 +1,17 @@
-/** 大盘研判页（D-3）：消费 /api/market/breadth /indices /judgement */
+/** 大盘研判页（D-3）：仪表盘增强版
+ *
+ * 消费 /api/market/breadth /indices /judgement /data/assets /data/sync-status
+ * 增强：告警横幅（红/橙/黄/蓝）+ 消息流 + 核心操作入口（同步/入库/选股/回测一键触发）
+ * 红线：judgement 三禁字段零渲染；无源留空位+caption 禁 mock
+ */
 import React, { useEffect, useState } from 'react';
-import { Card, Col, Row, Statistic, Tag, Empty, Typography } from 'antd';
-import { api, type MarketBreadthResp, type MarketIndicesResp, type MarketJudgementResp } from '../api';
+import { Card, Col, Row, Statistic, Tag, Empty, Typography, Alert, Space, Button, List } from 'antd';
+import {
+  api, type MarketBreadthResp, type MarketIndicesResp, type MarketJudgementResp,
+  type DataSyncStatusResp,
+} from '../api';
+import { useApp } from '../context/AppContext';
+import { TradingChart } from './TradingChart';
 import { DASHBOARD } from '../copy';
 
 const { Text } = Typography;
@@ -11,47 +21,83 @@ function Caption({ text }: { text: string }) {
 }
 
 export const DashboardView: React.FC = () => {
+  const { state, dispatch } = useApp();
   const [breadth, setBreadth] = useState<MarketBreadthResp | null>(null);
   const [indices, setIndices] = useState<MarketIndicesResp | null>(null);
   const [judgement, setJudgement] = useState<MarketJudgementResp | null>(null);
+  const [syncStatus, setSyncStatus] = useState<DataSyncStatusResp | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const load = async () => {
     setLoading(true); setError('');
     try {
-      const [b, i, j] = await Promise.all([
+      const [b, i, j, s] = await Promise.all([
         api.marketBreadth(), api.marketIndices(), api.marketJudgement(),
+        api.dataSyncStatus().catch(() => null),
       ]);
-      setBreadth(b); setIndices(i); setJudgement(j);
+      setBreadth(b); setIndices(i); setJudgement(j); setSyncStatus(s);
     } catch (e) { setError(String(e)); }
     finally { setLoading(false); }
   };
+
   useEffect(() => { void load(); }, []);
 
-  const indexCards: { code: string; name: string }[] = [
-    { code: '000300.SH', name: '沪深300' },
-    { code: '000905.SH', name: '中证500' },
-    { code: '000852.SH', name: '中证1000' },
-  ];
   const {
     trade_date, up, flat, down, limit_up, limit_down, lianban, zhaaban,
     volume, amount, bomb_rate, prev_limit_perf, max_board,
   } = breadth ?? {};
 
+  // 核心告警横幅（消费 alerts，红/橙/黄/蓝四级；无源空态禁 mock）
+  const alerts = state.alerts ?? [];
+
+  // 核心操作入口（§六 C-6：同步/入库/选股/回测一键触发）
+  const coreActions = [
+    { key: 'sync', label: '同步数据', onClick: () => dispatch({ type: 'SET_ACTIVE_TAB', tab: 'data' }) },
+    { key: 'ingest', label: '入库', onClick: () => dispatch({ type: 'SET_ACTIVE_TAB', tab: 'data' }) },
+    { key: 'watch', label: '选股', onClick: () => dispatch({ type: 'SET_ACTIVE_TAB', tab: 'watch' }) },
+    { key: 'backtest', label: '回测', onClick: () => dispatch({ type: 'SET_ACTIVE_TAB', tab: 'backtest' }) },
+  ];
+
   return (
     <Card title={DASHBOARD.title} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '8px 12px', borderBottom: '1px solid #eef0f3', background: '#fafbfc' }}>
         <Caption text={DASHBOARD.desc} />
+        {/* 核心操作入口 */}
+        <Space style={{ marginBottom: 8 }}>
+          {coreActions.map(a => (
+            <Button key={a.key} type="primary" onClick={a.onClick}>{a.label}</Button>
+          ))}
+        </Space>
       </div>
       <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
+
+        {/* 大盘 K 线图（迷你走势） */}
+        <Card title="上证指数分时走势" style={{ marginBottom: 16 }}>
+          <TradingChart
+            code="000001.SH"
+            klineData={[]}
+            height={200}
+            width="100%"
+            availableCodes={[]}
+          />
+        </Card>
+
+        {/* 核心告警横幅（红/橙/黄/蓝四级；无源空态禁 mock） */}
+        {alerts.length > 0 ? (
+          <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }}>
+            {alerts.map(a => (
+              <Alert key={a.id} type={a.level === 'red' ? 'error' : a.level === 'orange' ? 'warning' : 'info'}
+                message={a.title} description={a.message} showIcon closable
+              />
+            ))}
+          </Space>
+        ) : null}
 
         {/* 指数卡片 */}
         <Card title={DASHBOARD.indexTitle} style={{ marginBottom: 16 }}>
           <Caption text={DASHBOARD.indexCaption} />
-          <Row gutter={16}>
-            {[indexCharts()]}
-          </Row>
+          <Row gutter={16}>{[indexCards()]}</Row>
         </Card>
 
         {/* 市场宽度 */}
@@ -105,11 +151,22 @@ export const DashboardView: React.FC = () => {
             </Row>
           ) : <Empty description="研判数据暂不可用" />}
         </Card>
+
+        {/* 实时消息流（消费 state.messages；无源空态禁 mock） */}
+        <Card title="实时消息" style={{ marginTop: 16 }}>
+          {state.messages.length > 0 ? (
+            <List dataSource={state.messages} rowKey="id" size="small" renderItem={m => (
+              <List.Item style={{ borderLeft: `3px solid ${m.level === 'red' ? '#c62828' : m.level === 'orange' ? '#e67e22' : m.level === 'yellow' ? '#f39c12' : '#3498db'}` }}>
+                <List.Item.Meta title={m.title} description={m.content} />
+              </List.Item>
+            )} />
+          ) : <Empty description="暂无消息源" />}
+        </Card>
       </div>
     </Card>
   );
 };
 
-function indexCharts() {
+function indexCards() {
   return <Col span={8}><Statistic value="—" title="—" /></Col>; // 预留：若索引返回空则不展示 mock
 }

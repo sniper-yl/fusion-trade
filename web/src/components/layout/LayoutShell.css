@@ -1,0 +1,123 @@
+.layout-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 100vh;
+  background: #f4f6f9;
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: #1f2733;
+  transition: background 0.3s, color 0.3s;
+}
+
+.layout-shell.dark {
+  background: #14161a;
+  color: #e0e6ed;
+}
+
+.layout-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* 侧边栏折叠状态 */
+.layout-shell.sidebar-collapsed .sidebar {
+  width: 64px;
+}
+
+.layout-shell.sidebar-collapsed .sidebar .panel-title,
+.layout-shell.sidebar-collapsed .sidebar .stock-item .name,
+.layout-shell.sidebar-collapsed .sidebar .stock-item .code,
+.layout-shell.sidebar-collapsed .sidebar .caption,
+.layout-shell.sidebar-collapsed .sidebar .panel-title small {
+  display: none;
+}
+
+.layout-shell.sidebar-collapsed .sidebar .stock-item {
+  justify-content: center;
+  padding: 9px 0;
+}
+
+.layout-shell.sidebar-collapsed .sidebar .stock-item .right {
+  display: none;
+}
+
+.layout-shell.sidebar-collapsed .main-view {
+  margin-left: 0;
+}
+
+/* 响应式断点 */
+@media (max-width: 1199px) {
+  .layout-shell:not(.sidebar-collapsed) .sidebar {
+    position: fixed;
+    left: 0;
+    top: 50px;
+    bottom: 0;
+    z-index: 100;
+    box-shadow: 4px 0 16px rgba(0,0,0,0.08);
+  }
+  
+  .layout-shell.sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+  }
+}
+
+@media (max-width: 767px) {
+  .layout-shell {
+    .sidebar {
+      transform: translateX(-100%);
+    }
+    
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    
+    .main-view {
+      margin-left: 0;
+    }
+    
+    .right-col {
+      position: fixed;
+      right: 0;
+      top: 50px;
+      bottom: 0;
+      width: 100%;
+      max-width: 100vw;
+      z-index: 99;
+      transform: translateX(100%);
+    }
+    
+    .right-col.open {
+      transform: translateX(0);
+    }
+  }
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c8d1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a6adb8;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #4a4f5a;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #5a5f6a;
+}

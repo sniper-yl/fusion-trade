@@ -123,7 +123,12 @@ export const WatchView: React.FC = () => {
               {/* K线图 */}
               <Card title={WATCH.klineTitle} style={{ flex: 1 }}>
                 <div style={{ height: 400 }}>
-                  <TradingChart code={selectedCode} klineData={[]} availableCodes={[]} height={400} />
+                  <TradingChart 
+                    code={selectedCode} 
+                    klineData={watch?.series || []} 
+                    availableCodes={[]} 
+                    height={400} 
+                  />
                 </div>
               </Card>
               {/* 研判（§四.3：仅条件命中事实陈述） */}
