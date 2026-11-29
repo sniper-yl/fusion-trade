@@ -1,16 +1,16 @@
-# 派单 DS-INFRA-006 · 数据资产新鲜度视图与接口（P-05）→ 系统线
+# 派单 DS-DEV-033 · 数据资产新鲜度视图与接口（P-05）→ 系统线
 
 | 项 | 值 |
 |---|---|
-| **单号** | **DS-INFRA-006**（双查：流转 0 / 索引 0 / 台账 0） |
+| **单号** | **DS-DEV-033**（双查：流转 0 / 索引 0 / 台账 0） |
 | **索引条目** | #477（PM 派单后回写主表） |
 | **台账回合** | PM-768（本派单回合）；交付回合 **DEV-xxx**（交付时自取） |
 | **派发角色** | PM（系统线） |
 | **承接角色** | 系统线 |
 | **性质** | 建视图 + 改接口（含代码改动 → 必派 R11） |
 | **优先级** | **P1（第一批第 4 张）** |
-| **前置** | DS-INFRA-004（P-02）补数完成 —— **但视图本体现可先建**，`lag` 会如实显示"落后 15"，属正确行为 |
-| **依据** | `PM落地清单` §三 P-05；`派单-数据缺口-DS-INFRA-003.md` 动作 6；2026-11-30 06:5x PM 实测 |
+| **前置** | DS-DE-227（P-02）补数完成 —— **但视图本体现可先建**，`lag` 会如实显示"落后 15"，属正确行为 |
+| **依据** | `PM落地清单` §三 P-05；`派单-数据缺口-DS-DEV-032.md` 动作 6；2026-11-30 06:5x PM 实测 |
 
 ---
 
@@ -73,7 +73,7 @@ def data_assets():
    SELECT MAX(trade_date) FROM realtime_daily_snapshot
     WHERE trade_date IN (SELECT trade_date FROM trade_calendar)
    ```
-   理由：#6 的脏行（11-29）会让 `latest` 超前于基准、`lag` 变成负数。**本单不能依赖 DS-INFRA-005 先把脏行清完**（两单并行），视图必须自己防御。
+   理由：#6 的脏行（11-29）会让 `latest` 超前于基准、`lag` 变成负数。**本单不能依赖 DS-DE-228 先把脏行清完**（两单并行），视图必须自己防御。
 
 2. **`lag` 按 `trade_calendar` 数交易日，不得用自然日**
    ```sql
@@ -81,7 +81,7 @@ def data_assets():
     WHERE trade_date > :latest AND trade_date <= :data_through
    ```
 
-3. **`data_through` = `MAX(stock_daily.trade_date)`**，与 DS-INFRA-003 修正后的 `asof` 口径一致。
+3. **`data_through` = `MAX(stock_daily.trade_date)`**，与 DS-DEV-032 修正后的 `asof` 口径一致。
 
 ### R-2 改造 `/api/data/assets` 读视图
 
@@ -137,7 +137,7 @@ def data_assets():
 | 5 | 涨停三表 `lag = 15`；`derivedLimitLag = 15` |
 | 6 | `/api/data/freshness` 四项齐（`dataThrough` / `derivedLimitThrough` / `derivedLimitLag` / `assets`） |
 | 7 | 页面状态条第四项「派生表」显示"落后 15 个交易日"，资产表 13 行每行有最新日期与落后 |
-| 8 | 补数完成后（DS-INFRA-004 结案），`lag` 归零、`is_stale` 自动转 `false`，**前端零改动** |
+| 8 | 补数完成后（DS-DE-227 结案），`lag` 归零、`is_stale` 自动转 `false`，**前端零改动** |
 | 9 | 视图查询响应 < 1 秒 |
 | 10 | 零写库、不改 registry、不动 gate |
 | 11 | R11 独立复核 |
@@ -154,4 +154,4 @@ def data_assets():
 
 > 📌 提示词见会话正文（公共条款 §一）。
 
-*PM · 2026-11-30 · PM-768 · 派 DS-INFRA-006（P-05，第一批④）· 关键：视图须自过滤非交易日，否则实时表 lag 为负 · 必派 R11*
+*PM · 2026-11-30 · PM-768 · 派 DS-DEV-033（P-05，第一批④）· 关键：视图须自过滤非交易日，否则实时表 lag 为负 · 必派 R11*
