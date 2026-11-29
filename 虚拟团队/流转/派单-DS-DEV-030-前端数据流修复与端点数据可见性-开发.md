@@ -52,11 +52,16 @@
 - 修复：删除 mock 数组，通知列表改空态（与 useMessages 口径一致），未读数=0 或隐藏铃铛角标；待 `/api/messages` 端点就绪后接真实源
 - `toggleTheme` L18-22 注释「需要 dispatch 更新主题状态」——补 dispatch 同步 Context（当前只改 DOM 属性，UI 状态可能不同步）
 
-### R-5：TopBar 裸样式修复（PM Playwright 实测实锤，非浏览器缓存）
+### R-5：TopBar 裸样式 + 深色主题实际未生效修复（PM Playwright 实测实锤，非浏览器缓存）
 
-- 实测证据（PM-744，Playwright 新会话无缓存）：主区 AntD 组件样式正常，**TopBar 整条裸奔**（汉堡/浅色切换/搜索框/铃铛全为原始 HTML 元素样式）——`TopBar.css` 已 import 但样式未生效
-- 排查方向：① JSX 实际渲染结构是否使用了 TopBar.css 定义外的类名（`.topbar/.search-button/.search-placeholder` 是否被引用）② 该段 JSX 是否被组件库容器覆盖 ③ build 后 CSS 顺序
-- 验收：TopBar 视觉与 AntD 主题一致（对照主区组件），浅/深色主题下均正常
+- 实测证据一（PM-744）：主区 AntD 组件样式正常，**TopBar 整条裸奔**（汉堡/浅色切换/搜索框/铃铛全为原始 HTML 元素样式）——`TopBar.css` 已 import 但样式未生效。排查方向：① JSX 实际渲染结构是否使用了 TopBar.css 定义外的类名 ② 该段 JSX 是否被组件库容器覆盖 ③ build 后 CSS 顺序
+- 实测证据二（PM-745）：**深色主题切换后页面主体未变**——`data-theme="dark"` 属性与 `--echarts-bg=#1f2228` 变量均生效，但 `body` 背景仍为透明、主区仍白底黑字，仅 TopBar 裸区变深。对照 TradingView 全局深色（背景/面板/文字全切换），**实际未生效**。修复要求：`[data-theme="dark"]` 变量真正落到 body/LayoutShell/卡片/文字各层，切换后全局视觉变化，截图浅/深两态对照
+- 验收：TopBar 视觉与 AntD 主题一致；深色主题全局生效（PM 实测两态截图对照）
+
+### R-6：首页标的入口缺失（PM-745 实测发现，本单登记 + 续令② 承接）
+
+- 首页实测无可点击股票入口（自选股空/成交流水 No data）→ **抽屉与全局联动对用户不可达**（Playwright 实测 no-clickable-stock-found）
+- 本单不实现（属功能增强），登记为续令② 必做项：首页提供真实标的列表（消费 stock_daily/持仓真实数据，禁 mock），点击可打开抽屉触发联动
 
 ---
 
