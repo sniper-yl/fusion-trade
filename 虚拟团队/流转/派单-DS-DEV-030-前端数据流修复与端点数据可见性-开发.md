@@ -46,17 +46,28 @@
 - `/ws/messages` WebSocket 端点：同口径，表缺失时连接后即关或空推送
 - console 3 类警告（key/TabPane/Spin tip）顺手清理
 
-### R-4：清除铃铛 mock 通知（⚠️ R1 红线，PM Playwright 实测发现，QA-141 盲区）
+### R-4：清除铃铛假数据（⚠️ R1 红线，PM Playwright 实测发现，QA-141 盲区）
 
-- `web/src/components/layout/TopBar.tsx` L27-32 `mockNotifications` 硬编码 4 条假通知（"涨停预警 sh.600519 涨停，成交额 12.5 亿"等），铃铛未读数"3"即此假数据——**消息无源却展示不存在的涨停预警，违反 R1 禁造数 + AR-066 无源空态禁 mock**
-- 修复：删除 mock 数组，通知列表改空态（与 useMessages 口径一致），未读数=0 或隐藏铃铛角标；待 `/api/messages` 端点就绪后接真实源
-- `toggleTheme` L18-22 注释「需要 dispatch 更新主题状态」——补 dispatch 同步 Context（当前只改 DOM 属性，UI 状态可能不同步）
+- **铁证一**：`web/src/components/layout/TopBar.tsx` L193 铃铛角标**写死常量**：`{3 > 0 && <span className="notification-badge">{3}</span>}`——"3"与任何数据无关，纯硬编码
+- **铁证二**：L27-32 `mockNotifications` 硬编码 4 条假通知（"涨停预警 sh.600519 成交额 12.5 亿"等），仅用于下拉 Menu；且通知按钮 L161 `onClick={() => {}}` 是**空操作**（下拉根本打不开，假数据连展示路径都没有）
+- 修复：删除 mock 数组与写死角标；通知按钮改真实空态（无源隐藏角标）；待 `/api/messages` 就绪后接真实源
+- **铁证三**：L187 主题切换按钮 `onClick={() => {}}` 空操作、L148 `{false && (...)}` 搜索下拉死代码、L124 侧栏折叠空操作——TopBar 内 4 个按钮全部无功能（真正生效的 ThemeToggle 在 App.tsx，TopBar 内是死重复品）。一并处置：接真实逻辑或移除死按钮
 
-### R-5：TopBar 裸样式 + 深色主题实际未生效修复（PM Playwright 实测实锤，非浏览器缓存）
+### R-5：TopBar 裸样式修复（PM 铁证定位：JSX 与 CSS 两份半成品从未对齐）
 
-- 实测证据一（PM-744）：主区 AntD 组件样式正常，**TopBar 整条裸奔**（汉堡/浅色切换/搜索框/铃铛全为原始 HTML 元素样式）——`TopBar.css` 已 import 但样式未生效。排查方向：① JSX 实际渲染结构是否使用了 TopBar.css 定义外的类名 ② 该段 JSX 是否被组件库容器覆盖 ③ build 后 CSS 顺序
-- 实测证据二（PM-745）：**深色主题切换后页面主体未变**——`data-theme="dark"` 属性与 `--echarts-bg=#1f2228` 变量均生效，但 `body` 背景仍为透明、主区仍白底黑字，仅 TopBar 裸区变深。对照 TradingView 全局深色（背景/面板/文字全切换），**实际未生效**。修复要求：`[data-theme="dark"]` 变量真正落到 body/LayoutShell/卡片/文字各层，切换后全局视觉变化，截图浅/深两态对照
-- 验收：TopBar 视觉与 AntD 主题一致；深色主题全局生效（PM 实测两态截图对照）
+- **根因铁证（PM-746 逐行比对）**：
+  - JSX 实际使用 **18 个类名**：`top-bar / top-bar-left / top-bar-center / top-bar-right / sidebar-toggle / logo / nav-tabs / nav-tab / search-wrapper / search-trigger / search-placeholder / notification-wrapper / notification-trigger / notification-badge / theme-toggle / user-menu-wrapper / user-trigger / username`
+  - CSS 仅定义 **3 个类**：`.topbar / .search-button / .search-placeholder`——`.topbar`≠`.top-bar` 错位、`.search-button` 未被 JSX 使用；**18:3 几乎全脱靶**，整个顶栏无任何布局样式 → 裸排
+  - CSS 自身还有语法错误：L18 `gap: 8`（缺单位）、L19 `padding: '6px 12px'`（引号——JSX 内联样式语法误抄进 CSS）、L21 `border-radius: 6`（缺单位）
+- **判定**：TopBar.tsx 与 TopBar.css 是两份从未对齐的实现，交付前从未渲染确认过
+- 修复：以 JSX 类名为准重写 TopBar.css（或统一类名），实现清单 §一顶栏标准（Logo/搜索/导航/铃铛/主题切换/用户菜单横排布局，浅/深主题变量适配）；修复后**浏览器实测截图浅/深两态**
+- 验收：TopBar 视觉与主区 AntD 主题一致；所有按钮有真实行为或移除；PM 实测两态截图对照
+
+### R-5b：深色主题假生效修复（PM-745 实测实锤）
+
+- 实测：`data-theme="dark"` 属性与 `--echarts-bg=#1f2228` 变量**均已切换**，但 `body` 背景仍透明、主区卡片仍白底黑字——**styles.css 里定义了深色变量，但 body/LayoutShell/卡片/文字各层根本没有消费这些变量**
+- 修复：`[data-theme="dark"]` 变量真正落到 body 背景、LayoutShell 各区、AntD 组件主题（ConfigProvider theme 或 CSS 变量映射）、文字色各层；切换后全局视觉变化
+- 验收：PM Playwright 实测浅/深两态截图，主区背景/文字/卡片肉眼可辨切换
 
 ### R-6：首页标的入口缺失（PM-745 实测发现，本单登记 + 续令② 承接）
 
