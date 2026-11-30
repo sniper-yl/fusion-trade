@@ -8,18 +8,29 @@ import {
   DashboardOutlined, LineChartOutlined, FundOutlined, DatabaseOutlined,
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
+import { TABS } from '../../copy';
 
 const { Title, Text } = Typography;
 
 export const Sidebar: React.FC = () => {
   const { state, dispatch } = useApp();
 
-  const items = [
+  // 一级导航（大盘研判/盯盘/回测/数据）
+  const baseItems = [
     { key: 'dashboard', icon: <DashboardOutlined />, label: '大盘研判' },
     { key: 'watch', icon: <LineChartOutlined />, label: '盯盘' },
     { key: 'backtest', icon: <FundOutlined />, label: '回测' },
     { key: 'data', icon: <DatabaseOutlined />, label: '数据' },
   ];
+
+  // 开发者模式分区（devOnly 项仅在 devMode 为 true 时显示）
+  const devItems = TABS.filter(t => t.devOnly).map(t => ({
+    key: t.key,
+    label: t.label,
+    icon: null,
+  }));
+
+  const items = state.devMode ? [...baseItems, ...devItems] : baseItems;
 
   return (
     <Layout.Sider

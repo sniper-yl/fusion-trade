@@ -202,9 +202,34 @@ def poll_once(service, rconn: sqlite3.Connection, pconn: sqlite3.Connection,
               dry_run: bool, batch_size: int = 50) -> dict:
     """单轮：抓全量标的 L1 → 算指标 → UPSERT。返回汇总 dict。"""
     trade_date = datetime.now(CST).strftime("%Y-%m-%d")
+
+    # 【DS-DE-228 R-3】交易日 gate：查 trade_calendar（禁 weekday()<5——调休日会误判）。
+    #   非交易日：跳过整轮写入，记 skip_non_trading_day，返回 written=0（main 据此 exit 0）。
+    #   quote_ts 断言：行情归属日必须 == trade_date，不等则跳过写并告警（防脏行）。
+    _gconn = sqlite3.connect(f"file:{PROD_DB}?mode=ro", uri=True)
+    _gconn.execute("PRAGMA query_only=1")
+    try:
+        _is_open = _gconn.execute(
+            "SELECT is_open FROM trade_calendar WHERE trade_date=?", (trade_date,)
+        ).fetchone()
+    finally:
+        _gconn.close()
+    if _is_open is None or _is_open[0] != 1:
+        log.warning("[DS-DE-228] %s 非交易日（trade_calendar is_open!=1），skip_non_trading_day，"
+                    "本轮 0 写入", trade_date)
+        return {
+            "ran_at": datetime.now(CST).isoformat(timespec="seconds"),
+            "trade_date": trade_date, "dry_run": dry_run, "result": "skip_non_trading_day",
+            "source": "trade_calendar_gate", "pool_total": 0,
+            "written": 0, "failed": 0, "coverage": 0.0,
+            "degrade_events": [], "degrade_logged": 0, "degrade_dedup": 0,
+            "notes_sample": {},
+        }
+
     codes = load_codes(rconn)
     written = failed = 0
     notes = {}
+    trade_date_mismatch = 0
     degrade_events = []
     degrade_logged = degrade_dedup = 0
 
@@ -228,6 +253,18 @@ def poll_once(service, rconn: sqlite3.Connection, pconn: sqlite3.Connection,
         by_code = {q.code: q for q in res.quotes}
         for c in batch:
             q = by_code.get(c)
+            # 【DS-DE-228 R-3 断言】trade_date 必须 == date(quote_ts)。
+            #   防脏行根因：周末抓到的报价 quote_ts 属前一交易日，若强写当日 trade_date
+            #   即产生"trade_date=周末、quote_ts=周五"的复制脏行（11-28/29 各 2731 行即此因）。
+            #   不等则跳过写并告警计数（不抛异常，单票问题不阻断整轮）。
+            _qdate = (q.timestamp or "")[:10]
+            if _qdate and _qdate != trade_date:
+                trade_date_mismatch += 1
+                if trade_date_mismatch <= 3:
+                    log.warning("[DS-DE-228] quote_ts(%s) != trade_date(%s)，跳过写 %s",
+                                _qdate, trade_date, c)
+                notes[c] = f"skip_quote_ts_mismatch: {_qdate}!={trade_date}"
+                continue
             if q is None:
                 notes[c] = "not_in_fetch_result"
                 failed += 1
@@ -301,6 +338,7 @@ def poll_once(service, rconn: sqlite3.Connection, pconn: sqlite3.Connection,
         "trade_date": trade_date, "dry_run": dry_run,
         "source": (res.source if codes else "no_batch"),
         "pool_total": total, "written": written, "failed": failed,
+        "trade_date_mismatch": trade_date_mismatch,
         "coverage": round(written / total, 4) if total else 0,
         "degrade_events": degrade_events,
         "degrade_logged": degrade_logged,

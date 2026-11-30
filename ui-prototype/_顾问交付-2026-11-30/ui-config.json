@@ -1,0 +1,44 @@
+{
+  "_说明": "FusionTrader UI 定版开关表。页面内 UI_CONFIG 与本文档同源；接入后端后由本文件下发，改开关不删代码。",
+  "_版本": "v5 · 2026-11-30 实测对齐（v4 数据诚实化的收口）",
+  "_维护": "改任何一项都必须在《原型版本记录.md》登记，并同步页面内 UI_CONFIG。",
+
+  "showReviewPage": false,
+  "showJudgementCard": false,
+  "judgementMode": "fact",
+  "signalDisplay": "fact",
+  "showSimPanel": false,
+  "dateAnchor": "latest",
+  "enableDrillDown": true,
+  "enableKeyboard": true,
+  "dataStaleWarnDays": 3,
+  "showFundFlow": true,
+
+  "_开关说明": {
+    "showReviewPage": "复盘/账户页。开启前置：account_equity 有 ≥20 个交易日快照，且 trade_log 有 ≥30 笔真实成交。",
+    "showJudgementCard": "研判卡。开启前置：Gate1 放行。关闭时市场页显示客观描述。",
+    "judgementMode": "fact=只陈述数据；verdict=输出研判结论。Gate 放行后切 verdict。",
+    "signalDisplay": "fact=显示「条件命中/持有中」；direction=显示「买/持」。Gate 放行后切 direction。",
+    "showSimPanel": "模拟盘页签。阶段 4 启用（三期）。",
+    "dateAnchor": "latest=跟随库内最新交易日；也可固定为具体日期。",
+    "enableDrillDown": "数字下钻。关闭则所有指标不可点。",
+    "enableKeyboard": "键盘快捷键：1-5 切页、N 记一笔、/ 搜索、Esc 关闭浮层。",
+    "dataStaleWarnDays": "数据截止日落后 Warning 的交易日阈值。超过则在顶部状态条标黄。派生表沿用同一阈值。",
+    "showFundFlow": "个股技术条件卡显示「主力净流入」格。源 stock_l4_fund_flow_eastmoney（已到 2026-11-27）；接口未接入前格内显示「待接入」，不填 0。"
+  },
+
+  "_硬口径": {
+    "缺失数据不填 0": "任何表缺数据或缺当日数据时，显示「未接入」或「未更新」，禁止写 0、禁止用上一个交易日的值顶替、禁止插值。",
+    "日期不写死": "页面所有日期来自后端返回（max(trade_date) 与 lag），前端源码不得内嵌具体日期字面量。",
+    "数据停更可见": "派生表（stock_limit_up / lianban / zhaaban）落后时，顶部状态条必须出现「派生表」项并标黄，涨停类数值一律显示「未更新」。",
+    "补数后零改动": "数据补上、lag 归零后页面自动恢复正常显示，不允许为此再改前端。",
+    "演示数据必须替换": "原型中 IDX / BREADTH / VOL / stocks / trades / BT 均为演示值，见 HTML 顶部「数据边界」注释块。接入后一律改为接口返回；页面任一数字都应能在源码中找到取值函数，只剩演示常量即为未接入。",
+    "表名必须全称": "库内主力资金流表名为 stock_l4_fund_flow_eastmoney，不存在 stock_l4_fund_flow。写短名会查不到表并静默返回空。"
+  },
+
+  "_三期启用顺序": [
+    "12-18 样本外判定通过 → judgementMode=verdict, signalDisplay=direction（需 gate 单）",
+    "阶段 4 开工 → showSimPanel=true",
+    "账户快照与成交样本达标 → showReviewPage=true"
+  ]
+}

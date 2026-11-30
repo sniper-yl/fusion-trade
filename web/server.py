@@ -691,26 +691,51 @@ def market_breadth():
     asof = row[0] if row and row[0] else datetime.datetime.now().strftime("%Y-%m-%d")
 
     # 单次扫描聚合：涨/平/跌 + 量能（替代原 5 次分扫）
+    # 【DS-DE-227 B 段 R-4】涨跌口径改 close vs prev_close（原 close vs open 有系统性偏差：
+    #   低开高走但收跌的票被算成"涨"）。prev_close = 该票紧邻前一交易日的 close（窗口函数 LAG）。
+    #   优先读 market_snapshot（DS-DE-227 建表，接口直读 <2s）；无则回退 SQL 现算。
     up = flat = down = 0
     vol = amt = 0
     try:
-        agg = conn.execute(
-            """SELECT
-                 SUM(CASE WHEN close > open THEN 1 ELSE 0 END),
-                 SUM(CASE WHEN close = open THEN 1 ELSE 0 END),
-                 SUM(CASE WHEN close < open THEN 1 ELSE 0 END),
-                 SUM(volume), SUM(amount)
-               FROM stock_daily WHERE trade_date=?""",
+        snap = conn.execute(
+            "SELECT up_cnt, flat_cnt, down_cnt, amount FROM market_snapshot "
+            "WHERE trade_date=? AND session='close'",
             (asof,),
         ).fetchone()
-        if agg:
-            up = int(agg[0] or 0)
-            flat = int(agg[1] or 0)
-            down = int(agg[2] or 0)
-            vol = int(agg[3] or 0)
-            amt = int(agg[4] or 0)
+        if snap:
+            up = int(snap[0] or 0)
+            flat = int(snap[1] or 0)
+            down = int(snap[2] or 0)
+            amt = int(snap[3] or 0)
+            vol = conn.execute(
+                "SELECT SUM(volume) FROM stock_daily WHERE trade_date=?", (asof,)
+            ).fetchone()[0] or 0
+        else:
+            raise RuntimeError("no market_snapshot row")
     except Exception:
-        pass  # 数据未同步 → 全 0，前端给引导空态（禁造数）
+        try:
+            agg = conn.execute(
+                """SELECT
+                     SUM(CASE WHEN close > prev_close THEN 1 ELSE 0 END),
+                     SUM(CASE WHEN close = prev_close THEN 1 ELSE 0 END),
+                     SUM(CASE WHEN close < prev_close THEN 1 ELSE 0 END),
+                     SUM(volume), SUM(amount)
+                   FROM (
+                     SELECT code, trade_date, close, volume, amount,
+                            LAG(close) OVER (PARTITION BY code ORDER BY trade_date) AS prev_close
+                     FROM stock_daily WHERE trade_date <= ?
+                   ) sub
+                   WHERE trade_date=? AND prev_close IS NOT NULL""",
+                (asof, asof),
+            ).fetchone()
+            if agg:
+                up = int(agg[0] or 0)
+                flat = int(agg[1] or 0)
+                down = int(agg[2] or 0)
+                vol = int(agg[3] or 0)
+                amt = int(agg[4] or 0)
+        except Exception:
+            pass  # 数据未同步 → 全 0，前端给引导空态（禁造数）
 
     # 涨停/跌停/连板/炸板（表缺/日缺如实 0）
     limit_up = limit_down = lianban = zhaaban = 0

@@ -20,7 +20,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
+# 【DS-DE-227 R-1】路径改为 __file__ 推导仓库根（原 Windows 盘符硬编码，Ubuntu 无 D 盘挂载，data/de080/ 从未在服务器产出）
+ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 WORK = ROOT / "data" / "slde108"
 WORK.mkdir(parents=True, exist_ok=True)

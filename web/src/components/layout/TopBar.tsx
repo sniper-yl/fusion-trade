@@ -25,7 +25,7 @@ export const TopBar: React.FC = () => {
   // 消息未读数：消费全局 Context 真实消息流（无源=0，不渲染角标——R1 红线，禁 mock）
   const unreadCount = state.messages.filter((m) => !m.read).length;
 
-  // 键盘快捷键：⌘K/Ctrl+K 搜索、Esc 关闭、⌘B/Ctrl+B 折叠侧栏
+  // 键盘快捷键：⌘K/Ctrl+K 搜索、Esc 关闭、⌘B/Ctrl+B 折叠侧栏、Ctrl+Shift+D 开发者模式
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -39,10 +39,14 @@ export const TopBar: React.FC = () => {
         e.preventDefault();
         dispatch({ type: 'SET_SIDEBAR_COLLAPSED', collapsed: !state.sidebarCollapsed });
       }
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        dispatch({ type: 'SET_DEV_MODE', devMode: !state.devMode });
+      }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [dispatch, state.sidebarCollapsed]);
+  }, [dispatch, state.sidebarCollapsed, state.devMode, setSearchOpen]);
 
   // 通知下拉：无源态如实空展示（待 /api/messages 真实源就绪后接线，禁 mock）
   const notificationMenu = (

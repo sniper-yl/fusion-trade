@@ -19,8 +19,10 @@ from pathlib import Path
 
 import pandas as pd
 
-DB = r"D:\文档\WorkBuddy\FusionTrader\data\fusiontrader.db"
-WORK = Path(r"D:\文档\WorkBuddy\FusionTrader\data\de080")
+# 【DS-DE-227 R-1】路径改为 __file__ 推导仓库根（原 Windows 盘符硬编码，Ubuntu 无 D 盘挂载，data/de080/ 从未在服务器产出）
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "data" / "fusiontrader.db"
+WORK = ROOT / "data" / "de080"
 
 def md5_file(path: Path) -> str:
     h = hashlib.md5()
@@ -55,13 +57,16 @@ def main():
     fp_before_path = WORK / f"fingerprint_before_de080_{ts}.json"
     fp_after_path = WORK / f"fingerprint_after_de080_{ts}.json"
     fp_diff_path = WORK / f"fingerprint_diff_de080_{ts}.json"
-    anchor_path = Path(r"D:\文档\WorkBuddy\FusionTrader\data") / f"fingerprint_after_de080_{ts}.json"
+    anchor_path = ROOT / "data" / f"fingerprint_after_de080_{ts}.json"
 
     print(f"=== DS-DE-080 六步写库 ({ts}) ===")
 
     # 读取派生结果
     print("\n[数据准备] 读取派生结果...")
-    df = pd.read_parquet(WORK / "limit_marks.parquet")
+    # 【DS-DE-227】与 derive 对应：中间产物改 pickle（venv 无 pyarrow/fastparquet）
+    _pkl = WORK / "limit_marks.pkl"
+    _pq = WORK / "limit_marks.parquet"
+    df = pd.read_pickle(_pkl) if _pkl.exists() else pd.read_parquet(_pq)
     print(f"  总行数: {df.shape[0]}")
     print(f"  涨停行: {df['is_limit_up'].sum()}")
     print(f"  跌停行: {df['is_limit_down'].sum()}")

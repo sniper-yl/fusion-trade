@@ -20,8 +20,10 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 
-DB = r"D:\文档\WorkBuddy\FusionTrader\data\fusiontrader.db"
-OUT = Path(r"D:\文档\WorkBuddy\FusionTrader\data\de080")
+# 【DS-DE-227 R-1】路径改为 __file__ 推导仓库根（原 Windows 盘符硬编码，Ubuntu 无 D 盘挂载，data/de080/ 从未在服务器产出）
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "data" / "fusiontrader.db"
+OUT = ROOT / "data" / "de080"
 OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -142,8 +144,10 @@ def main():
     ]
     out = df[out_cols].copy()
 
-    out_path = OUT / "limit_marks.parquet"
-    out.to_parquet(out_path, index=False)
+    # 【DS-DE-227】parquet 依赖（pyarrow/fastparquet）本 venv 未装、且不属硬依赖；
+    #   该文件仅作 derive→ingest 的同进程中间产物（ingest 后可删），改用 pickle 序列化（零新依赖）。
+    out_path = OUT / "limit_marks.pkl"
+    out.to_pickle(out_path)
 
     print(f"\n[DS-DE-080] 派生完成，总耗时 {time.time()-t0:.1f}s", flush=True)
     print(f"  总行数: {out.shape[0]}")

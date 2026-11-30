@@ -20,6 +20,7 @@ export interface AppState {
   // UI 状态
   sidebarCollapsed: boolean;
   layoutMode: LayoutMode;
+  devMode: boolean;
   theme: 'light' | 'dark';
   // 用户资产
   trades: Array<Record<string, any>>;
@@ -64,6 +65,7 @@ export type AppAction =
   | { type: 'SET_ACTIVE_TAB'; tab: MainTab }
   | { type: 'SET_SIDEBAR_COLLAPSED'; collapsed: boolean }
   | { type: 'SET_LAYOUT_MODE'; mode: LayoutMode }
+  | { type: 'SET_DEV_MODE'; devMode: boolean }
   | { type: 'SET_THEME'; theme: 'light' | 'dark' }
   | { type: 'SET_ALERTS'; alerts: Array<{ id: string; level: AlertLevel; title: string; message: string; code?: string; timestamp: number; acknowledged: boolean }> }
   | { type: 'ADD_ALERT'; alert: { id: string; level: AlertLevel; title: string; message: string; code?: string; timestamp: number; acknowledged: boolean } }
@@ -88,6 +90,7 @@ const initialState: AppState = {
   activeTab: 'dashboard',
   sidebarCollapsed: false,
   layoutMode: 'full',
+  devMode: false,
   theme: 'light',
   trades: [],
   review: null,
@@ -119,6 +122,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, sidebarCollapsed: action.collapsed };
     case 'SET_LAYOUT_MODE':
       return { ...state, layoutMode: action.mode };
+    case 'SET_DEV_MODE':
+      return { ...state, devMode: action.devMode };
     case 'SET_THEME':
       return { ...state, theme: action.theme };
     case 'SET_ALERTS':
