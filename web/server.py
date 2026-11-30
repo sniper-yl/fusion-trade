@@ -18,6 +18,9 @@ import os
 import sqlite3
 import threading
 import datetime
+import time
+import bisect
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket
@@ -675,25 +678,36 @@ def panorama(code: str):
 # ----------------------------------------------------------------------------
 @app.get("/api/market/breadth")
 def market_breadth():
-    """市场宽度：涨跌家数、涨停/跌停/连板/炸板、量能（R-B, DS-DEV-030 续令② 重写）。
+    """市场宽度：涨跌家数、涨停/跌停/连板/炸板、量能（DS-DEV-032 P-01 重写）。
 
-    口径同 indices：按 trade_calendar 最近开市日回退（周日/非交易日不空窗），
-    as_of=实际取数日；stock_daily 单次扫描聚合（原 5 次分扫 ~11s → 1 次）。
+    R-1：asof = MAX(trade_date) FROM stock_daily（数据真实截止日），新增 calendar_asof / lag_sessions。
+    R-2：四派生表逐表 null 语义：latest==asof→真数 / latest<asof→null+stale_since / 表不存在→null+errors[]。
+    R-3：移除 except:pass，错误收进 errors[]，HTTP 仍返 200，禁用 0 冒充空。
+    R-4：max_board/prev_limit_perf 改 null + pending[] 标注。
     mode=ro 只读，零写。
     """
     conn = prod_ro()
+    errors: list = []
 
-    # 最近开市日（trade_calendar 小表，回退口径与 indices 一致）
-    row = conn.execute(
-        "SELECT MAX(trade_date) FROM trade_calendar WHERE is_open=1 AND trade_date <= ?",
-        (datetime.datetime.now().strftime("%Y-%m-%d"),),
-    ).fetchone()
+    # R-1：asof 取数据真实截止日（stock_daily MAX），不再取 trade_calendar 日历日
+    row = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()
     asof = row[0] if row and row[0] else datetime.datetime.now().strftime("%Y-%m-%d")
 
-    # 单次扫描聚合：涨/平/跌 + 量能（替代原 5 次分扫）
-    # 【DS-DE-227 B 段 R-4】涨跌口径改 close vs prev_close（原 close vs open 有系统性偏差：
-    #   低开高走但收跌的票被算成"涨"）。prev_close = 该票紧邻前一交易日的 close（窗口函数 LAG）。
-    #   优先读 market_snapshot（DS-DE-227 建表，接口直读 <2s）；无则回退 SQL 现算。
+    # calendar_asof：日历最近的开市日（今天）
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    row = conn.execute(
+        "SELECT MAX(trade_date) FROM trade_calendar WHERE is_open=1 AND trade_date <= ?",
+        (today,),
+    ).fetchone()
+    calendar_asof = row[0] if row and row[0] else asof
+
+    # lag_sessions：calendar_asof 与 asof 之间相差的交易日数（按 trade_calendar 计数，禁用自然日）
+    lag_sessions = conn.execute(
+        "SELECT COUNT(*) FROM trade_calendar WHERE trade_date > ? AND trade_date <= ? AND is_open=1",
+        (asof, calendar_asof),
+    ).fetchone()[0] or 0
+
+    # 涨跌口径（close vs prev_close / market_snapshot 为 DE-227 已验收，本单不动）
     up = flat = down = 0
     vol = amt = 0
     try:
@@ -711,8 +725,9 @@ def market_breadth():
                 "SELECT SUM(volume) FROM stock_daily WHERE trade_date=?", (asof,)
             ).fetchone()[0] or 0
         else:
-            raise RuntimeError("no market_snapshot row")
+            raise RuntimeError("no market_snapshot row for asof")
     except Exception:
+        errors.append({"field": "breadth_aggregate", "reason": "market_snapshot_missing_or_query_failed"})
         try:
             agg = conn.execute(
                 """SELECT
@@ -734,39 +749,67 @@ def market_breadth():
                 down = int(agg[2] or 0)
                 vol = int(agg[3] or 0)
                 amt = int(agg[4] or 0)
-        except Exception:
-            pass  # 数据未同步 → 全 0，前端给引导空态（禁造数）
+        except Exception as e2:
+            errors.append({"field": "breadth_aggregate", "reason": f"sql_fallback_failed: {str(e2)[:120]}"})
 
-    # 涨停/跌停/连板/炸板（表缺/日缺如实 0）
-    limit_up = limit_down = lianban = zhaaban = 0
-    for table, key in (("stock_limit_up", "limit_up"), ("stock_limit_down", "limit_down"),
-                        ("stock_lianban", "lianban"), ("stock_zhaaban", "zhaaban")):
+    # R-2：派生表逐表 null 语义
+    def probe_derived(table_name: str, field_key: str):
+        """返回 (value_or_None, stale_since_or_None, error_or_None)"""
         try:
-            r = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE trade_date=?", (asof,)).fetchone()
-            val = int(r[0] or 0)
-            if key == "limit_up":
-                limit_up = val
-            elif key == "limit_down":
-                limit_down = val
-            elif key == "lianban":
-                lianban = val
-            else:
-                zhaaban = val
+            latest = conn.execute(f"SELECT MAX(trade_date) FROM {table_name}").fetchone()[0]
         except Exception:
-            pass
+            return None, None, {"field": field_key, "reason": "missing_table"}
+        if latest is None:
+            return None, None, {"field": field_key, "reason": "empty_table"}
+        if latest == asof:
+            r = conn.execute(f"SELECT COUNT(*) FROM {table_name} WHERE trade_date=?", (asof,)).fetchone()
+            return int(r[0] or 0), None, None
+        else:
+            return None, latest, None
+
+    limit_up, limit_up_stale, limit_up_err = probe_derived("stock_limit_up", "limit_up")
+    limit_down, limit_down_stale, limit_down_err = probe_derived("stock_limit_down", "limit_down")
+    lianban, lianban_stale, lianban_err = probe_derived("stock_lianban", "lianban")
+    zhaaban, zhaaban_stale, zhaaban_err = probe_derived("stock_zhaaban", "zhaaban")
+
+    for err in (limit_up_err, limit_down_err, lianban_err, zhaaban_err):
+        if err:
+            errors.append(err)
+
+    # stale_since：取所有派生表中 latest < asof 的最早日期（最落后的）
+    stale_dates = [d for d in (limit_up_stale, limit_down_stale, lianban_stale, zhaaban_stale) if d]
+    stale_since = min(stale_dates) if stale_dates else None
+
+    # R-4：max_board / prev_limit_perf 改为 null，列入 pending
+    max_board = None
+    prev_limit_perf = None
+    pending = ["max_board", "prev_limit_perf"]
+
+    # bomb_rate：涨停/连板/炸板均为 null 时返回 null，而非 0
+    if limit_up is not None or lianban is not None or zhaaban is not None:
+        denom = (limit_up or 0) + (lianban or 0) + (zhaaban or 0)
+        bomb_rate = round((zhaaban or 0) / max(1, denom), 4)
+    else:
+        bomb_rate = None
 
     conn.close()
 
     return {
         "trade_date": asof,
         "as_of": asof,
+        "calendar_asof": calendar_asof,
+        "lag_sessions": lag_sessions,
+        "data_through": asof,
         "up": up, "flat": flat, "down": down,
         "limit_up": limit_up, "limit_down": limit_down,
         "lianban": lianban, "zhaaban": zhaaban,
+        "stale_since": stale_since,
         "volume": vol, "amount": amt,
-        "bomb_rate": round(zhaaban / max(1, limit_up + lianban + zhaaban), 4),
-        "prev_limit_perf": None,  # 待历史数据补全
-        "max_board": 0,  # 待历史数据补全
+        "bomb_rate": bomb_rate,
+        "prev_limit_perf": prev_limit_perf,
+        "max_board": max_board,
+        "pending": pending,
+        "errors": errors,
         "verification_status": UNVERIFIED,
     }
 
@@ -1207,19 +1250,334 @@ def realtime_l2(code: str):
 # ----------------------------------------------------------------------------
 # 9. 数据页端点
 # ----------------------------------------------------------------------------
+# DS-DEV-033 R-1：13 张核心表新鲜度 TEMP VIEW（惰性建，连接内临时库；生产库零写）
+# 口径：
+#   - latest 必须过滤非交易日（trade_calendar），防脏行/周末行使 lag 变负
+#   - lag 按 trade_calendar 数交易日（禁自然日）
+#   - data_through = MAX(stock_daily.trade_date)（与 DS-DEV-032 修正后的 asof 一致）
+#   - is_stale：latest IS NULL → true；lag > 3 → true；否则 false（后端判定，前端不判阈值）
+#   - min_bar / realtime_daily_snapshot / index_benchmark 在独立子库（MIN/RT/BENCH）。
+#     不用 ATTACH（RT 库有活跃写入/hot journal，attach 实测 20s+），改为独立短连接
+#     （timeout=2s）预取 latest 后以字面量内嵌视图 SQL；子库不可读时该行降级 NULL。
+_FRESHNESS_DBS = (
+    ("mn", "data/store_str_minute_history.db", "min_bar", "trade_date"),
+    ("rt", "data/store_sys_realtime.db", "realtime_daily_snapshot", "trade_date"),
+    ("bm", "data/store_sys_benchmark.db", "index_benchmark", "trade_date"),
+)
+
+# 10 张 PROD 核心表（表名, 日期列, 说明, 频率标签）；外部 3 张见 _FRESHNESS_DBS
+_FRESHNESS_PROD_TABLES = (
+    ("stock_daily", "trade_date", "stock_daily 日线", "日线"),
+    ("stock_xdxr_event", "ex_date", "stock_xdxr_event 除权除息", "除权除息"),
+    ("stock_l4_fund_flow_eastmoney", "trade_date", "stock_l4_fund_flow_eastmoney 资金流", "资金流"),
+    ("stock_lhb_detail", "trade_date", "stock_lhb_detail 龙虎榜", "龙虎榜"),
+    ("stock_dzjy_detail", "trade_date", "stock_dzjy_detail 大宗交易", "大宗交易"),
+    ("daily_market_cap", "trade_date", "daily_market_cap 市值", "市值"),
+    ("stock_st_history", "trade_date", "stock_st_history ST股", "ST股"),
+    ("stock_limit_up", "trade_date", "stock_limit_up 涨停", "涨停"),
+    ("stock_lianban", "trade_date", "stock_lianban 连板", "连板"),
+    ("stock_zhaaban", "trade_date", "stock_zhaaban 炸板", "炸板"),
+)
+
+# 新鲜度采集缓存（60s TTL）：13 表 MAX 含大表全扫 ~2s（并行后），
+# 缓存让常态请求 <0.1s；加 trade_date 索引属生产库写，须另单（本单不做）。
+_FRESHNESS_CACHE = {"ts": 0.0, "payload": None}
+_FRESHNESS_TTL = 60.0
+
+
+def _sql_lit(v) -> str:
+    """把值转成 SQL 字面量（仅内部拼接，值来自 sqlite MAX() 非用户输入）。"""
+    if v is None:
+        return "NULL"
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def _max_on_table(db_path: str, table: str, col: str):
+    """单表 plain MAX(col)（独立只读短连接；失败 → None）。"""
+    try:
+        c = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+        try:
+            return c.execute(f"SELECT MAX({col}) FROM {table}").fetchone()[0]
+        finally:
+            c.close()
+    except Exception:
+        return None
+
+
+def _max_bounded(db_path: str, table: str, col: str, bound: str):
+    """回退查询：MAX(col) WHERE col <= bound（过滤周末/假日脏行）。"""
+    try:
+        c = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+        try:
+            return c.execute(
+                f"SELECT MAX({col}) FROM {table} WHERE {col} <= ?", (bound,)
+            ).fetchone()[0]
+        finally:
+            c.close()
+    except Exception:
+        return None
+
+
+def _filter_to_trading_day(raw, calendar_sorted, calendar_set, db_path, table, col):
+    """把原始 MAX 值过滤到交易日：非交易日 → 回退到上一开市日再查（最多 6 步）。"""
+    for _ in range(6):
+        if raw is None or raw in calendar_set:
+            return raw
+        idx = bisect.bisect_left(calendar_sorted, raw) - 1
+        if idx < 0:
+            return None
+        raw = _max_bounded(db_path, table, col, calendar_sorted[idx])
+    return raw
+
+
+def _lag_between(latest, data_through, calendar_sorted):
+    """交易日数在 (latest, data_through]（trade_calendar 开市日计数，禁自然日）。"""
+    if latest is None or data_through is None:
+        return None
+    lo = bisect.bisect_right(calendar_sorted, latest)
+    hi = bisect.bisect_right(calendar_sorted, data_through)
+    return max(0, hi - lo)
+
+
+def _freshness_payload():
+    """采集 13 行新鲜度（并行取 MAX + 交易日过滤 + 交易日 lag），60s 缓存。
+
+    返回 dict: data_through / derived_limit_through / derived_limit_lag / rows(13 行 dict)。
+    """
+    now = time.time()
+    if _FRESHNESS_CACHE["payload"] is not None and (now - _FRESHNESS_CACHE["ts"]) < _FRESHNESS_TTL:
+        return _FRESHNESS_CACHE["payload"]
+
+    # 主库只读连接：取开市日历 + 登记覆盖起始
+    conn = sqlite3.connect(
+        "file:" + PROD_DB.replace("\\", "/") + "?mode=ro", uri=True, timeout=30
+    )
+    try:
+        calendar_sorted = [
+            r[0] for r in conn.execute(
+                "SELECT trade_date FROM main.trade_calendar WHERE is_open=1 ORDER BY trade_date"
+            ).fetchall()
+        ]
+        cover_start_map = {}
+        try:
+            for r in conn.execute(
+                "SELECT name, cover_start FROM main.data_source_registry"
+            ).fetchall():
+                cover_start_map[r[0]] = r[1]
+        except Exception:
+            pass
+    finally:
+        conn.close()
+    calendar_set = set(calendar_sorted)
+
+    # 并行取 PROD 10 张表 plain MAX（stock_daily/daily_market_cap 大表全扫各 ~1.8s/1.3s，并行后一轮）
+    raw_results = {}
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = {
+            ex.submit(_max_on_table, PROD_DB, t, c): t
+            for t, c, _src, _freq in _FRESHNESS_PROD_TABLES
+        }
+        for fut in as_completed(futs):
+            t = futs[fut]
+            try:
+                raw_results[t] = fut.result()
+            except Exception:
+                raw_results[t] = None
+
+    # 外部 3 库串行读取（RT 库有活跃写入，避免并发打开加剧锁竞争）+ 最多 3 次重试
+    for alias, path, table, col in _FRESHNESS_DBS:
+        v = None
+        for _attempt in range(3):
+            v = _max_on_table(path, table, col)
+            if v is not None:
+                break
+            time.sleep(0.15)
+        raw_results[table] = v
+
+    # 交易日过滤 + 逐行字段
+    latest_map = {}
+    for table, col, _src, _freq in _FRESHNESS_PROD_TABLES:
+        latest_map[table] = _filter_to_trading_day(
+            raw_results.get(table), calendar_sorted, calendar_set, PROD_DB, table, col
+        )
+    for alias, path, table, col in _FRESHNESS_DBS:
+        latest_map[table] = _filter_to_trading_day(
+            raw_results.get(table), calendar_sorted, calendar_set, path, table, col
+        )
+
+    data_through = latest_map.get("stock_daily")
+
+    # 13 行（顺序稳定：PROD 按 _FRESHNESS_PROD_TABLES，随后 3 张外部表）
+    rows = []
+    alias_by_table = {t: a for a, _p, t, _c in _FRESHNESS_DBS}
+    for table, col, src, freq in _FRESHNESS_PROD_TABLES:
+        latest = latest_map.get(table)
+        lag = _lag_between(latest, data_through, calendar_sorted)
+        rows.append({
+            "table_name": table, "db_alias": "PROD", "date_col": col,
+            "latest": latest, "source": src,
+            "cover_start": cover_start_map.get(table),
+            "frequency": freq, "lag": lag,
+            "is_stale": (latest is None) or (lag is not None and lag > 3),
+        })
+    for alias, path, table, col in _FRESHNESS_DBS:
+        latest = latest_map.get(table)
+        lag = _lag_between(latest, data_through, calendar_sorted)
+        label = {
+            "mn": ("min_bar 分钟线", "1分钟"),
+            "rt": ("realtime_daily_snapshot 实时快照", "日线"),
+            "bm": ("index_benchmark 指数基准", "日线"),
+        }[alias]
+        db_alias = {"mn": "MIN", "rt": "RT", "bm": "BENCH"}[alias]
+        rows.append({
+            "table_name": table, "db_alias": db_alias, "date_col": col,
+            "latest": latest, "source": label[0],
+            "cover_start": None, "frequency": label[1], "lag": lag,
+            "is_stale": (latest is None) or (lag is not None and lag > 3),
+        })
+
+    # derivedLimitThrough = 涨停三表 MAX(trade_date) 的最小值；lag 同样按交易日计
+    limit_latests = [
+        latest_map.get(t) for t in ("stock_limit_up", "stock_lianban", "stock_zhaaban")
+        if latest_map.get(t) is not None
+    ]
+    derived_limit_through = min(limit_latests) if limit_latests else None
+    derived_limit_lag = _lag_between(derived_limit_through, data_through, calendar_sorted)
+
+    payload = {
+        "data_through": data_through,
+        "derived_limit_through": derived_limit_through,
+        "derived_limit_lag": derived_limit_lag,
+        "rows": rows,
+    }
+    _FRESHNESS_CACHE["ts"] = now
+    _FRESHNESS_CACHE["payload"] = payload
+    return payload
+
+
+def _build_freshness_view_sql(rows, data_through) -> str:
+    """由缓存行生成 13 行 TEMP VIEW（latest/data_through 均为字面量，避免重复全表 MAX）。
+    lag/is_stale 由视图按 trade_calendar 计算（口径单点在此，前端只消费）。"""
+    if not rows:
+        return "CREATE TEMP VIEW IF NOT EXISTS v_data_asset_freshness AS SELECT 1 AS table_name WHERE 0"
+    unions = []
+    for r in rows:
+        unions.append(
+            "SELECT {t} AS table_name, {db} AS db_alias, {dc} AS date_col, "
+            "{latest} AS latest, {src} AS source, {cover} AS cover_start, {freq} AS frequency".format(
+                t=_sql_lit(r["table_name"]),
+                db=_sql_lit(r["db_alias"]),
+                dc=_sql_lit(r["date_col"]),
+                latest=_sql_lit(r["latest"]),
+                src=_sql_lit(r["source"]),
+                cover=_sql_lit(r["cover_start"]),
+                freq=_sql_lit(r["frequency"]),
+            )
+        )
+    rows_sql = "\n  UNION ALL\n  ".join(unions)
+    return f"""
+CREATE TEMP VIEW IF NOT EXISTS v_data_asset_freshness AS
+WITH base AS (
+  SELECT {_sql_lit(data_through)} AS data_through
+),
+rows AS (
+  {rows_sql}
+)
+SELECT r.table_name, r.db_alias, r.date_col, r.latest, r.source, r.cover_start, r.frequency,
+       CASE WHEN r.latest IS NULL THEN NULL
+            ELSE (SELECT COUNT(*) FROM main.trade_calendar WHERE trade_date > r.latest AND trade_date <= (SELECT data_through FROM base) AND is_open=1)
+       END AS lag,
+       CASE WHEN r.latest IS NULL THEN 1
+            WHEN (SELECT COUNT(*) FROM main.trade_calendar WHERE trade_date > r.latest AND trade_date <= (SELECT data_through FROM base) AND is_open=1) > 3 THEN 1
+            ELSE 0
+       END AS is_stale
+FROM rows r
+"""
+
+
+def _freshness_conn() -> sqlite3.Connection:
+    """DS-DEV-033 专用只读连接：mode=ro 主库 + 惰性建 TEMP VIEW。
+
+    - mode=ro 保证生产库 schema/数据零写；
+    - TEMP VIEW 仅写连接内临时库（已验证 mode=ro 下可用；query_only=ON 会禁止 TEMP VIEW，故不设）；
+    - 13 表 latest 由 _freshness_payload() 并行采集并 60s 缓存，视图只做字面量投影 + lag 计算。
+    """
+    conn = sqlite3.connect(
+        "file:" + PROD_DB.replace("\\", "/") + "?mode=ro", uri=True, timeout=30
+    )
+    conn.row_factory = sqlite3.Row
+    payload = _freshness_payload()
+    conn.execute(_build_freshness_view_sql(payload["rows"], payload["data_through"]))
+    return conn
+
+
 @app.get("/api/data/assets")
 def data_assets():
-    """数据资产总览（data_source_registry，过滤 notes 禁用/L23 标记）"""
-    conn = prod_ro()
-    rows = conn.execute(
-        """SELECT name, kind, cover_start, cover_end, frequency, quality_status, notes
-           FROM data_source_registry
-           WHERE notes NOT LIKE '%禁用%' AND notes NOT LIKE '%L23%'""",
-    ).fetchall()
+    """数据资产总览（DS-DEV-033 R-2）：13 张核心表新鲜度，读 TEMP VIEW。
+
+    返回结构对齐前端 v5 DATA_ASSETS 形状（t/from/latest/lag/scope/src/note），
+    并保留旧字段（cover_start/cover_end/frequency/quality_status/notes）兼容旧调用方。
+    前端零改动；生产库零写（TEMP VIEW 仅连接内临时库）。
+    """
+    conn = _freshness_conn()
+    rows = conn.execute("SELECT * FROM v_data_asset_freshness ORDER BY table_name").fetchall()
     conn.close()
-    
+
+    assets = []
+    for r in rows:
+        table_name, db_alias, date_col, latest, source, cover_start, frequency, lag, is_stale = r
+        quality_status = 'stale' if is_stale == 1 else 'ok'
+        assets.append({
+            # 新字段（前端 v5 期望形状）
+            "t": table_name,
+            "from": cover_start,
+            "latest": latest,
+            "lag": lag,
+            "scope": db_alias,
+            "src": source,
+            "note": source,
+            # 旧字段兼容（避免其他调用方断掉）
+            "name": table_name,
+            "kind": db_alias,
+            "cover_start": cover_start,
+            "cover_end": latest,
+            "date_col": date_col,
+            "frequency": frequency,
+            "quality_status": quality_status,
+            "notes": source,
+            "is_stale": bool(is_stale),
+        })
+
     return {
-        "assets": [dict(r) for r in rows],
+        "assets": assets,
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/data/freshness")
+def data_freshness():
+    """DS-DEV-033 R-3：状态条三项 + 逐表明细。
+    dataThrough = MAX(stock_daily.trade_date)（交易日过滤口径）；
+    derivedLimitThrough = 涨停三表（limit_up/lianban/zhaaban）MAX(trade_date) 的最小值；
+    derivedLimitLag = 交易日数在 (derivedLimitThrough, dataThrough]（trade_calendar 计数）。
+    数据源与 /api/data/assets 共用同一 60s 缓存 payload，保证口径一致。
+    """
+    payload = _freshness_payload()
+    rows = payload["rows"]
+
+    # 状态条逐表明细：stock_daily + 涨停三表
+    wanted = {"stock_daily", "stock_limit_up", "stock_lianban", "stock_zhaaban"}
+    assets_detail = [
+        {"table": r["table_name"], "latest": r["latest"], "lag": r["lag"]}
+        for r in sorted(rows, key=lambda x: x["table_name"])
+        if r["table_name"] in wanted
+    ]
+
+    return {
+        "dataThrough": payload["data_through"],
+        "derivedLimitThrough": payload["derived_limit_through"],
+        "derivedLimitLag": payload["derived_limit_lag"],
+        "assets": assets_detail,
         "verification_status": UNVERIFIED,
     }
 
