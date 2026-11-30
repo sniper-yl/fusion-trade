@@ -675,25 +675,38 @@ def panorama(code: str):
 # ----------------------------------------------------------------------------
 @app.get("/api/market/breadth")
 def market_breadth():
-    """市场宽度：涨跌家数、涨停/跌停/连板/炸板、量能（R-B, DS-DEV-030 续令② 重写）。
+    """市场宽度：涨跌家数、涨停/跌停/连板/炸板、量能（DS-DEV-032 P-01 重写）。
 
-    口径同 indices：按 trade_calendar 最近开市日回退（周日/非交易日不空窗），
-    as_of=实际取数日；stock_daily 单次扫描聚合（原 5 次分扫 ~11s → 1 次）。
+    R-1：asof = MAX(trade_date) FROM stock_daily（数据真实截止日），不再取日历日。
+    新增 calendar_asof（日历最近交易日）、lag_sessions（两者交易日差）。
+    R-2：派生表逐表判 latest==asof（真数）/ latest<asof（null+stale_since）/ 表不存在（null+errors missing_table）。
+    R-3：移除两处 except: pass，错误收进 errors 数组，HTTP 仍返回 200，禁止用 0 冒充空。
+    R-4：max_board/prev_limit_perf 改 null，新增 pending 数组。
     mode=ro 只读，零写。
     """
     conn = prod_ro()
+    errors: list = []
 
-    # 最近开市日（trade_calendar 小表，回退口径与 indices 一致）
-    row = conn.execute(
-        "SELECT MAX(trade_date) FROM trade_calendar WHERE is_open=1 AND trade_date <= ?",
-        (datetime.datetime.now().strftime("%Y-%m-%d"),),
-    ).fetchone()
+    # R-1：asof 取数据真实截止日（stock_daily MAX），不再取 trade_calendar 日历日
+    row = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()
     asof = row[0] if row and row[0] else datetime.datetime.now().strftime("%Y-%m-%d")
 
+    # calendar_asof：日历最近的开市日（今天）
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    row = conn.execute(
+        "SELECT MAX(trade_date) FROM trade_calendar WHERE is_open=1 AND trade_date <= ?",
+        (today,),
+    ).fetchone()
+    calendar_asof = row[0] if row and row[0] else asof
+
+    # lag_sessions：calendar_asof 与 asof 之间相差的交易日数（按 trade_calendar 计数，不得用自然日）
+    lag_sessions = conn.execute(
+        "SELECT COUNT(*) FROM trade_calendar WHERE trade_date > ? AND trade_date <= ? AND is_open=1",
+        (asof, calendar_asof),
+    ).fetchone()[0] or 0
+
     # 单次扫描聚合：涨/平/跌 + 量能（替代原 5 次分扫）
-    # 【DS-DE-227 B 段 R-4】涨跌口径改 close vs prev_close（原 close vs open 有系统性偏差：
-    #   低开高走但收跌的票被算成"涨"）。prev_close = 该票紧邻前一交易日的 close（窗口函数 LAG）。
-    #   优先读 market_snapshot（DS-DE-227 建表，接口直读 <2s）；无则回退 SQL 现算。
+    # 【DS-DE-227 B 段 R-4】涨跌口径改 close vs prev_close。优先读 market_snapshot；无则回退 SQL 现算。
     up = flat = down = 0
     vol = amt = 0
     try:
@@ -711,8 +724,9 @@ def market_breadth():
                 "SELECT SUM(volume) FROM stock_daily WHERE trade_date=?", (asof,)
             ).fetchone()[0] or 0
         else:
-            raise RuntimeError("no market_snapshot row")
-    except Exception:
+            raise RuntimeError("no market_snapshot row for asof")
+    except Exception as e:
+        errors.append({"field": "breadth_aggregate", "reason": "market_snapshot_missing_or_query_failed"})
         try:
             agg = conn.execute(
                 """SELECT
@@ -734,39 +748,67 @@ def market_breadth():
                 down = int(agg[2] or 0)
                 vol = int(agg[3] or 0)
                 amt = int(agg[4] or 0)
-        except Exception:
-            pass  # 数据未同步 → 全 0，前端给引导空态（禁造数）
+        except Exception as e2:
+            errors.append({"field": "breadth_aggregate", "reason": f"sql_fallback_failed: {str(e2)[:120]}"})
 
-    # 涨停/跌停/连板/炸板（表缺/日缺如实 0）
-    limit_up = limit_down = lianban = zhaaban = 0
-    for table, key in (("stock_limit_up", "limit_up"), ("stock_limit_down", "limit_down"),
-                        ("stock_lianban", "lianban"), ("stock_zhaaban", "zhaaban")):
+    # R-2：派生表逐表 null 语义
+    def probe_derived(table_name: str, field_key: str):
+        """返回 (value_or_None, stale_since_or_None, error_or_None)"""
         try:
-            r = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE trade_date=?", (asof,)).fetchone()
-            val = int(r[0] or 0)
-            if key == "limit_up":
-                limit_up = val
-            elif key == "limit_down":
-                limit_down = val
-            elif key == "lianban":
-                lianban = val
-            else:
-                zhaaban = val
+            latest = conn.execute(f"SELECT MAX(trade_date) FROM {table_name}").fetchone()[0]
         except Exception:
-            pass
+            return None, None, {"field": field_key, "reason": "missing_table"}
+        if latest is None:
+            return None, None, {"field": field_key, "reason": "empty_table"}
+        if latest == asof:
+            r = conn.execute(f"SELECT COUNT(*) FROM {table_name} WHERE trade_date=?", (asof,)).fetchone()
+            return int(r[0] or 0), None, None
+        else:
+            return None, latest, None
+
+    limit_up, limit_up_stale, limit_up_err = probe_derived("stock_limit_up", "limit_up")
+    limit_down, limit_down_stale, limit_down_err = probe_derived("stock_limit_down", "limit_down")
+    lianban, lianban_stale, lianban_err = probe_derived("stock_lianban", "lianban")
+    zhaaban, zhaaban_stale, zhaaban_err = probe_derived("stock_zhaaban", "zhaaban")
+
+    for err in (limit_up_err, limit_down_err, lianban_err, zhaaban_err):
+        if err:
+            errors.append(err)
+
+    # stale_since：取所有派生表中 latest < asof 的最早日期（最落后的）
+    stale_dates = [d for d in (limit_up_stale, limit_down_stale, lianban_stale, zhaaban_stale) if d]
+    stale_since = min(stale_dates) if stale_dates else None
+
+    # R-4：max_board / prev_limit_perf 改为 null，列入 pending
+    max_board = None
+    prev_limit_perf = None
+    pending = ["max_board", "prev_limit_perf"]
+
+    # bomb_rate：当涨停/连板/炸板均为 null 时无法计算，返回 null 而非 0
+    if limit_up is not None or lianban is not None or zhaaban is not None:
+        denom = (limit_up or 0) + (lianban or 0) + (zhaaban or 0)
+        bomb_rate = round((zhaaban or 0) / max(1, denom), 4)
+    else:
+        bomb_rate = None
 
     conn.close()
 
     return {
         "trade_date": asof,
         "as_of": asof,
+        "calendar_asof": calendar_asof,
+        "lag_sessions": lag_sessions,
+        "data_through": asof,
         "up": up, "flat": flat, "down": down,
         "limit_up": limit_up, "limit_down": limit_down,
         "lianban": lianban, "zhaaban": zhaaban,
+        "stale_since": stale_since,
         "volume": vol, "amount": amt,
-        "bomb_rate": round(zhaaban / max(1, limit_up + lianban + zhaaban), 4),
-        "prev_limit_perf": None,  # 待历史数据补全
-        "max_board": 0,  # 待历史数据补全
+        "bomb_rate": bomb_rate,
+        "prev_limit_perf": prev_limit_perf,
+        "max_board": max_board,
+        "pending": pending,
+        "errors": errors,
         "verification_status": UNVERIFIED,
     }
 
