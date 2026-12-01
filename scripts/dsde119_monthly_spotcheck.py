@@ -84,6 +84,13 @@ def should_run_monthly(conn):
         "SELECT MIN(trade_date) FROM stock_daily WHERE trade_date LIKE ? AND close IS NOT NULL",
         (this_month + "%",)).fetchone()[0]
     latest = latest_trading_day(conn)
+    # 【DS-DE-247 修复】本月数据尚未入库时 first_td 为 None（典型：每月首个交易日 18:30，
+    # dsde155 20:00 才写库）。原实现 `today >= None` 抛 TypeError → 进程 exit 1 →
+    # systemd 每次 18:30 记 failed（2026-12-01 18:30 实测根因）。
+    # 该情形属「当日不执行」语义，返回 False 由调用方 exit 0；真实失败仍走异常/errors 退出路径。
+    if first_td is None:
+        return False, (f"本月 {this_month} 尚无入库交易日（stock_daily 无本月收盘行，"
+                       f"latest_td={latest}），月度门槛跳过，待数据入库后执行")
     # 触发日 >= 本月首个交易日 即视为本月的抽查窗口（任务日触发，取最新交易日数据）
     if today >= first_td or latest >= first_td:
         return True, f"本月 {this_month} 首个交易日 {first_td} 已到（today={today}, latest_td={latest}）"
@@ -368,6 +375,12 @@ def main():
         print(f"[ALERT] AUDIT {len(audits_all)} 项差异>0.1%，已留痕 audit_{ts}.json")
     print(f"[SUMMARY] {json.dumps(run['summary'], ensure_ascii=False)}")
     print(f"[DONE] run_{ts}.json")
+    # 【DS-DE-247 修复】真实失败必须 exit 1，不得被"跑完即成功"掩盖：
+    # 任一抽查项 ERROR（外部源缺失/调用失败/主源查询异常）即视为本次作业失败。
+    # NOT_RUN（主源窗口不足等）不算失败，保持 exit 0。
+    if run["summary"]["errors"] > 0:
+        print(f"[FAIL] {run['summary']['errors']} 项抽查报错，exit 1（不掩盖真实失败）")
+        return 1
     return 0
 
 
