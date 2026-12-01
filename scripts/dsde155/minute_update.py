@@ -27,7 +27,7 @@ import sys as _sys
 ROOT = Path(__file__).resolve().parents[2]  # 仓库根；2026-11-25 迁 Ubuntu 时由硬编码改为 __file__ 推导
 _sys.path.insert(0, str(ROOT))
 
-from scripts.parse_minute_store import parse_lc_file, import_file, TDX_ROOT
+from scripts.parse_minute_store import parse_lc_file, TDX_ROOT
 
 
 def check_minute_status(cfg: dict, out_dir: Path, ts: str) -> dict:
@@ -196,94 +196,3 @@ def detect_minute_freshness(cfg: dict, out_dir: Path, ts: str,
     print(f"[R-2 检测] 分钟线本地产物最新={local_latest}、库内 min_bar 最新={db_latest}、"
           f"预期={expected}、滞后 {lag} 交易日（severity={severity}）")
     return [hint]
-
-
-# ========== R-1：分钟线增量写入（本单新增） ==========
-def import_minute_incremental(cfg: dict, out_dir: Path, ts: str,
-                              markets: list | None = None,
-                              freqs: list | None = None,
-                              sample_files: int | None = None) -> dict:
-    """分钟线增量写入 min_bar（store_sys_realtime.db）。
-
-    复用 scripts.parse_minute_store.import_file（parse_lc_file + INSERT OR REPLACE），
-    写入 freq∈{1m,5m} 的分钟线记录；NOT NULL 全填，source_file 落真实 .lc1/.lc5 路径。
-    禁造数/插值/占位：本地无数据则如实登记 0 行，不填占位。
-    幂等：同 (code, freq, trade_date, bar_time) 重复运行行数不变。
-    """
-    minute_cfg = cfg["minute"]
-    db_path = minute_cfg["db"]["db_path"]
-    tdx_root = Path(minute_cfg["source"]["tdx_root"])
-    if markets is None:
-        markets = minute_cfg["source"]["markets"]
-    if freqs is None:
-        freqs = [f["freq"] for f in minute_cfg["source"]["files"]]
-    if sample_files is None:
-        sample_files = minute_cfg["source"].get("sample_files", 0)
-
-    freq_map = {f["freq"]: f for f in minute_cfg["source"]["files"]}
-
-    total_rows = 0
-    total_open_zero = 0
-    files_scanned = 0
-    files_ok = 0
-    per_file = []
-
-    conn = sqlite3.connect(db_path, timeout=10)
-    try:
-        for mkt in markets:
-            for freq in freqs:
-                finfo = freq_map.get(freq)
-                if finfo is None:
-                    continue
-                subdir = finfo["subdir"]
-                ext = finfo["ext"]
-                d = tdx_root / mkt / subdir
-                files = sorted(d.glob(f"*{ext}")) if d.exists() else []
-                if not files:
-                    per_file.append({"market": mkt, "freq": freq, "files": 0,
-                                     "rows": 0, "open_zero": 0})
-                    continue
-                # 抽样：避免全量扫描 19,258 文件；sample_files<=0 表示全量
-                if sample_files and 0 < sample_files < len(files):
-                    import random as _r
-                    rnd = _r.Random(minute_cfg["source"].get("sample_seed", 42))
-                    files = rnd.sample(files, sample_files)
-                for fp in files:
-                    code = fp.stem
-                    files_scanned += 1
-                    try:
-                        n, open_zero = import_file(conn, fp, freq, mkt, code)
-                    except Exception as e:
-                        per_file.append({"market": mkt, "freq": freq, "code": code,
-                                         "files": 1, "rows": 0, "open_zero": 0,
-                                         "error": str(e)})
-                        continue
-                    conn.commit()
-                    total_rows += n
-                    total_open_zero += open_zero
-                    files_ok += 1
-                    per_file.append({"market": mkt, "freq": freq, "code": code,
-                                     "files": 1, "rows": n, "open_zero": open_zero})
-    finally:
-        conn.close()
-
-    result = {
-        "ts": ts,
-        "status": "ok",
-        "db_path": db_path,
-        "table": "min_bar",
-        "markets": markets,
-        "freqs": freqs,
-        "files_scanned": files_scanned,
-        "files_ok": files_ok,
-        "rows_inserted_or_replaced": total_rows,
-        "open_zero_skipped": total_open_zero,
-        "sample_files": sample_files,
-        "per_file": per_file,
-    }
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / f"minute_incremental_{ts}.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[R-1 写入] min_bar 合计写入 {total_rows} 行（INSERT OR REPLACE），"
-          f"扫描 {files_scanned} 文件，open<=0 跳过 {total_open_zero}")
-    return result
