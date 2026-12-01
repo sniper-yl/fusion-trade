@@ -1,16 +1,17 @@
-/* TopBar 样式（R-5, DS-DEV-030 续令①）
- * 以 TopBar.tsx JSX 18 类名为准重写；取色走 styles.css CSS 变量（浅/深主题自适应）
- * 布局：56px 横排 flex——左（折叠+Logo）/ 中（四导航 tabs）/ 右（搜索+铃铛+主题+用户）
+/* TopBar 样式（DS-DEV-039 按 v5 原型 1:1 复刻）
+ * 规格来源：fusiontrader-prototype.html header（48px）+ 视觉规格 §三 19 token
+ * 字号仅 7 档 {10,11,12,13,15,18,24}；圆角仅 4/6；全站零阴影；U-1 仅暗色
  */
 
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 56px;
-  padding: 0 20px;
-  background: var(--bg-secondary, #ffffff);
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  height: 48px;
+  padding: 0 16px;
+  gap: 24px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -45,36 +46,34 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border: 1px solid var(--border-color, #e5e7eb);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 4px);
-  background: var(--bg-tertiary, #fafbfc);
-  color: var(--text-secondary, #6b7280);
-  font-size: 15px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 13px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 .sidebar-toggle:hover {
-  background: var(--bg-hover, #f0f2f5);
-  color: var(--text-primary, #1f2937);
-  border-color: var(--border-focus, #3b82f6);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
-/* Logo */
+/* Logo（原型：15px / accent 色第二段） */
 .logo {
   font-family: var(--font-sans);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  color: var(--text-primary, #1f2937);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--text-primary);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
 }
 .logo span:last-child {
-  color: var(--color-blue, #3498db);
+  color: var(--color-blue);
 }
 
-/* 中部导航 tabs */
+/* 中部导航 tabs（原型 nav：13px / active 用 accent-soft） */
 .nav-tabs {
   display: flex;
   align-items: center;
@@ -84,50 +83,47 @@
 .nav-tab {
   display: inline-flex;
   align-items: center;
-  height: 32px;
-  padding: 0 16px;
+  height: 28px;
+  padding: 0 12px;
   border: none;
   border-radius: var(--radius-sm, 4px);
   background: transparent;
-  color: var(--text-secondary, #6b7280);
-  font-size: 14px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
 }
 .nav-tab:hover {
-  background: var(--bg-hover, #f0f2f5);
-  color: var(--text-primary, #1f2937);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 .nav-tab.active {
-  background: rgba(59, 130, 246, 0.12);
-  color: var(--color-blue, #3498db);
-  font-weight: 600;
+  background: rgba(47, 111, 237, 0.14);
+  color: #6ea0ff;
+  font-weight: 500;
 }
 
-/* 右侧通用图标按钮（搜索/铃铛/主题） */
+/* 右侧通用图标按钮（搜索/铃铛） */
 .search-trigger,
-.notification-trigger,
-.theme-toggle {
+.notification-trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--border-color, #e5e7eb);
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 4px);
-  background: var(--bg-tertiary, #fafbfc);
-  color: var(--text-secondary, #6b7280);
-  font-size: 14px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 12px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 .search-trigger:hover,
-.notification-trigger:hover,
-.theme-toggle:hover {
-  background: var(--bg-hover, #f0f2f5);
-  color: var(--text-primary, #1f2937);
-  border-color: var(--border-focus, #3b82f6);
+.notification-trigger:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: #303a47;
 }
 
 .search-wrapper,
@@ -139,18 +135,46 @@
 
 .search-placeholder {
   font-size: 12px;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted);
 }
 
 .search-kbd {
   margin-left: 8px;
   font-size: 11px;
   padding: 1px 4px;
-  background: var(--bg-hover, #f0f2f5);
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 3px;
-  color: var(--text-muted, #9ca3af);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-muted);
   font-family: var(--font-mono, monospace);
+}
+
+/* DS-DEV-039 X-2 全局数据新鲜度状态条 */
+.freshness-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.freshness-item b {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.freshness-item b.stale {
+  color: var(--warn-text, #d9a24a);
+  background: var(--warn-bg, #241d10);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.freshness-item .stale-note {
+  font-style: normal;
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--warn-text, #d9a24a);
 }
 
 /* 铃铛角标：仅 unread>0 渲染（R1 红线，禁假角标） */
@@ -167,8 +191,8 @@
   height: 16px;
   line-height: 16px;
   padding: 0 4px;
-  border-radius: 8px;
-  background: var(--color-red, #c62828);
+  border-radius: 6px;
+  background: var(--color-red);
   color: #fff;
   font-size: 10px;
   font-weight: 600;
@@ -180,19 +204,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 8px;
   border: none;
   border-radius: var(--radius-sm, 4px);
   background: transparent;
-  color: var(--text-secondary, #6b7280);
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-size: 12px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
 }
 .user-trigger:hover {
-  background: var(--bg-hover, #f0f2f5);
-  color: var(--text-primary, #1f2937);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .username {

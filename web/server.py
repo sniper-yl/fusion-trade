@@ -525,6 +525,493 @@ def watch(code: str, days: int = 60):
 
 
 # ----------------------------------------------------------------------------
+# 2.1 主力资金流 / 选股与信号日期维度（DS-DEV-034 R-A / R-B；DS-DEV-036 R-3 C-1 动态取）
+# ----------------------------------------------------------------------------
+# DS-DEV-036 R-3（C-1）：FUND_FLOW_DATA_START 硬编码删除，改动态取（函数见下）。
+
+
+def get_fund_flow_data_start(db_path: str | None = None) -> str | None:
+    """C-1：动态取资金流表实际起始日（原 FUND_FLOW_DATA_START 硬编码删除）。
+
+    db_path 默认 PROD 库；仅测试副本验证「同函数不同库返回不同值（证动态）」时传参。
+    """
+    try:
+        p = db_path or PROD_DB
+        con = sqlite3.connect(f"file:{p.replace(chr(92), '/')}?mode=ro", uri=True, timeout=30)
+        r = con.execute("SELECT MIN(trade_date) FROM stock_l4_fund_flow_eastmoney").fetchone()
+        con.close()
+        return r[0] if r and r[0] else None
+    except Exception:
+        return None
+
+
+def _trade_days_between(conn: sqlite3.Connection, start: str, end: str):
+    """交易日数在 (start, end]（trade_calendar 开市日计数，禁自然日）。"""
+    if not start or not end or str(start) >= str(end):
+        return 0
+    return conn.execute(
+        "SELECT COUNT(*) FROM trade_calendar WHERE trade_date > ? AND trade_date <= ? AND is_open=1",
+        (start, end),
+    ).fetchone()[0] or 0
+
+
+@app.get("/api/stock/fund-flow")
+def stock_fund_flow(code: str = "", date: str = ""):
+    """主力资金流（DS-DEV-034 R-A①）：stock_l4_fund_flow_eastmoney 只读。
+
+    - 金额单位：万元（库内为元，÷10000 保留 2 位）；pct 保留 4 位
+    - 无当日数据 / 不存在 code / 早于数据起始 → 数值一律 null（禁返回 0），HTTP 仍 200
+    """
+    code = (code or "").strip()
+    req_date = (date or "").strip()
+    conn = prod_ro()
+    try:
+        _data_start = get_fund_flow_data_start() or "1970-01-01"
+        data_date = conn.execute(
+            "SELECT MAX(trade_date) FROM stock_l4_fund_flow_eastmoney"
+        ).fetchone()[0] or _data_start
+        target = req_date or data_date
+        resp = {
+            "code": code,
+            "trade_date": target,
+            "main_net_inflow": None,
+            "main_net_inflow_pct": None,
+            "unit": "万元",
+            "note": None,
+            "data_start": _data_start,
+            "verification_status": UNVERIFIED,
+        }
+        if not code:
+            resp["note"] = "缺少 code 参数"
+            return resp
+        if target < _data_start:
+            resp["note"] = f"数据起始 {_data_start}"
+            return resp
+        row = conn.execute(
+            """SELECT main_net_inflow, main_net_inflow_pct
+               FROM stock_l4_fund_flow_eastmoney
+               WHERE code=? AND trade_date=?""",
+            (code, target),
+        ).fetchone()
+        if row is None:
+            resp["note"] = "该日无资金流数据"
+            return resp
+        mn = row[0]
+        resp["main_net_inflow"] = None if mn is None else round(float(mn) / 10000.0, 2)
+        pct = row[1]
+        resp["main_net_inflow_pct"] = None if pct is None else round(float(pct), 4)
+        return resp
+    finally:
+        conn.close()
+
+
+@app.get("/api/account/equity")
+def account_equity(date: str = ""):
+    """DS-DEV-036 R-2：账户权益（双闸门）。
+
+    - SIM 库 account_equity_daily 查询
+    - 闸门①（A-1 无本金）→ total_asset=null + reason="未录入本金"
+    - 闸门②（A-2 持仓日错配）→ total_asset=null + reason + position_snapshot_date + snapshot_lag_days
+    - 正常态 → 返回数字
+    - 只读（mode=ro），不写库
+    """
+    req = (date or "").strip()
+    con = sqlite3.connect(f"file:{SIM_DB.replace(chr(92), '/')}?mode=ro", uri=True, timeout=30)
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("PRAGMA query_only=ON")
+        # 日期回退链（DS-DEV-036）：请求日 → equity_daily 最新行 → PROD stock_daily 最新交易日
+        # （清理污染行后 equity_daily 为空，不可据此判 A-1，须回退到数据日再过闸门）
+        target = req.strip()
+        if not target:
+            target = con.execute("SELECT MAX(trade_date) FROM account_equity_daily").fetchone()[0] or ""
+        if not target:
+            cal = prod_ro()
+            try:
+                target = cal.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()[0] or ""
+            finally:
+                cal.close()
+        if not target:
+            return {
+                "trade_date": req or None,
+                "total_asset": None,
+                "cash": None,
+                "market_value": None,
+                "reason": "无法确定快照日（equity_daily 与 stock_daily 均无日期）",
+                "verification_status": UNVERIFIED,
+            }
+        # 闸门①：有本金
+        deposit_count = con.execute(
+            "SELECT COUNT(*) FROM account_cash_event WHERE event_type='deposit' AND event_date<=?",
+            (target,)
+        ).fetchone()[0]
+        if deposit_count == 0:
+            return {
+                "trade_date": target,
+                "total_asset": None,
+                "cash": None,
+                "market_value": None,
+                "reason": "未录入本金",
+                "gate": "A-1_no_deposit",
+                "verification_status": UNVERIFIED,
+            }
+        # 闸门②：持仓日一致
+        snap = con.execute("SELECT MAX(snapshot_date) FROM position_snapshot WHERE snapshot_date<=?", (target,)).fetchone()[0]
+        if snap != target:
+            # SIM 库 trade_calendar 为 0 行（实测），lag 计数必须查 PROD 日历（开市日计数，禁自然日）
+            if snap:
+                cal = prod_ro()
+                try:
+                    lag = _trade_days_between(cal, snap, target)
+                finally:
+                    cal.close()
+            else:
+                lag = None
+            return {
+                "trade_date": target,
+                "total_asset": None,
+                "cash": None,
+                "market_value": None,
+                "reason": f"持仓数据为 {snap or '（无）'}，落后 {lag} 个交易日",
+                "gate": "A-2_position_date_mismatch",
+                "position_snapshot_date": snap,
+                "snapshot_lag_days": lag,
+                "verification_status": UNVERIFIED,
+            }
+        # 两门都过 → 返回数字（如有）
+        row = con.execute(
+            "SELECT total_asset, cash, market_value FROM account_equity_daily WHERE trade_date=?",
+            (target,)
+        ).fetchone()
+        if row is None:
+            return {
+                "trade_date": target,
+                "total_asset": None,
+                "cash": None,
+                "market_value": None,
+                "reason": "equity_daily 无该日记录",
+                "verification_status": UNVERIFIED,
+            }
+        return {
+            "trade_date": target,
+            "total_asset": row[0],
+            "cash": row[1],
+            "market_value": row[2],
+            "verification_status": UNVERIFIED,
+        }
+    finally:
+        con.close()
+
+
+@app.get("/api/selection/results")
+def selection_results(date: str = ""):
+    """选股结果（DS-DEV-034 R-A② / R-B）：selection_results 只读。
+
+    - R-B：按 `date(ts)` 过滤（禁 `ts LIKE '%日期%'`）；`data_date` = MAX(date(ts))
+    - R-A②：附 `main_net_inflow_pct`（按选股日匹配资金流；无数据 null，禁 0）
+    - 返回 data_date_lag（data_date → 最近交易日的开市日数），供前端显示「距今 N 个交易日」
+    """
+    req = (date or "").strip()
+    conn = prod_ro()
+    try:
+        data_date = conn.execute(
+            "SELECT MAX(date(ts)) FROM selection_results"
+        ).fetchone()[0]
+        target = req or data_date
+        last_trade = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()[0]
+
+        rows = []
+        if target:
+            rows = conn.execute(
+                """SELECT id, ts, batch, code, rank, score, source
+                   FROM selection_results
+                   WHERE date(ts) = ?
+                   ORDER BY rank ASC, id ASC""",
+                (target,),
+            ).fetchall()
+
+        # 资金流（按选股日匹配；表起始前或无数据 → null）
+        pct_map = {}
+        _ffs = get_fund_flow_data_start()
+        if rows and _ffs and target >= _ffs:
+            codes = sorted({r[3] for r in rows})
+            ph = ",".join("?" * len(codes))
+            for fr in conn.execute(
+                f"""SELECT code, main_net_inflow_pct
+                    FROM stock_l4_fund_flow_eastmoney
+                    WHERE trade_date=? AND code IN ({ph})""",
+                (target, *codes),
+            ):
+                pct_map[fr[0]] = None if fr[1] is None else round(float(fr[1]), 4)
+
+        items = [{
+            "id": r[0],
+            "ts": r[1],
+            "data_date": target,
+            "batch": r[2],
+            "code": r[3],
+            "rank": r[4],
+            "score": None if r[5] is None else round(float(r[5]), 6),
+            "main_net_inflow_pct": pct_map.get(r[3]),
+            "source": r[6],
+        } for r in rows]
+
+        return {
+            "data_date": data_date,
+            "requested_date": target,
+            "last_trade_date": last_trade,
+            "data_date_lag": _trade_days_between(conn, data_date, last_trade) if data_date else None,
+            "count": len(items),
+            "items": items,
+            "verification_status": UNVERIFIED,
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/signals")
+def signals_api(date: str = ""):
+    """个股信号（DS-DEV-034 R-B）：signals 只读。
+
+    - 按 `date(ts)` 过滤（禁 `ts LIKE '%日期%'`）；`data_date` = MAX(date(ts))
+    - 返回 data_date_lag（开市日数），供前端显示「距今 N 个交易日」
+    """
+    req = (date or "").strip()
+    conn = prod_ro()
+    try:
+        data_date = conn.execute("SELECT MAX(date(ts)) FROM signals").fetchone()[0]
+        target = req or data_date
+        last_trade = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()[0]
+
+        rows = []
+        if target:
+            rows = conn.execute(
+                """SELECT id, ts, code, signal_type, confidence, trigger_factor,
+                          position_suggestion, source
+                   FROM signals
+                   WHERE date(ts) = ?
+                   ORDER BY id ASC""",
+                (target,),
+            ).fetchall()
+
+        items = [{
+            "id": r[0],
+            "ts": r[1],
+            "data_date": target,
+            "code": r[2],
+            "signal_type": r[3],
+            "confidence": None if r[4] is None else round(float(r[4]), 6),
+            "trigger_factor": r[5],
+            "position_suggestion": None if r[6] is None else round(float(r[6]), 6),
+            "source": r[7],
+        } for r in rows]
+
+        return {
+            "data_date": data_date,
+            "requested_date": target,
+            "last_trade_date": last_trade,
+            "data_date_lag": _trade_days_between(conn, data_date, last_trade) if data_date else None,
+            "count": len(items),
+            "items": items,
+            "verification_status": UNVERIFIED,
+        }
+    finally:
+        conn.close()
+
+
+# ----------------------------------------------------------------------------
+# 4. 定时任务监控端点（DS-DEV-037 R-1 / R-2）
+#    读现网 monitor_tasks.py（DS-DE-154）已落的 jsonl，只做读取聚合“出口”，
+#    不改采集逻辑，不碰采集器。
+# ----------------------------------------------------------------------------
+MONITOR_LOG_DIR = "data/monitor/logs"
+
+_MONITOR_CHECKERS = (
+    # 与 scripts/monitor_tasks.py 配置的 name 一致（日志实测：后六项带 _check 后缀）
+    "systemd_unit_heartbeat",
+    "process_alive_check",
+    "disk_space_check",
+    "database_size_check",
+    "log_error_rate_check",
+    "data_freshness_check",
+    "memory_usage_check",
+    "l2_business_metrics",
+)
+
+
+def _monitor_log_path(date_str: str) -> str:
+    """把 YYYY-MM-DD 映射成 data/monitor/logs/monitor_YYYYMMDD.jsonl"""
+    compact = date_str.replace("-", "")
+    return os.path.join(MONITOR_LOG_DIR, f"monitor_{compact}.jsonl")
+
+
+def _read_monitor_records(date_str: str) -> list:
+    """读取某日全部监控记录；文件不存在/不可读 → []"""
+    path = _monitor_log_path(date_str)
+    if not os.path.exists(path):
+        return []
+    records = []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    records.append(json.loads(line))
+                except Exception:
+                    continue
+    except Exception:
+        return []
+    return records
+
+
+@app.get("/api/monitor/tasks")
+def monitor_tasks(date: str = ""):
+    """DS-DEV-037 R-1：运行状态聚合。
+
+    读当日 data/monitor/logs/monitor_<日期>.jsonl，按 task_name（8 个 checker）聚合。
+    每个 checker返回：task_name / passed_count / failed_count / latest_status /
+    latest_message / latest_timestamp / level 分布。
+    缺数据返回 null + reason，不返回 0。
+    """
+    req = (date or "").strip()
+    if not req:
+        req = datetime.datetime.now().strftime("%Y-%m-%d")
+
+    records = _read_monitor_records(req)
+    if not records:
+        return {
+            "date": req,
+            "checkers": None,
+            "reason": "该日无监控记录",
+            "verification_status": UNVERIFIED,
+        }
+
+    # 按 task_name 聚合
+    grouped = {}
+    latest_ts = {}
+    for r in records:
+        name = r.get("task_name")
+        if not name:
+            continue
+        grouped.setdefault(name, []).append(r)
+        ts = r.get("timestamp", "")
+        if name not in latest_ts or ts > latest_ts[name]:
+            latest_ts[name] = ts
+
+    checkers = []
+    for name in _MONITOR_CHECKERS:
+        recs = grouped.get(name)
+        if not recs:
+            checkers.append({
+                "task_name": name,
+                "passed_count": None,
+                "failed_count": None,
+                "latest_status": None,
+                "latest_message": None,
+                "latest_timestamp": None,
+                "level_dist": None,
+                "reason": "该日无该检查器记录",
+            })
+            continue
+        passed = sum(1 for r in recs if r.get("passed") is True)
+        failed = sum(1 for r in recs if r.get("passed") is False)
+        latest = recs[-1]
+        level_dist = {}
+        for r in recs:
+            lv = r.get("level")
+            level_dist[lv] = level_dist.get(lv, 0) + 1
+        checkers.append({
+            "task_name": name,
+            "passed_count": passed,
+            "failed_count": failed,
+            "latest_status": latest.get("passed"),
+            "latest_message": latest.get("message"),
+            "latest_timestamp": latest.get("timestamp"),
+            "level_dist": level_dist,
+            "reason": None,
+        })
+
+    return {
+        "date": req,
+        "record_count": len(records),
+        "latest_timestamp": max((r.get("timestamp") or "" for r in records), default=None),
+        "checkers": checkers,
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/monitor/data-freshness")
+def monitor_data_freshness(date: str = ""):
+    """DS-DEV-037 R-2：数据到位（freshness）按表聚合。
+
+    读当日 data_freshness_check 记录，按 details.table 聚合，取每表最新一条：
+    table / latest / age_hours / workday_lag / max_age_hours / passed / level。
+    当日无 data_freshness 记录 → items: null + reason；单表无记录不出现该行。
+    缺字段如实 null，禁 0。
+    """
+    req = (date or "").strip()
+    if not req:
+        req = datetime.datetime.now().strftime("%Y-%m-%d")
+
+    records = _read_monitor_records(req)
+    freshness = [r for r in records if r.get("task_name") == "data_freshness_check"]
+    if not records:
+        return {
+            "date": req,
+            "items": None,
+            "reason": "该日无监控记录",
+            "verification_status": UNVERIFIED,
+        }
+    if not freshness:
+        return {
+            "date": req,
+            "items": None,
+            "reason": "该日无数据新鲜度记录",
+            "verification_status": UNVERIFIED,
+        }
+
+    # 按 details.table 聚合（非表类记录如 rt:trade_date 心跳归 rt_trade_date 组，table=null）
+    by_table: dict = {}
+    for r in freshness:
+        det = r.get("details") or {}
+        table = det.get("table") or det.get("metric") or "(unknown)"
+        prev = by_table.get(table)
+        # 取时间戳最新一条（同秒则后写覆盖）
+        if prev is None or (r.get("timestamp") or "") >= (prev.get("timestamp") or ""):
+            by_table[table] = r
+
+    items = []
+    for table in sorted(by_table):
+        r = by_table[table]
+        det = r.get("details") or {}
+        # table 缺失时（rt 心跳 / rows 记录）以 metric 兜底，UI 不显示空白行
+        display_table = det.get("table") or det.get("metric") or "(unknown)"
+        items.append({
+            "table": display_table if det.get("table") else display_table,
+            "metric": det.get("metric"),
+            "latest": det.get("latest") or det.get("latest_trade_date"),
+            "age_hours": det.get("age_hours"),
+            "workday_lag": det.get("workday_lag"),
+            "max_age_hours": det.get("max_age_hours"),
+            "passed": r.get("passed"),
+            "level": r.get("level"),
+            "message": r.get("message"),
+            "timestamp": r.get("timestamp"),
+        })
+
+    latest_ts = max((r.get("timestamp") or "" for r in freshness), default=None)
+    return {
+        "date": req,
+        "items": items,
+        "latest_timestamp": latest_ts,
+        "record_count": len(freshness),
+        "verification_status": UNVERIFIED,
+    }
+
+
+# ----------------------------------------------------------------------------
 # 3. 标的全景页端点（五块数据）
 # ----------------------------------------------------------------------------
 @app.get("/api/panorama")
@@ -585,8 +1072,54 @@ def panorama(code: str):
         })
     
     # 事件族（简化：读取公告/龙虎榜/解禁/增持相关表）
-    events = []
     conn = prod_ro()
+    # R-1：asof = MAX(trade_date) FROM stock_daily（数据真实截止日），calendar_asof=今日，lag_sessions 计算基准
+    row = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()
+    asof = row[0] if row and row[0] else datetime.datetime.now().strftime("%Y-%m-%d")
+
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    row = conn.execute(
+        "SELECT MAX(trade_date) FROM trade_calendar WHERE is_open=1 AND trade_date <= ?",
+        (today,),
+    ).fetchone()
+    calendar_asof = row[0] if row and row[0] else asof
+    # lag_sessions：calendar_asof 与 asof 之间相差的交易日数（按 trade_calendar 计数，禁用自然日）
+    lag_sessions = conn.execute(
+        "SELECT COUNT(*) FROM trade_calendar WHERE trade_date > ? AND trade_date <= ? AND is_open=1",
+        (asof, calendar_asof),
+    ).fetchone()[0] or 0
+
+    events = []
+    stale_events = []
+    # R-1：超期阈值 > 5 个交易日 → 不列为「近期事件」（按 trade_calendar 开市日计，禁自然日）
+    STALE_THRESHOLD = 5
+
+    def _stale_trading_days(event_date: str) -> int | None:
+        """事件日期 → 最新数据日 asof 之间的交易日差（trade_calendar is_open=1 计数）。
+
+        N3：trade_calendar 缺覆盖（event_date > asof 或区间无开市日异常）→ 返回 None，
+        调用方降级为 stale_days=null，不误报自然日/固定值。
+        """
+        if not event_date or not asof or event_date > asof:
+            return None
+        try:
+            n = conn.execute(
+                "SELECT COUNT(*) FROM trade_calendar WHERE trade_date > ? AND trade_date <= ? AND is_open=1",
+                (event_date, asof),
+            ).fetchone()[0]
+        except Exception:
+            return None
+        return n  # 计数为 0 也是合法（同日）；None 仅表示日历缺失降级
+
+    def _collect(ev: dict):
+        """按 stale_trading_days 归入近期/停更两桶；停更事件 desc 不带伪标注。"""
+        n = _stale_trading_days(ev["date"])
+        ev["stale_trading_days"] = n
+        if n is None or n > STALE_THRESHOLD:
+            stale_events.append(ev)
+        else:
+            events.append(ev)
+
     # 业绩预告
     try:
         perf_rows = conn.execute(
@@ -594,7 +1127,7 @@ def panorama(code: str):
             (code,)
         ).fetchall()
         for row in perf_rows:
-            events.append({"type": "业绩预告", "date": row["trade_date"], "desc": row["desc"], "tone": "利好"})
+            _collect({"type": "业绩预告", "date": row["trade_date"], "desc": row["desc"], "tone": "利好"})
     except:
         pass
     # 龙虎榜
@@ -604,7 +1137,12 @@ def panorama(code: str):
             (code,)
         ).fetchall()
         for row in lhb_rows:
-            events.append({"type": "龙虎榜", "date": row["trade_date"], "desc": f"净买入 {round(row['net_buy_amt']/1e8,2)} 亿", "tone": "中性"})
+            _collect({
+                "type": "龙虎榜",
+                "date": row["trade_date"],
+                "desc": f"净买入 {round(row['net_buy_amt']/1e8,2)} 亿",
+                "tone": "中性",
+            })
     except:
         pass
     # 解禁
@@ -614,7 +1152,12 @@ def panorama(code: str):
             (code,)
         ).fetchall()
         for row in unlock_rows:
-            events.append({"type": "解禁", "date": row["trade_date"], "desc": f"限售股解禁 {row['volume']} 股", "tone": "利空"})
+            _collect({
+                "type": "解禁",
+                "date": row["trade_date"],
+                "desc": f"限售股解禁 {row['volume']} 股",
+                "tone": "利空",
+            })
     except:
         pass
     # 增持
@@ -624,11 +1167,26 @@ def panorama(code: str):
             (code,)
         ).fetchall()
         for row in hold_rows:
-            events.append({"type": "增持", "date": row["trade_date"], "desc": f"增持 {row['volume']} 股", "tone": "利好"})
+            _collect({
+                "type": "增持",
+                "date": row["trade_date"],
+                "desc": f"增持 {row['volume']} 股",
+                "tone": "利好",
+            })
     except:
         pass
     conn.close()
-    
+
+    # R-1：无近期事件 → 明确文案（带数据截止日），不以空列表冒充正常
+    events_note = None
+    if not events:
+        all_events = events + stale_events
+        if all_events:
+            latest_event_date = max(e["date"] for e in all_events)
+            events_note = f"近期无更新事件（数据截至 {latest_event_date}）"
+        else:
+            events_note = f"无事件数据（数据截至 {asof}）"
+
     # 入选依据（技术面条件命中）
     basis = []
     try:
@@ -666,9 +1224,13 @@ def panorama(code: str):
         "kline": kline,
         "factors": factor_items,
         "events": events,
+        "stale_events": stale_events,
+        "events_note": events_note,
         "basis": basis,
         "exec_plan": exec_plan,
-        "as_of": datetime.datetime.now().strftime("%Y-%m-%d"),
+        "as_of": asof,
+        "calendar_asof": calendar_asof,
+        "lag_sessions": lag_sessions,
         "verification_status": UNVERIFIED,
     }
 
@@ -838,6 +1400,64 @@ def api_search(q: str = ""):
     finally:
         conn.close()
     return {"count": len(items), "items": items, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/market/session")
+def market_session(date: str = "", session: str = "close"):
+    """三时段切换（DS-DEV-039 X-5）：盘前/午盘/收盘。
+
+    读 market_snapshot（trade_date + session），返回上涨/下跌/涨停/跌停等聚合，
+    以及返回时间标注，用于页面顶部的三时段指示器。
+    mode=ro 只读，不写库。
+    """
+    target = date or datetime.datetime.now().strftime("%Y-%m-%d")
+    conn = prod_ro()
+    errors: list = []
+    try:
+        row = conn.execute(
+            """SELECT COUNT(*) AS cnt,
+                      SUM(CASE WHEN close > prev_close THEN 1 ELSE 0 END) AS up_cnt,
+                      SUM(CASE WHEN close < prev_close THEN 1 ELSE 0 END) AS down_cnt,
+                      SUM(CASE WHEN close = prev_close THEN 1 ELSE 0 END) AS flat_cnt,
+                      SUM(limit_up) AS limit_up_cnt,
+                      SUM(limit_down) AS limit_down_cnt
+                 FROM market_snapshot
+                WHERE trade_date=? AND session=?
+            """,
+            (target, session),
+        ).fetchone()
+        if not row or row[0] is None:
+            errors.append({"field": "market_session", "reason": f"no snapshot row for {target}/{session}"})
+            return {
+                "date": target, "session": session,
+                "cnt": 0, "up_cnt": 0, "down_cnt": 0, "flat_cnt": 0,
+                "limit_up_cnt": 0, "limit_down_cnt": 0,
+                "stale": True, "errors": errors,
+                "verification_status": UNVERIFIED,
+            }
+        return {
+            "date": target, "session": session,
+            "cnt": int(row[0] or 0),
+            "up_cnt": int(row[1] or 0),
+            "down_cnt": int(row[2] or 0),
+            "flat_cnt": int(row[3] or 0),
+            "limit_up_cnt": int(row[4] or 0),
+            "limit_down_cnt": int(row[5] or 0),
+            "stale": False,
+            "errors": errors,
+            "verification_status": UNVERIFIED,
+        }
+    except Exception as e:
+        errors.append({"field": "market_session", "reason": str(e)[:120]})
+        return {
+            "date": target, "session": session,
+            "cnt": 0, "up_cnt": 0, "down_cnt": 0, "flat_cnt": 0,
+            "limit_up_cnt": 0, "limit_down_cnt": 0,
+            "stale": True, "errors": errors,
+            "verification_status": UNVERIFIED,
+        }
+    finally:
+        conn.close()
 
 
 @app.get("/api/market/indices")

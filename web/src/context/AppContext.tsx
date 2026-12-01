@@ -21,7 +21,9 @@ export interface AppState {
   sidebarCollapsed: boolean;
   layoutMode: LayoutMode;
   devMode: boolean;
-  theme: 'light' | 'dark';
+  theme: 'dark';  // U-1：仅暗色，无亮色双轨
+  // GL-5 全局日期锚点（原型 .date-anchor：所有页签共享「查看哪一天」；null=latest）
+  selectedDate: string | null;
   // 用户资产
   trades: Array<Record<string, any>>;
   review: any;
@@ -66,7 +68,7 @@ export type AppAction =
   | { type: 'SET_SIDEBAR_COLLAPSED'; collapsed: boolean }
   | { type: 'SET_LAYOUT_MODE'; mode: LayoutMode }
   | { type: 'SET_DEV_MODE'; devMode: boolean }
-  | { type: 'SET_THEME'; theme: 'light' | 'dark' }
+  | { type: 'SET_SELECTED_DATE'; date: string | null }
   | { type: 'SET_ALERTS'; alerts: Array<{ id: string; level: AlertLevel; title: string; message: string; code?: string; timestamp: number; acknowledged: boolean }> }
   | { type: 'ADD_ALERT'; alert: { id: string; level: AlertLevel; title: string; message: string; code?: string; timestamp: number; acknowledged: boolean } }
   | { type: 'ACK_ALERT'; id: string }
@@ -91,7 +93,8 @@ const initialState: AppState = {
   sidebarCollapsed: false,
   layoutMode: 'full',
   devMode: false,
-  theme: 'light',
+  theme: 'dark',
+  selectedDate: null,
   trades: [],
   review: null,
   watchlist: [],
@@ -124,8 +127,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, layoutMode: action.mode };
     case 'SET_DEV_MODE':
       return { ...state, devMode: action.devMode };
-    case 'SET_THEME':
-      return { ...state, theme: action.theme };
+    case 'SET_SELECTED_DATE':
+      return { ...state, selectedDate: action.date };
     case 'SET_ALERTS':
       return { ...state, alerts: action.alerts };
     case 'ADD_ALERT':

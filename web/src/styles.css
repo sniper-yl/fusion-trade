@@ -1,496 +1,416 @@
-/* 深色主题 CSS 变量（DS-DEV-029）
+/* FusionTrader 全局样式（DS-DEV-039 按 v5 原型 1:1 复刻重写）
  *
- * 主题切换：data-theme 属性驱动；CSS 变量统一管理颜色
- * 深色主题：金融终端标配，TradingView 风格
- * 浅色主题：默认
+ * 基准：ui-prototype/fusiontrader-prototype.html 样式层 + FusionTrader_UI视觉规格补充_v1.md 19 token
+ * U-1：仅暗色（无亮色变量、无切换器）；localStorage 旧 theme 值由 ThemeContext 强制覆盖为 dark
+ * V2 圆角 ≤6（仅 4/6 两档）；V3 零 box-shadow；V4 字号仅 {10,11,12,13,15,18,24}（10 仅 SVG 轴）；
+ * V5 数字容器 tabular-nums；色相 ≤5（中性 3 档 + 涨红 + 跌绿 + 强调蓝）
  */
+
 :root {
-  /* 浅色主题（默认） */
-  --bg-primary: #f5f6f8;
-  --bg-secondary: #ffffff;
-  --bg-tertiary: #fafbfc;
-  --bg-card: #ffffff;
-  --bg-hover: #f0f2f5;
-  --bg-mask: rgba(0, 0, 0, 0.5);
-  --text-primary: #1f2937;
-  --text-secondary: #6b7280;
-  --text-muted: #9ca3af;
-  --border-color: #e5e7eb;
-  --border-light: #eef0f3;
-  --border-focus: #3b82f6;
-
-  --color-red: #c62828;
-  --color-green: #1b8b3a;
-  --color-orange: #e67e22;
-  --color-yellow: #f39c12;
-  --color-blue: #3498db;
-  --color-purple: #9b59b6;
-
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md: 0 4px 6px rgba(0,0,0,0.07);
-  --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
-
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Microsoft YaHei', sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', monospace;
-
-  /* ECharts 主题色 */
-  --echarts-bg: #ffffff;
-  --echarts-text: #1f2937;
-  --echarts-grid-line: #eef0f3;
-  --echarts-axis-line: #e5e7eb;
-}
-
-/* 深色主题（金融终端标配，TradingView 风格） */
-[data-theme="dark"] {
-  --bg-primary: #181a1f;
-  --bg-secondary: #1f2228;
-  --bg-tertiary: #242830;
-  --bg-card: #1f2228;
-  --bg-hover: #2a2e36;
+  /* 背景三档递进（原型同值） */
+  --bg-primary: #0e1116;      /* 页面底 */
+  --bg-secondary: #151a21;    /* 面板 */
+  --bg-tertiary: #1c232c;     /* 悬停 / 内嵌块 */
+  --bg-card: #151a21;
+  --bg-hover: #1c232c;
   --bg-mask: rgba(0, 0, 0, 0.6);
-  --text-primary: #e5e7eb;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
-  --border-color: #374151;
-  --border-light: #2d323c;
-  --border-focus: #60a5fa;
+  /* 边框两档 */
+  --border-color: #252d38;
+  --border-light: #1e242d;
+  --border-focus: #2f6fed;
+  /* 文字三档 */
+  --text-primary: #d6dde6;
+  --text-secondary: #8b97a6;
+  --text-muted: #6b7686;
+  /* 涨跌（A股口径：涨红跌绿） */
+  --color-red: #e5484d;
+  --color-green: #18a058;
+  /* 单一强调色 U-2 */
+  --color-blue: #2f6fed;
+  --color-blue-soft: rgba(47, 111, 237, 0.14);
+  --color-red-soft: rgba(229, 72, 77, 0.14);
+  --color-green-soft: rgba(24, 160, 88, 0.14);
+  /* 状态色（仅警告，不用于分类；V7 色相控制） */
+  --color-orange: #d9a24a;
+  --color-yellow: #d9a24a;
+  --warn-bg: #241d10;
+  --warn-text: #d9a24a;
+  /* 圆角仅两档（V2：全站 ≤6） */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  /* 阴影全禁（V3）：变量保留占位但值一律 none，任何组件不得引用非 none 值 */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --font-sans: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "Fira Code", monospace;
+  /* ECharts 与面板同色（图表不留白框） */
+  --echarts-bg: #151a21;
+  --echarts-text: #d6dde6;
+  --echarts-grid-line: rgba(37, 45, 56, 0.6);
+  --echarts-axis-line: #252d38;
 
-  --color-red: #ef4444;
-  --color-green: #22c55e;
-  --color-orange: #f59e0b;
-  --color-yellow: #fbbf24;
-  --color-blue: #3b82f6;
-  --color-purple: #a855f7;
+  /* ============ DS-DEV-031 新增：基线 token（不改既有值，只追加） ============ */
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
+  /* 1.1 色彩-语义补全：分隔线 */
+  --divider: #252d38;
 
-  --echarts-bg: #1f2228;
-  --echarts-text: #e5e7eb;
-  --echarts-grid-line: #2d323c;
-  --echarts-axis-line: #374151;
+  /* 1.2 色彩-业务补全：四级告警分开（原 --color-orange/yellow 值相同已作废，留 2 回合） */
+  --warn-red: #c62828;
+  --warn-orange: #e67e22;
+  --warn-yellow: #f39c12;
+  --warn-blue: #3498db;
+
+  /* 1.3 色彩-图表补全：K线/MA/成交量/十字光标 */
+  --echarts-k-up: #e5484d;
+  --echarts-k-down: #18a058;
+  --echarts-ma5: #2f6fed;
+  --echarts-ma10: #f0a020;
+  --echarts-ma20: #a030a0;
+  --echarts-ma60: #606060;
+  --echarts-volume-up: rgba(229, 72, 77, 0.6);
+  --echarts-volume-down: rgba(24, 160, 88, 0.6);
+  --echarts-crosshair: #6b7686;
+
+  /* 1.4 间距梯度（所有组件从此取值，禁硬编码其他值） */
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  /* 1.4 字号梯度（7 档，禁硬编码其他值；SVG 轴号 10px 除外） */
+  --fs-10: 10px;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-15: 15px;
+  --fs-18: 18px;
+  --fs-24: 24px;
+
+  /* 1.5 布局常量（硬编码值已从 CSS 挪到 token，组件引用 var()） */
+  --topbar-height: 48px;
+  --sidebar-expanded: 264px;
+  --sidebar-collapsed: 64px;
+  --drawer-width: 520px;
+  --bottombar-height: 280px;
+  --main-gutter: 0;
+  --z-topbar: 100;
+  --z-sidebar: 90;
+  --z-drawer-mask: 1000;
+  --z-drawer-panel: 1001;
+  --z-modal-mask: 1000;
+  --z-modal-panel: 1002;
+
+  /* 1.6 响应式断点（LayoutShell.css min-width=1280 保底，<768px 不折叠） */
+  --bp-lg: 1200px;
+  --bp-md: 768px;
 }
 
-/* ThemeProvider - 深色/浅色主题管理 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  min-width: 1280px;
+  /* V5：全页面基线等宽数字（数字容器另逐个确保） */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* V4：图标字体入 7 档（anticon 默认 8/20px 越档，归一到 11px 辅助档；SVG path 无字号不计） */
+.anticon {
+  font-size: 11px;
+}
+/* antd cssinjs 的 Tag/Alert close 图标规则优先级更高，需同级加权（值仍入 7 档） */
+.anticon-close,
+.anticon svg {
+  font-size: 11px !important;
+}
+/* V4：Alert 组件 14/20px 越档 → 归一到 13（message）/11（图标）（antd cssinjs 注入优先级高，需 !important + 父级选择器提优先级） */
+.ant-alert .ant-alert-message { font-size: 13px !important; }
+.ant-alert .ant-alert-description { font-size: 12px !important; }
+.ant-alert .anticon { font-size: 11px !important; }
+/* 避免层叠：图标在 alert 内必须显式归位 */
+.ant-alert-message .anticon, .ant-alert-description .anticon { font-size: 11px !important; }
+/* Empty 图标/插画字号归一（原型空态用一行 12px 灰字，禁大插画） */
+.ant-empty-image { display: none; }
+.ant-empty-description { font-size: 12px; color: var(--text-secondary); }
+
+/* ============ AntD 暗色消费层（U-1 单轨 darkAlgorithm 配合）============ */
+
+.ant-card,
+.ant-pro-card {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+.ant-card-head {
+  background: var(--bg-card);
+  border-bottom-color: var(--border-color);
+  color: var(--text-primary);
+  min-height: 36px;
+  padding: 8px 12px;
+}
+.ant-card-head-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+.ant-card-extra {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.ant-card-body {
+  padding: 12px;
+}
+
+.ant-layout {
+  background: var(--bg-primary);
+}
+.ant-layout-sider {
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+}
+
+/* 表格：行高 28px / 表头 11px / 正文 12px / 无斑马纹 / 数字右对齐由列配置负责 */
+.ant-table {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.ant-table-thead > tr > th {
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 8px;
+}
+.ant-table-tbody > tr > td {
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.ant-table-tbody > tr:hover > td {
+  background: var(--bg-hover) !important;
+}
+
+/* 输入类 */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-input-number,
+.ant-picker {
+  background: var(--bg-tertiary) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+  font-size: 12px;
+}
+.ant-select-dropdown {
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border-color);
+}
+.ant-select-item {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.ant-select-item-option-selected {
+  background: var(--bg-hover) !important;
+}
+
+/* 弹层 */
+.ant-modal-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+}
+.ant-modal-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-light);
+}
+.ant-modal-title {
+  color: var(--text-primary);
+}
+.ant-drawer-content {
+  background: var(--bg-secondary);
+}
+.ant-drawer-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+.ant-drawer-title {
+  color: var(--text-primary);
+}
+.ant-dropdown-menu {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+}
+.ant-dropdown-menu-item {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.ant-dropdown-menu-item:hover {
+  background: var(--bg-hover);
+}
+
+/* 标签：灰底文字区分（禁彩色分类标签，V7） */
+.ant-tag {
+  border-color: var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+/* 分页 */
+.ant-pagination-item {
+  background: var(--bg-tertiary);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.ant-pagination-item-active {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+}
+.ant-pagination-item-active a {
+  color: #fff;
+}
+
+/* 统计值/文案/标签页（字号入 7 档） */
+.ant-statistic-title {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.ant-statistic-content {
+  color: var(--text-primary);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ant-empty-description {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.ant-tabs-tab {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--color-blue) !important;
+}
+.ant-tabs-ink-bar {
+  background: var(--color-blue);
+}
+
+/* ============ 空态三级（X-8，文案/类名互不相同）============ */
+.empty-none {
+  /* 今日无（数据有源但今日无记录） */
+}
+.empty-filter {
+  /* 筛选空（有数据、筛选条件无命中） */
+}
+.empty-none .ant-empty-description::before {
+  content: none;
+}
+
+/* ============ 数字排印（V5）============ */
+/* 数字/金额/百分比容器统一 tabular-nums + 右对齐 */
+.num,
+[class*="num-"],
+.ant-statistic-content,
+.ant-table-content {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* ============ 滚动条 ============ */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* ============ DS-DEV-031 成对浅色定义（U-1 当前不消费，ThemeContext 强制 dark） ============ */
+/* 未来启用浅色时：:root 下的浅色值生效 + [data-theme="dark"] 覆盖为当前暗色值；
+   为避免改动现有视觉，本单选择：:root 保持暗色（当前强制值）+ 浅色定义放在 light 块。
+   这样无论是否启用主题切换，当前视觉零回归。 */
+
 [data-theme="light"] {
-  background: var(--bg-primary);
-  color: var(--text-primary);
-}
+  /* 语义-浅色版 */
+  --bg-primary: #f5f7fa;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f0f2f5;
+  --bg-card: #ffffff;
+  --bg-hover: #e8eaed;
+  --bg-mask: rgba(0, 0, 0, 0.45);
+  --divider: #e4e7eb;
+  --text-primary: #1f2328;
+  --text-secondary: #656d76;
+  --text-muted: #8a9199;
+  --border-color: #d0d7de;
+  --border-light: #eaeef2;
+  --border-focus: #2f6fed;
 
-[data-theme="dark"] {
-  background: var(--bg-primary);
-  color: var(--text-primary);
-}
+  /* 业务-浅色版（涨跌/告警/强调保持品牌色不变） */
+  --color-red: #e5484d;
+  --color-green: #18a058;
+  --color-blue: #2f6fed;
+  --color-blue-soft: rgba(47, 111, 237, 0.10);
+  --color-red-soft: rgba(229, 72, 77, 0.10);
+  --color-green-soft: rgba(24, 160, 88, 0.10);
+  --warn-red: #c62828;
+  --warn-orange: #e67e22;
+  --warn-yellow: #f39c12;
+  --warn-blue: #3498db;
+  --warn-bg: #fdf7e2;
+  --warn-text: #b7791f;
 
-/* ECharts 图表容器适配深色主题 */
-[data-theme="dark"] .echarts-for-react {
-  background: var(--echarts-bg) !important;
-}
-/* ============ R-5b 变量消费层（DS-DEV-030 续令①）============
- * 变量只有被消费才生效：body/卡片/表格/布局各层均取 CSS 变量，
- * 深色态经 [data-theme="dark"] 覆盖 + AntD ConfigProvider darkAlgorithm 双轨生效。
- */
+  /* 图表-浅色版 */
+  --echarts-bg: #ffffff;
+  --echarts-text: #1f2328;
+  --echarts-grid-line: rgba(0, 0, 0, 0.08);
+  --echarts-axis-line: #d0d7de;
+  --echarts-k-up: #e5484d;
+  --echarts-k-down: #18a058;
+  --echarts-ma5: #2f6fed;
+  --echarts-ma10: #f0a020;
+  --echarts-ma20: #a030a0;
+  --echarts-ma60: #606060;
+  --echarts-volume-up: rgba(229, 72, 77, 0.6);
+  --echarts-volume-down: rgba(24, 160, 88, 0.6);
+  --echarts-crosshair: #8a9199;
 
-html, body, #root {
-  height: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  transition: background 0.3s ease, color 0.3s ease;
-}
-
-/* 卡片 */
-.ant-card,
-.ant-pro-card {
-  background: var(--bg-card);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-.ant-card-head {
-  background: var(--bg-card);
-  border-bottom-color: var(--border-color);
-  color: var(--text-primary);
-}
-.ant-card-extra {
-  color: var(--text-secondary);
-}
-
-/* 布局区 */
-.ant-layout {
-  background: var(--bg-primary);
-}
-.ant-layout-header {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
-}
-.ant-layout-sider {
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border-color);
-}
-.ant-layout-footer {
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
-  color: var(--text-secondary);
-}
-
-/* 表格 */
-.ant-table {
-  background: var(--bg-card);
-  color: var(--text-primary);
-}
-.ant-table-thead > tr > th {
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-.ant-table-tbody > tr > td {
-  border-bottom: 1px solid var(--border-light);
-  color: var(--text-primary);
-}
-.ant-table-tbody > tr:hover > td {
-  background: var(--bg-hover) !important;
-}
-.ant-table-tbody > tr.ant-table-row-selected > td {
-  background: rgba(59, 130, 246, 0.08);
-}
-
-/* 输入类 */
-.ant-input,
-.ant-input-affix-wrapper,
-.ant-select-selector,
-.ant-input-number,
-.ant-picker {
-  background: var(--bg-tertiary) !important;
-  border-color: var(--border-color) !important;
-  color: var(--text-primary) !important;
-}
-.ant-select-dropdown {
-  background: var(--bg-secondary) !important;
-  border: 1px solid var(--border-color);
-}
-.ant-select-item {
-  color: var(--text-primary);
-}
-.ant-select-item-option-selected {
-  background: var(--bg-hover) !important;
-}
-
-/* 弹层 */
-.ant-modal-content {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-}
-.ant-modal-header {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-light);
-}
-.ant-modal-title {
-  color: var(--text-primary);
-}
-.ant-drawer-content {
-  background: var(--bg-secondary);
-}
-.ant-drawer-header {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-.ant-drawer-title {
-  color: var(--text-primary);
-}
-.ant-dropdown-menu {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-lg);
-}
-.ant-dropdown-menu-item {
-  color: var(--text-primary);
-}
-.ant-dropdown-menu-item:hover {
-  background: var(--bg-hover);
-}
-
-/* 菜单（侧栏 inline Menu） */
-.ant-menu {
-  background: var(--bg-secondary);
-  border-color: var(--border-color);
-}
-.ant-menu-item {
-  color: var(--text-secondary);
-}
-.ant-menu-item-selected {
-  background: rgba(59, 130, 246, 0.12) !important;
-  color: var(--color-blue) !important;
-}
-.ant-menu-item:hover {
-  color: var(--text-primary);
-}
-
-/* 标签 */
-.ant-tag {
-  border-color: var(--border-color);
-}
-
-/* 分页 */
-.ant-pagination-item {
-  background: var(--bg-tertiary);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-.ant-pagination-item-active {
-  background: var(--color-blue);
-  border-color: var(--color-blue);
-}
-.ant-pagination-item-active a {
-  color: #fff;
-}
-
-/* 统计值/文案 */
-.ant-statistic-title {
-  color: var(--text-secondary);
-}
-.ant-statistic-content {
-  color: var(--text-primary);
-}
-.ant-empty-description {
-  color: var(--text-secondary);
-}
-.ant-tabs-tab {
-  color: var(--text-secondary);
-}
-.ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--color-blue) !important;
-}
-.ant-tabs-ink-bar {
-  background: var(--color-blue);
-}
-
-/* 滚动条 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}EOF
-wc -l src/styles.css
-__zcode_status=$?
-if [ "$__zcode_status" -eq 0 ]; then pwd -P > '/tmp/zcode-5f42896e-bbf0-4e99-8bcc-fe1e1ebac3c0-cwd'; fi
-exit "$__zcode_status"
-
-
-/* ============ R-5b 变量消费层（DS-DEV-030 续令①）============
- * 变量只有被消费才生效：body/卡片/表格/布局各层均取 CSS 变量，
- * 深色态经 [data-theme="dark"] 覆盖 + AntD ConfigProvider darkAlgorithm 双轨生效。
- */
-
-html, body, #root {
-  height: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  transition: background 0.3s ease, color 0.3s ease;
-}
-
-/* 卡片 */
-.ant-card,
-.ant-pro-card {
-  background: var(--bg-card);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-.ant-card-head {
-  background: var(--bg-card);
-  border-bottom-color: var(--border-color);
-  color: var(--text-primary);
-}
-.ant-card-extra {
-  color: var(--text-secondary);
-}
-
-/* 布局区 */
-.ant-layout {
-  background: var(--bg-primary);
-}
-.ant-layout-header {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
-}
-.ant-layout-sider {
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border-color);
-}
-.ant-layout-footer {
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
-  color: var(--text-secondary);
-}
-
-/* 表格 */
-.ant-table {
-  background: var(--bg-card);
-  color: var(--text-primary);
-}
-.ant-table-thead > tr > th {
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-.ant-table-tbody > tr > td {
-  border-bottom: 1px solid var(--border-light);
-  color: var(--text-primary);
-}
-.ant-table-tbody > tr:hover > td {
-  background: var(--bg-hover) !important;
-}
-.ant-table-tbody > tr.ant-table-row-selected > td {
-  background: rgba(59, 130, 246, 0.08);
-}
-
-/* 输入类 */
-.ant-input,
-.ant-input-affix-wrapper,
-.ant-select-selector,
-.ant-input-number,
-.ant-picker {
-  background: var(--bg-tertiary) !important;
-  border-color: var(--border-color) !important;
-  color: var(--text-primary) !important;
-}
-.ant-select-dropdown {
-  background: var(--bg-secondary) !important;
-  border: 1px solid var(--border-color);
-}
-.ant-select-item {
-  color: var(--text-primary);
-}
-.ant-select-item-option-selected {
-  background: var(--bg-hover) !important;
-}
-
-/* 弹层 */
-.ant-modal-content {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-}
-.ant-modal-header {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-light);
-}
-.ant-modal-title {
-  color: var(--text-primary);
-}
-.ant-drawer-content {
-  background: var(--bg-secondary);
-}
-.ant-drawer-header {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-.ant-drawer-title {
-  color: var(--text-primary);
-}
-.ant-dropdown-menu {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-lg);
-}
-.ant-dropdown-menu-item {
-  color: var(--text-primary);
-}
-.ant-dropdown-menu-item:hover {
-  background: var(--bg-hover);
-}
-
-/* 菜单（侧栏 inline Menu） */
-.ant-menu {
-  background: var(--bg-secondary);
-  border-color: var(--border-color);
-}
-.ant-menu-item {
-  color: var(--text-secondary);
-}
-.ant-menu-item-selected {
-  background: rgba(59, 130, 246, 0.12) !important;
-  color: var(--color-blue) !important;
-}
-.ant-menu-item:hover {
-  color: var(--text-primary);
-}
-
-/* 标签 */
-.ant-tag {
-  border-color: var(--border-color);
-}
-
-/* 分页 */
-.ant-pagination-item {
-  background: var(--bg-tertiary);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-.ant-pagination-item-active {
-  background: var(--color-blue);
-  border-color: var(--color-blue);
-}
-.ant-pagination-item-active a {
-  color: #fff;
-}
-
-/* 统计值/文案 */
-.ant-statistic-title {
-  color: var(--text-secondary);
-}
-.ant-statistic-content {
-  color: var(--text-primary);
-}
-.ant-empty-description {
-  color: var(--text-secondary);
-}
-.ant-tabs-tab {
-  color: var(--text-secondary);
-}
-.ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--color-blue) !important;
-}
-.ant-tabs-ink-bar {
-  background: var(--color-blue);
-}
-
-/* 滚动条 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  /* 尺寸：间距/字号/圆角/阴影 浅深相同（布局常量无主题差异） */
 }

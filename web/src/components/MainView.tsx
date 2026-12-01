@@ -22,7 +22,7 @@ function DevPage({ key }: { key: string }) {
   return (
     <div style={{ padding: 24, color: '#6b7280' }}>
       <h2 style={{ fontSize: 18, marginBottom: 12 }}>{labels[key] ?? key}</h2>
-      <div style={{ border: '1px dashed var(--border-light)', borderRadius: 8, padding: 16, background: 'var(--bg-tertiary)' }}>
+      <div style={{ border: '1px dashed var(--border-light)', borderRadius: 6, padding: 16, background: 'var(--bg-tertiary)' }}>
         {key === 'dev_quant' && (
           <>
             <div style={{ marginBottom: 8, fontSize: 13 }}>{QUANT.desc}</div>

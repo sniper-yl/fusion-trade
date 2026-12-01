@@ -1,52 +1,33 @@
-/** ThemeContext - 深色/浅色主题管理（CSS 变量实现）
+/** ThemeContext - 深色主题管理（CSS 变量实现）
  *
- * 支持：浅色/深色切换、系统偏好检测、localStorage 持久化
- * CSS 变量统一管理颜色，ECharts/组件样式自动适配
+ * 支持：仅深色（U-1 用户拍板：亮色主题不再提供）。
+ * CSS 变量统一管理颜色，ECharts/组件样式自动适配。
+ * localStorage 旧值强制覆盖为暗；新会话 body computed bg 必须深色（V1）。
  */
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'dark';  // U-1：仅深色，不再提供亮色
 
 interface ThemeContextValue {
   theme: ThemeMode;
-  toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('theme') as ThemeMode;
-      if (saved) return saved;
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    return 'light';
-  });
+  // U-1：默认深色；localStorage 旧值强制覆盖为暗；新会话无需检测直接暗
+  const [theme, setTheme] = useState<ThemeMode>('dark');
 
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', theme);
+    // U-1：强制本地存储为深色，避免旧 bright 滞留
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = (e: MediaQueryListEvent) => {
-      const saved = localStorage.getItem('theme');
-      if (!saved) {
-        setTheme(e.matches ? 'dark' : 'light');
-      }
-    };
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  const toggleTheme = () => setTheme(t => t === 'light' ? 'dark' : 'light');
-
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

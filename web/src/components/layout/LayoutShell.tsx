@@ -14,7 +14,7 @@ export const LayoutShell: React.FC = () => {
   const { state } = useApp();
   
   return (
-    <div className={`layout-shell ${state.layoutMode} ${state.sidebarCollapsed ? 'sidebar-collapsed' : ''} ${state.theme}`}>
+    <div className={`layout-shell ${state.layoutMode} ${state.sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <TopBar />
       <div className="layout-body">
         <Sidebar />

@@ -1,23 +1,48 @@
-/** 大盘研判页（D-3）：仪表盘增强版
+/** 大盘「市场」页（D-3）：仪表盘增强版（DS-DEV-039 按 v5 原型 1:1）
  *
- * 消费 /api/market/breadth /indices /judgement /data/assets /data/sync-status
- * 增强：告警横幅（红/橙/黄/蓝）+ 消息流 + 核心操作入口（同步/入库/选股/回测一键触发）
+ * 消费 /api/market/breadth /indices /judgement /session /data/freshness
+ * X-3 停更语义：stale_since/pending → 「未更新」+「未更新至 MM-DD」小字（禁 0/禁旧值冒充）
+ * X-5 三时段切换（盘前/午盘/收盘，午盘标注采样约 2,700 只）
+ * X-6 数字下钻（ui-config enableDrillDown 时可点，弹层给构成明细）
+ * X-9 ui-config 开关消费（showJudgementCard/judgementMode 等）
  * 红线：judgement 三禁字段零渲染；无源留空位+caption 禁 mock
  */
 import React, { useEffect, useState } from 'react';
-import { Card, Col, Row, Statistic, Tag, Empty, Typography, Alert, Space, Button, List } from 'antd';
+import { Card, Col, Row, Statistic, Tag, Empty, Typography, Alert, Space, Button, List, Modal } from 'antd';
 import {
   api, type MarketBreadthResp, type MarketIndicesResp, type MarketJudgementResp,
-  type DataSyncStatusResp,
+  type DataSyncStatusResp, type MarketSessionResp,
 } from '../api';
 import { useApp } from '../context/AppContext';
 import { TradingChart } from './TradingChart';
 import { DASHBOARD } from '../copy';
+import { UI_CONFIG } from '../ui-config';
 
 const { Text } = Typography;
 
+// X-5：三时段定义（后端 market_snapshot.session ∈ pre/mid/close）
+const MARKET_SESSIONS = [
+  { key: 'pre', label: '盘前' },
+  { key: 'mid', label: '午盘' },
+  { key: 'close', label: '收盘' },
+] as const;
+
 function Caption({ text }: { text: string }) {
   return <div style={{ marginBottom: 12 }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
+}
+
+/** X-3：停更数值显示——null→「未更新」+ 截止日小字；真值→数字（禁 0 冒充） */
+function StaleValue({ v, staleSince, label }: { v: number | null | undefined; staleSince?: string | null; label?: string }) {
+  if (v == null) {
+    return (
+      <div>
+        <div className="fs-page" style={{ color: 'var(--text-muted)' }}>未更新</div>
+        <div className="fs-xs" style={{ color: 'var(--warn-text)' }}>未更新至 {staleSince ?? '—'}</div>
+        {label ? <div className="fs-xs" style={{ color: 'var(--text-muted)' }}>{label}</div> : null}
+      </div>
+    );
+  }
+  return <div className="fs-page">{v}</div>;
 }
 
 export const DashboardView: React.FC = () => {
@@ -28,6 +53,28 @@ export const DashboardView: React.FC = () => {
   const [syncStatus, setSyncStatus] = useState<DataSyncStatusResp | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // R-B / B-1（DS-DEV-035）：滞后提示与标题分支，真实调用后端 /api/selection/results
+  const [data_date_lag_val, setDataDateLagVal] = useState<number>(0);
+  const [data_date_str, setDataDateStr] = useState<string>('');
+  const [selectionLoading, setSelectionLoading] = useState(false);
+  // X-5：三时段（默认收盘）
+  const [session, setSession] = useState<string>('close');
+  const [sessionData, setSessionData] = useState<MarketSessionResp | null>(null);
+  // X-6：数字下钻弹层
+  const [drill, setDrill] = useState<{ title: string; rows: [string, string][] } | null>(null);
+
+  const loadSelection = async () => {
+    setSelectionLoading(true);
+    try {
+      const res = await api.selectionResults();
+      setDataDateStr(res.data_date);
+      setDataDateLagVal(res.data_date_lag ?? 0);
+    } catch {
+      setDataDateLagVal(0);
+    } finally {
+      setSelectionLoading(false);
+    }
+  };
 
   const load = () => {
     setLoading(true); setError('');
@@ -43,12 +90,32 @@ export const DashboardView: React.FC = () => {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    void loadSelection();
+  }, []);
+
+  // X-5：三时段数据
+  useEffect(() => {
+    const date = breadth?.trade_date || '';
+    if (!date) return;
+    void api.marketSession(date, session).then(setSessionData).catch(() => setSessionData(null));
+  }, [session, breadth?.trade_date]);
 
   const {
     trade_date, up, flat, down, limit_up, limit_down, lianban, zhaaban,
     volume, amount, bomb_rate, prev_limit_perf, max_board,
+    stale_since, pending, as_of, calendar_asof, lag_sessions,
   } = breadth ?? {};
+
+  // X-3：stale_since 语义（派生表停更锚点）
+  const derivedStale = stale_since ?? null;
+
+  // X-6：数字下钻（ui-config enableDrillDown 关闭则不可点）
+  const drillable = UI_CONFIG.enableDrillDown;
+  const openDrill = (title: string, rows: [string, string][]) => {
+    if (drillable) setDrill({ title, rows });
+  };
 
   // 核心告警横幅（消费 alerts，红/橙/黄/蓝四级；无源空态禁 mock）
   const alerts = state.alerts ?? [];
@@ -98,7 +165,7 @@ export const DashboardView: React.FC = () => {
 
         {/* 指数卡片（R-7, DS-DEV-030 续令①：消费 /api/market/indices 7 实源） */}
         <Card title={DASHBOARD.indexTitle} style={{ marginBottom: 16 }}>
-          <Caption text="7 实源（上证/深证成指/北证50/沪深300/中证500/中证1000/中证2000）· 取数日为最近交易日回退 · 涨跌口径=收/开（前收盘价未入库，如实标注）· 无数据指数如实空态" />
+          <Caption text="7 实源（上证/深证成指/北证50/沪深300/中证500/中证1000/中证2000）· 取数日为最近交易日回退 · 涨跌口径=close vs prev_close（market_snapshot 收盘口径，DS-DE-227 已验收）· 无数据指数如实空态" />
           <Row gutter={[12, 12]}>
             {indices && Object.keys(indices.indices).length > 0 ? (
               Object.values(indices.indices).map((idx) => {
@@ -128,10 +195,44 @@ export const DashboardView: React.FC = () => {
           </Row>
         </Card>
 
-        {/* 市场宽度（R-B, DS-DEV-030 续令②：消费 breadth 端点 + as_of + 引导空态） */}
+        {/* X-5：三时段切换（盘前/午盘/收盘；午盘标注采样约 2,700 只） */}
+        <Card title="三时段切换" style={{ marginBottom: 16 }}>
+          <Space style={{ marginBottom: 8 }}>
+            {MARKET_SESSIONS.map(s => (
+              <Button
+                key={s.key}
+                size="small"
+                type={session === s.key ? 'primary' : 'default'}
+                onClick={() => setSession(s.key)}
+              >
+                {s.label}
+              </Button>
+            ))}
+          </Space>
+          {sessionData ? (
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {sessionData.date} · {sessionData.session} · 上涨 {sessionData.up_cnt} / 下跌 {sessionData.down_cnt} / 平 {sessionData.flat_cnt}
+                · 涨停 {sessionData.limit_up_cnt} / 跌停 {sessionData.limit_down_cnt}
+              </span>
+              {session === 'mid' && <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>采样约 2,700 只</span>}
+              {sessionData.stale && <Tag color="warning" style={{ marginLeft: 8 }}>该时段无快照</Tag>}
+            </div>
+          ) : (
+            <Empty description="该时段暂无 market_snapshot" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          )}
+        </Card>
+
+        {/* 市场宽度（R-B, DS-DEV-030 续令②：消费 breadth 端点 + as_of + 引导空态 + X-3 停更语义） */}
         <Card
           title={DASHBOARD.breadthTitle}
-          extra={breadth ? <Tag color="default">as_of {breadth.trade_date}</Tag> : undefined}
+          extra={breadth ? (
+            <Space size={4}>
+              <Tag color="default">as_of {as_of ?? trade_date}</Tag>
+              {calendar_asof && calendar_asof !== as_of ? <Tag color="warning">日历 {calendar_asof}</Tag> : null}
+              {lag_sessions ? <Tag color="warning">滞后 {lag_sessions} 交易日</Tag> : null}
+            </Space>
+          ) : undefined}
           style={{ marginBottom: 16 }}
         >
           {breadth && (up ?? 0) + (flat ?? 0) + (down ?? 0) === 0 ? (
@@ -142,23 +243,87 @@ export const DashboardView: React.FC = () => {
                 <Col span={4}><Statistic title={DASHBOARD.breadthUp} value={up ?? '—'} /></Col>
                 <Col span={4}><Statistic title={DASHBOARD.breadthFlat} value={flat ?? '—'} /></Col>
                 <Col span={4}><Statistic title={DASHBOARD.breadthDown} value={down ?? '—'} /></Col>
-                <Col span={4}><Statistic title={DASHBOARD.breadthLimitUp} value={limit_up ?? '—'} /></Col>
-                <Col span={4}><Statistic title={DASHBOARD.breadthLimitDown} value={limit_down ?? '—'} /></Col>
-                <Col span={4}><Statistic title={DASHBOARD.breadthBomb} value={zhaaban ?? '—'} /></Col>
+                <Col span={4}>
+                  <Statistic
+                    title={DASHBOARD.breadthLimitUp}
+                    valueRender={() => (
+                      <div
+                        className={drillable ? 'drillable num' : 'num'}
+                        onClick={() => drillable && openDrill('涨停构成明细', [
+                          ['as_of', as_of ?? '—'],
+                          ['日历日', calendar_asof ?? '—'],
+                          ['滞后交易日', String(lag_sessions ?? 0)],
+                          ['stale_since', derivedStale ?? '—'],
+                          ['pending', (pending ?? []).join(', ') || '—'],
+                        ])}
+                        style={{ cursor: drillable ? 'pointer' : 'default', borderBottom: drillable ? '1px dashed var(--border-color)' : 'none', display: 'inline-block' }}
+                        title={drillable ? '点击下钻查看构成' : undefined}
+                      >
+                        <StaleValue v={limit_up} staleSince={derivedStale} label={limit_up == null ? '派生表停更' : undefined} />
+                      </div>
+                    )}
+                  />
+                </Col>
+                <Col span={4}>
+                  <Statistic
+                    title={DASHBOARD.breadthLimitDown}
+                    valueRender={() => (
+                      <div
+                        className={drillable ? 'drillable num' : 'num'}
+                        onClick={() => drillable && openDrill('跌停构成明细', [
+                          ['as_of', as_of ?? '—'],
+                          ['stale_since', derivedStale ?? '—'],
+                        ])}
+                        style={{ cursor: drillable ? 'pointer' : 'default', borderBottom: drillable ? '1px dashed var(--border-color)' : 'none', display: 'inline-block' }}
+                        title={drillable ? '点击下钻查看构成' : undefined}
+                      >
+                        <StaleValue v={limit_down} staleSince={derivedStale} label={limit_down == null ? '派生表停更' : undefined} />
+                      </div>
+                    )}
+                  />
+                </Col>
+                <Col span={4}>
+                  <Statistic
+                    title={DASHBOARD.breadthBomb}
+                    valueRender={() => (
+                      <div
+                        className={drillable ? 'drillable num' : 'num'}
+                        onClick={() => drillable && openDrill('炸板构成明细', [
+                          ['as_of', as_of ?? '—'],
+                          ['stale_since', derivedStale ?? '—'],
+                        ])}
+                        style={{ cursor: drillable ? 'pointer' : 'default', borderBottom: drillable ? '1px dashed var(--border-color)' : 'none', display: 'inline-block' }}
+                        title={drillable ? '点击下钻查看构成' : undefined}
+                      >
+                        <StaleValue v={zhaaban} staleSince={derivedStale} label={zhaaban == null ? '派生表停更' : undefined} />
+                      </div>
+                    )}
+                  />
+                </Col>
               </Row>
               <Row gutter={16} style={{ marginTop: 8 }}>
-                <Col span={8}><Statistic title={DASHBOARD.breadthLianban} value={lianban ?? '—'} /></Col>
-                <Col span={8}><Statistic title={DASHBOARD.breadthMaxBoard} value={max_board ?? '—'} /></Col>
-                <Col span={8}><Statistic title={DASHBOARD.breadthPrevLimitPerf} value={prev_limit_perf ?? '—'} /></Col>
+                <Col span={8}><Statistic title={DASHBOARD.breadthLianban} valueRender={() => <StaleValue v={lianban} staleSince={derivedStale} label={lianban == null ? '派生表停更' : undefined} />} /></Col>
+                <Col span={8}><Statistic title={DASHBOARD.breadthMaxBoard} valueRender={() => <StaleValue v={max_board} staleSince={derivedStale} label="pending（占位未实现）" />} /></Col>
+                <Col span={8}><Statistic title={DASHBOARD.breadthPrevLimitPerf} valueRender={() => <StaleValue v={prev_limit_perf} staleSince={derivedStale} label="pending（占位未实现）" />} /></Col>
               </Row>
+              {/* X-3：停更提示（派生表落后 >0 交易日） */}
+              {derivedStale && (limit_up == null || lianban == null || zhaaban == null) ? (
+                <Alert
+                  type="warning"
+                  showIcon
+                  style={{ marginTop: 8 }}
+                  message={`派生表未更新至 ${derivedStale}`}
+                  description="涨停/连板/炸板等派生指标显示「未更新」，待数据链补齐后自动恢复（补数后零改动）。"
+                />
+              ) : null}
             </>
           )}
         </Card>
 
-        {/* 量能（同 breadth 数据源，as_of 同步标注） */}
+        {/* 量能（同 breadth 数据源，as_of 同步标注 + X-3 停更语义） */}
         <Card
           title={DASHBOARD.volumeTitle}
-          extra={breadth ? <Tag color="default">as_of {breadth.trade_date}</Tag> : undefined}
+          extra={breadth ? <Tag color="default">as_of {as_of ?? trade_date}</Tag> : undefined}
           style={{ marginBottom: 16 }}
         >
           {breadth && (volume ?? 0) === 0 ? (
@@ -166,14 +331,22 @@ export const DashboardView: React.FC = () => {
           ) : (
             <Row gutter={16}>
               <Col span={8}><Statistic title={DASHBOARD.volumeTurnover} value={amount ? amount.toLocaleString() : '—'} /></Col>
-              <Col span={8}><Statistic title={DASHBOARD.breadthLianbanRate} value={bomb_rate !== undefined ? (bomb_rate * 100).toFixed(2) + '%' : '—'} /></Col>
+              <Col span={8}>
+                <Statistic
+                  title={DASHBOARD.breadthLianbanRate}
+                  value={bomb_rate != null ? (bomb_rate * 100).toFixed(2) + '%' : '未更新'}
+                />
+                {bomb_rate == null && derivedStale ? (
+                  <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>未更新至 {derivedStale}</div>
+                ) : null}
+              </Col>
               <Col span={8}><Statistic title={DASHBOARD.volumeIntraday} value="—" /></Col>
             </Row>
           )}
         </Card>
 
-        {/* 今日研判 */}
-        <Card title={DASHBOARD.judgementTitle}>
+        {/* DS-DEV-035：今日研判标题按 data_date_lag 切换 */}
+        <Card title={data_date_lag_val > 0 ? '研判结果' : DASHBOARD.judgementTitle}>
           <Caption text={DASHBOARD.judgementCaption} />
           {judgement ? (
             <Row gutter={16}>
@@ -181,11 +354,11 @@ export const DashboardView: React.FC = () => {
                 <Statistic title={DASHBOARD.judgementStage} value={judgement.stage} />
               </Col>
               <Col span={18}>
-                <div style={{ border: '1px solid var(--border-light)', borderRadius: 8, padding: 12 }}>
-                  <Text type="secondary" style={{ fontSize: 12, marginBottom: 6 }}>{DASHBOARD.judgementBasis}</Text>
+                <div style={{ border: '1px solid var(--border-light)', borderRadius: 6, padding: 12 }}>
+                  <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementBasis}</Text>
                   <Text>{judgement.basis}</Text>
                   <div style={{ marginTop: 8 }}>
-                    <Text type="secondary" style={{ fontSize: 12, marginBottom: 6 }}>{DASHBOARD.judgementRisk}</Text>
+                    <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementRisk}</Text>
                     <Text>{judgement.risk}</Text>
                   </div>
                 </div>
@@ -194,17 +367,33 @@ export const DashboardView: React.FC = () => {
           ) : <Empty description="研判数据暂不可用" />}
         </Card>
 
-        {/* 实时消息流（消费 state.messages；无源空态禁 mock） */}
+        {/* 实时消息流（消费 state.messages；无源空态禁 mock；色板入 5 色相内） */}
         <Card title="实时消息" style={{ marginTop: 16 }}>
           {state.messages.length > 0 ? (
             <List dataSource={state.messages} rowKey="id" size="small" renderItem={m => (
-              <List.Item style={{ borderLeft: `3px solid ${m.level === 'red' ? '#c62828' : m.level === 'orange' ? '#e67e22' : m.level === 'yellow' ? '#f39c12' : '#3498db'}` }}>
+              <List.Item style={{ borderLeft: `3px solid ${m.level === 'red' ? 'var(--color-red)' : m.level === 'orange' ? 'var(--color-orange)' : m.level === 'yellow' ? 'var(--color-orange)' : 'var(--color-blue)'}` }}>
                 <List.Item.Meta title={m.title} description={m.content} />
               </List.Item>
             )} />
           ) : <Empty description="暂无消息源" />}
         </Card>
       </div>
+
+      {/* X-6：数字下钻弹层（构成明细） */}
+      <Modal
+        title={drill?.title}
+        open={!!drill}
+        onCancel={() => setDrill(null)}
+        footer={null}
+        width={420}
+      >
+        {drill?.rows.map(([k, v]) => (
+          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
+            <span style={{ color: 'var(--text-secondary)' }}>{k}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</span>
+          </div>
+        ))}
+      </Modal>
     </Card>
   );
 };

@@ -1,79 +1,73 @@
-/** Sidebar - 一级导航 + 自选股速览
+/** Sidebar - 标的池速览（DS-DEV-039 X-4：一级导航单套归 TopBar，Sidebar 不再放导航）
  *
- * 一级导航（大盘研判/盯盘/回测/数据）+ 自选股速览（点击触发 SELECT_STOCK 联动）
+ * 原型 v5 sidebar = 标的池（264px 宽、32px 行高、名称+代码+现价+涨跌幅单行网格）。
+ * 点击触发 SELECT_STOCK 联动个股抽屉。
  */
 import React from 'react';
-import { Layout, Menu, Typography, Empty, Divider } from 'antd';
-import {
-  DashboardOutlined, LineChartOutlined, FundOutlined, DatabaseOutlined,
-} from '@ant-design/icons';
+import { Layout, Empty } from 'antd';
 import { useApp } from '../../context/AppContext';
-import { TABS } from '../../copy';
-
-const { Title, Text } = Typography;
 
 export const Sidebar: React.FC = () => {
   const { state, dispatch } = useApp();
 
-  // 一级导航（大盘研判/盯盘/回测/数据）
-  const baseItems = [
-    { key: 'dashboard', icon: <DashboardOutlined />, label: '大盘研判' },
-    { key: 'watch', icon: <LineChartOutlined />, label: '盯盘' },
-    { key: 'backtest', icon: <FundOutlined />, label: '回测' },
-    { key: 'data', icon: <DatabaseOutlined />, label: '数据' },
-  ];
-
-  // 开发者模式分区（devOnly 项仅在 devMode 为 true 时显示）
-  const devItems = TABS.filter(t => t.devOnly).map(t => ({
-    key: t.key,
-    label: t.label,
-    icon: null,
-  }));
-
-  const items = state.devMode ? [...baseItems, ...devItems] : baseItems;
-
   return (
     <Layout.Sider
       trigger={null}
-      collapsible
       collapsed={state.sidebarCollapsed}
-      width={220}
+      width={264}
       theme="light"
       style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border-light)', overflow: 'auto' }}
     >
-      <div style={{ padding: '12px 12px 4px', borderBottom: '1px solid var(--border-light)' }}>
-        <Title level={5} style={{ margin: 0 }}>功能导航</Title>
+      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>标的池</span>
+        <small style={{ fontSize: 11, color: 'var(--text-muted)' }}>{state.watchlist.length} 只</small>
       </div>
-      <Menu
-        mode="inline"
-        selectedKeys={[state.activeTab]}
-        items={items}
-        onClick={(e) => dispatch({ type: 'SET_ACTIVE_TAB', tab: e.key as any })}
-        style={{ border: 'none', marginTop: 8 }}
-      />
-      <Divider />
-      <div style={{ padding: '4px 12px' }}>
-        <Text strong>自选股速览</Text>
+      {/* 表头一次、sticky：11px，列宽对齐原型 stock-list-head */}
+      <div style={{ padding: '4px 12px', fontSize: 11, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 56px 56px', gap: 6, position: 'sticky', top: 0, background: 'var(--bg-secondary)', zIndex: 1 }}>
+        <span>名称 / 代码</span>
+        <span style={{ textAlign: 'right' }}>现价</span>
+        <span style={{ textAlign: 'right' }}>涨跌幅</span>
       </div>
-      <div style={{ padding: '8px 12px', flex: 1 }}>
-        {/* R-1 (DS-DEV-030)：消费 state.watchlist（修"只写不读"断链）；空态如实展示，禁 mock */}
-        {state.watchlist.length > 0 ? (
-          state.watchlist.map((w) => (
-            <div
-              key={w.code}
-              onClick={() => dispatch({ type: 'SELECT_STOCK', code: w.code, source: 'sidebar' })}
-              style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', cursor: 'pointer' }}
-            >
-              <Text style={{ fontSize: 12 }}>{w.code}</Text>
-              <Text type="secondary" style={{ fontSize: 12, color: w.changePct >= 0 ? '#c62828' : '#1b8b3a' }}>
-                {w.changePct >= 0 ? '+' : ''}{w.changePct.toFixed(2)}%
-              </Text>
-            </div>
-          ))
-        ) : (
-          <Empty description="暂无自选股" />
-        )}
-      </div>
+      {/* R-1 (DS-DEV-030)：消费 state.watchlist（修"只写不读"断链）；空态如实展示，禁 mock */}
+      {state.watchlist.length > 0 ? (
+        state.watchlist.map((w) => (
+          <div
+            key={w.code}
+            className="stock-item"
+            onClick={() => dispatch({ type: 'SELECT_STOCK', code: w.code, source: 'sidebar' })}
+            style={{
+              height: 32,
+              padding: '0 12px',
+              cursor: 'pointer',
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0,1fr) 56px 56px',
+              gap: 6,
+              alignItems: 'center',
+              borderBottom: '1px solid var(--border-light)',
+              borderLeft: state.selectedCode === w.code ? '2px solid var(--color-blue)' : '2px solid transparent',
+              background: state.selectedCode === w.code ? 'rgba(47,111,237,0.14)' : 'transparent',
+              fontVariantNumeric: 'tabular-nums',
+              letterSpacing: 0,
+            }}
+          >
+            <span style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {w.name || w.code}
+              <i style={{ fontStyle: 'normal', color: 'var(--text-muted)', fontSize: 11, marginLeft: 6 }}>{w.code}</i>
+            </span>
+            <span style={{ textAlign: 'right', fontSize: 12, fontWeight: 500 }}>{Number(w.price ?? 0).toFixed(2)}</span>
+            <span style={{ textAlign: 'right', fontSize: 12, color: w.changePct >= 0 ? 'var(--color-red)' : 'var(--color-green)' }}>
+              {w.changePct >= 0 ? '+' : ''}{w.changePct.toFixed(2)}%
+            </span>
+          </div>
+        ))
+      ) : (
+        <Empty
+          description="暂无自选股"
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          className="empty-none"
+          style={{ marginTop: 40 }}
+        />
+      )}
     </Layout.Sider>
   );
 };

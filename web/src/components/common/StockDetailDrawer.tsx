@@ -58,7 +58,8 @@ export const StockDetailDrawer: React.FC = () => {
             <Empty description="实时行情待接入" />
           )},
           { key: 'news', label: '消息', children: (
-            panorama?.events && panorama.events.length > 0 ? (
+            <div>
+            {panorama?.events && panorama.events.length > 0 ? (
               panorama.events.map((e: any, i: number) => (
                 <Card key={i} size="small" style={{ marginBottom: 8, borderLeft: `3px solid ${e.tone === '利好' ? '#c62828' : e.tone === '利空' ? '#1b8b3a' : '#d97400'}` }}>
                   <Tag>{e.type}</Tag>
@@ -66,7 +67,23 @@ export const StockDetailDrawer: React.FC = () => {
                   <Text>{e.desc}</Text>
                 </Card>
               ))
-            ) : <Empty description="暂无消息" />
+            ) : panorama?.events_note ? (
+              // DS-DEV-038 R-1：无近期事件 → 明确截止日文案，不以空列表冒充正常
+              <Empty description={panorama.events_note} />
+            ) : <Empty description="暂无消息" />}
+            {panorama?.stale_events && panorama.stale_events.length > 0 ? (
+              <div style={{ marginTop: 8 }}>
+                <Caption text={`历史事件（超 ${5} 交易日未更新，非近期）`} />
+                {panorama.stale_events.map((e: any, i: number) => (
+                  <Card key={i} size="small" style={{ marginBottom: 8, opacity: 0.75 }}>
+                    <Tag>{e.type}</Tag>
+                    <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
+                    <Text>{e.desc}</Text>
+                  </Card>
+                ))}
+              </div>
+            ) : null}
+            </div>
           )},
           { key: 'finance', label: '财务', children: (
             <Empty description="财务摘要待接入" />

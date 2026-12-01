@@ -7,7 +7,8 @@ import {
 import { api, type WatchResp, type PanoramaResp, type TradeConfirmPayload, type TradeConfirmResp } from '../api';
 import { useApp } from '../context/AppContext';
 import { TradingChart } from './TradingChart';
-import { WATCH, UNVERIFIED } from '../copy';
+import { WATCH, UNVERIFIED, TODAY } from '../copy';
+import { mmdd } from '../ui-config';
 
 const { Text } = Typography;
 
@@ -17,6 +18,36 @@ function Caption({ text }: { text: string }) {
 
 export const WatchView: React.FC = () => {
   const { dispatch } = useApp();
+
+  // R-B / B-1（DS-DEV-035）：滞后提示与标题分支，真实调用后端 /api/selection/results
+  const [data_date_lag_val, setDataDateLagVal] = useState<number>(0);
+  const [data_date_str, setDataDateStr] = useState<string>('');
+  const [selectionLoading, setSelectionLoading] = useState(false);
+
+  const loadSelection = async () => {
+    setSelectionLoading(true);
+    try {
+      const res = await api.selectionResults();
+      setDataDateStr(res.data_date);
+      setDataDateLagVal(res.data_date_lag ?? 0);
+    } catch {
+      setDataDateLagVal(0);
+    } finally {
+      setSelectionLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadTrades();
+    void loadSelection();
+  }, []);
+
+  const todayTitle = data_date_lag_val > 0 ? TODAY.todayTitle : TODAY.todayTitle0;
+  // DS-DEV-039 X-18：lag>0 不再渲染占位模板行（仅留下方拼真值的「最近一次选股」提示）；
+  // lag=0 保持原 caption（今日研判态，不误伤正常态——QA-156 N3）
+  const todayCaption = data_date_lag_val > 0 ? null : TODAY.todayCaption0;
+  const todayEmpty = data_date_lag_val > 0 ? TODAY.todayEmpty : TODAY.todayEmpty0;
+
   const [selectedCode, setSelectedCode] = useState<string>('');
   const [panorama, setPanorama] = useState<PanoramaResp | null>(null);
   const [watch, setWatch] = useState<WatchResp | null>(null);
@@ -28,6 +59,19 @@ export const WatchView: React.FC = () => {
   const [editingTrade, setEditingTrade] = useState<any | null>(null);
   const [busy, setBusy] = useState(false);
   const [form] = Form.useForm<TradeConfirmPayload>();
+
+  // DS-DEV-042 X-6：数字下钻——盈亏构成明细 Modal（原型 .drill-pop：回测 vs 实盘差异对比）
+  const [drillOpen, setDrillOpen] = useState(false);
+
+  // X-6 drill 明细（回测侧为占位，后续接 /api/backtest/series；实盘侧用 review.per_trade 实值）
+  const drillContent = review ? {
+    liveWinRate: (review.per_trade.filter((t: any) => t.net_pnl > 0).length / Math.max(1, review.n_trades)) * 100,
+    liveCum: review.per_trade.reduce((a: number, t: any) => a + Number(t.net_pnl || 0), 0),
+    liveTrades: review.n_trades,
+    btWinRate: null as number | null,  // 占位：后续接 backtest 端点
+    btCum: null as number | null,
+    btTrades: 0,
+  } : null;
 
   const loadWatch = async (code: string) => {
     if (!code) return;
@@ -93,15 +137,20 @@ export const WatchView: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 700 }}>
       <div style={{ display: 'flex', flex: 1, minHeight: 400 }}>
-        {/* 左栏：今日选股 */}
+        {/* 左栏：选股 */}
         <div style={{ width: 380, minWidth: 380, borderRight: '1px solid var(--border-light)', background: 'var(--bg-secondary)' }}>
-          <Card title={WATCH.todayTitle} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%' }}>
+          <Card title={todayTitle} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%' }}>
             <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
-              <Caption text={WATCH.todayCaption} />
+              {todayCaption ? <Caption text={todayCaption} /> : null}
+              {data_date_str && data_date_lag_val > 0 && (
+                <div style={{ marginTop: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+                  最近一次选股：{mmdd(data_date_str)}、距今 {data_date_lag_val} 个交易日
+                </div>
+              )}
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
               {loading && <Spin style={{ textAlign: 'center', marginTop: 40 }} />}
-              {!loading && !panorama && !error && <Empty description={WATCH.todayEmpty} style={{ marginTop: 40 }} />}
+              {!loading && !panorama && !error && <Empty description={todayEmpty} style={{ marginTop: 40 }} />}
               {panorama && (
                 <div style={{ padding: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -165,7 +214,14 @@ export const WatchView: React.FC = () => {
               <Text type="secondary" style={{ fontSize: 12 }}>{WATCH.pnlTitle}</Text>
               {review && (
                 <>
-                  <Statistic title={WATCH.pnlWinRate} value={((review.per_trade.filter((t: any) => t.net_pnl > 0).length / Math.max(1, review.n_trades)) * 100).toFixed(1) + '%'} />
+                  {/* DS-DEV-042 X-6：胜率数字加虚线下划→点击弹构成明细 drill Modal（Statistic.value 限 string/number，虚线下划用 className drill 包在 Statistic 外层） */}
+                  <div className="drill" onClick={() => setDrillOpen(true)} style={{ cursor: 'pointer', borderBottom: '1px dotted var(--text-muted)', display: 'inline-block' }}>
+                    <Statistic
+                      title={WATCH.pnlWinRate}
+                      value={((review.per_trade.filter((t: any) => t.net_pnl > 0).length / Math.max(1, review.n_trades)) * 100).toFixed(1)}
+                      suffix="%"
+                    />
+                  </div>
                   <Statistic title={WATCH.pnlAvgR} value={review.per_trade.reduce((a: number, t: any) => a + (t.net_pnl > 0 ? 1 : -1), 0) / Math.max(1, review.n_trades)} />
                   <Statistic title={WATCH.pnlMaxDD} value={Math.min(0, Math.min(...review.per_trade.map((t: any) => t.cumulative_net_pnl)))} />
                 </>
@@ -231,6 +287,42 @@ export const WatchView: React.FC = () => {
             <Button onClick={closeModal}>取消</Button>
           </Space>
         </Form>
+      </Modal>
+
+      {/* DS-DEV-042 X-6：盈亏构成明细下钻 drill Modal（原型 .drill-pop） */}
+      <Modal
+        title="胜率/盈亏构成明细"
+        open={drillOpen}
+        onCancel={() => setDrillOpen(false)}
+        footer={null}
+        width={640}
+      >
+        {drillContent ? (
+          <div>
+            <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--text-secondary)' }}>
+              实盘（review 实值）：{drillContent.liveTrades} 笔 · 胜率 {drillContent.liveWinRate.toFixed(1)}% · 累计 {drillContent.liveCum.toFixed(2)}
+            </div>
+            <Table
+              size="small"
+              pagination={false}
+              columns={[
+                { title: '差异项', dataIndex: 'item', width: 120 },
+                { title: '回测', dataIndex: 'bt', width: 140 },
+                { title: '实盘', dataIndex: 'live', width: 140 },
+                { title: '差异', dataIndex: 'diff', width: 80 },
+                { title: '可能原因', dataIndex: 'reason' },
+              ]}
+              dataSource={[
+                { item: '胜率', bt: '（占位）', live: `${drillContent.liveWinRate.toFixed(1)}%`, diff: '—', reason: '回测撮合假设 vs 实盘滑点' },
+                { item: '累计盈亏', bt: '（占位）', live: drillContent.liveCum.toFixed(2), diff: '—', reason: '实盘成交价格偏离回测假设' },
+                { item: '笔数', bt: String(drillContent.btTrades), live: String(drillContent.liveTrades), diff: '—', reason: '回测含模拟触发，实盘含放弃/未执行' },
+              ]}
+            />
+            <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-muted)' }}>
+              回测侧占位，后续接 /api/backtest/series 端点填充
+            </div>
+          </div>
+        ) : <Empty description="无实盘数据" />}
       </Modal>
     </div>
   );

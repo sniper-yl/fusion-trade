@@ -2,18 +2,19 @@
 export const UNVERIFIED = '未验证 · 仅供研究参考';
 export const DEMO_TAG = '演示数据';
 
-export const APP_TITLE = 'FusionTrader · 盘后研究工作台';
-export const LINE_LABEL = '系统线 · 盘后单管线';
-
 export const GLOBAL_CAPTION =
   '本页所有内容与数值均未经严格验证，不构成任何操作依据，仅供研究参考。';
 
 export const FOOTER_CAPTION =
-  '本页排序与展示不构成买入依据；回测区间：2026-11-06 后为样本外封存区，数字仅供参考。';
+  '本页排序与展示不构成买入依据；回测区间：OOS 封存日后为样本外封存区，数字仅供参考。';
+
+// DS-DEV-039 X-11：OOS 边界唯一源常量（唯一出处，页面一律引用；不再散落日期字面量）
+// 值来自 backtest run s3_threshold 的 oos 封存日（已验收基线，改必须同步后端 run 配置）
+export const OOS_SEAL_DATE = '2026-11-06';
 
 export const TABS: { key: string; label: string; devOnly?: boolean }[] = [
-  // 用户视角 4 大页签（FreqUI 骨架顺序）
-  { key: 'dashboard', label: '大盘研判' },
+  // 用户视角 4 大页签（FreqUI 骨架顺序；X-4：首签「市场」，一级导航单套在 TopBar）
+  { key: 'dashboard', label: '市场' },
   { key: 'watch', label: '盯盘' },
   { key: 'backtest', label: '回测' },
   { key: 'data', label: '数据' },
@@ -25,7 +26,27 @@ export const TABS: { key: string; label: string; devOnly?: boolean }[] = [
   { key: 'dev_postclose', label: '盘后选股 / 盯盘', devOnly: true },
 ];
 
+// R-1 / B-1（DS-DEV-035）：滞后提示与标题清理
+// 当 data_date_lag > 0 时：显示最近一次选股；今日标题改为中性；空态改写
+// 当 data_date_lag = 0 时：保持「今日」标题（不误伤正常态）
+
+export const TODAY = {
+  // lag>0 时显示的标题（已改写，中性表述）
+  // DS-DEV-039 X-18（QA-156）：原 todayCaption 带 MM-DD/N 占位符且从不替换 → 删该 key；
+  // 滞后提示统一由 WatchView 运行时拼真值（data_date/lag）渲染，copy.ts 不再存模板串。
+  todayTitle: '选股结果',
+  todayEmpty: '暂无选股结果，请点击「运行盘后计算」生成',
+
+  // lag=0 时恢复的标题（不误伤正常态）
+  todayTitle0: '今日选股',
+  todayCaption0: '今日研判',
+  todayEmpty0: '暂无今日建议，请点击「运行盘后计算」生成',
+};
+
 // ========== 1. 大盘研判页 ==========
+
+export const APP_TITLE = 'FusionTrader · 盘后研究工作台';
+export const LINE_LABEL = '系统线 · 盘后单管线';
 
 export const DASHBOARD = {
   title: '大盘研判',
@@ -44,7 +65,7 @@ export const DASHBOARD = {
   breadthBomb: '炸板',
   breadthLianban: '连板',
   breadthMaxBoard: '最高连板',
-  breadthPrevLimitPerf: '昨日涨停今日表现',
+  breadthPrevLimitPerf: '昨日涨停表现',
   breadthVolume: '两市成交额',
   breadthAmtChg: '较前日',
   breadthLianbanRate: '连板率',
@@ -69,7 +90,7 @@ export const WATCH = {
   desc: '今日选股 + 个股 K线 + 研判 + 持仓成交',
   // 左栏今日选股
   todayTitle: '今日选股',
-  todayCaption: 'selection_results 演示数据 16 行，仅供研究参考',
+  todayCaption: '今日选股结果，仅供研究参考',
   todayEmpty: '暂无今日建议，请点击「运行盘后计算」生成',
   colCode: '代码',
   colName: '名称',
@@ -140,10 +161,10 @@ export const BACKTEST = {
   kpiWinRate: '胜率',
   kpiTrades: '交易笔数',
   kpiUnfilled: '未成交',
-  oosSeal: 'OOS 封存：2026-11-06 后为样本外封存区，数字仅供参考',
+  oosSeal: `OOS 封存：${OOS_SEAL_DATE} 后为样本外封存区，数字仅供参考`,
   // 净值与回撤图
   equityTitle: '净值与回撤',
-  equityOOSCaption: '灰色区间为样本外封存区（2026-11-06 后）',
+  equityOOSCaption: `灰色区间为样本外封存区（${OOS_SEAL_DATE} 后）`,
   // 子页
   tabTrades: '成交明细',
   tabUnfilled: '未成交与放弃',
@@ -332,7 +353,7 @@ export const REVIEW = {
 
 export const MONITOR = {
   title: '候选与持仓监控',
-  desc: '左侧候选股（未持仓）只能观望/回避/等买点；右侧持仓股按规则给加仓/减仓/止损/持有。',
+  desc: '左侧候选股（未持仓）为条件命中事实；右侧持仓股为持仓事实，不给加减仓建议。',
   candTitle: '候选股（未持仓）',
   posTitle: '持仓股（已买入）',
   colCode: '代码',

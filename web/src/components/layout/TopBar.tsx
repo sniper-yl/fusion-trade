@@ -1,52 +1,106 @@
-// 顶栏 - Logo、导航、搜索、通知、主题、用户菜单
+// 顶栏 - Logo、导航、搜索、通知、全局状态条、用户菜单
 // R-4 (DS-DEV-030 续令①)：清除 mock 假通知（R1 红线）；全部按钮真实接线
+// DS-DEV-039：X-2 全局状态条四时间 / X-4 导航单套「市场」/ X-7 键盘 1-5·N·/ / U-1 无主题切换
 
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { useTheme } from '../../context/ThemeContext';
-import { SearchOutlined, BellOutlined, UserOutlined, MenuUnfoldOutlined, MenuFoldOutlined, SunOutlined, MoonOutlined } from '@ant-design/icons';
-import { Menu, Dropdown, Empty } from 'antd';
+import { SearchOutlined, BellOutlined, UserOutlined, MenuUnfoldOutlined, MenuFoldOutlined } from '@ant-design/icons';
+import { Menu, Dropdown, Empty, DatePicker } from 'antd';
+import dayjs from 'dayjs';
 import { StockSearch } from '../common/StockSearch';
+import { api, type DataFreshnessResp } from '../../api';
+import { UI_CONFIG } from '../../ui-config';
 import './TopBar.css';
 
+// DS-DEV-039 X-4：单套导航，首签「市场」（原型 v3 #1「大盘研判→市场」改名）
 const NAV_TABS = [
-  { key: 'dashboard', label: '仪表盘' },
+  { key: 'dashboard', label: '市场' },
   { key: 'watch', label: '盯盘' },
   { key: 'backtest', label: '回测' },
   { key: 'data', label: '数据' },
 ] as const;
 
+const KEY_PAGE_MAP: Record<string, string> = {
+  '1': 'dashboard', '2': 'watch', '3': 'backtest', '4': 'data', '5': 'data',
+};
+
 export const TopBar: React.FC = () => {
   const { state, dispatch } = useApp();
-  const { theme, toggleTheme } = useTheme();
   // 搜索弹窗（接 StockSearch；无 mock 数据，消费 /api/universe 真实检索）
   const [searchOpen, setSearchOpen] = useState(false);
+  // DS-DEV-039 X-2：全局数据新鲜度状态条（消费 /api/data/freshness 四时间 + etl/sync 真实时间）
+  const [freshness, setFreshness] = useState<DataFreshnessResp | null>(null);
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [lastIngest, setLastIngest] = useState<string | null>(null);
 
   // 消息未读数：消费全局 Context 真实消息流（无源=0，不渲染角标——R1 红线，禁 mock）
   const unreadCount = state.messages.filter((m) => !m.read).length;
 
-  // 键盘快捷键：⌘K/Ctrl+K 搜索、Esc 关闭、⌘B/Ctrl+B 折叠侧栏、Ctrl+Shift+D 开发者模式
+  useEffect(() => {
+    void api.dataFreshness().then(setFreshness).catch(() => {});
+    // 上次同步 = sync-status 各数据集 mtime 最大值；上次入库 = etl-logs 最新一条 ts
+    void api.dataSyncStatus()
+      .then((s) => {
+        const times = Object.values(s.datasets ?? {}).map((d: any) => d?.latest_mtime).filter(Boolean).sort();
+        setLastSync(times.length ? String(times[times.length - 1]) : null);
+      })
+      .catch(() => {});
+    void api.dataEtlLogs()
+      .then((e) => setLastIngest(e.logs?.[0]?.ts ? String(e.logs[0].ts) : null))
+      .catch(() => {});
+  }, []);
+
+  // 键盘快捷键（X-7）：1-5 切页、/ 搜索、Esc 关闭、⌘K 搜索、⌘B 折叠、Ctrl+Shift+D 开发者模式
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target?.isContentEditable;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen(true);
+        return;
       }
       if (e.key === 'Escape') {
         setSearchOpen(false);
+        return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         dispatch({ type: 'SET_SIDEBAR_COLLAPSED', collapsed: !state.sidebarCollapsed });
+        return;
       }
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         dispatch({ type: 'SET_DEV_MODE', devMode: !state.devMode });
+        return;
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      // 1-5 切页（ui-config enableKeyboard）
+      if (KEY_PAGE_MAP[e.key]) {
+        e.preventDefault();
+        dispatch({ type: 'SET_ACTIVE_TAB', tab: KEY_PAGE_MAP[e.key] as typeof state.activeTab });
+        return;
+      }
+      // / 聚焦搜索（原型键盘：/ 搜索）
+      if (e.key === '/') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+      // N 记一笔（ui-config enableKeyboard：N 记一笔——切盯盘页并打开录入，由 WatchView 承接弹窗）
+      if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        dispatch({ type: 'SET_ACTIVE_TAB', tab: 'watch' as typeof state.activeTab });
+        window.dispatchEvent(new CustomEvent('fusiontrader:new-trade'));
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [dispatch, state.sidebarCollapsed, state.devMode, setSearchOpen]);
+
+  // DS-DEV-039 X-2：陈旧判定阈值来自 ui-config dataStaleWarnDays（X-9 开关消费）
+  const staleWarnDays = UI_CONFIG.dataStaleWarnDays;
+  const lagVal = freshness?.derivedLimitLag;
+  const staleFlag = lagVal != null && lagVal >= staleWarnDays;
 
   // 通知下拉：无源态如实空展示（待 /api/messages 真实源就绪后接线，禁 mock）
   const notificationMenu = (
@@ -64,7 +118,7 @@ export const TopBar: React.FC = () => {
   const userMenu = (
     <Menu
       items={[
-        { label: '切换主题', key: 'theme', icon: theme === 'light' ? <MoonOutlined /> : <SunOutlined />, onClick: toggleTheme },
+        { label: '用户', key: 'user', icon: <UserOutlined /> },
       ]}
     />
   );
@@ -130,16 +184,36 @@ export const TopBar: React.FC = () => {
           </Dropdown>
         </div>
 
-        {/* 主题切换：接 ThemeContext 真实 toggle（R-4/R-5b） */}
-        <button
-          className="theme-toggle"
-          onClick={toggleTheme}
-          aria-label="切换主题"
-          aria-pressed={theme === 'dark'}
-          title={theme === 'light' ? '切换到深色' : '切换到浅色'}
-        >
-          {theme === 'light' ? <MoonOutlined /> : <SunOutlined />}
-        </button>
+        {/* DS-DEV-039 X-2：全局数据新鲜度状态条（四时间；陈旧按 ui-config dataStaleWarnDays 标黄） */}
+        <div className="freshness-bar" role="status" aria-label="数据新鲜度状态">
+          <span className="freshness-item">
+            数据截止 <b>{freshness?.dataThrough ?? '—'}</b>
+          </span>
+          <span className="freshness-item">
+            派生表 <b className={staleFlag ? 'stale' : ''}>{freshness?.derivedLimitThrough ?? '—'}</b>
+            {staleFlag ? <i className="stale-note">未更新至 {freshness?.derivedLimitThrough ?? '—'}</i> : null}
+          </span>
+          <span className="freshness-item">
+            上次同步 <b>{lastSync ?? '—'}</b>
+          </span>
+          <span className="freshness-item">
+            上次入库 <b>{lastIngest ?? '—'}</b>
+          </span>
+        </div>
+
+        {/* DS-DEV-042 GL-5：全局日期锚点（原型 .date-anchor：所有页签共享「查看哪一天」；点击切换日期；UI_CONFIG.dateAnchor='latest' 时不消费） */}
+        {UI_CONFIG.dateAnchor !== 'latest' && (
+          <div className="date-anchor-wrapper" aria-label="全局日期锚点">
+            <DatePicker
+              size="small"
+              allowClear
+              placeholder="查看哪一天"
+              value={state.selectedDate ? dayjs(state.selectedDate) : null}
+              onChange={(d) => dispatch({ type: 'SET_SELECTED_DATE', date: d ? d.format('YYYY-MM-DD') : null })}
+              style={{ fontSize: 11 }}
+            />
+          </div>
+        )}
 
         {/* 用户菜单 */}
         <div className="user-menu-wrapper">

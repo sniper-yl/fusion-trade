@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Card, Row, Col, Statistic, Table, Tabs, Empty, Tag, Space, Divider, Spin, Typography } from 'antd';
 import * as echarts from 'echarts';
 import { api, type BacktestConfigResp, type BacktestEquityResp, type BacktestTradesResp, type BacktestUnfilledResp, type BacktestReplayResp } from '../api';
-import { BACKTEST, UNVERIFIED } from '../copy';
+import { BACKTEST, UNVERIFIED, OOS_SEAL_DATE } from '../copy';
 
 const { Text } = Typography;
 
@@ -43,7 +43,8 @@ export const BacktestView: React.FC = () => {
     const chart = echarts.init(chartRef.current);
     const dates = equity.equity_curve.map(p => p.d);
     const values = equity.equity_curve.map(p => p.equity);
-    const oosStart = dates.findIndex(d => d > '2026-11-06');
+    // X-11：OOS 边界取 copy.ts OOS_SEAL_DATE 唯一源常量（不散落日期字面量）
+    const oosStart = dates.findIndex(d => d > OOS_SEAL_DATE);
 
     const series: any[] = [{
       name: '净值', type: 'line', data: values, smooth: false, showSymbol: false,
