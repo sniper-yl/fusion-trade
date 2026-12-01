@@ -40,7 +40,7 @@ minute:
   #   realtime_minute_snapshot=12 行（tencent 源、当日采样）；
   #   → 设计口径：分钟线「实时走 realtime_minute_snapshot 采样」「历史走 DS-DE-026 手动全量灌 min_bar」，
   #   本机制不自动灌 min_bar（避免与手动全量/实时采样双写冲突），仅做「本地文件新鲜度检测」。
-  policy: "detect_only"                      # detect_only | incremental_import
+  policy: "incremental_import"                      # detect_only | incremental_import
   source:
     # 注意：本字段含 vipdoc 层（daily.source.tdx_dir 不含），层级不同，勿互换
     tdx_root: "/home/super/tdx_data/new_tdx/vipdoc"
@@ -58,7 +58,7 @@ minute:
     target_table: "min_bar"                  # 仅检测用，不写
     db_path: "data/store_sys_realtime.db"
     # 若 policy=incremental_import，则复用 scripts/parse_minute_store.parse_lc_file + INSERT OR REPLACE
-    incremental_import: false
+    incremental_import: true
   freshness:
     # 本地产物最新记录日期 落后「预期最新交易日」≥N 个交易日 → 提示
     stale_trading_days: 1
