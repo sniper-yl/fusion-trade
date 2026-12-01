@@ -83,14 +83,26 @@ def cmd_once(cfg: dict, args):
     else:
         print("[R-1] daily.enabled=false，跳过")
 
-    # R-2 分钟线检测
+    # R-2 分钟线检测 + 增量写入（SL-DE-133 R-1/R-2）
     if cfg["minute"].get("enabled"):
         try:
-            minute_update.detect_minute_freshness(cfg, out_dir, ts,
-                                                   trade_calendar=sorted(trade_dates),
-                                                   today=today)
+            hints = minute_update.detect_minute_freshness(cfg, out_dir, ts,
+                                                           trade_calendar=sorted(trade_dates),
+                                                           today=today)
+            (out_dir / f"minute_detect_{ts}.json").write_text(
+                json.dumps({"hints": hints}, ensure_ascii=False, indent=2), encoding="utf-8")
+            severities = [h.get("severity") for h in hints]
+            if any(s == "critical" for s in severities):
+                print(f"[R-2] 检测发现 critical 滞后（{severities}），跳过写入，保护 min_bar")
+            else:
+                policy = cfg["minute"].get("policy", "detect_only")
+                if policy == "incremental_import":
+                    res = minute_update.import_minute_incremental(cfg, out_dir, ts)
+                    print(f"[R-2] 增量写入完成: {res.get('rows_inserted_or_replaced')} 行")
+                else:
+                    print(f"[R-2] policy={policy}，未执行增量写入（仅检测）")
         except Exception as e:
-            print(f"[R-2] 检测异常: {e}")
+            print(f"[R-2] 检测/写入异常: {e}")
 
     # R-3 维度刷新（trade_calendar daily 项 + 已启用的其他映射）
     if cfg["dimension"].get("enabled"):
