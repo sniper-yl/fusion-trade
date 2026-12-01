@@ -180,6 +180,12 @@ def main():
                 PRIMARY KEY (trade_date, session)
             )
         """)
+        # 【DS-DE-241 修正】market_snapshot 是「最近 3 交易日」滚动窗口。窗口滑动时：
+        #   ① 旧窗口外行（如 11-25）须删除；② 目标日的旧行须清除——因为 pre/mid/close
+        #   三时段组合随窗口滑动变化（如 11-26 在旧窗口有 pre=11-25 事实，新窗口作为首日无 pre），
+        #   只 DELETE 窗口外行会残留目标日的旧 pre 行 → 副本行数越界 assert 失败。
+        #   故清空全表再 INSERT 目标日 8 行（INSERT OR REPLACE 幂等，重跑不重复）。
+        rc.execute("DELETE FROM market_snapshot")
         for td, session, facts, created_at in rows_to_insert:
             rc.execute(
                 "INSERT OR REPLACE INTO market_snapshot "
@@ -214,6 +220,9 @@ def main():
             PRIMARY KEY (trade_date, session)
         )
     """)
+    # 【DS-DE-241 修正】与副本同口径：清空全表（滚动 3 日窗口，旧 pre/mid/close 组合随窗口滑动失效）
+    #   再 INSERT OR REPLACE 目标日（幂等，重跑不重复）。
+    conn.execute("DELETE FROM market_snapshot")
     for td, session, facts, created_at in rows_to_insert:
         conn.execute(
             "INSERT OR REPLACE INTO market_snapshot "

@@ -1,11 +1,14 @@
 [Unit]
-Description=SL-DE-094-D fundflow daily trigger · 每交易日 16:30（收盘后 ≥16:10）
+Description=FusionTrader 资金流独立长窗口触发（fund_flow · 东财单源 · 错峰晚间，避开 12:00–16:00 限流高峰）
 
 [Timer]
-# 交易日 16:30 触发（收盘后 ≥16:10，东财当日资金流已完备）。
-# 非交易日由脚本内部 SKIP（零抓取零写入）。
+# DS-DE-244 R-4：独立长窗口，每日 22:00 触发（晚间，避开 12:00–16:00 IP 级限流高峰）。
+# 脚本内部按 trade_calendar 判断交易日，非交易日 SKIP（零读零写）；
+# 历史缺口回补（如 11-30/12-01）不走 timer，由 --target-dates 手动/独立触发。
 # Persistent=true：错过触发点（停机/漏跑）后立即补跑一次，不丢交易日。
-OnCalendar=Mon..Fri 16:30:00
+#   ⚠ Persistent 取值（true）已写入，由用户确认后再 sudo 安装；若改为 false，
+#   错过触发点将不补跑，可能导致交易日漏采。
+OnCalendar=*-*-* 22:00:00
 Persistent=true
 AccuracySec=1min
 Unit=fusiontrader-fundflow-daily.service

@@ -672,6 +672,10 @@ def main():
     ap.add_argument("--out-dir", default=None, help="取证输出目录（默认 data/slde129）")
     ap.add_argument("--ignore-checkpoint", action="store_true",
                     help="忽略 checkpoint 短路（真实重跑幂等证据 R-2 / SL-DE-130 续算）")
+    # 【DS-DE-242】新增可选 checkpoint 路径：日更入口（常态运行时 DB=生产库）用独立 checkpoint，
+    #   避免改写 data/dsde200 的历史续算状态；不传时行为与旧版完全一致。
+    ap.add_argument("--ckpt-path", default=None,
+                    help="checkpoint 路径（可选；日更入口隔离生产 dsde200 checkpoint 用）")
     args = ap.parse_args()
     MAIN_WIN_START, MAIN_WIN_END = args.start, args.end
     DB_PATH = Path(args.db)
@@ -679,7 +683,9 @@ def main():
         OUT_DIR = Path(args.out_dir)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     IGNORE_CKPT = args.ignore_checkpoint
-    if DB_PATH.resolve() != MAIN_DB.resolve():
+    if args.ckpt_path:
+        CKPT_PATH = Path(args.ckpt_path)
+    elif DB_PATH.resolve() != MAIN_DB.resolve():
         CKPT_PATH = OUT_DIR / "checkpoint_test.json"  # 测试副本：checkpoint 不写生产 dsde200
     log.info(f"[SL-DE-130] DB_PATH={DB_PATH} OUT_DIR={OUT_DIR} "
              f"IGNORE_CKPT={IGNORE_CKPT} CKPT_PATH={CKPT_PATH}")

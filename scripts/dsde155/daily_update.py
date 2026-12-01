@@ -305,6 +305,25 @@ def run_daily_incremental(cfg: dict, out_dir: Path, ts: str,
         json.dumps({"count": len(no_data), "codes": no_data[:400]}, ensure_ascii=False, indent=2),
         encoding="utf-8")
 
+    # 【DS-DE-237】到达戳：整条数据链的起点信号。
+    #   只在六步全部成功（含写后核验）后执行到此处；skipped 分支（local_no_data/no_new_data/
+    #   no_rows，L191/195/213）提前 return 不会到这里。写 data/_ready/<MAX(trade_date)>.done，
+    #   内容含入库时间戳 + 本次推进区间，供后续派生/体检/告警编排器读取。
+    #   同交易日重跑覆盖写同一路径（幂等，不报错）。
+    _ready_dir = ROOT / "data" / "_ready"
+    _ready_dir.mkdir(parents=True, exist_ok=True)
+    _done_p = _ready_dir / f"{maxd}.done"
+    _done_payload = {
+        "written_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "trade_date": maxd,
+        "range": [start, end],
+        "rows_inserted": len(rows),
+        "run_ts": ts,
+        "anchor": str(anchor_p),
+    }
+    _done_p.write_text(json.dumps(_done_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"  [DS-DE-237] 到达戳 {_done_p}")
+
     return {"status": "ok", "range": [start, end], "rows_inserted": len(rows),
             "no_data_count": len(no_data), "db_latest_before": db_latest,
             "max_after": maxd, "fp_diff": diff, "anchor": str(anchor_p)}

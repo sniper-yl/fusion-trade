@@ -30,6 +30,7 @@ import datetime
 import hashlib
 import json
 import os
+import random
 import shutil
 import sqlite3
 import subprocess
@@ -46,10 +47,11 @@ os.environ["no_proxy"] = "*"
 
 ROOT = Path(__file__).resolve().parent.parent
 PROD_DB = ROOT / "data" / "fusiontrader.db"
-EVID = ROOT / "data" / "dsde218"
+# 取证目录可用环境变量覆盖（DS-DE-244：默认仍为 dsde218；本单执行时指向 data/dsde244）
+EVID = Path(os.environ.get("FUNDFLOW_EVID", str(ROOT / "data" / "dsde218")))
 RAW_DIR = EVID / "raw"
 CHECKPOINT = EVID / "checkpoint.json"
-BACKUP_DIR = ROOT / "data" / "backup_dsde218"
+BACKUP_DIR = EVID.parent / ("backup_" + EVID.name)
 
 TABLE = "stock_l4_fund_flow_eastmoney"
 SOURCE = "eastmoney"
@@ -60,15 +62,21 @@ A_PREFIX = ("600", "601", "603", "605", "688", "689",
             "000", "001", "002", "003", "300", "301", "302")
 MARKET_MAP = {"sh": "1", "sz": "0"}  # 东财 secid 市场前缀（深市/创业板/科创→0，沪市→1）
 
-# 限流参数（对齐 SL-DE-094-R）
-BATCH_DELAY = 3.0        # 批间间隔（秒）
-BACKOFF_SEQ = [2, 4, 8]  # 指数退避
+# 限流参数（DS-DE-244 R-2 硬化）
+BATCH_DELAY = 6.0         # 批间基础间隔（秒），取值 5~8s；每批实际 sleep = BATCH_DELAY × (1 ± JITTER_RATIO)
+JITTER_RATIO = 0.40       # 随机抖动 ±40%
+BACKOFF_SEQ = [2, 4, 8]   # 指数退避基序列（每项再 × jitter）
 MAX_RETRY = 3
 REQ_TIMEOUT = 15
-BATCH_SIZE = 20          # 批间 3s（对齐 slde094r）
+BATCH_SIZE = 20           # 批间 sleep（对齐 slde094r）
+CIRCUIT_BREAK_AFTER = 40  # 连续失败 N 票（空响应/限流）即熔断，避免封禁期空转加剧限流
 
 # 东财个股资金流日kline 端点
 URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
+# DS-DE-244：daykline 路径被源端 WAF 返回空响应时，降级到同源同数据族的 kline 端点
+# （同 host、同发布方、同一套净额口径；kline 只返回 5 个净额列，pct/close 留 NULL，不造数）
+URL_FALLBACK = "https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get"
+ENDPOINT_MODE = "daykline"   # 运行期探测后可能切为 "kline"
 UT = "b2884a393a59ad64002292a3e90d46a5"
 FIELDS1 = "f1,f2,f3,f7"
 FIELDS2 = "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65"
@@ -225,13 +233,14 @@ def secid_for(code: str) -> str:
     return f"{MARKET_MAP.get(mkt, '0')}.{num}"
 
 
-def curl_fetch(secid: str) -> tuple:
+def curl_fetch(secid: str, url: str = None) -> tuple:
     """subprocess curl 直连拉单票历史资金流（绕 Python requests 间歇断连）。"""
-    url = (f"{URL}?lmt=0&klt=101&secid={secid}"
-           f"&fields1={FIELDS1}&fields2={FIELDS2}&ut={UT}")
+    base = url or URL
+    url_full = (f"{base}?lmt=0&klt=101&secid={secid}"
+                f"&fields1={FIELDS1}&fields2={FIELDS2}&ut={UT}")
     try:
         r = subprocess.run(
-            ["curl", "-s", "--noproxy", "*", "-m", str(REQ_TIMEOUT), url],
+            ["curl", "-s", "--noproxy", "*", "-m", str(REQ_TIMEOUT), url_full],
             capture_output=True, text=True, timeout=REQ_TIMEOUT + 5,
         )
         if r.returncode != 0 or not r.stdout:
@@ -247,28 +256,49 @@ def curl_fetch(secid: str) -> tuple:
         return [], f"{type(e).__name__}: {e}"
 
 
+def _jitter(secs: float) -> float:
+    """对给定秒数施加 ±JITTER_RATIO 随机抖动，下限 0。"""
+    return max(0.0, secs * (1 + random.uniform(-JITTER_RATIO, JITTER_RATIO)))
+
+
+def probe_endpoint(secid: str) -> str:
+    """启动时探测一次端点可用性：daykline 优先，空响应则切同源 kline（DS-DE-244）。"""
+    global ENDPOINT_MODE
+    k, _ = curl_fetch(secid, URL)
+    if k:
+        ENDPOINT_MODE = "daykline"
+        return ENDPOINT_MODE
+    k2, _ = curl_fetch(secid, URL_FALLBACK)
+    ENDPOINT_MODE = "kline" if k2 else "daykline"
+    return ENDPOINT_MODE
+
+
 def fetch_with_retry(secid: str, code: str) -> tuple:
-    """带指数退避的 curl fetch。返回 (klines, name, error)。"""
+    """带指数退避 + 抖动的 curl fetch。返回 (klines, name, error)。"""
     name_or_err = ""
+    base = URL_FALLBACK if ENDPOINT_MODE == "kline" else URL
     for attempt in range(MAX_RETRY + 1):
-        klines, name_or_err = curl_fetch(secid)
+        klines, name_or_err = curl_fetch(secid, base)
         if klines:
             return klines, name_or_err, None
         if attempt < MAX_RETRY:
-            wait = BACKOFF_SEQ[attempt]
-            _log(f"  重试 {attempt+1}/{MAX_RETRY} {code} secid={secid} 等 {wait}s: {name_or_err[:80]}")
+            wait = _jitter(BACKOFF_SEQ[attempt])
+            _log(f"  重试 {attempt+1}/{MAX_RETRY} {code} secid={secid} 等 {wait:.1f}s: {name_or_err[:80]}")
             time.sleep(wait)
     return [], "", f"retry_exhausted: {name_or_err}"
 
 
 def extract_dates(klines: list, target_dates: set) -> list:
-    """从 kline 行中提取目标交易日的记录（单票多日）。"""
+    """从 kline 行中提取目标交易日的记录（单票多日）。
+
+    兼容两种端点：
+    - daykline：13+ 列（date + 5 净额 + 5 占比 + close + pct_chg）
+    - kline 降级：6 列（date + 5 净额；占比/close/pct_chg 留 NULL，不造数）
+    """
     out = []
     for line in klines:
         p = line.split(",")
-        if len(p) < 13:
-            continue
-        if p[0] in target_dates:
+        if len(p) >= 13 and p[0] in target_dates:
             rec = {"code": None, "source": SOURCE, "vendor": VENDOR,
                    "trade_date": p[0] or None,
                    "main_net_inflow": _num(p[1]),
@@ -283,6 +313,23 @@ def extract_dates(klines: list, target_dates: set) -> list:
                    "super_large_net_inflow_pct": _num(p[10]),
                    "close": _num(p[11]),
                    "pct_chg": _num(p[12]),
+                   "as_of": _now()}
+            out.append(rec)
+        elif len(p) >= 6 and p[0] in target_dates:
+            rec = {"code": None, "source": SOURCE, "vendor": VENDOR,
+                   "trade_date": p[0] or None,
+                   "main_net_inflow": _num(p[1]),
+                   "small_net_inflow": _num(p[2]),
+                   "medium_net_inflow": _num(p[3]),
+                   "large_net_inflow": _num(p[4]),
+                   "super_large_net_inflow": _num(p[5]),
+                   "main_net_inflow_pct": None,
+                   "small_net_inflow_pct": None,
+                   "medium_net_inflow_pct": None,
+                   "large_net_inflow_pct": None,
+                   "super_large_net_inflow_pct": None,
+                   "close": None,
+                   "pct_chg": None,
                    "as_of": _now()}
             out.append(rec)
     return out
@@ -300,6 +347,10 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False) -> dict:
     total = len(universe)
     _log(f"标的池: {total} 票，目标日: {sorted(tgt)}")
 
+    # 端点探测：daykline 被 WAF 空响应时降级同源 kline
+    mode = probe_endpoint(secid_for(universe[0][0])) if universe else "daykline"
+    _log(f"取数端点: {mode}（daykline=全字段；kline=同源降级，pct/close 留 NULL 不造数）")
+
     # 断点续跑
     done = {}
     if resume and CHECKPOINT.exists():
@@ -311,6 +362,8 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False) -> dict:
     rate_fp = open(EVID / "rate_limit_log.txt", "a", encoding="utf-8")
 
     ok_n = fail_n = 0
+    consecutive_fail = 0
+    aborted = None
     rate_limit_hits = 0
     all_records = []
     failed_codes = {}
@@ -327,6 +380,7 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False) -> dict:
 
         if err:
             fail_n += 1
+            consecutive_fail += 1
             if "retry_exhausted" in err:
                 rate_limit_hits += 1
                 rate_fp.write(f"[{_now()}] RATE_LIMIT {code} secid={secid} after {MAX_RETRY} retries\n")
@@ -339,16 +393,24 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False) -> dict:
                 r["code"] = code
             all_records.extend(recs)
             ok_n += 1
+            consecutive_fail = 0
             done[code] = {"status": "ok", "records": recs, "as_of": _now(),
                           "name": name}
+
+        # 熔断（DS-DE-244 R-2）：连续失败过多说明源端在封禁期，提前停并保留 checkpoint
+        if consecutive_fail >= CIRCUIT_BREAK_AFTER:
+            _log(f"⛔ 熔断：连续失败 {consecutive_fail} 票（源端疑似 IP 级封禁），中止本轮采集，"
+                 f"已采 {ok_n} 票入 checkpoint，待恢复后 --resume 续跑")
+            aborted = f"circuit_breaker: {consecutive_fail} consecutive failures"
+            break
 
         if i % 25 == 0 or i == total:
             _log(f"进度 {i}/{total} ok={ok_n} fail={fail_n} rate_limit={rate_limit_hits} rows={len(all_records)}")
             CHECKPOINT.write_text(json.dumps(done, ensure_ascii=False, indent=0), encoding="utf-8")
 
-        # 批间限流 3s（对齐 SL-DE-094-R：每 BATCH_SIZE 票一批，批间 sleep 3s，非每票 3s）
+        # 批间限流（DS-DE-244 R-2：BATCH_DELAY 基础值 × (1 ± 40%) 抖动，非每票 3s 固定间隔）
         if i % BATCH_SIZE == 0 and i != total:
-            time.sleep(BATCH_DELAY)
+            time.sleep(_jitter(BATCH_DELAY))
 
     CHECKPOINT.write_text(json.dumps(done, ensure_ascii=False, indent=0), encoding="utf-8")
     log_fp.close()
@@ -365,6 +427,8 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False) -> dict:
     stat = {
         "universe": total, "ok": ok_n, "fail": fail_n,
         "rate_limit_hits": rate_limit_hits,
+        "endpoint_mode": ENDPOINT_MODE,
+        "aborted": aborted,
         "total_records": len(all_records),
         "by_date": date_stats,
         "failed_codes": failed_codes,
@@ -394,7 +458,7 @@ def stage_backup() -> Path:
     """① 备份：SQLite backup API 一致性快照（不整库复制进仓库）。"""
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    bk = BACKUP_DIR / f"fusiontrader_before_dsde218_{ts}.db"
+    bk = BACKUP_DIR / f"fusiontrader_before_{ts}.db"
     src = _connect_ro(PROD_DB)
     dst = sqlite3.connect(str(bk))
     src.backup(dst)
@@ -416,7 +480,7 @@ def stage_replica(records: list, dates: list) -> dict:
     """② 副本验证：在备份快照的副本上重放写入（DELETE 目标日 + INSERT），
     校验目标日期范围行数 == 输入行数、distinct code > 0、主力勾稽成立。
     只统计目标日期范围，不扫描全表。未过即 sys.exit(2)，不动主库。"""
-    rep = BACKUP_DIR / "replica_verify_dsde218.db"
+    rep = BACKUP_DIR / "replica_verify.db"
     src = Path((BACKUP_DIR / "BACKUP_PATH.txt").read_text(encoding="utf-8").strip())
     shutil.copy2(src, rep)
     _log(f"② 副本验证: {rep.name}")
@@ -482,7 +546,7 @@ def stage_main(records: list, dates: list) -> dict:
     ph_d = ",".join("?" * len(dates_sorted))
 
     fp_before = _range_fingerprint(PROD_DB, TABLE, dates_sorted)
-    (EVID / "fingerprint_before_dsde218.json").write_text(
+    (EVID / "fingerprint_before.json").write_text(
         json.dumps({"as_of": _now(), "range": fp_before}, ensure_ascii=False, indent=2),
         encoding="utf-8")
     _log(f"③ 写前指纹(日期范围): {fp_before['total_in_range']} 行")
@@ -518,7 +582,7 @@ def stage_main(records: list, dates: list) -> dict:
         except Exception:
             pass
         _log(f"③ 主库写入异常已回滚: {type(e).__name__}: {e}（DB 保持原样，见备份快照）")
-        (EVID / "main_write_error_dsde218.json").write_text(
+        (EVID / "main_write_error.json").write_text(
             json.dumps({"as_of": _now(), "error": f"{type(e).__name__}: {e}",
                         "action": "rollback", "dates": dates_sorted},
                        ensure_ascii=False, indent=2), encoding="utf-8")
@@ -528,7 +592,7 @@ def stage_main(records: list, dates: list) -> dict:
     _log(f"③ 主库写入完成，目标日期范围 rows={n_in_range}")
 
     fp_after = _range_fingerprint(PROD_DB, TABLE, dates_sorted)
-    (EVID / "fingerprint_after_dsde218.json").write_text(
+    (EVID / "fingerprint_after.json").write_text(
         json.dumps({"as_of": _now(), "range": fp_after}, ensure_ascii=False, indent=2),
         encoding="utf-8")
 
@@ -537,7 +601,7 @@ def stage_main(records: list, dates: list) -> dict:
     for d in dates_sorted:
         diff["range"][d] = {"before": fp_before["dates"].get(d, 0),
                             "after": fp_after["dates"].get(d, 0)}
-    (EVID / "diff_dsde218.json").write_text(
+    (EVID / "diff.json").write_text(
         json.dumps(diff, ensure_ascii=False, indent=2), encoding="utf-8")
     _log(f"⑤ diff(日期范围): {json.dumps(diff['range'], ensure_ascii=False)}")
     return diff
@@ -574,6 +638,15 @@ def main():
     fallback_used = False
     if args.target_dates:
         dates = [d.strip() for d in args.target_dates.split(",") if d.strip()]
+        # 【DS-DE-244 R-1 反例】非交易日目标日 SKIP：零读零写，不入库
+        non_trading = [d for d in dates if not is_trading_day(d)]
+        if non_trading:
+            _log(f"非交易日目标日 {non_trading} -> SKIP（零抓取零写入）")
+            (EVID / "skip_non_trading_day.json").write_text(
+                json.dumps({"as_of": _now(), "dates": non_trading,
+                            "reason": "non_trading_day", "action": "SKIP"},
+                           ensure_ascii=False, indent=2), encoding="utf-8")
+            return 0
     elif args.backfill:
         dates = BACKFILL_DATES
     else:
@@ -603,6 +676,13 @@ def main():
 
     # 采集
     stat = collect(dates, limit=args.limit, resume=args.resume)
+    if stat.get("aborted"):
+        (EVID / "aborted_circuit_breaker.json").write_text(
+            json.dumps({"as_of": _now(), "aborted": stat["aborted"],
+                        "collect": stat, "target_dates": dates},
+                       ensure_ascii=False, indent=2), encoding="utf-8")
+        _log("熔断中止：DB 保持原样，不写库（可 --resume 续跑）")
+        return 3
 
     # 半截日防护（逐日）
     pool = stat["universe"]
@@ -646,7 +726,7 @@ def main():
         return 2
 
     if args.dry_run:
-        (EVID / "collect_only_dsde218.json").write_text(
+        (EVID / "collect_only.json").write_text(
             json.dumps(stat, ensure_ascii=False, indent=2), encoding="utf-8")
         _log("--dry-run: 仅采集不写库。取证已落盘。")
         return 0
@@ -668,7 +748,7 @@ def main():
         "collect": stat, "diff": diff,
         "note": "registry/资产台账未动；半截日防护已生效(未触发中止)；幂等 upsert",
     }
-    (EVID / "summary_dsde218.json").write_text(
+    (EVID / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     _log(f"=== 完成: rows_written={len(records)} dates={dates} fallback={fallback_used} ===")
     return 0
