@@ -1,0 +1,26 @@
+# DS-DE-242 · 复权因子回补日更入口（systemd 单元 · 方案 b 独立 timer）
+#
+# 时序依据（2026-12-01 实测 systemctl list-timers）：
+#   dsde155 20:00（写日线+到达戳，全 NULL 节奏来源）→ 本 timer 20:10（adj 回补）
+#   → postclose 20:30（选股+信号，N4 解锁实证点）→ daily-chain 20:40
+# 20:10 落在 dsde155 之后、postclose 之前，当日回补当日生效，N4 当日闭环。
+
+[Unit]
+Description=FusionTrader 复权因子回补日更（DS-DE-242，routeA gbbq 单源，仅补 NULL 行）
+After=fusiontrader-dsde155.service
+Wants=fusiontrader-dsde155.service
+Documentation=file:///home/super/workbuddy/fusion-trade/scripts/dsde242_adjfactor_daily.py
+
+[Service]
+Type=oneshot
+User=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbuddy/fusion-trade/scripts/dsde242_adjfactor_daily.py
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/dsde242/service.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/dsde242/service.log
+Nice=10
+TimeoutStartSec=7200
+
+[Install]
+WantedBy=timers.target

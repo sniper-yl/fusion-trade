@@ -1,0 +1,10 @@
+[Unit]
+Description=DS-DE-242 复权因子回补每日 20:10 触发（dsde155 之后、postclose 之前）
+
+[Timer]
+OnCalendar=*-*-* 20:10:00
+Persistent=true
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target
