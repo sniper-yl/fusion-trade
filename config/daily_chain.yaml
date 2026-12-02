@@ -1,0 +1,119 @@
+# DS-DE-239 · 每日数据链定义清单（清单驱动，加链改本文件不改编排器代码）
+#
+# 设计（对齐派单 §二 R-3 清单驱动可扩展）：
+#   - 编排器 scripts/run_daily_chain.py 不硬编码 S0~S5，逐条读本清单 steps
+#   - 每个环节一条记录：id / desc / type / depends_on（上游）/ must_run（失败也执行）
+#   - type 决定执行方式：
+#       arrival_stamp  到达戳就绪判定（事件驱动起点）
+#       command        调用外部脚本（子进程），写 PROD 的环节
+#       minute_detect  分钟线新鲜度检测（只检测不入库）
+#       builtin_health 体检单（读各表最新日/行数/滞后 → 红黄绿，失败也执行）
+#       builtin_alert  失败/异常指标告警（接 NOTIFY_CMD，失败也执行）
+#
+# 加链规则（写入交付件）：
+#   情形 A 新任务是链上的一环（有前后依赖）→ 加一条 steps 记录，填 depends_on 指向上游，不改编排器代码
+#   情形 B 新任务独立、不依赖链（如 sina 延迟采样、de152 监控）→ 不进本清单，保持独立 timer
+#   情形 C 新任务是新的一条链（数据源不同）→ 另起一份清单文件，编排器传 --config 复用
+#
+# 三条纪律：① 新环节必须幂等（同交易日重跑不产生重复行）② 失败传播（新环节挂了下游标
+#   skipped 并进告警，不阻塞不相关同级环节）③ 禁新旧并行（新环节进链前旧 timer 同批停掉）
+
+chain:
+  name: "daily_main"
+  desc: "FusionTrader 每日主数据链（事件驱动 + 21:30 兜底）"
+
+runtime:
+  # 事件驱动为主：收到达戳 data/_ready/<交易日>.done 启动
+  # 兜底：到达戳未到但已过 deadline_local → 发兜底告警（不再等）
+  deadline_local: "21:30"
+  # 交易日判定：日期是否存在于 trade_calendar（禁 is_open、禁 weekday<5，调休会误判）
+  trade_calendar_db: "data/fusiontrader.db"
+  # 到达戳目录（DS-DE-237 落点，文件名 <MAX(trade_date)>.done）
+  ready_dir: "data/_ready"
+
+notify:
+  env: "NOTIFY_CMD"            # 环境变量优先；占位符 {title} {message} {level}
+  fallback_file: "data/daily_chain/alerts.jsonl"   # 未配 NOTIFY_CMD 则仅落文件（不丢）
+
+storage:
+  # 体检单表用独立 SQLite（禁写 PROD fusiontrader.db）
+  health_db: "data/daily_chain/health.db"
+  health_table: "data_chain_health"
+  report_dir: "data/monitor/report"       # 每日 json + md + 10 日红黄绿汇总
+
+freshness_thresholds:
+  warning_lag: 1      # 落后 ≥1 交易日 → warning
+  critical_lag: 2     # 落后 ≥2 交易日 → critical
+
+steps:
+  - id: "S0_upstream_arrival"
+    desc: "上游数据到达戳就绪（整条链起点信号，事件驱动）"
+    type: "arrival_stamp"
+    expect_stamp: "data/_ready/{trade_date}.done"
+    depends_on: []
+
+  - id: "S0b_postclose_ready"
+    desc: "postclose 就绪门（adj因子≥5000检查，S1前置门）"
+    type: "command"
+    cmd: ".venv/bin/python scripts/dsde231_postclose_refresh.py --check-only"
+    depends_on: ["S0_upstream_arrival"]
+    must_run: false
+
+  - id: "S1_daily_increment"
+    desc: "主表日线增量入库（stock_daily，DS-DE-155）"
+    type: "command"
+    # {backfill} 占位符：常态运行替换为空串；backfill --from/--to 时替换为 --force-start/--force-end
+    cmd: "python scripts/dsde155/dsde155_main.py --daily{backfill}"
+    depends_on: ["S0_upstream_arrival", "S0b_postclose_ready"]  # DS-DE-252/254(PM代办修接线): S0b 未就绪 → S1 skipped
+    freshness:
+      - {table: "stock_daily", check_type: "data_freshness"}
+
+  - id: "S2_derived_tables"
+    desc: "派生表刷新（涨停/连板/炸板/市值/ST，DS-DE-227 编排 de080/slde108）"
+    type: "command"
+    cmd: "python scripts/dsde227_derived_refresh.py --once"
+    depends_on: ["S1_daily_increment"]
+    freshness:
+      - {table: "stock_limit_up", check_type: "data_freshness"}
+      - {table: "stock_zhaaban", check_type: "data_freshness"}
+      - {table: "daily_market_cap", check_type: "data_freshness"}
+      - {table: "stock_st_history", check_type: "data_freshness"}
+
+  - id: "S2b_market_snapshot"
+    desc: "盘口快照（market_snapshot，DS-DE-227 B 段 pre/mid/close 三时段）"
+    type: "command"
+    cmd: "python scripts/dsde227_market_snapshot.py --apply"
+    depends_on: ["S2_derived_tables"]
+    freshness:
+      - {table: "market_snapshot", check_type: "data_freshness"}
+
+  - id: "S3_minute_detect"
+    desc: "分钟线新鲜度检测（只检测不入库；min_bar=0 是 detect_only 设计口径）"
+    type: "minute_detect"
+    depends_on: ["S1_daily_increment"]
+    # 复用 dsde155 --minute-check 的本地文件新鲜度抽样（读 store_sys_realtime.db + 抽样本地 .lc1/.lc5）
+    minute_cmd: "python scripts/dsde155/dsde155_main.py --minute-check"
+    freshness:
+      # min_bar 在 store_sys_realtime.db（非 PROD）；policy=detect_only，min_bar=0 是设计口径（info 不告警）
+      - {table: "min_bar", check_type: "data_freshness", db: "data/store_sys_realtime.db", detect_only: true}
+
+  - id: "S7_market_judgement"
+    desc: "大盘研判事实行（market_judgement，收敛为幂等日更入口，不重写研判逻辑）"
+    type: "command"
+    # 薄壳：当日事实行生成（trade_date PRIMARY KEY，INSERT OR REPLACE 幂等），不重写 dsde222 研判逻辑
+    cmd: "python scripts/dsde227_market_judgement_daily.py"
+    depends_on: ["S1_daily_increment"]
+    freshness:
+      - {table: "market_judgement", check_type: "data_freshness"}
+
+  - id: "S4_health_report"
+    desc: "体检单（读各表最新日/行数/滞后 → 红黄绿汇总表，失败也执行）"
+    type: "builtin_health"
+    depends_on: ["S2b_market_snapshot", "S3_minute_detect", "S7_market_judgement"]
+    must_run: true
+
+  - id: "S5_failure_alert"
+    desc: "失败/异常指标告警（接 NOTIFY_CMD，失败也执行）"
+    type: "builtin_alert"
+    depends_on: ["S4_health_report"]
+    must_run: true

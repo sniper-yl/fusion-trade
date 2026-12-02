@@ -1,3 +1,4 @@
+# DS-DE-251 续令③(PM代办注记)：iFinD 已废止（用户 2026-12-02 裁定），本文件仅 Windows 期调度注册留痕，无代码引用、不再用于调度。
 # DS-DE-122 调度注册配置留痕（iFinD 唯一抽查源·月度自动告警作业）
 # 任务名：FusionTrader-DSDE122-MonthlySpotcheck（iFinD 月度抽查，独立作业，不并入 DSDE119）
 # 触发：每月 1 日 17:30（盘后）。非交易日 → 脚本内 trade_calendar 闸门自动 SKIP，
