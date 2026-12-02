@@ -204,3 +204,7 @@ $ grep -n ifind .gitignore
 **依据**：`派单-DS-AR-069`（PM-841）§一~§五；`纲领/07` §九/§22.4；`纲领/05` §三/§四/§八；`scripts/slde093_gen_tier_schema.py`（authority=DS-AR-060 项2）；`scripts/dsde120_annotate.py` L8-14；`scripts/slde118_independent_verify.py` L12/L25；`scripts/dsde122_monthly_spotcheck.py` L64/L235/L618；`scripts/dsde122_export_ifind_creds.py` L60；`data/dsde122/run_20261201_174003.json`；裁定-DS-AR-060 项1/项2；裁定-DS-AR-065 v2；交付-DS-DE-092 §一；台账 62892/63150/63206；本会话实测 `data/dsar069/*.log`（00:20~00:53）。
 
 *架构 · 2026-12-02 00:5x · AR-074 · DS-AR-069：**条件推进**（唯一结论）· 放行=抽样对拍/互验五族、排除=全量主源切换 · 端点当前不可达（无凭证可验，如实登记）· 阶段一零影响六条保障（基线 12-01 SUCCESS）· 与 AR-068 边界不重叠 · 事实差异 D-1/D-2/D-3 登记 · 零改码零写库 · 不判 gate · 不派 R11*
+
+---
+
+> **2026-12-02 用户裁定（PM-869 记录）**：**iFinD 兜底与 iFinD 阶段二抽样即日起废止，不再使用**；交易所官方为唯一流通股本抽查源。确需备用源时另行立项裁定。执行归口：DS-DE-251（#526）。

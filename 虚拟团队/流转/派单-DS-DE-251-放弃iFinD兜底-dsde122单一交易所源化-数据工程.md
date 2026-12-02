@@ -1,0 +1,115 @@
+# 派单：DS-DE-251 · 放弃 iFinD 兜底：dsde122 单一交易所源化
+
+> **单号**：DS-DE-251　**索引**：#526　**台账回合**：PM-869
+> **派发角色**：PM（系统线）　**承接角色**：数据工程
+> **任务性质**：**执行（依赖退役 · 去 iFinD 化 · 最小改动）**
+> **立单时间**：2026-12-02 10:2x　**优先级**：P1
+
+---
+
+## §零 前置状态核实确认
+
+- [x] 白名单不命中；`pre_dispatch_check.sh DS-DE-251` **EXIT=0**
+- [x] `^## 回合 PM-869` = 0；`^## 回合 DE-255` = 0；`DS-DE-251` 台账/索引 0；#526 空闲
+- [x] 实测：`config/ifind_connector.json` **不存在**（iFinD 从未实际可用）；`dsde122` 12-01 17:40 以 `exchange_official_gbjg` **实跑成功**
+- [x] 用户裁定（2026-12-02）：**放弃 iFinD、不再使用；确需备用源时另行选型**
+
+## §一 任务目标
+
+把“交易所官方 + iFinD 兜底”的双源结构收口为**单一交易所官方源**：
+
+1. 移除 `dsde122_monthly_spotcheck.py` 的 `--source ifind` 分支与 iFinD 配置/常量；
+2. `--source ifind` 明确拒绝（非 0 退出），**不得静默回退**；
+3. 删除已无用的 iFinD 凭证导出脚本；
+4. 交易所源失败时**大声失败**，不切任何源；
+5. 本单**不选新备用源**：仅当交易所源连续 2 次月度失败，由 PM 升级用户裁定备用源选型。
+
+**依据**：用户 2026-12-02 裁定；AR-065 v2 的“iFinD 保留兜底”条款、AR-074 的“iFinD 阶段二抽样”条款**自此废止**（PM-869 已追加废止注记）。
+
+## §二 范围（做什么 / 不做什么）
+
+### ✅ 做
+
+| # | 内容 |
+|---|---|
+| **R-1** | `scripts/dsde122_monthly_spotcheck.py`：删除 `CFG_IFIND`、`SOURCE_TAG_IFIND`、`IFIND_MARKET`、iFinD 取数函数与分支；`--source` 仅接受 `exchange`（默认）；传入 `ifind` → 明确报错 `iFinD 已废止（用户 2026-12-02 裁定）` 并 **exit≠0** |
+| **R-2** | `config/dsde122/exchange_source.json`：`_note` 删除“iFinD 兜底配置保持不动”，改为“唯一源＝交易所官方；iFinD 已废止” |
+| **R-3** | 删除 `scripts/dsde122_export_ifind_creds.py`（凭证导出器，已无用途）；全仓 `grep export_ifind` 除历史台账/交付件外应为 0 |
+| **R-4** | 回归：默认源实跑（`--ignore-trading-day` 或交易日窗口）12/12 成功、`source_tag=exchange_official_gbjg`；阈值/样本/单元零改动 |
+| **R-5** | 反例 C1~C4，附命令+输出 |
+
+### ❌ 不做
+
+- ❌ 不改交易所源实现、阈值 0.1%、样本规则、调度
+- ❌ 不新增/不选型任何备用源（仅登记触发条件）
+- ❌ 不改 `dsde119`（DS-DE-248 已交、R11 在办）、不改 unit/timer
+- ❌ 不清理**策略线**历史脚本 `slde118_independent_verify.py` 与 `dsde120_annotate.py` 中的 iFinD 历史注释（归守门人；本单仅登记）
+- ❌ 不改写历史台账/交付件/复核报告（R7 只增不改）
+- ❌ 不写库、不 sudo、不安装、禁 `git add/commit/push`
+
+## §三 验收（逐条附命令+输出）
+
+| # | 验收项 | 判据 |
+|---|---|---|
+| **E1** | 代码去 iFinD | `grep -n 'ifind\|IFIND' scripts/dsde122_monthly_spotcheck.py` = **0**；`config/dsde122/exchange_source.json` `grep -i ifind` = 0 |
+| **E2** | 明确拒绝 | `--source ifind` → **exit≠0**，输出含“iFinD 已废止”，无网络请求 |
+| **E3** | 单一源正常 | 默认/`--source exchange` 实跑 12/12，`source_tag=exchange_official_gbjg` |
+| **E4** | 口径零改动 | `git diff` 证明 `FLAG_THRESH=0.001`、样本规则、交易所端点/字段未变 |
+| **E5** | 导出器退役 | `scripts/dsde122_export_ifind_creds.py` 已删除；`grep -rn export_ifind`（排除历史流转文档/台账）= 0 |
+| **E6** | 三必答 | 数据口径 / 指标来源 / 未执行的处理 |
+| **E7** | 边界 | diff 仅 R-1~R-3 文件 + 交付件/台账；零写库、零 sudo、零 timer 变更 |
+
+**反例 ≥4 条**：
+
+| # | 反例 | 期望 |
+|---|---|---|
+| **C1** | `--source ifind` | exit≠0、明确废止提示、**不发起任何请求** |
+| **C2** | 临时移走 `exchange_source.json` | **exit≠0 大声失败**，不得静默成功、不得回退 |
+| **C3** | monkeypatch 交易所端点返回错误 | exit≠0，逐票 reason 记录，**无备用源切换** |
+| **C4** | `git grep -i ifind -- scripts/dsde122* config/dsde122` | 仅允许交付件/文档中的“已废止”说明，运行代码 0 命中 |
+
+## §四 约束
+
+- ✅ 口径变更仅“去掉兜底源”，**不改变**交易所源的取数、单位换算、比对阈值
+- ✅ 失败语义：交易所源不可用＝本轮失败（有告警），**不允许静默降级**
+- ✅ 取证落 `data/dsde251/`（不入 git）
+- ❌ 不写复核报告、不判 gate
+
+## §五 交付物 + 执行提示词
+
+### 交付物
+
+1. 交付件：`虚拟团队/流转/交付-DS-DE-251-放弃iFinD兜底-dsde122单一交易所源化-数据工程.md`
+2. 取证：`data/dsde251/`（grep、diff、实跑、C1~C4；不入 git）
+3. 台账：**DE 段自取号 `DE-255`**，落盘前 `grep -c '^## 回合 DE-255'` 自证 = 0
+
+### 执行提示词
+
+```
+① 身份：FusionTrader 虚拟团队 · 数据工程
+② 任务：执行 DS-DE-251 —— 放弃 iFinD 兜底，dsde122 单一交易所源化
+③ 性质：新派单（依赖退役 · 最小改动）
+④ 口径：执行范围以《派单-DS-DE-251-放弃iFinD兜底-dsde122单一交易所源化-数据工程.md》§一、§五 为限，超出即停手报 PM。用户 2026-12-02 裁定：iFinD 即日起废止、不再使用。仅改 scripts/dsde122_monthly_spotcheck.py（删 ifind 分支/常量/函数，--source ifind 明确拒绝 exit≠0）、config/dsde122/exchange_source.json（_note 去兜底表述），删除 scripts/dsde122_export_ifind_creds.py；交易所源/阈值/样本/调度零改动；不选新备用源；不碰策略线 slde118/dsde120 历史注释；不写库、不 sudo、不 git add。自造 C1~C4 反例并附命令+输出。
+⑤ 产出：交付件落 虚拟团队/流转/交付-DS-DE-251-放弃iFinD兜底-dsde122单一交易所源化-数据工程.md；取证 data/dsde251/（不入 git）；台账取 DE-255（落盘前 grep 自证 = 0）。
+```
+
+## §六 后续流程
+
+交付 → PM 粗评（E1~E7 + C1~C4）→ **必派 R11**（R11 需验证 `--source ifind` 被拒、无静默回退）→ 结案（预取 **PM-870**）。
+
+## §七 依据
+
+- 用户裁定：2026-12-02「放弃 iFinD，不再使用；如确实需要，寻找备用源」
+- `架构判定-DS-AR-065-…-架构.md`（iFinD 兜底条款，已追加废止注记）
+- `裁定-DS-AR-069-iFinD阶段二换源可行性裁定-架构.md`（阶段二抽样，已追加废止注记）
+- `config/ifind_connector.json` 实测不存在；`dsde122` 12-01 17:40 `exchange_official_gbjg` 实跑成功
+
+## §八 Git 结案提交锁定
+
+| 项 | 内容 |
+|---|---|
+| 归属线 | ☑ 系统线（结案人＝PM） |
+| 本线当前最大号 | PM-868（本回合用 **PM-869**） |
+| 预取结案编号 | **PM-870** |
+| 结案判据 | E1~E7 全过 + C1~C4 不反向触发 + R11 PASS |
+| 边界 | `data/` 不入 git；策略线历史脚本不动；不新增备用源 |
