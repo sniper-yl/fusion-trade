@@ -26,6 +26,14 @@
 | Q11 | `config/daily_chain.yaml` 已入库且除 S0b/接线外与 DE 工作区版一致（S1~S7 命令参数零改动） | `git show` 比对 |
 | Q12 | 交付-254 首行/取证 2 件非零/DE-259 在位/mtime 时序（派单 PM-877 < yaml 10:1x < PM 修复 10:4x < 复核） | wc -c + stat |
 
+## C 组 · DS-DE-250（顺延+标记收紧，并案复核）
+
+| # | 判据 | 复核动作 |
+|---|---|---|
+| Q13 | D2 **行为级**：注入含 NOT_RUN>0 场景（坏端点夹具）实跑 → 断言 `last_run_month.txt` **不更新**、run json 落盘；全成功场景 → 标记写入 | /tmp 夹具实跑（禁写生产 data/dsde122/，用 --work-dir 隔离） |
+| Q14 | D1 窗口语义：`OnCalendar=*-*-01..15` 仓库版 + 2026-10 日历推演 10-08 必跑；SKIP_DONE_MONTH 幂等不误伤重试 | 只读推演 |
+| Q15 | 交付-250 为 PM 重建版且重建声明在位；DE-258 在位；`continuation1_verification.txt` 非零 | wc -c + 判读 |
+
 ## 通用条款
 
 - 只读复核；禁写库/改文件/sudo/git add；取证落 `data/dsqa173/`（非零自查）；报告首行署名+取号自证（QA-173 落盘前 grep=0）。
