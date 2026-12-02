@@ -364,6 +364,30 @@ class SystemdUnitHeartbeatChecker(Checker):
                         False, metric=metric))
                     continue
                 gap_h = (now - last_dt).total_seconds() / 3600.0
+                # 【DS-DE-249 R-1】失败态可见：oneshot 只看 timer 触发会漏掉「触发了但跑失败」。
+                # 读服务自身 Result / ExecMainStatus / ExecMainExitTimestamp：
+                #   - Result != success 且退出时间 >= 本次 timer 的 LastTrigger → 判 critical；
+                #   - Result=success / 退出时间早于 LastTrigger（上一轮旧结果或本轮尚在跑）/ 无退出时间 → 不报；
+                #   - 同一 unit 本轮只报一条（命中即 continue，不再叠加 gap 判定）。
+                # 注意：systemctl show 多属性 --value 的输出顺序不保证等于 -p 请求顺序，
+                # 故三个属性分别单查（每个一次 systemctl，oneshot 数量有限，开销可忽略）。
+                svc_result = self._show(name, ['Result'])[0]
+                svc_status = self._show(name, ['ExecMainStatus'])[0]
+                svc_exit_raw = self._show(name, ['ExecMainExitTimestamp'])[0]
+                svc_exit_dt = self._parse_last_trigger(svc_exit_raw)
+                if (svc_result and svc_result != 'success'
+                        and svc_exit_dt is not None and svc_exit_dt >= last_dt):
+                    results.append(self._make_result(
+                        'critical',
+                        f"oneshot {name} 服务执行失败（Result={svc_result}, "
+                        f"ExecMainStatus={svc_status}，退出={svc_exit_dt:%Y-%m-%d %H:%M:%S}，"
+                        f"不早于 timer {timer} 上次触发 {last_dt:%Y-%m-%d %H:%M:%S}）",
+                        {'unit': name, 'timer': timer, 'result': svc_result,
+                         'exec_main_status': svc_status,
+                         'exec_main_exit': svc_exit_dt.strftime('%Y-%m-%d %H:%M:%S'),
+                         'last_trigger': str(last_dt), 'service_failed': True},
+                        False, metric=metric))
+                    continue
                 # DS-DEV-023 R-3 方案B：schedule_aware 条目改为与「最近一个应有触发时刻」
                 # （timer 的 NEXT）比较。NEXT 仍在未来（含宽容窗口）→ 属计划内空档
                 # （周末/节假日/夜间），不告警；NEXT 缺失或已逾期 → 退回 gap 阈值判真故障。

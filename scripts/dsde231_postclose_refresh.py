@@ -11,7 +11,8 @@
 R1 红线：pipeline 产出基于真实因子/ICIR 计算；因子池空或 ICIR 无值导致 0 产出时，
         如实产出 0 行 + 日志说明，不得造数。
 
-用法：python scripts/dsde231_postclose_refresh.py [--once]
+用法：python scripts/dsde231_postclose_refresh.py [--check-only]
+  --check-only  只跑交易日 gate + adj 就绪门，不调用流水线（用于就绪性核验）
 """
 from __future__ import annotations
 
@@ -28,6 +29,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 LOG_DIR = ROOT / "data" / "dsde231"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+# DS-DE-242 市场级成熟度门槛：目标日 adj_factor 非空数 < 5000 视为「未就绪」，
+# 禁止以 0 只/1 只结果冒充成功（DS-DE-249 R-2，不得调低/绕过）。
+ADJ_READY_MIN = 5000
 
 logging.basicConfig(
     level=logging.INFO,
@@ -84,7 +89,22 @@ def get_universe_codes() -> list[str]:
         con.close()
 
 
-def main() -> int:
+def adj_ready(td: str) -> tuple[bool, int, int]:
+    """adj 就绪门（DS-DE-249 R-2）：目标日 stock_daily 总数=0 或 adj 非空 < ADJ_READY_MIN → 未就绪。"""
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    con.execute("PRAGMA query_only=1")
+    try:
+        total = con.execute(
+            "SELECT COUNT(*) FROM stock_daily WHERE trade_date=?", (td,)).fetchone()[0]
+        filled = con.execute(
+            "SELECT COUNT(*) FROM stock_daily WHERE trade_date=? AND adj_factor IS NOT NULL",
+            (td,)).fetchone()[0]
+        return (total > 0 and filled >= ADJ_READY_MIN), total, filled
+    finally:
+        con.close()
+
+
+def main(check_only: bool = False) -> int:
     td = date.today().isoformat()
     log.info(f"=== DS-DE-231 postclose refresh start td={td} ===")
 
@@ -96,6 +116,25 @@ def main() -> int:
                        ensure_ascii=False),
             encoding="utf-8",
         )
+        return 0
+
+    # 【DS-DE-249 R-2】adj 就绪门：数据不就绪不跑，不得以 0 只/1 只冒充成功。
+    ready, total_rows, filled_rows = adj_ready(td)
+    if not ready:
+        ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+        log.error(f"[NOT_READY] {td} adj 未就绪：stock_daily 总数={total_rows}，"
+                  f"adj 非空={filled_rows} < 门槛 {ADJ_READY_MIN}，exit 1，不调用流水线")
+        (LOG_DIR / f"not_ready_{ts}.json").write_text(
+            json.dumps({"td": td, "result": "not_ready", "total_rows": total_rows,
+                        "filled_rows": filled_rows, "threshold": ADJ_READY_MIN,
+                        "note": "DS-DE-249 R-2 数据不就绪不跑，禁以 0/1 只冒充成功"},
+                       ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        return 1
+    log.info(f"[READY] {td} adj 就绪：总数={total_rows}，非空={filled_rows} >= {ADJ_READY_MIN}")
+    if check_only:
+        log.info("[check-only] 就绪门通过，按参数不调用流水线，exit 0")
         return 0
 
     codes = get_universe_codes()
@@ -137,4 +176,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(check_only="--check-only" in sys.argv))
