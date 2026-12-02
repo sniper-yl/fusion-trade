@@ -8,9 +8,9 @@
 R1 范围：
   复权因子 DA-CMN-02：主源 local_tdx stock_daily.adj_factor，抽查源 sina 精确除复权因子
     （akshare stock_zh_a_daily adjust=hfq-factor，外部源）。
-  流通市值 DA-CMN-06：主源 东财 daily_market_cap.circulating_mv，抽查源 **NeoData MCP market_cap**
-    （SL-214 R1 改源，替代 SL-DE-116 腾讯财经；凭证持久化 config/neodata_connector.json，
-    独立进程 jsonrpc 直连，证据 data/dsde119/precheck_probe.json）。
+  流通市值 DA-CMN-06：**DS-DE-248 起 RETIRED（下线）**——依据 SL-220 裁撤 NeoData、AR-065
+    交易所官方单源、已由 dsde122（17:40）承担；东财 daily_market_cap.circulating_mv 仅保留
+    选股用途，不再做跨源抽查、不再调用任何 mktcap 外部源。
 
 R2 频率：月度 1 次（Windows 任务计划程序 Monthly 触发，PM 已拍板机制禁自选）；
   脚本内做交易日校验（触发日非交易日顺延下一交易日盘后语义）。
@@ -32,15 +32,12 @@ import sqlite3
 import sys
 import time
 import traceback
-import urllib.request
-import urllib.error
 from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 WORK = ROOT / "data" / "dsde119"
-CFG = ROOT / "config" / "neodata_connector.json"
 CACHE = ROOT / "data" / "dsde119" / "cache"
 WORK.mkdir(parents=True, exist_ok=True)
 
@@ -61,7 +58,6 @@ N_PER_TIER = 4            # 大/中/小盘各档等距取（确定性非随机�
 SRC_ADJ_MAIN = "local_tdx"
 SRC_ADJ_EXT = "external_sina_hfq_factor"
 SRC_MV_MAIN = "local_daily_market_cap_em_component"
-SRC_MV_EXT = "neodata_mcp_market_cap"
 
 TRIGGER_MODE = "manual"   # 由 __main__ 依 argv 覆写
 FORCE_RUN = False         # --force 绕过月度门槛（仅 V8 独立进程实跑验证用）
@@ -135,29 +131,7 @@ def pick_universe(conn):
     return picks, d, u
 
 
-# ---------- 抽查源连接器 ----------
-def neodata_market_cap(codes_dot):
-    """独立进程 jsonrpc 直连 NeoData market_cap（凭证持久化 config/neodata_connector.json）。
-    codes_dot: '600519.SH,000001.SZ'；返回 {code: {circulating_shares, query_time}}"""
-    cfg = json.loads(CFG.read_text(encoding="utf-8"))
-    url, headers = cfg["url"], cfg["headers"]
-    payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-               "params": {"name": "market_cap", "arguments": {"codes": codes_dot}}}
-    data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=data,
-                                 headers={**headers, "Content-Type": "application/json"}, method="POST")
-    op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    raw = op.open(req, timeout=25).read().decode("utf-8", errors="replace")
-    outer = json.loads(raw)
-    inner = json.loads(outer["result"]["content"][0]["text"])
-    out = {}
-    for r in inner.get("result", []):
-        out[r["code"]] = {"circulating_shares": int(r["circulating_shares"]),
-                          "query_time": r.get("query_time"),
-                          "circulating_market_cap_1e8": r.get("circulating_market_cap")}
-    return out
-
-
+# ---------- 抽查源连接器（仅保留复权抽查源 sina；mktcap 外部源已 RETIRED） ----------
 def sina_factors(sym):
     """sina 精确除复权因子（外部源，真实调用+本地缓存）。
 
@@ -258,34 +232,6 @@ def spotcheck_adjust(conn, code, start):
             "sina_cache": dict(_LAST_SINA_CACHE_INFO)}
 
 
-# ---------- 流通市值抽查（SL-214 R1 改 NeoData 源；流通股本一致性口径沿用 SL-DE-116） ----------
-def spotcheck_mktcap(conn, code, d):
-    row = conn.execute(
-        "SELECT m.circulating_mv, "
-        "(SELECT close FROM stock_daily s WHERE s.code=m.code AND s.trade_date=m.trade_date) "
-        "FROM daily_market_cap m WHERE m.code=? AND m.trade_date=?", (code, d)).fetchone()
-    if not row or row[0] is None or row[1] is None:
-        return {"status": "NOT_RUN", "reason": "主源流通市值或对应日线 close 为 NULL，如实 pending"}
-    mv, cl = row
-    local_shares = mv / cl
-    mkt, plain = code.split(".")
-    nd_code = f"{plain}.{mkt.upper()}"  # sz.002881 -> 002881.SZ
-    nd = neodata_market_cap(nd_code)
-    if nd_code not in nd:
-        return {"status": "NOT_RUN", "reason": f"NeoData 未返回 {nd_code}"}
-    info = nd[nd_code]
-    ext_shares = info["circulating_shares"]
-    rel = abs(ext_shares - local_shares) / local_shares
-    status = "AUDIT" if rel > REL_THRESHOLD else "COMPARED"
-    return {"status": status,
-            "main_trade_date": d, "ext_query_time": info["query_time"],
-            "local_shares_1e8": round(local_shares / 1e8, 4),
-            "ext_shares_1e8": round(ext_shares / 1e8, 4),
-            "ext_src_circulating_market_cap_1e8": info["circulating_market_cap_1e8"],
-            "rel_diff": round(rel, 6), "over_threshold": rel > REL_THRESHOLD,
-            "review_direction": "限售/质押扣除口径分歧（对照巨潮/公司公告核实）" if status == "AUDIT" else None}
-
-
 # ---------- 主流程 ----------
 def main():
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -304,10 +250,11 @@ def main():
         "thresholds": {"rel_diff_audit": REL_THRESHOLD, "event_jump": EVENT_JUMP, "window_days": WINDOW_DAYS},
         "sources": {
             "adjust": {"main": SRC_ADJ_MAIN, "external": SRC_ADJ_EXT},
-            "mktcap": {"main": SRC_MV_MAIN, "external": SRC_MV_EXT,
-                       "note": "SL-214 R1 改源 NeoData MCP market_cap（独立进程持久化凭证直连）"},
+            "mktcap": {"main": SRC_MV_MAIN, "external": None, "status": "RETIRED",
+                       "note": "DS-DE-248 下线：SL-220 裁撤 NeoData；AR-065 交易所官方单源；已由 dsde122 17:40 承担"},
         },
-        "per_code": {}, "summary": {"compared": 0, "audit": 0, "not_run": 0, "errors": 0},
+        "per_code": {}, "summary": {"compared": 0, "audit": 0, "not_run": 0, "errors": 0,
+                                    "mktcap_retired": 0},
         "pm088_declaration": "复权/流通均为单源+定期外部抽查，非双源互验，禁写「双源交叉验证通过」",
         "admission_note": "DA-CMN-02/06 已 admitted（DE-134/135）；本抽查为事后监控，不升不降 admission"
     }
@@ -327,19 +274,11 @@ def main():
             adj = {"status": "ERROR", "reason": str(e)[:200]}
             entry["adjust"] = adj
             run["summary"]["errors"] += 1
-        # 流通
-        try:
-            mvc = spotcheck_mktcap(conn, code, d)
-            entry["mktcap"] = mvc
-            if mvc["status"] == "AUDIT":
-                audits_all.append({"code": code, "check": "mktcap",
-                                   "local_shares_1e8": mvc["local_shares_1e8"],
-                                   "ext_shares_1e8": mvc["ext_shares_1e8"],
-                                   "rel_diff": mvc["rel_diff"],
-                                   "review_direction": mvc["review_direction"]})
-        except Exception as e:
-            entry["mktcap"] = {"status": "ERROR", "reason": str(e)[:200]}
-            run["summary"]["errors"] += 1
+        # 流通市值：DS-DE-248 起 RETIRED（SL-220 裁撤 NeoData；AR-065 交易所官方单源；
+        # 已由 dsde122 17:40 承担）——不再调用外部源、不再产生 mv=ERROR，errors 只统计复权异常。
+        entry["mktcap"] = {"status": "RETIRED",
+                           "reason": "SL-220 裁撤 NeoData；AR-065 交易所官方单源；已由 dsde122 17:40 承担"}
+        run["summary"]["mktcap_retired"] += 1
         # 汇总状态
         statuses = [entry.get("adjust", {}).get("status"), entry.get("mktcap", {}).get("status")]
         if "ERROR" in statuses:
