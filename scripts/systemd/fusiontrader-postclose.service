@@ -1,0 +1,15 @@
+[Unit]
+After=fusiontrader-dsde242-adjfactor.service
+Description=DS-DE-231 postclose pipeline refresh (selection_results + signals daily)
+Documentation=file:///home/super/workbuddy/fusion-trade/docs
+
+[Service]
+Type=oneshot
+User=super
+WorkingDirectory=/home/super/workbuddy/fusion-trade
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbuddy/fusion-trade/scripts/dsde231_postclose_refresh.py --once
+StandardOutput=append:/home/super/workbuddy/fusion-trade/data/dsde231/service.log
+StandardError=append:/home/super/workbuddy/fusion-trade/data/dsde231/service.log
+Nice=10
+TimeoutStartSec=2h
