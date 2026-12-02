@@ -13,10 +13,10 @@
 **选 A 不选 B（保留+OBSOLETE）的理由**：
 1. **运行价值归零**：两脚本依赖的 iFinD MCP（会话内 connector）已随 12-02 裁定废止——即使保留也**无法重跑**；文件 1 还写死 Windows 路径 `D:\文档\WorkBuddy\FusionTrader`，本机不可执行。
 2. **零引用**：`grep -rn 'slde118_independent_verify\|slde118_ledger_append_de140' scripts/ src/ tests/ config/ systemd/` = 0（无 import、无调用、无 timer/config/测试引用）——删除零影响。
-3. **证据链三层不受损**（删除不断证据）：
-   - `data/slde118/*.json` 历史证据**原样保留**（硬边界，未动）；
+3. **证据链不受损**（删除不断证据）：
    - 流转文档不删：`交付-SL-DE-118`、`复核单/报告-SL-QA-047/050`、台账相关回合全在；
-   - **git 历史永久可查**源码（`git show <删除前commit>:scripts/<文件>`）。
+   - **git 历史永久可查**源码（`git show <删除前commit>:scripts/<文件>`）；
+   - `data/slde118/*.json`——**更正（2026-12-02 实测）**：该目录**不在本工作区**（`ls data/slde118/` 不存在；data/ 下仅有系统线 `dsde118`）。**非本单删除**（本单两 commit 零 data 改动，git 亦从未跟踪 data/），疑 11-28 工作区迁移丢失（同 `sldev022` 类，data 不入 git 仅留本地）。原稿"JSON 原样保留（在位未动）"系 `ls 2>/dev/null` 吞错导致的未实证误判，以本更正为准。JSON 是否在 Windows 源机器待核，若需作 SL-DE-118 完整证据链可按 SL-250 方式补回——**不在本单范围，转 PM 定**。
 4. **防误执行**：保留一个含 iFinD 内嵌快照、半死不活的脚本会诱惑后人误跑；iFinD 已全面退役，不留中间态——与系统线 DS-DE-251（放弃 iFinD 兜底）口径一致。
 5. 自查条款闭合：删除后 `grep -rn 'iFinD\|ifind'` 对两文件 = 0（无对象），无需列 OBSOLETE 例外。
 
@@ -24,7 +24,7 @@
 
 | 边界 | 结果 |
 |---|---|
-| 不改 `data/slde118/` 历史 JSON | ✅ 未动（ls 确认在位） |
+| 不改 `data/slde118/` 历史 JSON | ✅ 未动——**更正**：实测该目录不在本工作区（非本单删除，两 commit 零 data 改动；疑迁移丢失，转 PM），详见 §一 第 3 点 |
 | 不改系统线 dsde122/dsde119/dsde120 | ✅ 未动（其 iFinD 文件为 DS-DE-251 范围，本单未触碰） |
 | 不写库 / 不装 timer / 不重跑验证 | ✅ 全未做 |
 | 不重写历史台账/复核报告 | ✅ 仅新增本交付件与新台账回合 |
