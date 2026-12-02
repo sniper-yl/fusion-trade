@@ -28,3 +28,21 @@ fusiontrader.db 全部**业务表**（约 40 张）：排除 0 行空表（backt
 R11 预取：PM-908。
 
 *PM · 2026-12-02 · PM-906 · DS-DE-257 · ~40 表基线 · 扩围+两态实证 · 零写库 · 待执行*
+
+---
+
+## §八 修订令（PM-909 · 2026-12-02）· 基线表增加"消费面"列（用户指令「257改」）
+
+背景：PM 全库读写引用扫描（54 表 × src/web/scripts 三池）发现两类表——**活表**（有真实消费者）与**死表**（零消费者或仅取数脚本自读自写）。新鲜度监控的目标是"保障消费"，对无消费者表设回补告警是伪需求。
+
+修订内容（追加进 §二.1 基线表要求）：
+
+1. **基线表新增两列**：
+   - `消费方`：分三档统计读写引用（src=N / web=N / scripts=N），**须排除"唯一读者=写入脚本自身"** 的伪引用（判法：读点文件与写点文件相同或同族归档脚本）——PM 初核矩阵可作起点，执行时自行复核修正，与初核不符处列差异表。
+   - `状态`：LIVE（有外部消费者）/ DORMANT（零或伪消费）/ META（元数据表）。
+2. **DORMANT 表处置**：**不进** `data_freshness_check` params（不设新鲜度告警），基线表中登记并逐张给去向建议（drop / 归档导出 / 留给策略线待用——只建议，裁定归 PM/用户）。已知 DORMANT 候选（PM 初核，须复核）：announcement_raw、stock_dzjy_detail、stock_gdhq_change、stock_lhb_hm_map、stock_lhb_inst_portrait_daily、stock_lhb_seat_alias、stock_lhb_seat_label_dict、industry_tree、zs_index、stock_consensus_eps、concept_block、concept_membership、stock_industry。
+3. **LIVE 全量进监控**：含 6 张停更活表（universe_snapshot、share_capital、stock_xdxr_event、stock_lhb_detail、stock_yjyg_report、stock_st_period 待核）与全部 12-01 绿表——停更中的 LIVE 表按应有频率设阈值，**允许告警现红**（真信号，与 stock_daily 注释里"保留告警交 PM 裁定"同口径）。
+4. **特别注记**：stock_l4_fund_flow_eastmoney＝LIVE（web 消费）但写路径 slde094 无 timer（AR-068 悬置）——照常监控；etl_run_log/etl_state/quality_ledger/dirty_data_ledger＝META，监控 updated_at 类列即可。
+5. 验收追加：E7 修订为**基线表含消费面两列且 DORMANT 判定逐张有依据**；E9=与 PM 初核矩阵的差异表（无差异写"零差异"）。
+
+（原 §一~§三 其余条款不变；台账 DE-263、R11 预取 PM-908 不变。）
