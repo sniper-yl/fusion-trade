@@ -123,6 +123,15 @@ tasks:
           next_grace_minutes: 10
           warn_gap_hours: 26
           crit_gap_hours: 30
+        - name: "fusiontrader-de152-monitor.service"
+          kind: "oneshot"
+          timer: "fusiontrader-de152-monitor.timer"
+          # DS-DE-255 R-7(PM代办): 监控者自身纳入心跳（鸡蛋盲点，PM-894 缺口①）。
+          # 5 分钟周期 → warn 0.5h/crit 1.0h；残余盲区（monitor 整体死亡自报不能）见交付 §盲点双保险。
+          schedule_aware: true
+          next_grace_minutes: 10
+          warn_gap_hours: 0.5
+          crit_gap_hours: 1.0
 
   # ------------------------------------------------------------------
   # R-2 进程存活：按命令行匹配真实业务进程（业务=python.exe 跑脚本，
