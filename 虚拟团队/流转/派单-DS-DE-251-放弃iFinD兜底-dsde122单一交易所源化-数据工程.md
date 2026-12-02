@@ -113,3 +113,18 @@
 | 预取结案编号 | **PM-870** |
 | 结案判据 | E1~E7 全过 + C1~C4 不反向触发 + R11 PASS |
 | 边界 | `data/` 不入 git；策略线历史脚本不动；不新增备用源 |
+
+---
+
+## 续令①（PM-871）· 追加 R-6：清理 `dsde120_annotate.py` 的 iFinD 引用
+
+> **背景更正**：PM-869 曾把 `dsde120_annotate.py` 与 `slde118_independent_verify.py` 一并归入守门人，**归口有误**。按台账 L63302，`DS-DE-120` 是**系统线**（数据工程），本单追加清理；`SL-DE-118` 才归守门人。
+
+| # | 内容 |
+|---|---|
+| **R-6** | `scripts/dsde120_annotate.py`：清理 docstring/常量/注释中的 iFinD 参考（`dual_source` 说明、`DS_PROC` 文案等），明确“iFinD 已于 2026-12-02 废止，不再作为第二源”；**不得改动** `data/底座-数据资产台账.json` 等已落盘数据、不得重跑标注、不得改写历史台账；若脚本已无任何调用方，按“历史一次性脚本”处理（删除或在文件头标注 OBSOLETE），处置方式在交付件写明理由 |
+| 反例 | C5：`grep -rn 'iFinD\|ifind' scripts/dsde120_annotate.py` = 0；C6：`git status data/` 无新增/修改；C7：不触碰 `slde118*`（策略线）与 `dsde122*` |
+| 取证 | `data/dsde251/` 追加 d60 的 grep/diff；台账仍用 **DE-255**（同一回合追加） |
+
+**执行提示词（追加段）**：在原 DS-DE-251 提示词基础上增加一条——“同时清理 scripts/dsde120_annotate.py 中 iFinD 引用（R-6），只改代码/注释，禁改已落盘台账 JSON、禁重跑标注、不碰 slde118 与 dsde122；反例 C5~C7”。
+
