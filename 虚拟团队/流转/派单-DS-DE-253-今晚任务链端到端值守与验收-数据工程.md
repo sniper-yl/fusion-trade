@@ -128,3 +128,8 @@ E1 主链 5 单元均 exit 0；E2 当日 stock_daily 行数、adj 非空数、`c
 - **E11** 库 md5 与基线 `f292179a8810407c29d39fad835f00f8` 差值＝仅今晚正常入库所致（值守本身零写）
 
 值守交付落盘 → PM 粗评 → 免 R11（值守类·即时通过，前提 E8~E11 过）→ 结案 **PM-884**。
+
+
+### 9.5 补记（PM-893 · timer 部署完毕）
+
+dsde122-monthly.timer 已部署（`*-*-01..15 17:40`、Persistent=true、enabled，diff=0）。生产月标记不存在 → **今天 17:40 为单一交易所源生产首跑（实跑非 SKIP）**。值守 19:50 开始时先回看：`systemctl status fusiontrader-dsde122-monthly.service` + `data/dsde122/last_run_month.txt` + 最新 `run_*.json`，结果计入值守交付 **R-25**（success→引用为 250/251 生产实证；failed→按 R-22 同格式记根因，勿手动重跑超过一次）。
