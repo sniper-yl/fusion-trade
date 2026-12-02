@@ -1,5 +1,5 @@
 {
-  "_note": "DS-DE-217 · 交易所官方流通股本抽查源（无凭证、纯 HTTP）。iFinD 兜底配置 config/ifind_connector.json 保持不动。",
+  "_note": "DS-DE-217 · 交易所官方流通股本抽查源（无凭证、纯 HTTP）。DS-DE-251 起唯一源＝交易所官方；原备源已废止（用户 2026-12-02 裁定），不再保留兜底配置、不自动切换。",
   "source_tag": "exchange_official_gbjg",
   "timeout_sec": 20,
   "retry": 1,

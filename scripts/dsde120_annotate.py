@@ -4,16 +4,17 @@
 按已裁框架标注 data/底座-数据资产台账.json 三字段（仅填空值，不覆盖已有语义）：
   classification = 数据族归类（事实型/加工型·可本地派生/事件族；框架未覆盖→待架构裁定）
   tiering        = 验证手段阶梯（§22.5 P1/P2/P3）
-  dual_source    = 第二源/独立性判定（裁定 Q2：iFinD=A类仅抽样 / NeoData=B类疑同源 / 通达信MCP=B类待判）
+  dual_source    = 第二源/独立性判定（已废止，不作为第二源）
 
 §22.4 三层映射（裁定 Q3）：
   事实型（OHLCV/公告原文/日历/除权信息/披露日）：主源本地tdx/一手自建，免双源，内部对拍
-  加工型·可本地派生（复权因子/流通市值/涨跌停/流通股本）：P1自建管道 + iFinD A类抽样互验
-  事件族（财报/预告/龙虎榜/两融/增减持/回购/解禁/大宗/北向）：网络源主源 + WorkBuddy抽查
+  加工型·可本地派生（复权因子/流通市值/涨跌停/流通股本）：P1自建管道为主源；已废止，不再作为第二源；neoData/通达信MCP事后抽查不作入库前互验
+  事件族（财报/预告/龙虎榜/两融/增减持/回购/解禁/大宗/北向）：网络源主源 + WorkBuddy抽查；第二源检索入口保留，抽样非全量互验
 
 硬边界：不改 status/admission/admission_hold/health/ruling/anchor/last_verified/verify_method；
   不覆盖已填 tiering（档①/②=落地就绪度，不同语义）；禁写「双源交叉验证通过」（PM-088）；
-  DA-CMN-15/16 豁免项原样不追溯。
+  DA-CMN-15/16 豁免项原样不追溯；
+  已废止不再作为第二源；不得在已落盘台账（data/底座-数据资产台账.json）中重跑标注、不得改写历史台账
 
 六步留痕（DS-DE-008）：备份→副本试标→写主→md5→diff→新锚点。证据落 data/dsde120/。
 """
@@ -33,12 +34,12 @@ def cls_proc(note=""):   return "加工型·可本地派生" + (f"({note})" if n
 def cls_event(note=""):  return "事件族" + (f"({note})" if note else "")
 
 T_FACT = "免双源(PM-015)·内部对拍·§22.5不适用网络第二源"
-T_PROC = "P1自建管道为主源+入库前iFinD(A类独立)抽样互验+事后P2/P3抽查"
-T_EVENT = "网络源主源+WorkBuddy P2/P3抽查+保留第二源检索入口"
+T_PROC = "P1自建管道为主源；已废止，不作为第二源；neoData/通达信MCP事后抽查不作入库前互验"
+T_EVENT = "网络源主源+ WorkBuddy抽查；第二源检索入口保留，抽样非全量互验"
 
 DS_FACT = "免双源(PM-015事实型)；主源本地tdx/一手自建，仅内部对拍(同源一致性+as-of可复现)，不设网络第二源"
-DS_PROC = "第二源iFinD(A类独立·同花顺自有源·受并发限仅抽样,§22.6)；NeoData(B类疑同源)/通达信MCP(B类待判)仅事后P2/P3抽查不作入库前互验；非双网络源全量互验"
-DS_EVENT = "第二源WorkBuddy本地连接器抽查(iFinD=A类仅抽样/NeoData=B类疑同源/通达信MCP=B类待判,见裁定Q2)；保留第二源检索入口,抽样非全量互验"
+DS_PROC = "P1自建管道为主源；已废止；NeoData(B类疑同源)/通达信MCP(B类待判)事后抽查不作入库前互验；非双网络源全量互验"
+DS_EVENT = "第二源WorkBuddy本地连接器抽查(已废止，仅作抽样非全量互验)"
 
 # 逐条标注表：data_id -> (classification, tiering, dual_source)
 ANN = {
@@ -87,19 +88,17 @@ ANN = {
  "DA-BASE-08": (PEND, PEND, PEND),
  "DA-BASE-09": (PEND, PEND, PEND),
  "DA-BASE-10": (PEND, PEND, PEND),
+ "DA-BASE-11": (cls_event("基金/机构持仓变动(增减持)"), T_EVENT, DS_EVENT),
+ "DA-CMN-11": (cls_fact("公告原文(ST区间·canonical)"), T_FACT, DS_FACT),
+ "DA-CMN-14": (cls_event("业绩预告"), T_EVENT, DS_EVENT),
+ # DA-CMN-15/16 豁免：已 admitted 全量A类互验，原样不追溯不标注
+ "DA-CMN-17": (cls_event("回购明细(公告型单源+抽检)"), T_EVENT, DS_EVENT),
  "DA-STR-18": (cls_proc("涨跌停板池(涨跌停标记·§22.4加工型明确列举)"), T_PROC, DS_PROC),
  "DA-STR-19": (PEND, PEND, PEND),
  "DA-STR-20": (PEND, PEND, PEND),
  "DA-SYS-09": (cls_event("实时融资融券"), T_EVENT, DS_EVENT),
  "DA-SYS-10": (PEND, PEND, PEND),
  "DA-BASE-11": (cls_event("基金/机构持仓变动(增减持)"), T_EVENT, DS_EVENT),
- "DA-CMN-11": (cls_fact("公告原文(ST区间·canonical)"), T_FACT, DS_FACT),
- "DA-CMN-14": (cls_event("业绩预告"), T_EVENT, DS_EVENT),
- # DA-CMN-15/16 豁免：已 admitted 全量A类互验，原样不追溯不标注
- "DA-CMN-17": (cls_event("回购明细(公告型单源+抽检)"), T_EVENT, DS_EVENT),
- "DA-STR-21": (PEND, PEND, PEND),
- "DA-STR-22": (PEND, PEND, PEND),
- "DA-STR-23": (PEND, PEND, PEND),
 }
 
 PROTECTED = {"status", "admission", "admission_hold", "health", "ruling",

@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """DS-DE-122 / DS-DE-217 · 抽查机制制度化月度自动告警作业
 
-DS-DE-217（2026-11-28）改造：核对源从 iFinD 切换为**交易所官网**（深交所 A 股列表 / 上交所股本结构），
-Ubuntu 纯 HTTP、无凭证可独立运行；iFinD 链路继续保留作兜底（新链路完成一次月度成功实跑前不退役）。
+DS-DE-217（2026-11-28）改造：核对源从旧网关切换为**交易所官网**（深交所 A 股列表 / 上交所股本结构），
+Ubuntu 纯 HTTP、无凭证可独立运行。
+DS-DE-251（2026-12-02）：按用户裁定**放弃备源兜底**（备源已废止），本脚本收口为**单一交易所官方源**；
+`--source` 仅接受 exchange，传入其他值明确拒绝（exit≠0），不静默回退、不新增备用源。
 
 依据：
   - 架构判定-DS-AR-065 v2（2026-11-28）：交易所官方发布的流通股本＝事实型一手数据，
@@ -36,8 +38,9 @@ Ubuntu 纯 HTTP、无凭证可独立运行；iFinD 链路继续保留作兜底�
   上次数据日期 <work>/last_data_date.json     （R4 无新增披露判定用）
 
 用法：
-  python scripts/dsde122_monthly_spotcheck.py                       # 默认交易所源
-  python scripts/dsde122_monthly_spotcheck.py --source ifind        # 兜底源（需 iFinD 网关）
+  python scripts/dsde122_monthly_spotcheck.py                       # 唯一源：交易所官方
+  python scripts/dsde122_monthly_spotcheck.py --source exchange     # 同上（显式）
+  # --source 传入其他值 → 明确拒绝 exit 1（备源已废止，见 DS-DE-251）
   python scripts/dsde122_monthly_spotcheck.py --ignore-trading-day  # 非交易日强制实跑（验收用）
   python scripts/dsde122_monthly_spotcheck.py --work-dir data/dsde217
 """
@@ -61,14 +64,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 DB = ROOT / "data" / "fusiontrader.db"
-CFG_IFIND = ROOT / "config" / "ifind_connector.json"
 CFG_EXCHANGE = ROOT / "config" / "dsde122" / "exchange_source.json"
 WORK_DEFAULT = ROOT / "data" / "dsde122"
 FLAG_THRESH = 0.001        # 0.1% 硬编码（SL-214 R5），不放宽
 SAMPLES_PER_TIER = 4       # 三等分各 4 只 = 12 只（SL-DE-116 v2 同口径）
-SOURCE_TAG_IFIND = "ifind_mcp_get_security_indicators"
 SOURCE_TAG_EXCHANGE = "exchange_official_gbjg"
-IFIND_MARKET = "A股"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
 
@@ -228,122 +228,18 @@ def fetch_exchange(code, cfg, timeout, retry):
     return fetch_sse(num, src, timeout, retry)
 
 
-# ============================ iFinD 兜底源（保留不退役） ============================
-
-def load_ifind_creds():
-    """DS-DE-139 块A 根治：动态发现 iFinD 网关地址（① CODEBUDDY_MCP_CONFIG ② 端口扫描 ③ config 回退）。"""
-    from src.gateway_discover import load_connector_config
-    url, headers, source = load_connector_config("ifind")
-    if url and headers:
-        return url, headers, source
-    print("FATAL: iFinD 网关发现失败（CODEBUDDY_MCP_CONFIG 无、端口扫描无命中、config 文件无效）", file=sys.stderr)
-    sys.exit(2)
-
-
-def ifind_call(url, headers, query, batch_idx, timeout=90):
-    """iFinD get_security_indicators 独立进程 jsonrpc 调用。返回 (dict|None, ms)。"""
-    payload = {"jsonrpc": "2.0", "id": 100 + batch_idx, "method": "tools/call",
-               "params": {"name": "get_security_indicators",
-                          "arguments": {"market": IFIND_MARKET, "query": query}}}
-    data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=data,
-                                 headers={**headers, "Content-Type": "application/json"},
-                                 method="POST")
-    op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    t0 = time.time()
-    try:
-        resp = op.open(req, timeout=timeout)
-        ms = int((time.time() - t0) * 1000)
-        body = resp.read().decode("utf-8", "replace")
-        try:
-            js = json.loads(body)
-            if "error" in js:
-                return {"ok": False, "err": js["error"]}, ms
-            content = (js.get("result") or {}).get("content") or []
-            data_js, answer, meta = {}, None, {}
-            for c in content:
-                if isinstance(c, dict) and c.get("type") == "text":
-                    try:
-                        inner = json.loads(c.get("text") or "")
-                        data_js = inner.get("data") or {}
-                        answer = data_js.get("answer")
-                        meta = data_js.get("indicators_params") or {}
-                    except Exception:
-                        pass
-                    break
-            if answer is None:
-                answer = " ".join(c.get("text", "") for c in content if isinstance(c, dict))
-            if not answer:
-                return {"ok": False, "err": "empty_answer"}, ms
-            return {"ok": True, "answer": answer, "meta": meta}, ms
-        except Exception:
-            return {"ok": False, "err": f"parse_fail:{body[:200]}"}, ms
-    except Exception as e:
-        return {"ok": False, "err": f"{type(e).__name__}:{str(e)[:150]}"}, int((time.time() - t0) * 1000)
-
-
-def parse_ifind_answer(answer, codes):
-    """解析 iFinD 表格 answer → {code: {float_shares, close, as_of}}。解析失败 → 空 → NOT_RUN。"""
-    out = {}
-    if not answer:
-        return out
-    import re
-    lines = [l for l in str(answer).splitlines() if l.strip()]
-    if not lines:
-        return out
-    hdr = [h.strip() for h in lines[0].strip().strip("|").split("|")]
-
-    def find_col(*kw):
-        for i, h in enumerate(hdr):
-            if all(k in h for k in kw):
-                return i
-        return None
-
-    ci_close = find_col("收盘价")
-    ci_shares = find_col("流通股")
-    ci_date = find_col("日期")
-    ci_name = find_col("简称")
-    if ci_close is None or ci_shares is None:
-        if len(hdr) >= 4:
-            ci_close, ci_shares = 2, 3
-        else:
-            return out
-    num_of = lambda c: c.split(".")[1]
-    for line in lines[1:]:
-        cells = [x.strip() for x in line.strip().strip("|").split("|")]
-        if len(cells) < 4 or set(cells[0]) & set("-"):
-            continue
-        m = re.search(r"\d{6}", cells[0])
-        if not m:
-            continue
-        num = m.group(0)
-        norm = next((c for c in codes if num_of(c) == num), None)
-        if norm is None:
-            continue
-        try:
-            close = float(re.sub(r"[^0-9.]", "", cells[ci_close]) or 0)
-            shares = float(re.sub(r"[^0-9.]", "", cells[ci_shares]) or 0)
-        except Exception:
-            continue
-        if "亿" in cells[ci_shares]:
-            shares *= 1e8
-        elif "万" in cells[ci_shares]:
-            shares *= 1e4
-        as_of = cells[ci_date] if ci_date is not None and re.match(r"^\d{8}$", cells[ci_date]) else None
-        out[norm] = {"float_shares": shares, "close": close,
-                     "name": cells[ci_name] if ci_name is not None else None, "as_of": as_of}
-    return out
-
-
 # ============================ 业务公共 ============================
 
 def is_trading_day(con, d):
-    """DS-DE-118 稳健口径：周末硬跳过；trade_calendar 查询，缺行仅告警不误跳。"""
+    """DS-DE-118 稳健口径：周末硬跳过；trade_calendar 查询，缺行仅告警不误跳。
+    DS-DE-250：让既有 is_open 列生效（现网 4128 行全为 1 → 行为零变化；注入 is_open=0 可验证节假日顺延）。"""
     wd = d.weekday()
     if wd >= 5:
         return False, "weekend", None
-    r = con.execute("SELECT 1 FROM trade_calendar WHERE trade_date=?", (d.isoformat(),)).fetchone()
+    r = con.execute("SELECT is_open FROM trade_calendar WHERE trade_date=?", (d.isoformat(),)).fetchone()
     if r:
+        if int(r[0] or 0) == 0:
+            return False, "calendar_closed", None
         return True, "in_calendar", None
     return True, "WARN_trade_calendar_row_missing", d.isoformat()
 
@@ -436,18 +332,34 @@ def compare_one(code, mv, loc, ext, thresh):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["exchange", "ifind"], default="exchange",
-                    help="核对源：exchange=交易所官网（默认）/ ifind=兜底源")
+    ap.add_argument("--source", default="exchange",
+                    help="核对源：仅 exchange（交易所官方）；其他值明确拒绝 exit 1（DS-DE-251）")
     ap.add_argument("--ignore-trading-day", action="store_true", help="非交易日强制实跑（验收用）")
     ap.add_argument("--work-dir", default=None, help="取证目录（默认 data/dsde122）")
     ap.add_argument("--config", default=None,
                     help="交易所源配置路径（默认 config/dsde122/exchange_source.json；验收/反例测试用）")
     args = ap.parse_args()
 
+    # DS-DE-251 R-1：单一交易所源。备源已废止（用户 2026-12-02 裁定），传入其他值明确拒绝，
+    # 不静默回退、不发起任何网络请求。
+    if args.source != "exchange":
+        print("ERROR(SOURCE_RETIRED) iFinD 已废止（用户 2026-12-02 裁定），--source 仅支持 exchange，exit 1",
+              file=sys.stderr)
+        sys.exit(1)
+
     work = Path(args.work_dir) if args.work_dir else WORK_DEFAULT
     if not work.is_absolute():
         work = ROOT / work
     work.mkdir(parents=True, exist_ok=True)
+
+    # ---------- DS-DE-250 R-1：月度幂等门 ----------
+    # 同月已成功跑过 → 直接 SKIP_DONE_MONTH exit 0（不产生新 run json）；
+    # 未跑则继续：交易日正常执行 / 非交易日 SKIP_NOT_TRADING_DAY exit 0（1–7 日窗口内次日可顺延）。
+    month_marker = work / "last_run_month.txt"
+    cur_month = date.today().strftime("%Y-%m")
+    if month_marker.exists() and month_marker.read_text(encoding="utf-8").strip() == cur_month:
+        print(f"SKIP_DONE_MONTH 本月 {cur_month} 已跑（标记 {month_marker}），exit 0（DS-DE-250 R-1）")
+        sys.exit(0)
 
     ts_str = _now_ts()
     trace_id = f"dsde122-{ts_str}"
@@ -465,19 +377,14 @@ def main():
     if not cfg_path.is_absolute():
         cfg_path = ROOT / cfg_path
     cfg_src = (str(cfg_path.relative_to(ROOT)) if str(cfg_path).startswith(str(ROOT))
-               else str(cfg_path)) if args.source == "exchange" else str(CFG_IFIND.relative_to(ROOT))
-    source_tag = SOURCE_TAG_EXCHANGE if args.source == "exchange" else SOURCE_TAG_IFIND
-    exchange_cfg, timeout, retry = None, 20, 1
-    if args.source == "exchange":
-        if not cfg_path.exists():
-            fail("CONFIG_MISSING", f"交易所源配置不存在：{cfg_path}")
-        exchange_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-        timeout = int(exchange_cfg.get("timeout_sec", 20))
-        retry = int(exchange_cfg.get("retry", 1))
-        source_tag = exchange_cfg.get("source_tag", SOURCE_TAG_EXCHANGE)
-    ifind_url = ifind_headers = None
-    if args.source == "ifind":
-        ifind_url, ifind_headers, cfg_src = load_ifind_creds()
+               else str(cfg_path))
+    source_tag = SOURCE_TAG_EXCHANGE
+    if not cfg_path.exists():
+        fail("CONFIG_MISSING", f"交易所源配置不存在：{cfg_path}")
+    exchange_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    timeout = int(exchange_cfg.get("timeout_sec", 20))
+    retry = int(exchange_cfg.get("retry", 1))
+    source_tag = exchange_cfg.get("source_tag", SOURCE_TAG_EXCHANGE)
 
     con = sqlite3.connect(f"file:{DB.as_posix()}?mode=ro", uri=True)
     try:
@@ -505,6 +412,7 @@ def main():
 
     # ---------- 取数 ----------
     ext_map, batches, fetch_errors = {}, [], []
+    all_net_fail = False
     if args.source == "exchange":
         for i, (code, _mv) in enumerate(picked):
             ext = fetch_exchange(code, exchange_cfg, timeout, retry)
@@ -525,41 +433,14 @@ def main():
         all_net_fail = (picked and all(not b["ok"] for b in batches)
                         and all((e.get("reason") or "").startswith(net_reasons) for e in fetch_errors))
         if all_net_fail:
-            # R2：端点整体不可用 → error_ 留痕，NOT_RUN；iFinD 链路不受影响、不切断
+            # DS-DE-251：单一源，端点整体不可用 → error_ 留痕 + 大声失败 exit 1；不切换任何备用源
             (work / f"error_{ts_str}.json").write_text(json.dumps(
                 {"trace_id": trace_id, "ts": ts_str, "kind": "EXCHANGE_SOURCE_UNAVAILABLE",
                  "source_tag": source_tag, "detail": fetch_errors},
                 ensure_ascii=False, indent=1), encoding="utf-8")
-    else:
-        for i, (code, _mv) in enumerate(picked):
-            sym = code.split(".")[1] + code.split(".")[0]  # sz.002540 -> 002540.SZ
-            q = f"{sym} 最近一个交易日的流通股本（不含限售）、收盘价"
-            r, ms = ifind_call(ifind_url, ifind_headers, q, i)
-            parsed = parse_ifind_answer(r.get("answer"), [code]) if r.get("ok") else {}
-            if not parsed:
-                time.sleep(1.2)
-                r2, ms2 = ifind_call(ifind_url, ifind_headers, q, i + 100)
-                parsed = parse_ifind_answer(r2.get("answer"), [code]) if r2.get("ok") else {}
-                ms += ms2
-            if parsed:
-                p0 = parsed[code]
-                ext_map[code] = {"ok": True, "float_shares": p0["float_shares"],
-                                 "data_date": (f"{p0['as_of'][:4]}-{p0['as_of'][4:6]}-{p0['as_of'][6:]}"
-                                               if p0.get("as_of") else None),
-                                 "source_url": "ifind://get_security_indicators",
-                                 "raw_value": p0["float_shares"], "unit": "股",
-                                 "compare_decimals": 0, "multiplier": 1,
-                                 "raw_snippet": None, "reason": None}
-            else:
-                ext_map[code] = {"ok": False, "reason": "ifind_not_returned",
-                                 "source_url": "ifind://get_security_indicators"}
-            batches.append({"idx": i, "code": code, "ms": ms, "ok": bool(parsed),
-                            "data_date": (ext_map[code] or {}).get("data_date"),
-                            **({"err": r.get("err") or r2.get("err")}
-                               if not (r.get("ok") or r2.get("ok")) else {})})
-            if i + 1 < len(picked):
-                time.sleep(1.2)
-
+            print("ERROR(EXCHANGE_SOURCE_UNAVAILABLE) 交易所源整体不可用，exit 1（单一源，不切换备用源）",
+                  file=sys.stderr)
+            sys.exit(1)
     # ---------- R4：数据日期与上次相同 → 无新增披露，跳过不判 AUDIT ----------
     data_dates = sorted({(e or {}).get("data_date") for e in ext_map.values() if (e or {}).get("data_date")})
     run_data_date = data_dates[0] if len(data_dates) == 1 else None
@@ -614,8 +495,7 @@ def main():
             "no_fabrication": "源缺失/不可用 → NOT_RUN，无 random/simulate/兜底源（R1/SL-214 R5）",
             "phrasing": ("本作业为『一手单源 + 抽查（交易所官方）』，能力边界：只能发现本地解析/单位/时点错误，"
                          "不能发现官方披露本身错误；禁写『双源交叉验证通过』（PM-088 / DS-AR-065 §2.3）"),
-            "ifind_fallback_retained": True,
-            "ifind_note": "iFinD 链路与 config/ifind_connector.json 未删除、未启停；新链路完成一次月度成功实跑前保留兜底",
+            "single_source": "唯一源＝交易所官方（exchange_official_gbjg）；备源已废止（用户 2026-12-02 裁定），不切换、不新增",
         },
         "caliber": {
             "as_of_rule": "以交易所『数据日期』为基准日，本地取 change_date <= 数据日期 最近一条（禁按今天取）",
@@ -629,6 +509,16 @@ def main():
     run_path.write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"RUN 落 {run_path.name}  COMPARED={counts['COMPARED']} AUDIT={counts['AUDIT']} "
           f"NOT_RUN={counts['NOT_RUN']} SKIP_NO_NEW={counts['SKIP_NO_NEW_DISCLOSURE']}")
+    # DS-DE-250 R-2：月标记仅 errors==0 才写（C5 部分失败不标记）
+    # 若本次抽查有任何 NOT_RUN（端点失败/数据缺失）或 AUDIT，不写月度标记，
+    # 保证 1–7 日窗口内次日仍可重试；仅全_SUCCESS（COMPARED 且无错误）时写标记。
+    errors = counts["NOT_RUN"]  # 仅计入端点不可用/数据缺失，不计 AUDIT/COMPARED 为“错误”
+    if not all_net_fail and errors == 0:
+        try:
+            month_marker.write_text(today.strftime("%Y-%m"), encoding="utf-8")
+            print(f"MARK 月度标记 {today:%Y-%m} → {month_marker} (errors={errors})")
+        except Exception:
+            pass
     if audits:
         audit_path = work / f"audit_{ts_str}.json"
         audit_path.write_text(json.dumps({"trace_id": trace_id, "ts": ts_str, "source_tag": source_tag,
