@@ -128,3 +128,44 @@
 
 **执行提示词（追加段）**：在原 DS-DE-251 提示词基础上增加一条——“同时清理 scripts/dsde120_annotate.py 中 iFinD 引用（R-6），只改代码/注释，禁改已落盘台账 JSON、禁重跑标注、不碰 slde118 与 dsde122；反例 C5~C7”。
 
+---
+
+## 续令②（PM-878）· 补做：R-6 实际未执行 + 追加系统线残留
+
+> **粗评结论：条件不通过（漏项）**。E1~E7、C1~C4 的代码部分成立；但 **R-6（dsde120_annotate.py）未执行**，交付 §五 还把它误写成“策略线”。
+> **归口依据**：PM-871 已更正——`DS-DE-120` 属**系统线**（台账 L63302）；`slde118*` 才是守门人。
+
+| # | 漏项/残留 | 补做要求 |
+|---|---|---|
+| **R-7** | `scripts/dsde120_annotate.py` 仍含 iFinD（L7/L11/L36/L40/L41 等） | 清理 docstring/常量/注释中的 iFinD 参考，明确“iFinD 已于 2026-12-02 废止，不再作为第二源”；**不得**改 `data/底座-数据资产台账.json` 等已落盘数据、不得重跑标注；若确认无调用方可标 OBSOLETE 或删除，理由写入交付 |
+| **R-8** | `scripts/dsde120_ledger_append_de138.py` 仍含 iFinD | 同上：仅改代码/注释；不得重写历史台账/追加数据；不得执行该脚本 |
+| **R-9** | `scripts/dsde122_schedule_config.json` 5 行 iFinD 调度留痕 | **PM 授权修改**：保留文件与历史事实，新增 `"_deprecated": "iFinD 已于 2026-12-02 废止；本文件仅历史留痕，无运行引用"`（或等价字段），保证 JSON 合法；**不删历史、不改其他字段** |
+| **R-10** | `__pycache__/dsde122_export_ifind_creds*.pyc` | 不处理（非源码、不入 git），交付注明即可 |
+
+### 边界与并发
+
+- 保留 **DS-DE-250** 的月度门/窗口改动、**DS-DE-252** 的 monitor 改动、**DS-DE-251** 的单一源逻辑；不得回退。
+- 不碰策略线 `slde116_ledger_append_de141.py`（归守门人，见 SL-DE-135 §四）。
+- 不写库、不 sudo、不 git add。
+
+### 验收（追加）
+
+| # | 判据 |
+|---|---|
+| E8 | `grep -in 'ifind' scripts/dsde120_annotate.py scripts/dsde120_ledger_append_de138.py scripts/dsde122_schedule_config.json` 仅剩“废止/历史留痕”说明，无功能引用 |
+| E9 | `python -m json.tool scripts/dsde122_schedule_config.json` 通过；`git diff` 仅增 `_deprecated`/注释 |
+| E10 | `git status data/` 无新增/修改；未执行 dsde120 脚本 |
+| E11 | 合并 diff 说明：251 单一源 + 250 月度门 + 252 monitor 各自边界 |
+
+**台账**：**DE-260**（`^## 回合 DE-260`=0）。完成后重新报 PM 粗评；R11 预取 **PM-880**。
+
+### 执行提示词（续令②）
+
+```
+① 身份：FusionTrader 虚拟团队 · 数据工程
+② 任务：执行 DS-DE-251 续令② —— 补 R-6 漏项与系统线 iFinD 残留
+③ 性质：返工补做（仅补未达成项）
+④ 口径：清理 dsde120_annotate.py 与 dsde120_ledger_append_de138.py 的 iFinD 引用（只改代码/注释，禁改已落盘台账 JSON、禁执行脚本）；dsde122_schedule_config.json 仅增 _deprecated 说明、保留历史；不碰 slde116（策略线）；保留 250/252/251 既有改动；不写库、不 sudo、不 git add；E8~E11 附命令+输出。
+⑤ 产出：交付追加说明；取证 data/dsde251/续令②/；台账 DE-260。
+```
+
