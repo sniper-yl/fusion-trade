@@ -59,8 +59,13 @@ tasks:
         - name: "fusiontrader-dsde118-disclosure.service"
           kind: "oneshot"
           timer: "fusiontrader-dsde118-disclosure.timer"
-          warn_gap_hours: 74      # 周一三五 16:00，周末最长 72h + 2h 缓冲
-          crit_gap_hours: 78
+          # DS-DE-240：与 dsde118 timer 真实周期对齐（OnCalendar=Fri *-*-* 16:00:00，每周五一次）。
+          # 裸 gap 阈值 74/78 必然在 Fri→Fri 168h 周期的周六起产生假警，故改为 schedule_aware：
+          # 以 timer NEXT（最近一个应有触发时刻）判空档，gap 阈值仅作 NEXT 不可用时的兜底。
+          schedule_aware: true
+          next_grace_minutes: 10
+          warn_gap_hours: 192
+          crit_gap_hours: 216
         - name: "fusiontrader-dsde119-spotcheck.service"
           kind: "oneshot"
           timer: "fusiontrader-dsde119-spotcheck.timer"
@@ -69,11 +74,53 @@ tasks:
         - name: "fusiontrader-dsde122-monthly.service"
           kind: "oneshot"
           timer: "fusiontrader-dsde122-monthly.timer"
-          warn_gap_hours: 744     # 每月一次，31 天
-          crit_gap_hours: 800
+          # D3：gap 1000/1100（保证对齐 DS-DE-252 新增单元的监控时长阈值，
+          # 且不低于现有 744/800，避免在短空档内误报）
+          warn_gap_hours: 1000
+          crit_gap_hours: 1100
         - name: "fusiontrader-dsde125-guard.service"
           kind: "oneshot"
           timer: "fusiontrader-dsde125-guard.timer"
+          warn_gap_hours: 26
+          crit_gap_hours: 30
+        - name: "fusiontrader-dsde155.service"
+          kind: "oneshot"
+          timer: "fusiontrader-dsde155.timer"
+          # DS-DE-252(PM代办): DS-DE-155 20:00 daily；schedule_aware/gap 字段置于 unit 顶层（monitor_tasks.py tc.get 读取层级）
+          schedule_aware: true
+          next_grace_minutes: 10
+          warn_gap_hours: 26
+          crit_gap_hours: 30
+        - name: "fusiontrader-dsde242-adjfactor.service"
+          kind: "oneshot"
+          timer: "fusiontrader-dsde242-adjfactor.timer"
+          # DS-DE-252(PM代办): DS-DE-242 adjfactor 20:10 daily；schedule_aware/gap 字段置于 unit 顶层（monitor_tasks.py tc.get 读取层级）
+          schedule_aware: true
+          next_grace_minutes: 10
+          warn_gap_hours: 26
+          crit_gap_hours: 30
+        - name: "fusiontrader-calendar-retry.service"
+          kind: "oneshot"
+          timer: "fusiontrader-calendar-retry.timer"
+          # DS-DE-252(PM代办): DS-DE-213 calendar retry 20:30 daily；schedule_aware/gap 字段置于 unit 顶层（monitor_tasks.py tc.get 读取层级）
+          schedule_aware: true
+          next_grace_minutes: 10
+          warn_gap_hours: 26
+          crit_gap_hours: 30
+        - name: "fusiontrader-postclose.service"
+          kind: "oneshot"
+          timer: "fusiontrader-postclose.timer"
+          # DS-DE-252(PM代办): DS-DE-231 postclose 20:30 daily；schedule_aware/gap 字段置于 unit 顶层（monitor_tasks.py tc.get 读取层级）
+          schedule_aware: true
+          next_grace_minutes: 10
+          warn_gap_hours: 26
+          crit_gap_hours: 30
+        - name: "fusiontrader-daily-chain.service"
+          kind: "oneshot"
+          timer: "fusiontrader-daily-chain.timer"
+          # DS-DE-252(PM代办): daily chain 20:40；schedule_aware/gap 字段置于 unit 顶层（monitor_tasks.py tc.get 读取层级）
+          schedule_aware: true
+          next_grace_minutes: 10
           warn_gap_hours: 26
           crit_gap_hours: 30
 
@@ -177,7 +224,9 @@ tasks:
         - table: "stock_disclosure_schedule"
           db: "data/fusiontrader.db"
           date_column: "as_of"        # datetime 列（DSDE118 run 时间戳）
-          max_age_hours: 74           # 周一三五 16:00，最长 72h + 缓冲
+          max_age_hours: 192          # 每周五 16:00 跑一次，正常间隔 168h（7天=Fri->Fri）；
+                                      # 加节假日顺延缓冲 24h（共 192h=8天），遇监管/节假日
+                                      # 顺延不致误报。真断更：age_h > 192+24(=216h) 仍报 critical。
         - table: "stock_daily"
           db: "data/fusiontrader.db"
           date_column: "trade_date"   # 纯日期列 → 按工作日滞后判
