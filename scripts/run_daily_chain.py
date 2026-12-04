@@ -60,6 +60,7 @@ def resolve(p: str) -> Path:
 def load_trade_calendar(cfg: dict) -> list[str]:
     db = resolve(cfg["runtime"]["trade_calendar_db"])
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    con.execute("PRAGMA busy_timeout=10000")  # 生产库有常驻写者（rt_realtime_poll），瞬时锁不崩
     con.execute("PRAGMA query_only=1")
     try:
         rows = con.execute("SELECT trade_date FROM trade_calendar ORDER BY trade_date").fetchall()
@@ -184,23 +185,46 @@ def send_alert(cfg: dict, title: str, message: str, level: str = "warning") -> d
 
 # ------------------------------------------------------------ freshness ----
 def read_table_freshness(cfg: dict, table: str, expected: str, cal: list[str],
-                         th: dict, db_override: str = None, detect_only: bool = False) -> dict:
+                         th: dict, db_override: str = None, detect_only: bool = False,
+                         date_col: str = "trade_date") -> dict:
     """读单表最新日/行数/滞后 → 红黄绿。缺数据 latest_date=None、lag=None（禁返回 0）。
     db_override: 表不在 PROD（如 min_bar 在 store_sys_realtime.db）时指定其所在库。
-    detect_only: 分钟线 detect_only 口径——表空/缺数据为设计基线，落 info 不告警。"""
+    detect_only: 分钟线 detect_only 口径——表空/缺数据为设计基线，落 info 不告警。
+    date_col（DS-DE-258 新增）：表新鲜度基准列，默认 trade_date（存量行为不变）；
+      非 trade_date 表（如 stock_xdxr_event→ex_date、share_capital→change_date）由
+      step.freshness.date_col 指定。"""
     db = resolve(db_override or cfg["runtime"]["trade_calendar_db"])
-    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    con.execute("PRAGMA query_only=1")
+    # DS-DE-261 韧性（12-02/12-04 两晚崩链根因）：写方（rt_realtime_poll）持锁可 >10s，
+    # 单次读抛 OperationalError 会炸穿 run_chain、run log 不落盘。
+    # 退避重试 3 次（5/10/15s），仍失败则降级为 critical 结果行，链照常收尾落盘。
+    con = None
+    last_err = None
+    for wait in (5, 10, 15):
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            con.execute("PRAGMA busy_timeout=10000")
+            con.execute("PRAGMA query_only=1")
+            exists = con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+            break
+        except sqlite3.OperationalError as e:  # database is locked 等瞬时锁
+            last_err = e
+            if con is not None:
+                con.close()
+                con = None
+            time.sleep(wait)
+    if con is None:
+        return {"table_name": table, "latest_date": None, "rows_total": None,
+                "lag_days": None, "passed": False, "level": "critical",
+                "message": f"表 {table} 读取失败（DB 锁定，重试 3 次仍失败: {last_err}）"}
     try:
-        exists = con.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
         if not exists:
             return {"table_name": table, "latest_date": None, "rows_total": None,
                     "lag_days": None, "passed": not detect_only,
                     "level": "info" if detect_only else "critical",
                     "message": (f"表 {table} 不存在（{db.name}；detect_only 设计口径，非故障）"
                                 if detect_only else f"表 {table} 不存在")}
-        latest = con.execute(f"SELECT MAX(trade_date) FROM {table}").fetchone()[0]
+        latest = con.execute(f"SELECT MAX({date_col}) FROM {table}").fetchone()[0]
         rows_total = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     finally:
         con.close()
@@ -294,8 +318,13 @@ def topological_order(steps: list[dict]) -> list[dict]:
 
 
 def run_chain(cfg: dict, target: str, cal: list[str], backfill=None,
-              wait_stamp: bool = False, wait_timeout: int = 0) -> dict:
-    """执行整条链（非交易日已在 run() 拦截，不进这里）。返回运行摘要。"""
+              wait_stamp: bool = False, wait_timeout: int = 0,
+              only_steps: list[str] = None) -> dict:
+    """执行整条链（非交易日已在 run() 拦截，不进这里）。返回运行摘要。
+
+    only_steps（DS-DE-258 新增）：隔离验证模式——只执行指定 step（不跑依赖、不跑
+    S4/S5 除非指定），跳过 S0 到达戳等待。default（None）行为与原先完全一致。
+    """
     now = dt.datetime.now()
     ts = now.strftime("%Y%m%d_%H%M%S")
     steps = topological_order(cfg["steps"])
@@ -309,8 +338,14 @@ def run_chain(cfg: dict, target: str, cal: list[str], backfill=None,
     # ---- S0 到达戳（事件驱动起点）----
     s0 = next((s for s in steps if s["type"] == "arrival_stamp"), None)
     stamp_ok = False
+    only = set(only_steps) if only_steps else None
     if s0 is not None:
-        if stamp_path.exists():
+        if only is not None:
+            # DS-DE-258 隔离验证：--only-steps 跳过到达戳等待（不依赖整链就绪）
+            stamp_ok = True
+            run_log["steps"][s0["id"]] = {"status": "ok", "note": "only-steps 模式跳过到达戳等待",
+                                          "stamp": str(stamp_path)}
+        elif stamp_path.exists():
             stamp_ok = True
             run_log["steps"][s0["id"]] = {"status": "ok", "stamp": str(stamp_path)}
         elif backfill:
@@ -355,6 +390,11 @@ def run_chain(cfg: dict, target: str, cal: list[str], backfill=None,
         sid, stype = s["id"], s["type"]
         if stype == "arrival_stamp":
             continue
+        if only is not None and sid not in only:
+            # DS-DE-258 隔离验证：不执行、不写 status（避免下游误判上游失败）
+            run_log["steps"][sid] = {"status": "skipped",
+                                     "reason": "not in --only-steps（隔离验证，不传播）"}
+            continue
         deps = s.get("depends_on", [])
         upstream_failed = any(status.get(d) in ("failed", "skipped") for d in deps)
         if upstream_failed and not s.get("must_run", False):
@@ -397,7 +437,8 @@ def health_step(cfg: dict, target: str, steps: list[dict], status: dict,
         for f in s.get("freshness", []) or []:
             fr = read_table_freshness(cfg, f["table"], expected, cal, th,
                                       db_override=f.get("db"),
-                                      detect_only=f.get("detect_only", False))
+                                      detect_only=f.get("detect_only", False),
+                                      date_col=f.get("date_col", "trade_date"))
             row = {"trade_date": target, "check_type": f.get("check_type", "data_freshness"),
                    "table_name": fr["table_name"], "step_id": s["id"],
                    "latest_date": fr["latest_date"], "rows_total": fr["rows_total"],
@@ -434,6 +475,43 @@ def alert_step(cfg: dict, run_log: dict, status: dict) -> dict:
                 alerts.append(a)
     run_log["alerts"] = alerts
     return {"n_alerts": len(alerts), "alerts": alerts}
+
+
+# -------------------------------------------------------------- manifest ----
+_MANIFEST_STATUS = {"ok": "ok", "failed": "fail", "skipped": "skip", "blocked": "fail"}
+
+
+def append_run_manifest(cfg: dict, run_log: dict, only_steps: list[str] = None) -> dict:
+    """DS-DE-261：统一 run manifest——链每 step 终态追加一行 JSONL 到 run_manifest。
+
+    只追加不覆盖：同 trade_date 同 step 重跑 → 追加新行（ts 区分），不删旧行。
+    既有各 step json 输出（data/daily_chain/run_*.json 等）全部保留——并行新增，零改动。
+    only_steps 隔离验证模式（DS-DE-258）：未选中的 step 未真实执行，不落行（避免假全景）。
+    status 映射：ok→ok / failed→fail / skipped→skip / blocked(S0 到达戳未到)→fail。
+    """
+    path = resolve(cfg.get("storage", {}).get(
+        "run_manifest", "data/monitor/run_manifest.jsonl"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    target = run_log.get("trade_date", "")
+    ts = dt.datetime.now().isoformat(timespec="seconds")
+    rows = 0
+    with open(path, "a", encoding="utf-8") as f:
+        for sid, st in run_log.get("steps", {}).items():
+            if only_steps and sid not in set(only_steps):
+                continue
+            raw = st.get("status", "skipped")
+            status = _MANIFEST_STATUS.get(raw, "fail")
+            if raw == "blocked":
+                note = f"到达戳未到 stamp={st.get('stamp', '')}"
+            elif raw == "failed":
+                note = str(st.get("tail", ""))[:160]
+            else:
+                note = st.get("note") or st.get("reason") or ""
+            f.write(json.dumps({"trade_date": target, "step_id": sid, "status": status,
+                                "elapsed_s": st.get("elapsed_s"), "ts": ts,
+                                "note": note}, ensure_ascii=False) + "\n")
+            rows += 1
+    return {"manifest": str(path), "trade_date": target, "rows": rows}
 
 
 # ---------------------------------------------------------------- report ----
@@ -486,8 +564,14 @@ def cmd_run(cfg: dict, args) -> int:
         print(f"[daily_chain] {today} 不在 trade_calendar（非交易日），静默退出：不写体检单、不发告警")
         return 0
     target = today
+    only_steps = None
+    if getattr(args, "only_steps", None):
+        only_steps = [x.strip() for x in args.only_steps.split(",") if x.strip()]
     run_log = run_chain(cfg, target, cal, backfill=None,
-                        wait_stamp=args.wait_stamp, wait_timeout=args.wait_timeout_sec)
+                        wait_stamp=args.wait_stamp, wait_timeout=args.wait_timeout_sec,
+                        only_steps=only_steps)
+    mf = append_run_manifest(cfg, run_log, only_steps=only_steps)  # DS-DE-261 统一 manifest
+    print(f"[run_manifest] {json.dumps(mf, ensure_ascii=False)}")
     out = ROOT / "data" / "daily_chain"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"run_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.json").write_text(
@@ -504,6 +588,8 @@ def cmd_backfill(cfg: dict, args) -> int:
         return 1
     target = dates[-1]
     run_log = run_chain(cfg, target, cal, backfill=(args.start, args.end))
+    mf = append_run_manifest(cfg, run_log)  # DS-DE-261 统一 manifest（回补同样落行）
+    print(f"[run_manifest] {json.dumps(mf, ensure_ascii=False)}")
     out = ROOT / "data" / "daily_chain"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"backfill_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.json").write_text(
@@ -525,6 +611,7 @@ def main() -> int:
     p_run.add_argument("--trade-date", help="覆盖目标交易日 YYYY-MM-DD（默认今天）")
     p_run.add_argument("--wait-stamp", action="store_true", help="到达戳未到则阻塞等待")
     p_run.add_argument("--wait-timeout-sec", type=int, default=0)
+    p_run.add_argument("--only-steps", help="逗号分隔 step id（隔离验证，DS-DE-258；不跑依赖/整链）")
     p_bf = sub.add_parser("backfill", help="指定区间回补")
     p_bf.add_argument("--config", default=str(DEFAULT_CONFIG))
     p_bf.add_argument("--from", dest="start", required=True, help="起始日 YYYY-MM-DD")
