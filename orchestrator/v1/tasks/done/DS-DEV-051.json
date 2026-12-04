@@ -1,0 +1,29 @@
+{
+  "task_id": "DS-DEV-051",
+  "index_row": 538,
+  "role": "DEV",
+  "line": "DS",
+  "title": "任务1回归·本线单结案",
+  "state": "done",
+  "created_at": "2026-12-03T05:22:43Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-03T05:22:43Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-03T05:22:43Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-03T05:22:49Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {}
+}

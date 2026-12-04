@@ -1,0 +1,90 @@
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_C1TRY.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T05:22:42Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/state/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T08:04:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:04:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:05:28Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:07:29Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:23:39Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:23:55Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:41:47Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-03T09:57:10Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-04T08:22:05Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：00-任务闭环索引.md"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/01-任务变更流水.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：01-任务变更流水.md"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/src/backtest/engine.py", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/src/backtest/engine.py"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/x.json", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/tmp/x.json"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "unit_test", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "write", "target": "/tmp/DONE_anything.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}
+{"at": "2026-12-04T08:22:58Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/orchestrator/v1/sessions/dev/DONE_X.md", "guard": "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"}

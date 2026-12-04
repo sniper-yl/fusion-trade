@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DE-256",
+  "index_row": 535,
+  "role": "DE",
+  "line": "DS",
+  "title": "任务1回归·真单结案",
+  "state": "done",
+  "created_at": "2026-12-03T05:22:42Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-03T05:22:42Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-03T05:22:43Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-03T05:22:49Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [
+      "R11.1 时序倒挂登记：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（补落/R7 修订既判历史 → 不 hold，报 PM 追核）"
+    ],
+    "index_word": "结案"
+  },
+  "pending_at": {}
+}

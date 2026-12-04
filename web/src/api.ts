@@ -117,7 +117,12 @@ export const api = {
   s14AutoRun: (nCodes: number, reb: string) =>
     post<S14Resp>('/api/s14/auto-run', { n_codes: nCodes, rebalance_date: reb }),
   // ===== DS-DEV-028 新端点（消费 DS-DEV-027 端点层）=====
-  panorama: (code: string) => get<PanoramaResp>(`/api/panorama?code=${encodeURIComponent(code)}`),
+  // DS-DEV-053：空 code 硬闸门——空/非字符串 code 不发请求、直接 resolve null（console 零 422/503）；
+  // server 端 `def panorama(code: str)` 必填签名不动（派单 §二.3），跳过请求为前端适配。
+  panorama: (code: string): Promise<PanoramaResp | null> =>
+    typeof code === 'string' && code.trim() !== ''
+      ? get<PanoramaResp>(`/api/panorama?code=${encodeURIComponent(code.trim())}`)
+      : Promise.resolve(null),
   marketBreadth: () => get<MarketBreadthResp>('/api/market/breadth'),
   marketIndices: () => get<MarketIndicesResp>('/api/market/indices'),
   marketJudgement: () => get<MarketJudgementResp>('/api/market/judgement'),

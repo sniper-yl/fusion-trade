@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-03T05:22:48Z",
+  "task": "DS-DEV-052",
+  "stage": "test",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "mtime 早于 PENDING 投递时刻（时序倒挂）→ 拒收"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DEV-052_20261203052248.md",
+  "meta": {
+    "task_id": "DS-DEV-052",
+    "stage": "test",
+    "role_dir": "qa",
+    "fm_role": "qa",
+    "fm": {
+      "task_id": "DS-DEV-052",
+      "role": "qa"
+    },
+    "done_mtime": "2019-12-31T16:00:00Z"
+  }
+}

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""orchestrator/v1 · sign_gate.py —— approve 签字闸门纯逻辑层（DS-DEV-054 任务3）
+
+依据：立项单 §三 项3、派单-DS-DEV-054 §一（两件+遗留两件）、纲领/01 §三 流程链。
+原型 `orchestrator/proto/approve.py`（T-9xxx 已验）复刻三拒 + --back-to，**proto 只读零污染**。
+
+职责边界（本文件=纯逻辑，不做 I/O）：
+  - 闸门三拒判定：C1 无 who（由 orchestrator.py 的 argparse required=True 承担，argparse 拒）
+    / C2 打回无 reason / C3 单不在闸门态（含已结案不可重复 sign）
+  - PM 态五步子步序（pm-review 内 accept→review→r11；test-review 只许 close）
+  - 受理检查（交付件齐全 + 首行 # 交付： + 三必答）→ 不过则返回打回原因
+  - 五步↔纲领01 §三流程链映射表（E4 selfcheck 对照源）
+
+五步语义（派单 §一.2，索引不落词、状态机内子步）：
+  ③ 受理检查 = pm-review/accept   （不过 → 打回 dev，E5）
+  ④ 粗评     = pm-review/review  （PM 判定字段 --verdict，fail → 打回 dev）
+  ⑤ 派 R11   = pm-review/r11     （生成 R11 待办 + 转 test）
+  ⑤ 独立复核 = test（QA DONE → test-review，任务2 已实现）
+  ⑥ 结案评审 = test-review/close （派单方签字，通过 → done=⑦ 结案）
+
+签者归属（纲领01 §三：③④⑥ 均为派单方动作）：系统线 DS→pm，策略线 SL→gk（守门人）。
+"""
+from __future__ import annotations
+
+# 闸门态（未签字 advance 推不过去；E1）
+GATE_STATES = ("pm-review", "test-review")
+
+# pm-review 内三子步（顺序固定，禁压缩/跳步——反例 C2）
+PM5_STEPS = ("accept", "review", "r11")
+CLOSE_STEP = "close"
+ALL_STEPS = PM5_STEPS + (CLOSE_STEP,)
+
+WHO_CHOICES = ("pm", "gk", "qa", "dev", "test")
+
+# 签者归属：派单方签字（PM=系统线 / 守门人=策略线）
+SIGN_ROLE = {"DS": "pm", "SL": "gk"}
+
+# 受理检查三必答标记（开发/数据工程交付件必答字段，缺一即不过）
+ACCEPT_REQUIRED_MARKERS = ("数据口径声明", "指标来源声明", "未成交")
+
+# E4：五步映射 ↔ 纲领01 §三 流程链（①派单→⑦结案；⑧ Git 提交不属骨架，不映射）
+# 键=纲领节点号，value=(v1 节点, 纲领节点标签, 说明)
+FLOW_CHAIN_MAP: dict[str, tuple[str, str, str]] = {
+    "①": ("check",           "派单",     "任务单落盘 + PENDING 投递（check 态收单）"),
+    "②": ("dev",             "执行",     "承接角色执行，DONE 执行方自落盘、骨架只校验"),
+    "③": ("pm-review/accept", "受理检查", "交付件齐全+三必答校验，不过打回 dev"),
+    "④": ("pm-review/review", "粗评",     "PM 判定字段（--verdict），fail 打回 dev"),
+    "⑤": ("test",            "独立复核", "pm-review/r11 派 R11 待办→转 test；QA DONE→test-review"),
+    "⑥": ("test-review/close", "结案评审", "对照 R11 报告结论，派单方签字通过转 done"),
+    "⑦": ("done",            "结案",     "验收通过、状态列落「结案」"),
+}
+
+
+def expected_signer(line: str) -> str:
+    """闸门签字人：派单方（DS→PM，SL→守门人）。"""
+    return SIGN_ROLE.get(line, "pm")
+
+
+def expected_step(state: str, pm_step: str | None) -> str | None:
+    """当前态应签的下一步子步；None=该态无子步或未知态。"""
+    if state == "pm-review":
+        return pm_step if pm_step in PM5_STEPS else "accept"
+    if state == "test-review":
+        return CLOSE_STEP
+    return None
+
+
+def gate_three_rejects(*, state: str, line: str, who: str,
+                       reason: str | None, back_to: str | None) -> tuple[int, str] | None:
+    """闸门三拒判定（C1 无 who 在 argparse 层，此处为 C2/C3 + 签者归属）。
+
+    返回 None=放行到子步解析；否则 (exit_code, 拒绝文案)。
+    检查顺序：C2 打回无 reason → C3 单不在闸门态（含已结案）→ 签者归属。
+    """
+    # C2：打回（--back-to）必须带 reason
+    if back_to and not (reason or "").strip():
+        return 2, "⛔ 闸门三拒：打回无 reason（--reason 必填）——拒绝打回"
+    # C3：单不在闸门态
+    if state == "done":
+        return 2, f"⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"
+    if state not in GATE_STATES:
+        return 2, f"⛔ 闸门三拒：单不在闸门态（当前 {state}；闸门态=pm-review/test-review）"
+    # 签者归属（派单方）
+    exp = expected_signer(line)
+    if who != exp:
+        return 2, f"⛔ 闸门拒：{state} 须由派单方 {exp} 签字，收到 who={who}"
+    return None
+
+
+def resolve_step(state: str, pm_step: str | None, step: str | None) -> tuple[bool, str, str | None]:
+    """子步解析：缺省=当前应签步；显式指定必须等于应签步（五步不可压缩，反例 C2）。"""
+    exp = expected_step(state, pm_step)
+    if exp is None:
+        return False, f"⛔ 单不在闸门态（{state}），无子步可签", None
+    given = step or exp
+    if given not in ALL_STEPS:
+        return False, f"⛔ 未知子步「{given}」（可选：{'/'.join(ALL_STEPS)}）", None
+    if given != exp:
+        return False, (f"⛔ 五步不可压缩/跳步：当前态 {state} 应签子步「{exp}」，收到「{given}」"
+                       f"（子步序 {'→'.join(PM5_STEPS)}→test→close）"), None
+    return True, "", given
+
+
+def validate_deliverable(text: str) -> tuple[bool, list[str]]:
+    """受理检查（E5）：首行「# 交付」+ 三必答齐全；返回 (通过, 失败原因列表)。"""
+    fails: list[str] = []
+    lines = text.splitlines()
+    first = lines[0].strip() if lines else ""
+    if not first.startswith("# 交付"):
+        fails.append(f"首行非「# 交付」（实际：{first[:40] or '(空)'}）")
+    for marker in ACCEPT_REQUIRED_MARKERS:
+        if marker not in text:
+            fails.append(f"缺三必答字段「{marker}」")
+    return (not fails), fails
+
+
+def five_step_selfcheck(authority_text: str) -> list[str]:
+    """E4：五步映射对照 纲领01 §三 流程链逐节点一致；返回差异列表（空=一致）。
+
+    只对照 ①~⑦（⑧ Git 提交属协调线，不在骨架映射范围）。
+    """
+    diffs: list[str] = []
+    # 定位 §三 流程链代码块
+    i = authority_text.find("## 三、标准流转链")
+    if i < 0:
+        return ["未在权威文本定位到「## 三、标准流转链」"]
+    block = authority_text[i: authority_text.find("\n## ", i + 5)]
+    if not block:
+        block = authority_text[i:]
+    for node, (v1_node, label, _note) in FLOW_CHAIN_MAP.items():
+        line = None
+        for ln in block.splitlines():
+            if ln.strip().startswith(node):
+                line = ln
+                break
+        if line is None:
+            diffs.append(f"流程链缺节点 {node}（映射表有 {v1_node}）")
+            continue
+        if label not in line:
+            diffs.append(f"节点 {line.strip()[:30]!r} 不含映射标签「{label}」")
+    # 反向：映射必须恰好覆盖 ①~⑦
+    expected = set("①②③④⑤⑥⑦")
+    if set(FLOW_CHAIN_MAP) != expected:
+        diffs.append(f"映射键集 {sorted(FLOW_CHAIN_MAP)} ≠ ①~⑦")
+    # 五步子步序完整性（pm-review 三子步 + close）
+    if PM5_STEPS != ("accept", "review", "r11"):
+        diffs.append(f"pm-review 三子步序被改动：{PM5_STEPS}")
+    if FLOW_CHAIN_MAP["⑥"][0] != "test-review/close":
+        diffs.append("结案评审未挂 test-review→done 之间")
+    return diffs

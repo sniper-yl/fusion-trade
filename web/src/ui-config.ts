@@ -16,6 +16,7 @@ export interface UiConfig {
   enableKeyboard: boolean;
   dataStaleWarnDays: number;
   showFundFlow: boolean;
+  bottomBarCollapsed: boolean;
 }
 
 export const UI_CONFIG: UiConfig = {
@@ -29,6 +30,9 @@ export const UI_CONFIG: UiConfig = {
   enableKeyboard: true,
   dataStaleWarnDays: 3,
   showFundFlow: true,
+  // DS-DEV-053：首访底部面板折叠状态（true=首访折叠，主区=视口−48px 不强制遮挡；
+  // 展开态默认高 280px、拖拽 120px~视口60%，localStorage 记忆优先于本开关）
+  bottomBarCollapsed: true,
 };
 
 /** ui-config 硬口径：缺失数据不填 0（任何消费方统一走此 helper）。 */

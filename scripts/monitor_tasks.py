@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -664,7 +665,7 @@ class DataFreshnessChecker(Checker):
 # R-4 · L2 业务指标六项（全部只读探测）
 # ---------------------------------------------------------------------------
 class L2BusinessMetricsChecker(Checker):
-    """L2 六项业务数据质量指标。
+    """L2 七项业务数据质量指标。
 
     1. dsde116_zero_sample  最近一轮样本行数 =0 → critical（R-3 硬判据）
     2. dsde116_coverage      最近采样日有样本的票数 / 应有票数 <100% → warning
@@ -672,6 +673,9 @@ class L2BusinessMetricsChecker(Checker):
     4. dsde118_s5_pass       最近 run 批次 actual_disclosure_date 非空率 <95% → warning
     5. rt_poll_coverage      当日 realtime_daily_snapshot distinct code / 预期池 <95% → warning
     6. rt_poll_degrade       最新批次 source 非 realtime（如 post_close）占比 >0% → warning
+    7. chain_manifest        DS-DE-261 统一 run manifest 链全景（只读扫，禁写）：
+       失败清单 → warning / 漏步（对照 daily_chain 期望步骤缺失）→ critical /
+       manifest 缺失或为空 → warning「无链记录」（禁静默，R5/N-5 同源）
     """
 
     def _dsde116(self) -> List[CheckResult]:
@@ -837,8 +841,99 @@ class L2BusinessMetricsChecker(Checker):
                                          {'error': str(e)}, False, metric='l2:rt_poll'))
         return out
 
+    def _chain_manifest(self) -> List[CheckResult]:
+        """DS-DE-261 · 统一 run manifest 链全景（只读扫，禁写 manifest——C3）。
+
+        取 manifest 最新 trade_date（可 params.chain_manifest_trade_date 指定）的行，
+        同 step 重跑取 ts 最新一行后聚合：总步数/ok/fail/skip + 失败清单 + 漏步
+        （对照 config/daily_chain.yaml 期望步骤）。manifest 缺失/为空 → 明确报
+        「无链记录」（禁静默，R5/N-5 同源）。
+        """
+        out: List[CheckResult] = []
+        mf = _resolve(self.params.get('run_manifest_path', 'data/monitor/run_manifest.jsonl'))
+        chain_cfg = _resolve(self.params.get('daily_chain_config', 'config/daily_chain.yaml'))
+        if not mf.exists():
+            return [self._make_result(
+                'warning', f"无链记录：run manifest 不存在（{mf}）——链尚未产出，非静默",
+                {'manifest': str(mf), 'exists': False}, False, metric='l2:chain_panorama')]
+        rows, n_bad = [], 0
+        with open(mf, encoding='utf-8', errors='ignore') as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    n_bad += 1
+        if not rows:
+            return [self._make_result(
+                'warning', f"无链记录：run manifest 为空（{mf}）——链尚未产出，非静默",
+                {'manifest': str(mf), 'exists': True, 'lines': 0}, False,
+                metric='l2:chain_panorama')]
+        fixed = self.params.get('chain_manifest_trade_date')
+        target = str(fixed) if fixed else max(str(r.get('trade_date', '')) for r in rows)
+        day = [r for r in rows if str(r.get('trade_date', '')) == target]
+        by_step: Dict[str, dict] = {}
+        for r in day:
+            sid = str(r.get('step_id', ''))
+            if not sid:
+                continue
+            prev = by_step.get(sid)
+            if prev is None or str(r.get('ts', '')) >= str(prev.get('ts', '')):
+                by_step[sid] = r
+        oks = sorted(s for s, r in by_step.items() if r.get('status') == 'ok')
+        fails = {s: r for s, r in sorted(by_step.items()) if r.get('status') == 'fail'}
+        skips = sorted(s for s, r in by_step.items() if r.get('status') == 'skip')
+        expected, exp_err = [], None
+        try:
+            cc = yaml.safe_load(chain_cfg.read_text(encoding='utf-8')) or {}
+            expected = [str(s.get('id')) for s in (cc.get('steps') or []) if s.get('id')]
+        except Exception as e:
+            exp_err = str(e)[:80]
+        missing = [s for s in expected if s not in by_step]
+        summary = {'trade_date': target, 'manifest': str(mf), 'n_steps': len(by_step),
+                   'ok': len(oks), 'fail': len(fails), 'skip': len(skips),
+                   'expected_steps': len(expected), 'missing_steps': missing,
+                   'bad_lines': n_bad}
+        # ① 失败清单（S5 链内已 critical 过，监控侧 warning 提供可见性）
+        if fails:
+            fail_list = [f"{s}（{str(r.get('note', ''))[:60]}）" for s, r in fails.items()]
+            out.append(self._make_result(
+                'warning', f"链失败步骤 {len(fails)}：{'、'.join(fail_list)}（trade_date={target}）",
+                {**summary, 'fail_detail': {s: str(r.get('note', ''))[:120]
+                                            for s, r in fails.items()}},
+                False, metric='l2:chain_fail'))
+        else:
+            out.append(self._make_result(
+                'info', f"链无失败步骤（trade_date={target}，ok={len(oks)} skip={len(skips)}）",
+                summary, True, metric='l2:chain_fail'))
+        # ② 漏步告警（任一期望步骤在 manifest 无行 → critical，非静默）
+        if missing:
+            out.append(self._make_result(
+                'critical', f"链跑漏步：{len(missing)} 步 manifest 缺失"
+                f"（trade_date={target}）：{'、'.join(missing)}",
+                {**summary, 'missing_steps': missing}, False, metric='l2:chain_missing_step'))
+        elif exp_err:
+            out.append(self._make_result(
+                'warning', f"链期望步骤不可读（{chain_cfg}）：{exp_err}——漏步检查本轮跳过（非静默）",
+                {**summary, 'expected_config_error': exp_err}, False,
+                metric='l2:chain_missing_step'))
+        else:
+            out.append(self._make_result(
+                'info', f"链 {len(by_step)}/{len(expected)} 步齐，无漏步（trade_date={target}）",
+                summary, True, metric='l2:chain_missing_step'))
+        # ③ 全景聚合（总步数/ok/fail/skip 一眼读）
+        clean = not fails and not missing
+        out.append(self._make_result(
+            'info' if clean else 'warning',
+            f"链全景 trade_date={target}：{len(by_step)} 步 ok={len(oks)} "
+            f"fail={len(fails)} skip={len(skips)} 缺失={len(missing)}",
+            summary, clean, metric='l2:chain_panorama'))
+        return out
+
     def check(self) -> List[CheckResult]:
-        return self._dsde116() + self._dsde118() + self._realtime_poll()
+        return self._dsde116() + self._dsde118() + self._realtime_poll() + self._chain_manifest()
 
 
 # ---------------------------------------------------------------------------
@@ -1225,12 +1320,39 @@ class MonitorRunner:
             print(f"[{result.timestamp}] ℹ️ [INFO] {result.task_name}: {result.message}")
 
     def _send_notification(self, result: CheckResult):
+        # DS-DE-260 §一.2：推送通道接通——正文按 notification_templates.default 填充，
+        # 再注入 notify_cmd 占位符（{body}/{title}/{level}/{urgency}），推送与落文件双写。
+        # 注：monitor 判定/去重逻辑（should_alert/_handle_result）禁动，本方法仅推送调用点。
         notify_cmd = os.environ.get('NOTIFY_CMD', '') or \
             str((self.config_watcher.get().get('global') or {}).get('notify_cmd', '') or '')
         if not notify_cmd:
             return
         try:
-            subprocess.run(notify_cmd, shell=True, timeout=10, capture_output=True)
+            tmpl = ((self.config_watcher.get().get('notification_templates') or {}) or {}).get('default')
+            if tmpl:
+                body = tmpl.format(
+                    level=result.level.upper(),
+                    timestamp=result.timestamp,
+                    task_name=result.task_name,
+                    message=result.message,
+                    details=json.dumps(result.details, ensure_ascii=False)[:300],
+                )
+            else:
+                body = f"[{result.level.upper()}] {result.task_name}: {result.message}"
+            urgency = ('critical' if result.level == 'critical'
+                       else ('normal' if result.level == 'warning' else 'low'))
+            for ph, val in (
+                ('{body}', body),
+                ('{title}', f"FusionTrader {result.level.upper()} - {result.task_name}"),
+                ('{level}', result.level.upper()),
+                ('{urgency}', urgency),
+            ):
+                notify_cmd = notify_cmd.replace(ph, shlex.quote(val))
+            proc = subprocess.run(notify_cmd, shell=True, timeout=10, capture_output=True)
+            if proc.returncode != 0:
+                # 推送失败不静默（§二）：告警已落文件（_handle_result 先行写入），此处如实上报
+                print(f"通知发送失败(rc={proc.returncode}): "
+                      f"{proc.stderr.decode('utf-8', 'ignore')[:200]}")
         except Exception as e:
             print(f"通知发送失败: {e}")
 

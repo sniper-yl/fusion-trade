@@ -106,6 +106,77 @@ steps:
     freshness:
       - {table: "market_judgement", check_type: "data_freshness"}
 
+  # ------------------------------------------------------------------
+  # DS-DE-258 · 停更取数收编（新增，仅增量/幂等，禁 to_sql(replace)/DELETE/重建）
+  # 失败语义：must_run=false（外部源不可得不阻塞主链既有 step，C2 反例）
+  # 接线（C3 反例自查）：依赖 S1_daily_increment（数据日就绪）；不接 S4/S5（避免阻塞主链）；
+  #   S4 读全部 step freshness（含 date_col 覆盖，run_daily_chain.py 已加 date_col 字段）
+  # ------------------------------------------------------------------
+  - id: "S_fetch_lhb_detail"
+    desc: "龙虎榜明细增量（stock_lhb_detail，东财，256 B 批脚本）"
+    type: "command"
+    cmd: "python scripts/dsde256_b_backfill.py --table stock_lhb_detail"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "stock_lhb_detail", check_type: "data_freshness"}   # date_col 默认 trade_date
+
+  - id: "S_fetch_xdxr"
+    desc: "除权除息事件增量（stock_xdxr_event，事件驱动，无新事件=0写）"
+    type: "command"
+    cmd: "python scripts/dsde256/r8_backfill_xdxr.py apply"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "stock_xdxr_event", check_type: "data_freshness", date_col: "latest_announce_date"}
+
+  - id: "S_fetch_yjyg"
+    desc: "业绩预告增量（stock_yjyg_report，报告期频，PK 多版本 REPLACE）"
+    type: "command"
+    cmd: "python scripts/dsde256_c_backfill.py --table yjyg"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "stock_yjyg_report", check_type: "data_freshness", date_col: "announce_date"}
+
+  - id: "S_fetch_dzjy"
+    desc: "大宗交易增量（stock_dzjy_detail，严格新日期增量，无 PK）"
+    type: "command"
+    cmd: "python scripts/dsde256_c_backfill.py --table dzjy"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "stock_dzjy_detail", check_type: "data_freshness"}   # date_col 默认 trade_date
+
+  - id: "S_fetch_yjkb"
+    desc: "业绩快报增量（stock_yjkb_report，季频快报，无新增=0写）"
+    type: "command"
+    cmd: "python scripts/dsde256_c_backfill.py --table yjkb"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "stock_yjkb_report", check_type: "data_freshness", date_col: "announce_date"}
+
+  - id: "S_fetch_macro"
+    desc: "宏观指标 bond10Y 增量（macro_indicator，无 PK 严格新日期）"
+    type: "command"
+    cmd: "python scripts/dsde256_c_backfill.py --table macro_bond"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "macro_indicator", check_type: "data_freshness", date_col: "as_of"}
+
+  - id: "S_check_live_tables"
+    desc: "事件驱动/季频/策略线派生表日检监控（st_period/universe_snapshot/share_capital，只读探针）"
+    type: "command"
+    cmd: "python scripts/dsde258_freshness_probe.py --all"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "stock_st_period", check_type: "data_freshness", date_col: "ann_date"}
+      - {table: "universe_snapshot", check_type: "data_freshness", date_col: "rebalance_date"}
+      - {table: "share_capital", check_type: "data_freshness", date_col: "change_date"}
+
   - id: "S4_health_report"
     desc: "体检单（读各表最新日/行数/滞后 → 红黄绿汇总表，失败也执行）"
     type: "builtin_health"

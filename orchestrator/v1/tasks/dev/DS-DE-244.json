@@ -1,0 +1,32 @@
+{
+  "task_id": "DS-DE-244",
+  "index_row": 505,
+  "role": "DE",
+  "line": "DS",
+  "title": "",
+  "state": "dev",
+  "created_at": "2026-12-04T08:21:37Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-04T08:21:37Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-04T08:21:37Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-04T08:21:37Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {},
+  "index_override": "tests/fixtures/dsdev055/索引样例-0505.md",
+  "ledger_override": "tests/fixtures/dsdev055/台账样例-0505.md",
+  "flow_override": "tests/fixtures/dsdev055/flow"
+}

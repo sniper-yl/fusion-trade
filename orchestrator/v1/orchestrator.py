@@ -1,0 +1,535 @@
+#!/usr/bin/env python3
+"""orchestrator/v1 · orchestrator.py —— 生产化骨架（任务1 真单号+三读一核+映射层；任务2 DONE 只校验）
+
+状态权威 = 索引（立项单 §一.1）；本骨架不持状态权、不写权威三件（safeio 机械保证）。
+DONE 权属 = 执行方会话落盘；本文件与 v1bridge **无任何写 DONE 路径**（safeio 对 DONE_* 一律拒写）。
+
+advance 每轮语义：
+  0) C3 防线：state_map vs 01 受控六词漂移 → 整体拒跑
+  1) 三读一核（前置门）：不一致 → hold(原因=drift) + 报警，禁自动推进
+  2) 对齐索引：不兼容时仅允许**前进**同步（sync_from_index）；索引倒退视为漂移 → hold
+  3) 阶段处理（dev/test）：v1bridge.collect——
+       accepted → dev→pm-review / test→test-review（等 PM/QA 签字=任务3 范围）
+       rejected → 保持当前态 + hold(receipt_rejected)，不补写
+       none     → 无 PENDING 则投递（feed，记 pending_at）；已有 PENDING 无 DONE →
+                  保持当前态 + hold(await_done)（§一.4 绝不伪造完成）
+
+子命令：
+  create    --index-row N --task-id DS-DE-256 --role DE [--title] [--index-override f] [--ledger-override f]
+  repoint   --id <单号> [--index-override f] [--ledger-override f]   （换测试样例，v1 内相对路径）
+  advance [--only <单号>] / board / show / selfcheck
+  sign      --id <单号> --who <pm|gk> [--step accept|review|r11|close] [--reason ...] [--back-to dev|test|check] [--verdict pass|fail]
+            （DS-DEV-054：approve 签字闸门——未签字 advance 拒绝推进；闸门三拒 C1=argparse 无 who /
+             C2=打回无 reason / C3=单不在闸门态含已结案；--back-to 状态机确退+history 三字段全量）
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE))
+
+import safeio  # noqa: E402
+import sign_gate  # noqa: E402
+import state_map as sm  # noqa: E402
+import three_read  # noqa: E402
+import v1bridge  # noqa: E402
+from safeio import V1_ROOT, v1_write  # noqa: E402
+
+TASKS = V1_ROOT / "tasks"
+STATE = V1_ROOT / "state"
+HOLD = STATE / "hold"
+SESSIONS = V1_ROOT / "sessions"
+
+STATE_ORDER = sm.SKELETON_STATES  # 链序：inbox→check→dev→pm-review→test→test-review→done
+STAGE_ROLES = ("dev", "test")     # 有执行方 DONE 的阶段（check 在 v1 真单链上不启用）
+NEXT_AFTER_DONE_RECEIPT = {"dev": "pm-review", "test": "test-review"}
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def ts() -> str:
+    return datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+
+
+def log_event(**fields) -> None:
+    rec = {"at": now_iso(), **fields}
+    v1_write("state/history.jsonl", json.dumps(rec, ensure_ascii=False) + "\n", append=True)
+
+
+def task_path(task_id: str) -> Path | None:
+    for st in STATE_ORDER:
+        p = TASKS / st / f"{task_id}.json"
+        if p.exists():
+            return p
+    return None
+
+
+def iter_tasks() -> list[dict]:
+    out = []
+    for st in STATE_ORDER:
+        d = TASKS / st
+        if d.is_dir():
+            for p in sorted(d.glob("*.json")):
+                try:
+                    out.append(json.loads(p.read_text(encoding="utf-8")))
+                except Exception as e:
+                    log_event(task=p.stem, event="scan_error", error=str(e))
+    return out
+
+
+def save_task(task: dict, state: str, in_place: bool = False) -> Path:
+    """状态目录即状态；跨态写入同名不覆盖（旧档时间戳入 archive/）；同态更新=原位重写。"""
+    dst_dir = TASKS / state
+    dst = dst_dir / f"{task['task_id']}.json"
+    if dst.exists() and not in_place:
+        arch = TASKS / "archive" / f"{task['task_id']}_{ts()}.json"
+        arch.parent.mkdir(parents=True, exist_ok=True)
+        dst.rename(arch)
+    task["state"] = state
+    v1_write(str(dst.relative_to(V1_ROOT)), json.dumps(task, ensure_ascii=False, indent=2) + "\n")
+    return dst
+
+
+def move_task(task_id: str, to_state: str, event: str, extra: dict | None = None,
+              set_fields: dict | None = None) -> Path:
+    """跨态迁移；extra 并入 history 条目（DS-DEV-054：sign 的 who/reason/back_to 全量入），
+    set_fields 同步写入任务字段（如 pm_step 初始化/复位）。"""
+    src = task_path(task_id)
+    if src is None:
+        raise FileNotFoundError(task_id)
+    task = json.loads(src.read_text(encoding="utf-8"))
+    entry = {"event": event, "to": to_state, "at": now_iso()}
+    if extra:
+        entry.update(extra)
+    task.setdefault("history", []).append(entry)
+    if set_fields:
+        task.update(set_fields)
+    dst = save_task(task, to_state)
+    if src != dst:
+        src.unlink()
+    log_event(task=task_id, event=event, to=to_state, **(extra or {}))
+    return dst
+
+
+# ---------- hold（state/hold/，§一.3/§一.4） ----------
+
+def write_hold(task: dict, kind: str, reasons: list[str], warnings: list[str] | None = None,
+               snapshot: dict | None = None, idempotent: bool = False) -> Path | None:
+    p = HOLD / f"{task['task_id']}.md"
+    if idempotent and p.exists():
+        return None  # await_done 类保持单文件，不逐轮刷档
+    if p.exists():  # 旧 hold 留档不覆盖
+        (HOLD / "_resolved").mkdir(parents=True, exist_ok=True)
+        p.rename(HOLD / "_resolved" / f"{task['task_id']}_{ts()}.md")
+    body = [f"# HOLD：{task['task_id']}（索引 #{task['index_row']}）", "",
+            f"- 时间：{now_iso()}｜类型：{kind}",
+            "- 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）", "",
+            "## 原因", *[f"- {r}" for r in reasons]]
+    if warnings:
+        body += ["", "## 警告（不阻断）", *[f"- {w}" for w in warnings]]
+    if snapshot:
+        body += ["", "## 三源快照", "```json",
+                 json.dumps(snapshot, ensure_ascii=False, indent=2)[:20000], "```"]
+    return v1_write(str(p.relative_to(V1_ROOT)), "\n".join(body) + "\n")
+
+
+def resolve_hold(task_id: str) -> None:
+    p = HOLD / f"{task_id}.md"
+    if p.exists():
+        (HOLD / "_resolved").mkdir(parents=True, exist_ok=True)
+        p.rename(HOLD / "_resolved" / f"{task_id}_resolved_{ts()}.md")
+        log_event(task=task_id, event="hold_resolved")
+
+
+def alarm(task_id: str, reasons: list[str]) -> None:
+    v1_write("state/alarm.jsonl", json.dumps(
+        {"at": now_iso(), "task": task_id, "reasons": reasons}, ensure_ascii=False) + "\n",
+        append=True)
+
+
+# ---------- PENDING 投递（执行方唤醒提示，非 DONE） ----------
+
+def ensure_pending(task: dict, stage: str) -> bool:
+    exp = v1bridge.expected_role(task, stage)
+    p = SESSIONS / exp / f"PENDING_{task['task_id']}.md"
+    if p.exists():
+        return False
+    body = (f"---\ntask_id: {task['task_id']}\nstage: {stage}\nrole: {exp}\n"
+            f"created_at: {now_iso()}\n---\n\n"
+            f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
+            "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
+            "front-matter 必含 `task_id` / `role: " + exp + "`。\n"
+            "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
+    v1_write(str(p.relative_to(V1_ROOT)), body)
+    # 关键：从盘上重读再登记 pending_at——内存 task 可能滞后于本轮 move_task 的新态目录
+    src = task_path(task["task_id"])
+    disk = json.loads(src.read_text(encoding="utf-8")) if src else task
+    disk.setdefault("pending_at", {})[stage] = time.time()
+    save_task(disk, disk["state"], in_place=True)
+    task["pending_at"] = disk.get("pending_at")
+    task["state"] = disk["state"]
+    log_event(task=task["task_id"], event="pending_feed", stage=stage)
+    return True
+
+
+# ---------- 命令 ----------
+
+def _check_override(ov: str | None, flag: str, *, allow_dir: bool = False) -> str | None:
+    if ov is None:
+        return None
+    p = Path(ov)
+    if p.is_absolute() or V1_ROOT not in (V1_ROOT / p).resolve().parents:
+        print(f"⛔ {flag} 必须是 v1 内相对路径（守卫范围）", file=sys.stderr)
+        raise SystemExit(2)
+    tgt = V1_ROOT / p
+    if not (tgt.is_dir() if allow_dir else tgt.is_file()):
+        print(f"⛔ {flag} 样例{'目录' if allow_dir else '文件'}不存在：{p}", file=sys.stderr)
+        raise SystemExit(2)
+    return str(p)
+
+
+def cmd_create(a) -> int:
+    ok, msg = sm.id_allowed(a.task_id)
+    if not ok:
+        print(f"⛔ {msg}", file=sys.stderr)
+        return 2
+    if sm.role_segment(a.task_id) != a.role:
+        print(f"⛔ 单号角色段 {sm.role_segment(a.task_id)} ≠ role={a.role}（公共条款 §八）", file=sys.stderr)
+        return 2
+    if task_path(a.task_id) is not None:
+        print(f"⛔ 任务 {a.task_id} 已存在于骨架（不覆盖）", file=sys.stderr)
+        return 2
+    idx_ov = _check_override(a.index_override, "--index-override")
+    led_ov = _check_override(a.ledger_override, "--ledger-override")
+    flow_ov = _check_override(a.flow_override, "--flow-override", allow_dir=True)
+    task = {
+        "task_id": a.task_id, "index_row": a.index_row, "role": a.role,
+        "line": sm.line_section(a.task_id), "title": a.title or "",
+        "state": "inbox", "created_at": now_iso(),
+        "history": [{"event": "create", "to": "inbox", "at": now_iso()}],
+        "last_check": None, "pending_at": {},
+    }
+    if idx_ov:
+        task["index_override"] = idx_ov
+    if led_ov:
+        task["ledger_override"] = led_ov
+    if flow_ov:
+        task["flow_override"] = flow_ov
+    save_task(task, "inbox")
+    log_event(task=a.task_id, event="create", index_row=a.index_row)
+    print(f"created {a.task_id} (#{a.index_row}, role={a.role}, line={task['line']}) → tasks/inbox/")
+    return 0
+
+
+def cmd_repoint(a) -> int:
+    src = task_path(a.id)
+    if src is None:
+        print(f"未找到 {a.id}", file=sys.stderr)
+        return 1
+    task = json.loads(src.read_text(encoding="utf-8"))
+    if a.index_override:
+        task["index_override"] = _check_override(a.index_override, "--index-override")
+    if a.ledger_override:
+        task["ledger_override"] = _check_override(a.ledger_override, "--ledger-override")
+    if a.flow_override:
+        task["flow_override"] = _check_override(a.flow_override, "--flow-override", allow_dir=True)
+    save_task(task, task["state"], in_place=True)
+    log_event(task=a.id, event="repoint", idx=task.get("index_override"),
+              led=task.get("ledger_override"), flow=task.get("flow_override"))
+    print(f"repoint {a.id}: index_override={task.get('index_override')} "
+          f"ledger_override={task.get('ledger_override')} flow_override={task.get('flow_override')}")
+    return 0
+
+
+def cmd_advance(a) -> int:
+    drift = sm.selfcheck(three_read.AUTHORITY["state_def"])
+    if drift:  # C3：映射表与受控六词漂移 → 整体拒跑
+        print(f"⛔ state_map 与 01 受控六词漂移，拒绝推进：{'；'.join(drift)}", file=sys.stderr)
+        return 2
+    n = 0
+    for task in iter_tasks():
+        if a.only and task["task_id"] != a.only:
+            continue
+        n += 1
+        tid = task["task_id"]
+
+        # 1) 三读一核前置门
+        res = three_read.check(task)
+        word = res["snapshot"].get("index", {}).get("status_word")
+        task["last_check"] = {"at": res["checked_at"], "ok": res["ok"],
+                              "reasons": res["reasons"], "warnings": res["warnings"],
+                              "index_word": word}
+        save_task(task, task["state"], in_place=True)
+        for w in res["warnings"]:
+            print(f"  ⚠️ {tid}: {w}")
+        if not res["ok"]:
+            hp = write_hold(task, "drift", res["reasons"], res["warnings"], res["snapshot"])
+            alarm(tid, res["reasons"])
+            log_event(task=tid, event="hold", kind="drift", reasons=res["reasons"])
+            print(f"  ⛔ {tid}: 三源不一致 → 停单 hold（{len(res['reasons'])} 因，{hp.name if hp else '已存'}）")
+            continue
+
+        # 2) 对齐索引（仅前进；倒退=漂移）
+        cur = task["state"]
+        if not sm.is_compatible(cur, word):
+            tgt = sm.state_for_word(word)
+            if STATE_ORDER.index(tgt) > STATE_ORDER.index(cur):
+                move_task(tid, tgt, event=f"sync_from_index[{word}]")
+                print(f"  ✅ {tid}: 对齐索引「{word}」{cur}→{tgt}")
+                cur = tgt
+                task["state"] = tgt  # 内存态同步，防 in_place 写回旧目录（冒烟实测教训）
+            elif STATE_ORDER.index(tgt) == STATE_ORDER.index(cur):
+                cur = tgt  # 同位替换（如 dev↔pm-review 归一），不动目录序
+            else:
+                r = [f"索引态倒退：当前 {cur}（{sm.STATE_TO_WORD.get(cur)}）vs 索引「{word}」——视为漂移，停单"]
+                write_hold(task, "drift", r, res["warnings"], res["snapshot"])
+                alarm(tid, r)
+                log_event(task=tid, event="hold", kind="index_regress", reasons=r)
+                print(f"  ⛔ {tid}: {'；'.join(r)}")
+                continue
+
+        # 3) 阶段处理：DONE 只校验收取
+        if cur in STAGE_ROLES:
+            # done_inbox 消费（DS-DEV-054 遗留3：键改 (单号,阶段) 二元组，兼容清历史单键）
+            inbox_dir = STATE / "done_inbox"
+            for p in list(inbox_dir.glob(f"{tid}__*.json")) + [inbox_dir / f"{tid}.json"]:
+                if p.exists():
+                    p.unlink()  # 上轮已收未流转（异常恢复），消费后前进
+            verdict, info = v1bridge.collect(task)
+            if verdict == "accepted":
+                nxt = NEXT_AFTER_DONE_RECEIPT[cur]
+                set_fields = {"pm_step": "accept"} if nxt == "pm-review" else None
+                move_task(tid, nxt, event=f"stage_done[{cur}]", set_fields=set_fields)
+                resolve_hold(tid)
+                print(f"  ✅ {tid}: DONE 校验通过（执行方自落盘）→ {cur}→{nxt}"
+                      f"（回执归档 {info.get('receipt_archived')}）")
+            elif verdict == "rejected":
+                r = info.get("reasons", ["receipt 校验不过"])
+                write_hold(task, "receipt_rejected", r)
+                log_event(task=tid, event="hold", kind="receipt_rejected", reasons=r)
+                print(f"  🚫 {tid}: DONE 校验不过 → 拒收 receipt_rejected，停在 {cur}（不补写）")
+            else:
+                if ensure_pending(task, cur):
+                    print(f"  📨 {tid}: {cur} 无 DONE → 已投 PENDING（sessions/{v1bridge.expected_role(task, cur)}/），等执行方落盘")
+                else:
+                    write_hold(task, "await_done", [f"PENDING 已投（{cur}），执行方 DONE 未落盘——停在 {cur}，绝不伪造"],
+                               idempotent=True)
+                    print(f"  ⏸ {tid}: {cur} 等执行方 DONE（hold=await_done，不推进不伪造）")
+        elif cur in ("pm-review", "test-review"):
+            # DS-DEV-054 E1：签字闸门——未 sign 推不过去（hold + 报警），骨架不代签
+            step = sign_gate.expected_step(cur, task.get("pm_step")) or "-"
+            who = sign_gate.expected_signer(task.get("line") or sm.line_section(tid))
+            write_hold(task, "await_sign",
+                       [f"闸门态 {cur}（子步 {step}）未签字 → advance 拒绝推进；"
+                        f"须 {who} 执行 sign 后才可过闸（DS-DEV-054 E1，骨架不代签）"],
+                       idempotent=True)
+            alarm(tid, [f"await_sign@{cur}/{step}"])
+            log_event(task=tid, event="gate_hold", kind="await_sign", step=step)
+            print(f"  🖊 {tid}: {cur}/{step} 未签字 → 拒绝推进（hold=await_sign + 报警；签者 {who}）")
+    if n == 0:
+        print("（骨架无任务，advance 空转）")
+    return 0
+
+
+def _tid_pat(tid: str):
+    return three_read._tid_pat(tid)
+
+
+def _flow_dir(task: dict) -> Path:
+    fo = task.get("flow_override")
+    return (Path(__file__).resolve().parent / fo) if fo else three_read.AUTHORITY["flow"]
+
+
+def cmd_sign(a) -> int:
+    """DS-DEV-054：approve 签字闸门（未签推不过去=E1；三拒=E2；back-to=E3；五步=E4/E5）。"""
+    tid = a.id
+    src = task_path(tid)
+    if src is None:
+        print(f"⛔ 任务 {tid} 不存在于任何状态目录（闸门三拒）")
+        return 2
+    task = json.loads(src.read_text(encoding="utf-8"))
+    state = task["state"]
+    line = task.get("line") or sm.line_section(tid)
+
+    # 闸门三拒：C2 打回无 reason / C3 非闸门态（含已结案）/ 签者归属（C1 无 who=argparse required）
+    rej = sign_gate.gate_three_rejects(state=state, line=line, who=a.who,
+                                       reason=a.reason, back_to=a.back_to)
+    if rej:
+        code, msg = rej
+        log_event(task=tid, event="sign_rejected", exit=code, detail=msg)
+        print(msg)
+        return code
+
+    # 子步解析（缺省=当前应签步；显式须等于应签步——五步不可压缩）
+    ok, msg, step = sign_gate.resolve_step(state, task.get("pm_step"), a.step)
+    if not ok:
+        log_event(task=tid, event="sign_rejected", exit=2, detail=msg)
+        print(msg)
+        return 2
+
+    hist_extra = {"who": a.who, "reason": a.reason or None,
+                 "back_to": a.back_to if a.back_to != "none" else None}
+
+    # --back-to：状态机确退（history who/reason/back_to 全量入），离开闸门态
+    if a.back_to and a.back_to != "none":
+        move_task(tid, a.back_to, event="sign_back_to",
+                  extra=hist_extra, set_fields={"pm_step": None})
+        resolve_hold(tid)
+        print(f"🔁 {tid}: 由 {a.who} 打回至 {a.back_to}，history 已记 who/reason/back_to")
+        return 0
+
+    # ③ 受理检查（E5）：交付件齐全 + 首行 # 交付 + 三必答 → 不过打回 dev
+    if step == "accept":
+        d = next((p for p in sorted(_flow_dir(task).glob("交付-*.md"))
+                  if _tid_pat(tid).search(p.name)), None)
+        if d is None:
+            fails = [f"流转区无 交付-*{tid}*.md（交付件缺失）→ 打回 dev"]
+        else:
+            ok2, fails = sign_gate.validate_deliverable(d.read_text(encoding="utf-8"))
+            if not ok2:
+                fails = [f"受理检查不过（{d.name}）：{f}" for f in fails] + \
+                        ["→ 打回 dev（派单 §三 E5）"]
+        if fails:
+            move_task(tid, "dev", event="reject_back_to_dev",
+                      extra=hist_extra, set_fields={"pm_step": None})
+            log_event(task=tid, event="rejected", kind="accept_failed", reasons=fails)
+            print(f"  ⛔ {tid}: {'；'.join(fails)}")
+            return 1
+        move_task(tid, "pm-review", event="pm_accept", extra=hist_extra,
+                  set_fields={"pm_step": "review"})  # 子步前进：accept→review
+        print(f"  ✅ {tid}: 受理检查通过（交付件齐全+三必答）→ pm-review，下一步子步 review")
+        return 0
+
+    # ④ 粗评：PM 判定（--verdict fail → 打回 dev）
+    if step == "review":
+        if not (a.reason or "").strip():
+            print("⛔ 粗评须带 --reason（PM 判定说明）")
+            return 2
+        if a.verdict == "fail":
+            move_task(tid, "dev", event="reject_back_to_dev",
+                      extra=hist_extra, set_fields={"pm_step": None})
+            log_event(task=tid, event="rejected", kind="review_failed",
+                      reasons=[a.reason])
+            print(f"  ⛔ {tid}: 粗评 fail → 打回 dev（{a.reason}）")
+            return 1
+        move_task(tid, "pm-review", event="pm_reviewed", extra=hist_extra,
+                  set_fields={"pm_step": "r11"})  # 子步前进：review→r11
+        print(f"  ✅ {tid}: 粗评通过（{a.reason}）→ pm-review，下一步子步 r11（派 R11）")
+        return 0
+
+    # ⑤ 派 R11：生成 R11 待办（骨架文件）+ 转 test（QA DONE → test-review，任务2 已实现）
+    if step == "r11":
+        todo = V1_ROOT / "state" / "todo" / f"R11_{tid}.md"
+        body = (f"# R11 待办：{tid}（索引 #{task['index_row']}）\n\n"
+                f"- 生成：{now_iso()}｜PM 五步之⑤（派单 DS-DEV-054 §一.2）\n"
+                f"- 承接：测试/质量会话（复核报告唯一产出者，R11）\n"
+                f"- 判据：对照粗评+交付件独立重跑；报告 复核报告-<QA号>-*{tid}*-测试质量.md\n"
+                f"- 结案评审（test-review/close）须对照本报告结论\n")
+        v1_write(str(todo.relative_to(V1_ROOT)), body)
+        move_task(tid, "test", event="pm_r11_dispatched", extra=hist_extra,
+                  set_fields={"pm_step": None})
+        ensure_pending(task, "test")  # 投 QA PENDING（任务2 语义：test 执行方=qa）
+        print(f"  📨 {tid}: 派 R11 待办（state/todo/R11_{tid}.md）→ test，等 QA 报告")
+        return 0
+
+    # ⑥ 结案评审（test-review/close）：对照 R11 报告结论，通过 → done=⑦ 结案
+    if step == "close":
+        move_task(tid, "done", event="close_review_passed", extra=hist_extra,
+                  set_fields={"pm_step": None})
+        resolve_hold(tid)
+        print(f"  ✅ {tid}: 结案评审通过（对照 R11 报告）→ done=结案（{a.reason}）")
+        return 0
+
+    return 2
+
+
+def cmd_board(_a) -> int:
+    print("== 待办牌（v1·真单号·DONE 只校验） ==")
+    for task in iter_tasks():
+        tid = task["task_id"]
+        lc = task.get("last_check") or {}
+        hk = ""
+        hp = HOLD / f"{tid}.md"
+        if hp.exists():
+            for line in hp.read_text(encoding="utf-8").splitlines():
+                if line.startswith("- 时间"):
+                    hk = line.split("类型：")[-1]
+                    break
+        pend = ",".join(k for k in (task.get("pending_at") or {}) if
+                        (SESSIONS / ("qa" if k == "test" else task["role"].lower()) /
+                         f"PENDING_{tid}.md").exists())
+        print(f"  {tid} [#{task['index_row']}] [{task['state']}"
+              f"{'/' + task['pm_step'] if task.get('pm_step') else ''}] "
+              f"索引词={lc.get('index_word','-')} "
+              f"hold={hk or '-'} pending={pend or '-'} | {task.get('title','')}")
+    return 0
+
+
+def cmd_show(a) -> int:
+    p = task_path(a.id)
+    if p is None:
+        print(f"未找到 {a.id}")
+        return 1
+    print(p.read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_selfcheck(_a) -> int:
+    drift = sm.selfcheck(three_read.AUTHORITY["state_def"])
+    if drift:
+        print("⛔ " + "；".join(drift))
+        return 2
+    print(f"✅ state_map 与 {three_read.AUTHORITY['state_def'].name} §二 受控六词一致：{sm.CONTROLLED_WORDS}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="orchestrator.py(v1)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("create")
+    c.add_argument("--index-row", type=int, required=True)
+    c.add_argument("--task-id", required=True)
+    c.add_argument("--role", required=True, choices=list(sm.ROLE_SEGMENTS))
+    c.add_argument("--title", default="")
+    c.add_argument("--index-override", default=None, help="测试样例索引（v1 内相对路径）")
+    c.add_argument("--ledger-override", default=None, help="测试样例台账（v1 内相对路径）")
+    c.add_argument("--flow-override", default=None, help="测试样例流转目录（v1 内相对路径）")
+    r = sub.add_parser("repoint")
+    r.add_argument("--id", required=True)
+    r.add_argument("--index-override", default=None)
+    r.add_argument("--ledger-override", default=None)
+    r.add_argument("--flow-override", default=None)
+    adv = sub.add_parser("advance")
+    adv.add_argument("--only", default=None, help="仅处理指定单号（活体实测用）")
+    s = sub.add_parser("sign")
+    s.add_argument("--id", required=True)
+    s.add_argument("--who", required=True, choices=list(sign_gate.WHO_CHOICES),
+                   help="C1：无 --who → argparse 拒；签者=派单方（DS→pm / SL→gk）")
+    s.add_argument("--step", default=None,
+                   choices=["accept", "review", "r11", "close"],
+                   help="缺省=当前应签子步；显式须等于应签步（五步不可压缩）")
+    s.add_argument("--reason", default="", help="判定说明；打回必填（C2）")
+    s.add_argument("--back-to", default=None, choices=["dev", "test", "check"],
+                   help="打回到指定节点（状态机确退，history who/reason/back_to 全量入）")
+    s.add_argument("--verdict", default=None, choices=["pass", "fail"],
+                   help="粗评判定（step=review 时）")
+    sub.add_parser("board")
+    s = sub.add_parser("show")
+    s.add_argument("--id", required=True)
+    sub.add_parser("selfcheck")
+    a = ap.parse_args()
+    return {"create": cmd_create, "repoint": cmd_repoint, "advance": cmd_advance,
+            "sign": cmd_sign, "board": cmd_board, "show": cmd_show,
+            "selfcheck": cmd_selfcheck}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

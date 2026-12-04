@@ -5,8 +5,10 @@
 global:
   check_interval_seconds: 60
   max_concurrent_checks: 5
-  # 推送命令（预留，未配置则仅落文件，不报错）
-  notify_cmd: ""
+  # 推送命令（DS-DE-260 接通：notify-send 本地桌面通知——PM-951 确认选型③；
+  # 占位符 {body}/{title}/{level}/{urgency} 由 monitor_tasks.py 填充（shlex.quote 注入）；
+  # 凭证零依赖（本地 DBus 会话通知，无需外部账号）。未配置则仅落文件不报错）
+  notify_cmd: "notify-send -a fusiontrader-monitor -u {urgency} -t 12000 {title} {body}"
   log_dir: "data/monitor/logs"
   state_dir: "data/monitor/state"
   # R-5 去重策略（DS-DE-214 定版）：分级别 + 持续态 + 恢复确认
@@ -245,6 +247,91 @@ tasks:
           db: "data/fusiontrader.db"
           date_column: "trade_date"
           max_age_days: 3
+        # ---- DS-DE-257 基线扩围（PM-909 §八 LIVE 全量；§二.1 频率×缓冲，学 dsde118 192/216 教训）----
+        - table: "daily_market_cap"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "market_judgement"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "market_snapshot"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_lhb_detail"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_lhb_seat"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_lianban"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_limit_up"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_zhaaban"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_st_history"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_dzjy_factor"
+          db: "data/fusiontrader.db"
+          date_column: "trade_date"
+          max_age_days: 3
+        - table: "stock_gdhq_factor"
+          db: "data/fusiontrader.db"
+          date_column: "change_date"
+          max_age_days: 3
+        - table: "stock_pead_factor"
+          db: "data/fusiontrader.db"
+          date_column: "announce_date"
+          max_age_days: 15
+        - table: "stock_industry"
+          db: "data/fusiontrader.db"
+          date_column: "snapshot_date"
+          max_age_days: 9        # 周频（5 工作日+4 缓冲）
+        - table: "stock_xdxr_event"
+          db: "data/fusiontrader.db"
+          date_column: "latest_announce_date"
+          max_age_days: 15       # 事件驱动（盘后一次性，非每日）
+        - table: "macro_indicator"
+          db: "data/fusiontrader.db"
+          date_column: "as_of"
+          max_age_days: 3        # bond 日频为 max（CPI 月频不触发）
+        - table: "stock_yjyg_report"
+          db: "data/fusiontrader.db"
+          date_column: "announce_date"
+          max_age_days: 30       # 报告期频（预告季）
+        - table: "stock_yjkb_report"
+          db: "data/fusiontrader.db"
+          date_column: "announce_date"
+          max_age_days: 60       # 季频快报（可选披露）
+        - table: "universe_snapshot"
+          db: "data/fusiontrader.db"
+          date_column: "rebalance_date"
+          max_age_days: 30       # 月频再平衡
+        - table: "share_capital"
+          db: "data/fusiontrader.db"
+          date_column: "change_date"
+          max_age_days: 100      # 季频股本变动（变动才写）
+        - table: "stock_st_period"
+          db: "data/fusiontrader.db"
+          date_column: "ann_date"
+          max_age_days: 30       # 事件驱动
+        - table: "factor_validation_results"
+          db: "data/fusiontrader.db"
+          date_column: "decision_date"
+          max_age_days: 30       # 事件驱动（因子验证批次）
     thresholds:
       warning_hours_overdue: 12
       critical_hours_overdue: 24

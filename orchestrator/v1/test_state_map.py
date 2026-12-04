@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""orchestrator/v1 · test_state_map.py —— E3 映射表单测 + C1 写守卫 + C3 漂移防线
+
+运行：cd orchestrator/v1 && python3 -m unittest -v test_state_map
+"""
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+import safeio
+import state_map as sm
+from safeio import REPO_ROOT, SafeWriteError
+
+
+class TestMapping(unittest.TestCase):
+    """E3：7 态↔受控六词映射表（立项单 §二）逐条断言。"""
+
+    def test_six_words_match_project_charter(self):
+        self.assertEqual(
+            sm.CONTROLLED_WORDS,
+            ["暂缓", "已派发", "执行中", "待复核", "复核通过", "结案"])
+
+    def test_seven_states(self):
+        self.assertEqual(sm.SKELETON_STATES,
+                         ["inbox", "check", "dev", "pm-review", "test", "test-review", "done"])
+
+    def test_state_to_word(self):  # 立项单 §二 表逐行
+        expect = {"inbox": "暂缓", "check": "已派发", "dev": "执行中",
+                  "pm-review": None, "test": "待复核", "test-review": "复核通过", "done": "结案"}
+        self.assertEqual(sm.STATE_TO_WORD, expect)
+
+    def test_word_to_state_inverse(self):  # 六词反查唯一
+        for w, s in sm.WORD_TO_STATE.items():
+            self.assertEqual(sm.STATE_TO_WORD[s], w, f"双向映射断裂：{w}<->{s}")
+
+    def test_pm_review_no_word_but_compatible(self):
+        self.assertIsNone(sm.STATE_TO_WORD["pm-review"])
+        self.assertTrue(sm.is_compatible("pm-review", "执行中"))
+        self.assertFalse(sm.is_compatible("pm-review", "待复核"))
+        self.assertFalse(sm.is_compatible("pm-review", "结案"))
+
+    def test_compatibility_all_mapped_states(self):
+        for st, w in sm.STATE_TO_WORD.items():
+            if w:
+                self.assertTrue(sm.is_compatible(st, w))
+
+    def test_invalid_word_rejected(self):
+        for bad in ["闭环", "已交付", "✅", "🟢", "已结案·闭环", "复核单已派", ""]:
+            with self.assertRaises(ValueError, msg=bad):
+                sm.validate_word(bad)
+
+    def test_level_order(self):
+        self.assertEqual([sm.level(w) for w in
+                          ["暂缓", "已派发", "执行中", "待复核", "复核通过", "结案"]],
+                         [0, 1, 2, 3, 4, 5])
+
+    def test_real_id_admitted(self):
+        for tid in ["DS-DE-256", "DS-DEV-051", "DS-QA-184", "SL-DEV-052", "DS-AR-046"]:
+            ok, _ = sm.id_allowed(tid)
+            self.assertTrue(ok, tid)
+        self.assertEqual(sm.line_section("SL-DEV-052"), "SL")
+        self.assertEqual(sm.line_section("DS-DE-256"), "DS")
+        self.assertEqual(sm.role_segment("DS-DEV-051"), "DEV")
+
+    def test_proto_ids_rejected(self):
+        ok, msg = sm.id_allowed("T-9001")
+        self.assertFalse(ok)
+        self.assertIn("废弃", msg)
+        for bad in ["DS-XX-1", "DS-DEV", "PM-935", "DS-DE-256X", "SL-PM-01", "DS-DEV-5"]:
+            self.assertFalse(sm.id_allowed(bad)[0], bad)
+
+
+class TestAuthoritySelfCheck(unittest.TestCase):
+    """C3：映射表漂移防线——真 01 原文必须一致；构造漂移样例必须报差。"""
+
+    def test_selfcheck_passes_on_repo(self):
+        p = REPO_ROOT / "虚拟团队" / "纲领" / "01-状态与流程定义.md"
+        self.assertEqual(sm.selfcheck(p), [])
+
+    def test_selfcheck_detects_drift(self):
+        bad = Path(__file__).resolve().parent / "tests" / "fixtures" / "01-漂移样例-缺复核通过.md"
+        diff = sm.selfcheck(bad)
+        self.assertTrue(diff, "漂移样例未检出，防线失效")
+        self.assertIn("复核通过", diff[0])
+
+
+class TestSafeWriteGuard(unittest.TestCase):
+    """C1：骨架写索引/台账/流水 → 拒 + 留痕。"""
+
+    def test_authority_files_forbidden(self):
+        for f in [REPO_ROOT / "虚拟团队/流转/00-任务闭环索引.md",
+                  REPO_ROOT / "虚拟团队/05-台账.md",
+                  REPO_ROOT / "虚拟团队/流转/01-任务变更流水.md"]:
+            with self.assertRaises(SafeWriteError):
+                safeio.guard_write(f)
+
+    def test_outside_v1_forbidden(self):
+        for f in [REPO_ROOT / "src/backtest/engine.py",
+                  Path("/tmp/x.json")]:
+            with self.assertRaises(SafeWriteError):
+                safeio.guard_write(f)
+
+    def test_inside_v1_allowed(self):
+        p = safeio.guard_write(safeio.V1_ROOT / "state/_guard_test.json")
+        self.assertEqual(p.name, "_guard_test.json")
+
+    def test_violation_logged(self):
+        log = safeio.V1_ROOT / "state" / "violations.jsonl"
+        before = log.stat().st_size if log.exists() else 0
+        try:
+            safeio.guard_write(REPO_ROOT / "虚拟团队/05-台账.md", op="unit_test")
+        except SafeWriteError:
+            pass
+        self.assertGreater(log.stat().st_size, before, "违规未留痕")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

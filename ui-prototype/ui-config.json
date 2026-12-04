@@ -13,6 +13,7 @@
   "enableKeyboard": true,
   "dataStaleWarnDays": 3,
   "showFundFlow": true,
+  "bottomBarCollapsed": true,
 
   "_开关说明": {
     "showReviewPage": "复盘/账户页。开启前置：account_equity 有 ≥20 个交易日快照，且 trade_log 有 ≥30 笔真实成交。",
@@ -24,7 +25,8 @@
     "enableDrillDown": "数字下钻。关闭则所有指标不可点。",
     "enableKeyboard": "键盘快捷键：1-5 切页、N 记一笔、/ 搜索、Esc 关闭浮层。",
     "dataStaleWarnDays": "数据截止日落后 Warning 的交易日阈值。超过则在顶部状态条标黄。派生表沿用同一阈值。",
-    "showFundFlow": "个股技术条件卡显示「主力净流入」格。源 stock_l4_fund_flow_eastmoney（已到 2026-11-27）；接口未接入前格内显示「待接入」，不填 0。"
+    "showFundFlow": "个股技术条件卡显示「主力净流入」格。源 stock_l4_fund_flow_eastmoney（已到 2026-11-27）；接口未接入前格内显示「待接入」，不填 0。",
+    "bottomBarCollapsed": "底部面板首访折叠状态（DS-DEV-053）。true=首访折叠（主区=视口−48px，不强制遮挡）；false=首访展开。展开态默认高 280px，可拖拽 120px~视口60%，折叠/高度 localStorage 记忆优先于本开关。"
   },
 
   "_硬口径": {

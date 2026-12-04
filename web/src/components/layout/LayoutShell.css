@@ -14,10 +14,33 @@
 }
 
 .layout-body {
-  display: flex;
+  /* DS-DEV-053：flex 行方向时代 BottomBar 是右侧列——它不吃主区高度，
+   * 折叠/拖拽对主区无效（实测 main 恒 852）。改网格双行：
+   *   上行 = [标的池 | 主区]（列宽 auto=侧栏实际宽，264/80 随 antd Sider 内联值自适应，
+   *   与改动前 flex 行行为逐位一致、零重叠零硬编码），下行 = 底部面板全宽。
+   * 折叠态面板高 0 → 主区高 = 视口−48px；展开 280 → 主区高 = 视口−328px（派单 §一 算式）。
+   * 只改本文件（派单 §三 白名单），不动 LayoutShell.tsx DOM。 */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   flex: 1;
   overflow: hidden;
   min-height: 0;
+}
+
+/* 三个直接子元素的网格占位：上行[侧栏|主区]，下行[底部面板全宽] */
+.layout-body > aside {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.layout-body > main.main-view {
+  grid-column: 2;
+  grid-row: 1;
+}
+.layout-body > .bottom-bar {
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
 
 /* 侧边栏折叠状态 */
@@ -47,6 +70,64 @@
 
 .main-view-content {
   height: 100%;
+}
+
+/* 底部面板（DS-DEV-053：可折叠 + 拖拽调高；高度由 JS 内联驱动，默认 280、边界 120~视口60%） */
+.bottom-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-secondary);
+}
+
+/* 折叠态：高度 0 → 主区 = 视口 − 48px（TopBar） */
+.bottom-bar.collapsed {
+  height: 0 !important;
+  border-top: none;
+}
+
+/* 拖拽把手：上沿 6px，row-resize；单击=折叠 */
+.bottombar-drag {
+  flex: none;
+  height: 6px;
+  cursor: row-resize;
+  background: var(--border-light);
+  user-select: none;
+}
+.bottombar-drag:hover {
+  background: var(--border-color);
+}
+
+.bottombar-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* 折叠态右下角展开钮（fixed 逃出 height:0 容器；零阴影、圆角≤6、token 取色） */
+.bottombar-expand {
+  position: fixed;
+  right: 16px;
+  bottom: 8px;
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.bottombar-expand:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 /* 滚动条（暗色，圆角 4） */
