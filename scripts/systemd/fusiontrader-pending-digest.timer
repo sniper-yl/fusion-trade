@@ -1,0 +1,9 @@
+[Unit]
+Description=FusionTrader 待转发清单聚合 trigger · 每 30 分钟
+
+[Timer]
+# 每 30 分钟聚合卡单 → 待转发清单.md + 新卡单 notify-send 提醒。Persistent=true：错过触发点（如关机）开机补跑一次
+OnCalendar=*:0/30
+Persistent=true
+AccuracySec=1min
+Unit=fusiontrader-pending-digest.service

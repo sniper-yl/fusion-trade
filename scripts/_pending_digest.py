@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""待转发清单聚合器（B 方案）：扫 orchestrator 卡住单 → 生成单一转发清单 + notify-send 提醒。
+
+设计：
+- 只读 orchestrator 状态文件，不改任何状态（巡检纪律）
+- 输出 流转/待转发清单.md（工作文件，不入 git）
+- 新卡单（未见过）才 notify-send 弹窗，避免刷屏
+- 用法：python _pending_digest.py [--dry-run]
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ORCH = os.path.join(ROOT, "orchestrator", "v1")
+FLOW = os.path.join(ROOT, "虚拟团队", "流转")
+DIGEST = os.path.join(FLOW, "待转发清单.md")
+SEEN = os.path.join(ROOT, "data", ".digest_seen.json")
+
+
+def load_board() -> list[dict]:
+    """扫 tasks/*/*.json，返回活跃单（未结案）。"""
+    items = []
+    for state_dir in ("inbox", "check", "dev", "test"):
+        for path in sorted(glob.glob(os.path.join(ORCH, "tasks", state_dir, "*.json"))):
+            try:
+                d = json.load(open(path, encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                continue
+            items.append({
+                "id": d.get("task_id", os.path.basename(path)[:-5]),
+                "state": state_dir,
+                "index_row": d.get("index_row"),
+                "title": d.get("title", ""),
+            })
+    return items
+
+
+def hold_reason(task_id: str) -> str:
+    p = os.path.join(ORCH, "state", "hold", f"{task_id}.md")
+    if not os.path.exists(p):
+        return ""
+    for line in open(p, encoding="utf-8"):
+        if line.startswith("- 时间") or line.startswith("## 原因"):
+            continue
+        if line.strip() and not line.startswith("#") and not line.startswith("- 时间") and not line.startswith("## 原因") and not line.startswith("```"):
+            return line.strip().lstrip("- ").strip()
+    return ""
+
+
+def pending_files(task_id: str) -> list[str]:
+    out = []
+    for p in sorted(glob.glob(os.path.join(ORCH, "sessions", "*", f"PENDING_{task_id}.md"))):
+        out.append(os.path.relpath(p, ROOT))
+    return out
+
+
+def r11_pending(task_id: str) -> bool:
+    return os.path.exists(os.path.join(ORCH, "state", "todo", f"R11_{task_id}.md"))
+
+
+def action_for(item: dict) -> tuple[str, str]:
+    """返回（动作, 明细）。"""
+    tid = item["id"]
+    pend = pending_files(tid)
+    hold = hold_reason(tid)
+    if item["state"] == "test" and r11_pending(tid):
+        return "转发 R11 复核报告任务", f"state/todo/R11_{tid}.md → 测试/质量会话"
+    if item["state"] == "check":
+        if pend:
+            return "转发 PENDING", f"{pend[0]} → 数据工程会话"
+        return "转发派单提示词", "派单文件 §〇/§八 → 数据工程会话（执行后台账落回合）"
+    if item["state"] == "dev":
+        if hold:
+            return "处理 hold", hold or "await_done/drift"
+        if pend:
+            return "催 DONE 回执", f"{pend[0]} 已投，等执行方落盘"
+        return "推进/催办", "dev 态无 PENDING 无 hold，查台账回合"
+    if item["state"] == "inbox":
+        return "注册推进", "inbox 态未对齐索引，advance 对齐"
+    return "—", ""
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    board = load_board()
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+    lines = [f"# 待转发清单（自动生成 · {now}）", "",
+             "> 由 `_pending_digest.py` 每 30min 刷新；只列卡住需人工转发的单。", ""]
+    seen: dict[str, bool] = {}
+    if os.path.exists(SEEN):
+        try:
+            seen = json.load(open(SEEN, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            seen = {}
+
+    new_keys = []
+    for item in board:
+        act, detail = action_for(item)
+        if act == "—" and not item["state"] in ("dev",):
+            continue
+        key = item["id"]
+        entry = f"- **{item['id']}**（#{item['index_row']} · {item['state']}）{item['title'][:40]} → {act}：{detail}"
+        lines.append(entry)
+        if key not in seen:
+            new_keys.append(key)
+
+    lines += ["", "---", f"共 {len([l for l in lines if l.startswith('- **')])} 项待转发。"]
+    open(DIGEST, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
+    if args.dry_run:
+        print("\n".join(lines))
+        return 0
+
+    if new_keys:
+        seen.update({k: True for k in new_keys})
+        json.dump(seen, open(SEEN, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        msg = f"待转发清单更新：{len(new_keys)} 个新卡单（{', '.join(new_keys[:5])}）"
+        try:
+            subprocess.run(["notify-send", "FusionTrader PM", msg], timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError):
+            pass  # 无 D-Bus 环境静默降级
+        print(msg)
+    else:
+        print("无新卡单")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

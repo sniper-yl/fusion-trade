@@ -1,0 +1,16 @@
+[Unit]
+Description=FusionTrader 待转发清单聚合（卡单巡检 · B 方案 · 每 30min）
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/super/workbuddy/fusion-trade
+ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbuddy/fusion-trade/scripts/_pending_digest.py
+# 失败 30min 重试一次，最多 3 次（统一重试口径）
+Restart=on-failure
+RestartSec=1800
+StartLimitBurst=3
+StartLimitIntervalSec=86400
+
+[Install]
+WantedBy=multi-user.target
