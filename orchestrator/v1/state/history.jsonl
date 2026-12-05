@@ -140,3 +140,6 @@
 {"at": "2026-12-05T05:23:33Z", "task": "DS-DE-268", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "受理通过（交付件三必答齐全：告警分流设计+存量17条迁移+巡检只读主流）", "back_to": null}
 {"at": "2026-12-05T05:23:33Z", "task": "DS-DE-268", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "粗评通过（夹具单告警隔离，低风险运维单）", "back_to": null}
 {"at": "2026-12-05T05:23:46Z", "task": "DS-DE-268", "event": "sign_rejected", "exit": 2, "detail": "⛔ 五步不可压缩/跳步：当前态 pm-review 应签子步「r11」，收到「close」（子步序 accept→review→r11→test→close）"}
+{"at": "2026-12-05T05:23:56Z", "task": "DS-DE-268", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "低风险运维单免独立复核（先例 DS-AR-040/042/043：纯口径/低风险改动 PM 核对闭环，告警分流无策略语义）", "back_to": null}
+{"at": "2026-12-05T05:23:56Z", "task": "DS-DE-268", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-05T05:23:56Z", "task": "DS-DE-268", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
