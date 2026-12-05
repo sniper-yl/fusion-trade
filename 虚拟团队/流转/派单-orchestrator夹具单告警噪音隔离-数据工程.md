@@ -1,11 +1,25 @@
-# 派单 · orchestrator 夹具单告警噪音隔离 · 数据工程
+# 派单 · DS-DE-268 · orchestrator 夹具单告警噪音隔离 · 数据工程
 
 - 派单人：协调线 PM
 - 承接：数据工程会话
 - 日期：2026-12-05
-- 前置核实：DS-DE-0541 无重复（archive/ 为结案冻结快照，标准归档流，勿动）；DS-DE-DEV-052 在 test-review 正常待结案评审
+- 索引号：#553（待 PM 落索引表）
 
-## 一、背景
+## 〇、提示词（场景 B · PM 直接派单）
+
+```
+📌 提示词（给 数据工程，DS-DE-268）：
+① 身份：你是 FusionTrader 的 数据工程
+② 文件：/home/super/workbuddy/fusion-trade/虚拟团队/流转/派单-orchestrator夹具单告警噪音隔离-数据工程.md
+③ 性质：新派单
+④ 必读：
+   1. 派单文件 §一~§五（本文件）
+   2. orchestrator/v1/state/alarm.jsonl（存量告警现状）
+⑤ 交付：夹具单告警分流 alarm_fixture.jsonl + 存量 17 条迁移 + 巡检适配，验收见 §三
+注：本提示词为执行凭据，对应正式派单文件已落盘（台账回合 PM-977）。执行范围以派单文件 §一、§五 为限，超出即停手报 PM。
+```
+
+## 一、背景（前置核实）
 
 DS-DE-244 是编排器自测夹具单（index_override 指向 tests/fixtures/dsdev055/ 假索引/假台账），每次测试重跑会产生漂移告警（alarm.jsonl 累计 17 条 index_regress/drift），这些是**漂移探测器按设计正常工作的测试产出**，混在真实告警流里干扰每日巡检判读。
 

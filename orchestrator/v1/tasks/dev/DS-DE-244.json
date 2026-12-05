@@ -19,13 +19,15 @@
     }
   ],
   "last_check": {
-    "at": "2026-12-04T09:12:49Z",
+    "at": "2026-12-05T04:16:39Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
     "index_word": "执行中"
   },
-  "pending_at": {},
+  "pending_at": {
+    "dev": 1796444199.8504364
+  },
   "index_override": "tests/fixtures/dsdev055/索引样例-0505.md",
   "ledger_override": "tests/fixtures/dsdev055/台账样例-0505.md",
   "flow_override": "tests/fixtures/dsdev055/flow"
