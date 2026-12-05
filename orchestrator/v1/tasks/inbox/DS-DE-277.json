@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DE-277",
+  "index_row": 568,
+  "role": "DE",
+  "line": "DS",
+  "title": "写库前快照统一化改造backupAPI+轮转",
+  "state": "inbox",
+  "created_at": "2026-12-05T16:59:31Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T16:59:31Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
