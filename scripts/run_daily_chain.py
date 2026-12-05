@@ -273,11 +273,16 @@ def run_step_command(step: dict, target: str, chain_cfg: dict, backfill=None) ->
     cmd = cmd.replace("{backfill}", bf_arg)
     cmd = _exec_cmd(cmd)
     t0 = time.time()
-    proc = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True,
-                          text=True, timeout=3600 * 3)
-    return {"step_id": step["id"], "status": "ok" if proc.returncode == 0 else "failed",
-            "returncode": proc.returncode, "elapsed_s": round(time.time() - t0, 1),
-            "cmd": cmd, "tail": (proc.stdout or "")[-400:] + (proc.stderr or "")[-400:]}
+    try:
+        proc = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True,
+                              text=True, timeout=3600 * 3)
+        return {"step_id": step["id"], "status": "ok" if proc.returncode == 0 else "failed",
+                "returncode": proc.returncode, "elapsed_s": round(time.time() - t0, 1),
+                "cmd": cmd, "tail": (proc.stdout or "")[-400:] + (proc.stderr or "")[-400:]}
+    except subprocess.TimeoutExpired:
+        return {"step_id": step["id"], "status": "failed",
+                "elapsed_s": round(time.time() - t0, 1),
+                "cmd": cmd, "note": "timeout after 3h（步骤超时，不阻塞后续步骤）"}
 
 
 def run_step_minute(step: dict, target: str, chain_cfg: dict, backfill=None) -> dict:
@@ -287,11 +292,16 @@ def run_step_minute(step: dict, target: str, chain_cfg: dict, backfill=None) -> 
         return {"step_id": step["id"], "status": "skipped", "reason": "no minute_cmd"}
     cmd = _exec_cmd(cmd)
     t0 = time.time()
-    proc = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True,
-                          text=True, timeout=1800)
-    return {"step_id": step["id"], "status": "ok" if proc.returncode == 0 else "failed",
-            "returncode": proc.returncode, "elapsed_s": round(time.time() - t0, 1),
-            "cmd": cmd, "note": "detect_only：min_bar=0 是设计口径，不自动入库"}
+    try:
+        proc = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True,
+                              text=True, timeout=1800)
+        return {"step_id": step["id"], "status": "ok" if proc.returncode == 0 else "failed",
+                "returncode": proc.returncode, "elapsed_s": round(time.time() - t0, 1),
+                "cmd": cmd, "note": "detect_only：min_bar=0 是设计口径，不自动入库"}
+    except subprocess.TimeoutExpired:
+        return {"step_id": step["id"], "status": "failed",
+                "elapsed_s": round(time.time() - t0, 1),
+                "cmd": cmd, "note": "timeout after 1800s（S3 分钟线检测超时，不阻塞后续步骤）"}
 
 
 # ------------------------------------------------------------ main flow ----
