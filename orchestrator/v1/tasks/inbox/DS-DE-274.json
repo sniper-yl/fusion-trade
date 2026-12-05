@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DE-274",
+  "index_row": 559,
+  "role": "DE",
+  "line": "DS",
+  "title": "fundflow告警unit修复与264遗留收尾",
+  "state": "inbox",
+  "created_at": "2026-12-05T11:36:08Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T11:36:08Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
