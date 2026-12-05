@@ -1508,6 +1508,41 @@ def market_indices():
     }
 
 
+@app.get("/api/market/index-kline")
+def market_index_kline(code: str):
+    """DS-DEV-062 指数 K 线端点：读 index_daily（index_daily 视图，只读 mode=ro）。
+
+    口径与个股 kline 一致：{trade_date, open, high, low, close}（volume 视图未含，
+    TradingChart 当前不消费 volume series——如实返回可用字段，不造数）。
+    非法 code/无数据：返回空 kline 数组（200 空态，不 500，R-2 反例）。
+    """
+    conn = sqlite3.connect("file:data/store_sys_benchmark.db?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only=ON")
+    try:
+        # DS-DEV-062 R7 修正：原写 ORDER BY ASC LIMIT 200 取到 1990 起最早 200 日
+        #（实测 000001.SH 末条 1991-09-30，图表显示远古历史）——应取最近 200 日。
+        # 子查询 DESC LIMIT 200 取最近窗口，外层 ASC 恢复时间正序供图表消费。
+        rows = conn.execute(
+            """SELECT trade_date, open, high, low, close FROM
+               (SELECT trade_date, open, high, low, close FROM index_daily
+                WHERE code=? ORDER BY trade_date DESC LIMIT 200)
+               ORDER BY trade_date ASC""",
+            (code,)
+        ).fetchall()
+        kline = [{
+            "trade_date": r["trade_date"],
+            "open": round(float(r["open"]), 4),
+            "high": round(float(r["high"]), 4),
+            "low": round(float(r["low"]), 4),
+            "close": round(float(r["close"]), 4),
+        } for r in rows]
+    except Exception:
+        kline = []  # 无源不返回（禁 mock）
+    conn.close()
+    return {"kline": kline, "verification_status": UNVERIFIED}
+
+
 @app.get("/api/market/judgement")
 def market_judgement():
     """当日研判（stage/basis/risk 上页，position_advice/allow_action/forbid_action 端点白名单排除）"""

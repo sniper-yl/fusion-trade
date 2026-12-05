@@ -125,6 +125,11 @@ export const api = {
       : Promise.resolve(null),
   marketBreadth: () => get<MarketBreadthResp>('/api/market/breadth'),
   marketIndices: () => get<MarketIndicesResp>('/api/market/indices'),
+  // DS-DEV-062：指数 K 线（index_daily 只读；volume 视图未含，如实不返）
+  marketIndexKline: (code: string) =>
+    get<{ kline: { trade_date: string; open: number; high: number; low: number; close: number }[]; verification_status: string }>(
+      `/api/market/index-kline?code=${encodeURIComponent(code)}`,
+    ),
   marketJudgement: () => get<MarketJudgementResp>('/api/market/judgement'),
   backtestConfig: (runId?: string) =>
     get<BacktestConfigResp>(`/api/backtest/config${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),

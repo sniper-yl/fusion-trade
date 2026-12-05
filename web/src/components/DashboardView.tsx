@@ -166,7 +166,7 @@ export const DashboardView: React.FC = () => {
         <Card
           title={
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {INDEX_NAMES[selectedIndex] ?? selectedIndex} 走势（日K）
+              {INDEX_NAMES[selectedIndex] ?? selectedIndex} 走势 · 日K（分时数据未就绪，当前展示日K）
               <Select
                 size="small"
                 value={selectedIndex}

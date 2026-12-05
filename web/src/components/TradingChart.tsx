@@ -9,7 +9,9 @@ import { Card, Select, Space, Tooltip, Button, Tag } from 'antd';
 
 type KlineItem = {
   trade_date: string;
-  open?: number; high?: number; low?: number; close: number; volume: number;
+  // DS-DEV-062：volume 改可选——index_daily 视图未含 volume 字段（指数日K如实不返），
+  // TradingChart 当前不消费 volume series（volumes 变量未 push 进 option）
+  open?: number; high?: number; low?: number; close: number; volume?: number;
 };
 
 interface ChartProps {
