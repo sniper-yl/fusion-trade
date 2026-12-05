@@ -44,6 +44,10 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# [DE-275 磁盘层] 写库/落盘前空间门槛（本脚本 requests timeout=5 与专用 flock 已合规）
+sys.path.insert(0, str(ROOT / "scripts"))
+import _disk_guard  # noqa: E402
 sys.path.insert(0, str(ROOT))          # 计划任务以脚本路径启动时 sys.path[0]=scripts/
 
 DB_PATH = ROOT / "data" / "fusiontrader.db"
@@ -420,6 +424,8 @@ def _window(hhmm: str):
 
 def main() -> int:
     global _CURRENT_LOG
+    # [DE-275 磁盘层] 样本落盘前空间门槛（requests timeout=5 与专用 flock 已合规，不重复加锁）
+    _disk_guard.abort_if_low_space("live_sampler_sina 落盘前")
     selftest = "--selftest" in sys.argv
     once = "--once" in sys.argv or selftest
     force = "--force" in sys.argv

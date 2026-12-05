@@ -30,6 +30,11 @@ PROD_DB = ROOT / "data" / "fusiontrader.db"
 RT_DB = ROOT / "data" / "store_sys_realtime.db"
 LOG_DIR = ROOT / "data" / "rt_poll_log"          # 降级事件 agent 侧日志（B62-02，不上页面）
 DEPLOY_DIR = ROOT / "data" / "dsdev011"
+
+# [DE-275 三层防护] 锁层 + WAL 治理公共模块
+sys.path.insert(0, str(ROOT / "scripts"))
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
 CST = timezone(timedelta(hours=8))
 POLL_INTERVAL_S = 4.0                            # 校准值：DE-053 实测刷新 3s + 新鲜阈值 5s，取 4s 落在 3~5s 区间
 SESSION_START, SESSION_END = "09:25", "15:05"    # 计划任务运行窗口
@@ -359,6 +364,12 @@ def main(argv) -> int:
         print("错误：--loop 不能与 --dry-run/--execute 同用")
         return 2
 
+    # [DE-275 锁层] 入口进程锁（并发跳过，不撞库不撞锁）
+    _proc_lock.acquire("rt_realtime_poll")
+    # [DE-275 磁盘层] 启动即检：实时库 WAL >1GB 先 checkpoint 再干活
+    _disk_guard.checkpoint_if_wal_over(RT_DB, context="rt_realtime_poll/startup")
+    _last_wal_ckpt = time.time()  # [DE-275] 每 4h 定期 TRUNCATE checkpoint 计时基准
+
     service = build_service()
     rconn = sqlite3.connect(str(RT_DB))
     rconn.execute("PRAGMA busy_timeout=60000")
@@ -387,6 +398,10 @@ def main(argv) -> int:
                 log.info("盘后/非交易时段无实时报价，预期降级，退出码 0（%d 个标的未写入）", summary["failed"])
         else:
             while True:
+                # [DE-275 磁盘层] 实时库 WAL 每 4h 定期 TRUNCATE checkpoint（防 9.5GB 库 WAL 膨胀）
+                if time.time() - _last_wal_ckpt >= 4 * 3600:
+                    _disk_guard.wal_checkpoint(RT_DB, "TRUNCATE")
+                    _last_wal_ckpt = time.time()
                 hm = datetime.now(CST).strftime("%H:%M")
                 if not (SESSION_START <= hm <= SESSION_END):
                     log.info("非交易时段（%s，窗口 %s-%s），休眠 60s", hm, SESSION_START, SESSION_END)

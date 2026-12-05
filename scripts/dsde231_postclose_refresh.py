@@ -27,6 +27,11 @@ from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# [DE-275 三层防护] 锁层 + 磁盘层（盘后刷新链与 daily-chain 并发撞锁防护）
+sys.path.insert(0, str(ROOT / "scripts"))
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
 DB = ROOT / "data" / "fusiontrader.db"
 LOG_DIR = ROOT / "data" / "dsde231"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -106,6 +111,10 @@ def adj_ready(td: str) -> tuple[bool, int, int]:
 
 
 def main(check_only: bool = False, trade_date: str = None) -> int:
+    # [DE-275 锁层+磁盘层] 与 daily-chain/fundflow 并发撞锁防护 + 写库前空间门槛
+    _proc_lock.startup_guard("postclose_refresh",
+                             dbs=[ROOT / "data" / "fusiontrader.db"])
+    _disk_guard.abort_if_low_space("dsde231 盘后刷新写库前")
     if trade_date:
         td = trade_date
     else:

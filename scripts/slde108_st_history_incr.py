@@ -23,6 +23,10 @@ from pathlib import Path
 # 【DS-DE-227 R-1】路径改为 __file__ 推导仓库根（原 Windows 盘符硬编码，Ubuntu 无 D 盘挂载，data/de080/ 从未在服务器产出）
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
+
+# [DE-275 磁盘层] 写库前空间门槛（本脚本无网络：本地增量计算，网络层不适用）
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _disk_guard  # noqa: E402
 WORK = ROOT / "data" / "slde108"
 WORK.mkdir(parents=True, exist_ok=True)
 
@@ -49,6 +53,7 @@ def main():
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     mode = "APPLY" if APPLY else "DRYRUN"
     print(f"=== SL-DE-108 ST 按日补齐 ({mode}) {ts} ===")
+    _disk_guard.abort_if_low_space("slde108_st_history 写库前")
 
     conn = sqlite3.connect(str(DB), timeout=60)
     conn.execute("PRAGMA busy_timeout=60000")

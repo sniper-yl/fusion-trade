@@ -44,6 +44,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 ENTRY_ROUTE = ROOT / "scripts" / "dsde200_backfill_adjfactor_routeA.py"
 
+# [DE-275 三层防护] 锁层 + 磁盘层公共模块
+sys.path.insert(0, str(ROOT / "scripts"))
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
+
 
 def derive_window(conn, end: str) -> tuple[str, str]:
     """返回 (start, anchor_day)：锚点日=库内最近一个有非空 adj_factor 的交易日；
@@ -73,6 +78,10 @@ def main() -> int:
     ap.add_argument("--out-dir", default=str(ROOT / "data" / "dsde242"))
     ap.add_argument("--phase-only", default="main", choices=["main", "hist270", "both"])
     args = ap.parse_args()
+
+    # [DE-275 锁层+磁盘层] 进程锁（与链/其他回补互斥）+ 写库前空间门槛
+    _proc_lock.startup_guard("dsde242_adjfactor", dbs=[Path(args.db)])
+    _disk_guard.abort_if_low_space("dsde242 复权回补写库前")
 
     db_path = Path(args.db)
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)

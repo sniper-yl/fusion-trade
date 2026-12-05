@@ -52,6 +52,14 @@ CST = timezone(timedelta(hours=8))
 now_ts = lambda: datetime.now(CST).isoformat(timespec="seconds")
 
 ROOT = str(Path(__file__).resolve().parents[1])
+
+# [DE-275 三层防护] 锁层 + 磁盘层 + socket 超时兜底（baostock 连接无显式超时，12-01 挂死教训同源风险）
+sys.path.insert(0, str(Path(ROOT) / "scripts"))
+import _net_guard   # noqa: E402
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
+
+_net_guard.set_default_socket_timeout()
 PYEXE = sys.executable   # 原硬编码 Windows 解释器，改为当前解释器
 OUT = os.path.join(ROOT, "data", "de065")
 LOG = os.path.join(OUT, "baostock_monitor.log")
@@ -323,6 +331,9 @@ def main():
     args = ap.parse_args()
 
     os.makedirs(OUT, exist_ok=True)
+    # [DE-275 锁层+磁盘层] 常驻守护互斥 + 日志落盘前空间门槛
+    _proc_lock.startup_guard("de065_bmonitor")
+    _disk_guard.abort_if_low_space("de065 baostock 监控落盘前")
     frozen, reason, source = resolve_freeze()
 
     st = {

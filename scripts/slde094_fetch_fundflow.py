@@ -40,6 +40,12 @@ os.environ["no_proxy"] = "*"
 
 import requests  # noqa: E402
 
+# [DE-275 三层防护] 网络/磁盘/锁公共模块
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _net_guard   # noqa: E402
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 PROD_DB = ROOT / "data" / "fusiontrader.db"
 OUT_DIR = ROOT / "data" / "slde094"
@@ -55,8 +61,9 @@ MARKET_MAP = {"sh": "1", "sz": "0"}  # 东财 secid 市场前缀
 SLEEP_SEC = 1.0    # 限速：东财接口频率限制如实遵守、不暴力请求。1.0s/票（首轮 0.15s 跑 1.2h
                    # 后触发限流封禁，连续 29/30 票 RemoteDisconnected，故大幅降速）。
 MAX_RETRY = 4      # 单票失败重试上限
-REQ_TIMEOUT = 15   # ⚠️ 显式请求超时（秒）——akshare 内部 requests.get 无 timeout 会无限挂起，
-                   # 故本脚本绕过 akshare 高层函数、直接 requests 调同一端点并强制 timeout。
+REQ_TIMEOUT = (10, 15)  # [DE-275] 元组形态：连接 10s / 读取 15s（沿用本脚本更严读取帽）。
+                        # akshare 内部 requests.get 无 timeout 会无限挂起，故绕过高层、
+                        # 直连 requests 并强制显式超时。
 
 # —— 限流熔断（降低封禁风险核心）——
 CONSEC_FAIL_LIMIT = 8    # 连续失败达此数 → 判定限流/封禁，进入长冷却
@@ -125,6 +132,10 @@ def fetch_one(code, exch):
     mkt = MARKET_MAP.get(exch)
     if mkt is None:
         return [], "unsupported_exchange:%s" % exch
+    # [DE-275 网络层] 端点级熔断冷却期 → 不再请求主源（本脚本东财单源无备源，记 failed 不造数）
+    ep = "push2his.eastmoney.com:daykline_fetch"
+    if _net_guard.breaker_open(ep):
+        return [], "circuit_open:%s" % ep
     params = {
         "lmt": "0", "klt": "101", "secid": "%s.%s" % (mkt, num),
         "fields1": "f1,f2,f3,f7",
@@ -160,9 +171,11 @@ def fetch_one(code, exch):
                        "pct_chg": _num(p[12]),
                        "as_of": _now()}
                 rows.append(rec)
+            _net_guard.record_ok(ep)
             return rows, None
         except Exception as e:  # noqa: BLE001
             last_err = "%s: %s" % (type(e).__name__, str(e)[:120])
+            _net_guard.record_fail(ep)  # [DE-275] 逐请求失败入熔断窗口
             time.sleep(min(1.5 * attempt, 6.0))  # 指数退避后重试
     return [], "retry_exhausted(%d): %s" % (MAX_RETRY, last_err)
 
@@ -170,9 +183,9 @@ def fetch_one(code, exch):
 def write_jsonl(code, rows):
     safe = code.replace(".", "_")
     path = RAW_DIR / ("%s.jsonl" % safe)
-    with open(path, "w", encoding="utf-8") as f:
-        for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    # [DE-275 磁盘层] 原子写：临时文件完整 → fsync → rename 覆盖（不写残数）
+    body = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    _disk_guard.atomic_write_text(path, body)
     return path
 
 
@@ -184,6 +197,9 @@ def main():
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     RAW_DIR.mkdir(parents=True, exist_ok=True)
+    # [DE-275 锁层+磁盘层] 进程锁 + 落盘前空间门槛（不足 abort，不写残数）
+    _proc_lock.startup_guard("slde094_fetch_fundflow")
+    _disk_guard.abort_if_low_space("slde094_fetch 落盘前")
 
     universe = load_universe()
     if args.limit > 0:
@@ -221,6 +237,11 @@ def main():
             done[code] = {"status": "failed", "rows": 0, "error": err,
                           "as_of": _now()}
             fail_n += 1
+            # [DE-275 网络层] 端点熔断冷却中：继续逐票空转无意义，停轮如实登记覆盖率
+            if err.startswith("circuit_open"):
+                _log("端点熔断冷却中（%s），停止本轮采集（ok=%d fail=%d，"
+                     "剩余票未请求，可 --resume 于熔断解除后续跑）" % (err, ok_n, fail_n))
+                break
             consec_fail += 1
             # —— 限流熔断：连续失败达阈值 → 判定限流/封禁 → 长冷却（指数退避）——
             if consec_fail >= CONSEC_FAIL_LIMIT:
@@ -243,12 +264,10 @@ def main():
             eta = (total - i) / rate if rate > 0 else 0
             _log("进度 %d/%d ok=%d fail=%d rows=%d (%.2f 票/s, ETA %.0fs)"
                  % (i, total, ok_n, fail_n, row_total, rate, eta))
-            CHECKPOINT.write_text(json.dumps(done, ensure_ascii=False, indent=0),
-                                  encoding="utf-8")
+            _disk_guard.atomic_write_json(CHECKPOINT, done)  # [DE-275] 原子写防半截 checkpoint
         time.sleep(SLEEP_SEC)
 
-    CHECKPOINT.write_text(json.dumps(done, ensure_ascii=False, indent=0),
-                          encoding="utf-8")
+    _disk_guard.atomic_write_json(CHECKPOINT, done)  # [DE-275] 原子写防半截 checkpoint
     _log("=== 采集结束 ok=%d fail=%d 总行=%d 耗时=%.0fs ==="
          % (ok_n, fail_n, row_total, time.time() - t0))
 

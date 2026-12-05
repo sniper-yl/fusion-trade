@@ -40,6 +40,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+# [DE-275 三层防护] 公共模块（编排逻辑本身零改动，仅入口守卫）
+sys.path.insert(0, str(ROOT / "scripts"))
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
 
 DEFAULT_CONFIG = ROOT / "config" / "daily_chain.yaml"
 
@@ -631,6 +635,12 @@ def main() -> int:
     p_rp.add_argument("--days", type=int, default=10)
     args = ap.parse_args()
     cfg = load_config(Path(args.config))
+    # [DE-275 锁层+磁盘层] run/backfill 互斥（12-04 链撞锁教训）+ 磁盘门槛；report 只读不加锁
+    if args.cmd in ("run", "backfill"):
+        _proc_lock.startup_guard("daily_chain",
+                                 dbs=[ROOT / "data" / "fusiontrader.db",
+                                      ROOT / "data" / "store_sys_realtime.db"])
+        _disk_guard.abort_if_low_space("daily_chain %s 启动" % args.cmd)
     if args.cmd == "run":
         return cmd_run(cfg, args)
     if args.cmd == "backfill":

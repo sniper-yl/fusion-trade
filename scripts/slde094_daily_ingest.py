@@ -3,9 +3,10 @@
 """SL-DE-094-D · DA-STR-08 资金流日更链路 + 历史回补（DS-DE-244/DS-DE-264 韧性收口版）
 
 数据源优先级（主备链，按日期维度选源，每行 source 标记，禁跨源混写/禁跨源对拍当双源验证）：
-  1. 主源：东财 push2his.eastmoney.com（daykline/kline，主力=超大+大，13 字段）
+  1. 主源：东财 datacenter-web.eastmoney.com RPT_DMSK_TS_FUNDFLOW（DC 报表，~12 页/天，全市场一次请求，主力=超大+大恒等式）
   2. 备源1：新浪 MoneyFlow 按日历史（单票逐日，netamount/opendate，字段映射到 13 列）
   3. 备源2：同花顺 akshare stock_fund_flow_individual_ths（累计排行，即时/3~20 日，仅净额，档位缺失置 NULL）
+     [降级路径] 东财 push2his（IP 级拉黑 2026-11-28~12-04，仅作注释保留，不入主链）
 
 采集：subprocess curl 直连（东财） / requests（新浪） / akshare（同花顺）
 限流：东财 6s±40% 批间隔 + 指数退避 2/4/8s；新浪/同花顺各自限频
@@ -18,7 +19,7 @@
   python scripts/slde094_daily_ingest.py --target-dates 2026-11-30,2026-12-01  # 指定回补日
   python scripts/slde094_daily_ingest.py --dry-run          # 只采集不写库（取证）
   python scripts/slde094_daily_ingest.py --limit 20         # 抽样（测试）
-  python scripts/slde094_daily_ingest.py --source eastmoney|sina|ths  # 强制指定源（测试）
+  python scripts/slde094_daily_ingest.py --source eastmoney_dc|sina|ths  # 强制指定源（测试）
 """
 from __future__ import annotations
 
@@ -34,6 +35,14 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+# [DE-275 三层防护] 网络/磁盘/锁公共模块 + 非 requests 通道 socket 超时兜底
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _net_guard   # noqa: E402
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
+
+_net_guard.set_default_socket_timeout()  # akshare(THS)/urllib 等无显式 timeout 通道兜底 30s
 
 # —— 清代理，强制直连（必须在任何网络调用前）——
 for _k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
@@ -57,6 +66,8 @@ SOURCE_THS = "ths"
 VENDOR_EASTMONEY = "eastmoney"
 VENDOR_SINA = "sina"
 VENDOR_THS = "ths"
+SOURCE_DC = "eastmoney_dc"
+VENDOR_DC = "eastmoney_dc"
 
 # 沪深 A 股前缀（不含北交所 8xx/4xx、不含退市）
 A_PREFIX = ("600", "601", "603", "605", "688", "689",
@@ -79,8 +90,16 @@ UT = "b2884a393a59ad64002292a3e90d46a5"
 FIELDS1 = "f1,f2,f3,f7"
 FIELDS2 = "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65"
 
+# [DS-DE-271] 东财 datacenter DC 报表（主源，替换 push2his 逐票）
+URL_DC = "https://datacenter-web.eastmoney.com/api/data/v1/get"
+DC_REPORT = "RPT_DMSK_TS_FUNDFLOW"
+DC_COLUMNS = ("ALL")
+
 # 新浪 MoneyFlow 按日历史端点（PM 探测已证可用）
-URL_SINA_MONEYFLOW = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_Bill.getBillList"
+URL_SINA_MONEYFLOW = ("https://vip.stock.finance.sina.com.cn/quotes_service/"
+                      "api/json_v2.php/MoneyFlow.ssl_qsfx_lscjfb")
+# [DS-DE-267 返工] 原 CN_Bill.getBillList 对任意参数恒返回 []（PM 三处实测，E2 真因=端点用错）。
+# 正确端点 MoneyFlow.ssl_qsfx_lscjfb：daima=sh600000（去点），单票一次返回约 1 年逐日历史。
 
 # 半截日阈值（R2 反例）：当日行数 < 90% × 标的池 → 中止
 HALF_DAY_RATIO = 0.90
@@ -304,11 +323,18 @@ def curl_fetch(secid: str, url: str = None) -> tuple:
 def fetch_eastmoney_with_retry(secid: str, code: str, endpoint_mode: str) -> tuple:
     name_or_err = ""
     base = URL_EASTMONEY_KLINE if endpoint_mode == "kline" else URL_EASTMONEY_DAYKLINE
+    ep = "push2his.eastmoney.com:%s" % endpoint_mode
+    # [DE-275 网络层] 端点级熔断冷却期 → 不请求主源，直接按既有 circuit_break 路径切备源
+    if _net_guard.breaker_open(ep):
+        return [], "", ("circuit_break: endpoint_circuit_open(%s)" % endpoint_mode), \
+            "circuit_break"
     for attempt in range(MAX_RETRY + 1):
         klines, name_or_err = curl_fetch(secid, base)
         if klines:
+            _net_guard.record_ok(ep)  # [DE-275] 成功清零失败窗口
             return klines, name_or_err, None, "ok"
         err_lower = (name_or_err or "").lower()
+        _net_guard.record_fail(ep)  # [DE-275] 逐请求失败累计（1h≥5 → 熔断 30min）
         # 封禁指纹识别：RemoteDisconnected/ConnectionResetError + push2 host → 立即熔断不重试
         if any(x in err_lower for x in ("remotedisconnected", "connectionreset", "connection reset")):
             return [], "", f"circuit_break: {err_lower}", "circuit_break"
@@ -322,66 +348,79 @@ def fetch_eastmoney_with_retry(secid: str, code: str, endpoint_mode: str) -> tup
 # ---------------- 新浪 MoneyFlow 采集（备源1） ----------------
 
 def fetch_sina_moneyflow(code: str, target_dates: set) -> list:
-    """调用新浪 CN_Bill.getBillList 获取单票历史资金流。
-    返回标准化记录列表，字段映射到 13 列（档位缺失置 NULL，不造数）。
+    """[DS-DE-267] 新浪 MoneyFlow.ssl_qsfx_lscjfb 单票历史资金流（一次拉取 ~1 年，本地筛日）。
+
+    字段映射（13 列口径，R1：无权威依据的档位一律 NULL，不猜口径）：
+      main_net_inflow/_pct ← NULL（[裁定C·PM-980] 对拍实证 netamount=r0~r3 之和≠东财 main=超大+大，
+                              口径异构不混写；netamount/ratioamount 原样留档取证、不入库）
+      close                ← trade（实测 600000 11-27=10.55 与东财一致）
+      pct_chg              ← changeratio×100（小数转百分比数，实测同口径）
+      super/large/medium/small 及 4 档 pct 共 8 列 ← NULL
+      （r0~r3_net 存在但口径未证：r0+r1≠netamount 而 r0+r1+r2+r3=netamount，
+        与东财 main=super+large 恒等式不符——档位原样留档取证，不入库）
+    重试/熔断纪律与既有实现一致：ConnectionError→circuit_break 上抛；其余异常→([], err)。
     """
     import requests
-    num, mkt = code.split(".")
-    symbol = f"{mkt}{num}"
-    
-    records = []
-    for trade_date in sorted(target_dates):
-        # 新浪 API 支持 opendate 参数按日查询
-        params = {"symbol": symbol, "opendate": trade_date}
+    mkt, num = code.split(".")  # 'sh.600000' → mkt=sh, num=600000（勿颠倒）
+    daima = f"{mkt}{num}"  # 东财格式 sh.600000 → 新浪 daima=sh600000（去点）
+
+    for attempt in range(2):  # 软限流（200+[]）防御：退避 5s 重试一次（12-05 实测复现过）
         try:
             r = requests.get(
                 URL_SINA_MONEYFLOW,
-                params=params,
+                params={"page": 1, "num": 240, "sort": "opendate", "asc": 0,
+                        "daima": daima},
                 timeout=10,
-                headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn"},
+                headers={"User-Agent": "Mozilla/5.0",
+                         "Referer": "https://finance.sina.com.cn"},
                 proxies={"http": None, "https": None}
             )
             if r.status_code != 200:
                 return [], f"HTTP {r.status_code}"
             data = r.json()
-            if not data or not isinstance(data, list):
-                return [], f"empty or invalid response: {data}"
-            
-            # 解析新浪返回结构：每个元素含 opendate, netamount 等
-            for item in data:
-                if str(item.get("opendate", "")).replace("-", "") == trade_date.replace("-", ""):
-                    # netamount 为主力净流入（元），其他档位新浪按日历史可能无，置 NULL
-                    net = _num(item.get("netamount"))
-                    rec = {
-                        "code": code,
-                        "trade_date": trade_date,
-                        "close": None,
-                        "pct_chg": None,
-                        "main_net_inflow": net,
-                        "main_net_inflow_pct": None,
-                        "super_large_net_inflow": None,
-                        "super_large_net_inflow_pct": None,
-                        "large_net_inflow": None,
-                        "large_net_inflow_pct": None,
-                        "medium_net_inflow": None,
-                        "medium_net_inflow_pct": None,
-                        "small_net_inflow": None,
-                        "small_net_inflow_pct": None,
-                        "source": SOURCE_SINA,
-                        "vendor": VENDOR_SINA,
-                        "as_of": _now(),
-                    }
-                    records.append(rec)
-                    break
-            # 间隔 ≥60s 防延长封禁
-            time.sleep(1.5)
-            
+            if data and isinstance(data, list):
+                break
+            if attempt == 0:
+                time.sleep(5)
+                continue
+            return [], f"empty or invalid response: {str(data)[:80]}"
         except requests.exceptions.ConnectionError as e:
             # 封禁指纹：RemoteDisconnected → 立即熔断不重试
             raise RuntimeError(f"circuit_break: ConnectionError {e}")
         except Exception as e:
             return [], f"{type(e).__name__}: {e}"
-    
+
+    by_date = {str(d.get("opendate", "")): d for d in data}
+    records = []
+    for trade_date in sorted(target_dates):
+        item = by_date.get(trade_date)
+        if not item:
+            continue  # 新浪无该日行：如实跳过（缺日缺口由外层行数判据登记，不造数）
+        close = _num(item.get("trade"))
+        chg = _num(item.get("changeratio"))
+        # [DS-DE-267 裁定C·PM-980] 对拍实证 netamount=r0~r3 之和 ≠ 东财 main=超大+大（口径异构，
+        # 符号一致率 55%）→ main_net_inflow/_pct 置 NULL 不混写，只入库 close/pct_chg 实证价族。
+        rec = {
+            "code": code,
+            "trade_date": trade_date,
+            "close": close,
+            "pct_chg": (round(chg * 100, 4) if chg is not None else None),
+            "main_net_inflow": None,
+            "main_net_inflow_pct": None,
+            "super_large_net_inflow": None,
+            "super_large_net_inflow_pct": None,
+            "large_net_inflow": None,
+            "large_net_inflow_pct": None,
+            "medium_net_inflow": None,
+            "medium_net_inflow_pct": None,
+            "small_net_inflow": None,
+            "small_net_inflow_pct": None,
+            "source": SOURCE_SINA,
+            "vendor": VENDOR_SINA,
+            "as_of": _now(),
+        }
+        records.append(rec)
+    time.sleep(1.2)  # 限速（单票一次请求，1.2s/票；全市场约 1.7h，白天窗口可完成）
     return records, None
 
 
@@ -439,6 +478,138 @@ def fetch_ths_ranking(target_dates: set) -> dict:
     return {latest_date: records}, None
 
 
+# ---------------- 东财 datacenter DC 报表采集（主源） ----------------
+
+def fetch_dc_fundflow(target_dates: set) -> tuple:
+    """[DS-DE-271] 东财 datacenter-web RPT_DMSK_TS_FUNDFLOW 全市场按日一次请求。
+
+    替代 push2his 逐票采集（push2his IP 级拉黑 2026-11-28~12-04 降级为注释保留）。
+    全市场一天约 12 页 × 500 行 ≈ 5664 行，~15s 完成；非交易日 API 返回 0 行自动跳过。
+    字段映射（万元字段 × 10000 = 元，与库内既有东财原生行对齐）：
+      main_net_inflow/_pct   ← NET_INFLOW / NET_INFLOW_RATIO
+      super_large_net_inflow ← SUPERDEAL_NET / SUPERDEAL_NET_RATIO
+      large_net_inflow       ← BIGDEAL_NET / BIGDEAL_NET_RATIO
+      medium_net_inflow      ← MIDDEAL_NET / MIDDEAL_NET_RATIO
+      small_net_inflow       ← SMALLDEAL_NET / SMALLDEAL_NET_RATIO
+      close / pct_chg        ← CLOSE_PRICE / CHANGE_RATE
+      恒等式 main = 超大 + 大（extra_large 当前恒为 0，并入 main 不单列）
+    返回 ({trade_date: [records]}, error)；单源全市场请求，3 次重试 + 10s 冷却防空。
+    """
+    import requests
+
+    PAGE_SIZE = 500
+    RETRY = 3
+    COOLDOWN = 10
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Referer": "https://data.eastmoney.com/",
+    }
+    by_date = {}
+    for date in sorted(target_dates):
+        rows_all = []
+        page = 1
+        # 防空重试：全市场当日请求返回 0 行（网络抖动/限流空响应）时，3 次重试 + 10s 冷却。
+        # 非交易日（API 真返回 0 行）重试后仍 0 行，如实登记空，不造数（R1）。
+        got_any = False
+        for attempt in range(RETRY + 1):
+            while True:
+                params = {
+                    "reportName": DC_REPORT,
+                    "columns": DC_COLUMNS,
+                    "sortColumns": "SECURITY_CODE",
+                    "sortTypes": "1",
+                    "source": "WEB",
+                    "client": "WEB",
+                    "filter": f"(TRADE_DATE='{date}')",
+                    "pageSize": PAGE_SIZE,
+                    "pageNumber": page,
+                }
+                try:
+                    r = requests.get(
+                        URL_DC, params=params, timeout=25,
+                        headers=headers,
+                        proxies={"http": None, "https": None},
+                    )
+                    if r.status_code != 200:
+                        return {}, f"DC HTTP {r.status_code}"
+                    d = r.json()
+                    if not d.get("success"):
+                        return {}, f"DC api fail: {d.get('message')}"
+                    data = (d.get("result") or {}).get("data") or []
+                    total = ((d.get("result") or {}).get("count")) or 0
+                except requests.exceptions.ConnectionError as e:
+                    return {}, f"DC circuit_break: ConnectionError {e}"
+                except Exception as e:
+                    return {}, f"DC {type(e).__name__}: {e}"
+
+                for row in data:
+                    # SECUCODE '000001.SZ' → 'sz.000001'；'600000.SH' → 'sh.600000'
+                    secucode = str(row.get("SECUCODE", ""))
+                    if "." not in secucode:
+                        continue
+                    num, suf = secucode.split(".", 1)
+                    code = f"{suf.lower()}.{num}"
+
+                    def _wan(v):
+                        if v is None or v == "":
+                            return None
+                        try:
+                            return round(float(v) * 10000, 2)
+                        except (ValueError, TypeError):
+                            return None
+
+                    def _plain(v):
+                        if v is None or v == "":
+                            return None
+                        try:
+                            return float(v)
+                        except (ValueError, TypeError):
+                            return None
+
+                    rec = {
+                        "code": code,
+                        "trade_date": str(row.get("TRADE_DATE", ""))[:10],
+                        "close": _plain(row.get("CLOSE_PRICE")),
+                        "pct_chg": _plain(row.get("CHANGE_RATE")),
+                        "main_net_inflow": _wan(row.get("NET_INFLOW")),
+                        "main_net_inflow_pct": _plain(row.get("NET_INFLOW_RATIO")),
+                        "super_large_net_inflow": _wan(row.get("SUPERDEAL_NET")),
+                        "super_large_net_inflow_pct": _plain(row.get("SUPERDEAL_NET_RATIO")),
+                        "large_net_inflow": _wan(row.get("BIGDEAL_NET")),
+                        "large_net_inflow_pct": _plain(row.get("BIGDEAL_NET_RATIO")),
+                        "medium_net_inflow": _wan(row.get("MIDDEAL_NET")),
+                        "medium_net_inflow_pct": _plain(row.get("MIDDEAL_NET_RATIO")),
+                        "small_net_inflow": _wan(row.get("SMALLDEAL_NET")),
+                        "small_net_inflow_pct": _plain(row.get("SMALLDEAL_NET_RATIO")),
+                        "source": SOURCE_DC,
+                        "vendor": VENDOR_DC,
+                        "as_of": _now(),
+                    }
+                    rows_all.append(rec)
+
+                if len(data) < PAGE_SIZE:
+                    break
+                # 翻页上限保护（全市场约 12 页，留余量）
+                if total and page >= int((total + PAGE_SIZE - 1) // PAGE_SIZE):
+                    break
+                page += 1
+                time.sleep(1.0)  # 页间隔 1s，东财按源 IP 限流
+
+            got_any = len(rows_all) > 0
+            if got_any:
+                break
+            # 空数据 → 冷却 10s 重试（仅非交易日/真空会耗尽 RETRY 次）
+            if attempt < RETRY:
+                _log(f"  DC {date} 第 {attempt+1}/{RETRY} 次空响应，冷却 {COOLDOWN}s 重试")
+                time.sleep(COOLDOWN)
+
+        by_date[date] = rows_all
+        if not got_any:
+            _log(f"  DC {date} 重试后仍 0 行（非交易日或缺口），如实登记空")
+
+    return by_date, None
+
+
 # ---------------- 统一采集入口 ----------------
 
 ENDPOINT_MODE = "daykline"  # eastmoney: daykline/kline
@@ -470,12 +641,12 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False,
     total = len(universe)
     _log(f"标的池: {total} 票，目标日: {sorted(tgt)}, 源模式: {force_source or 'auto-fallback'}")
 
-    # 端点探测（仅东财需要）
-    if force_source is None or force_source == "eastmoney":
+    # 端点探测（仅强制指定 push2his 源时需要；主链走 DC 报表全市场一次请求，无需端点探测）
+    if force_source == "eastmoney":
         mode = probe_endpoint(secid_for(universe[0][0])) if universe else "daykline"
         _log(f"东财端点: {mode}（daykline=全字段；kline=同源降级 pct/close 留 NULL）")
     else:
-        mode = "daykline"  # 占位
+        mode = "daykline"  # 占位（DC/sina/ths 不走 push2his 端点探测）
 
     # 断点续跑
     done = {}
@@ -501,14 +672,15 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False,
     # 3) 若新浪也失败 → 切同花顺（全市场排行 1 次请求）
     # 4) 每行记录 source 字段，禁跨源混写
 
-    source_used = force_source or "eastmoney"
-    source_fallback_chain = ["eastmoney", "sina", "ths"]
+    source_used = force_source or "eastmoney_dc"
+    source_fallback_chain = ["eastmoney_dc", "sina", "ths"]
     current_source_idx = 0
 
     def try_source(src: str, codes_to_fetch: list) -> tuple:
         """尝试指定源采集，返回 (records_dict_by_date, error, next_source_idx)"""
         if src == "eastmoney":
-            # 东财逐票采集
+            # [DS-DE-271] 降级路径：push2his IP 级拉黑（2026-11-28~12-04），不入主链，仅作测试强制指定源
+            # 东财逐票采集（已降级，保留供 --source eastmoney 强制测试）
             records = []
             for code, exch in codes_to_fetch:
                 secid = secid_for(code)
@@ -548,7 +720,14 @@ def collect(target_dates: list, limit: int = 0, resume: bool = False,
             for r in records:
                 by_date.setdefault(r["trade_date"], []).append(r)
             return by_date, None, current_source_idx
-            
+
+        elif src == "eastmoney_dc":
+            # 主源：东财 datacenter DC 报表（全市场按日一次请求，~12 页/天）
+            by_date, err = fetch_dc_fundflow(tgt)
+            if err:
+                return {}, err, current_source_idx  # 切新浪
+            return by_date, None, current_source_idx
+
         elif src == "sina":
             # 新浪按日历史逐票（支持 opendate）
             all_records = []
@@ -654,13 +833,18 @@ def _flatten_records(stat: dict) -> list:
 
 # ---------------- 写库（DS-DE-008 六步） ----------------
 
-def _range_fingerprint(db_path: Path, table: str, dates: list) -> dict:
+def _range_fingerprint(db_path: Path, table: str, dates: list, source: str = None) -> dict:
     con = _connect_ro(db_path)
     con.execute("PRAGMA query_only=1")
     total_in_range = 0
     by_date = {}
     for d in sorted(set(dates)):
-        n = con.execute(f"SELECT COUNT(*) FROM {table} WHERE trade_date=?", (d,)).fetchone()[0]
+        if source:
+            n = con.execute(
+                f"SELECT COUNT(*) FROM {table} WHERE trade_date=? AND source=?",
+                (d, source)).fetchone()[0]
+        else:
+            n = con.execute(f"SELECT COUNT(*) FROM {table} WHERE trade_date=?", (d,)).fetchone()[0]
         by_date[d] = n
         total_in_range += n
     con.close()
@@ -668,6 +852,8 @@ def _range_fingerprint(db_path: Path, table: str, dates: list) -> dict:
 
 
 def stage_backup() -> Path:
+    # [DE-275 磁盘层] 整库快照前空间门槛：不足 abort，不写残数
+    _disk_guard.abort_if_low_space("slde094 stage_backup 整库快照")
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     bk = BACKUP_DIR / f"fusiontrader_before_{ts}.db"
@@ -705,7 +891,10 @@ def stage_replica(records: list, dates: list) -> dict:
                [r.get("source", SOURCE_EASTMONEY), r.get("vendor", VENDOR_EASTMONEY), r.get("as_of"), ing] for r in records]
     try:
         for d in sorted(set(dates)):
-            con.execute(f"DELETE FROM {TABLE} WHERE trade_date=?", (d,))
+            # [DS-DE-271] PK 迁移后多源并存：只删本次采集 source 的行，不动其他源（sina/ths/eastmoney）
+            src_val = records[0].get("source", SOURCE_EASTMONEY) if records else SOURCE_EASTMONEY
+            con.execute(
+                f"DELETE FROM {TABLE} WHERE trade_date=? AND source=?", (d, src_val))
         con.executemany(
             f"INSERT OR REPLACE INTO {TABLE}({','.join(cols)}) VALUES({ph})", payload)
         con.commit()
@@ -715,21 +904,23 @@ def stage_replica(records: list, dates: list) -> dict:
         _log(f"② 副本写入异常: {type(e).__name__}: {e} -> 中止，不动主库")
         sys.exit(2)
 
-    fp = _range_fingerprint(rep, TABLE, dates)
+    fp = _range_fingerprint(rep, TABLE, dates, source=src_val)
+    # [DS-DE-271] 多源并存：副本验证只查本次 source 的行（副本表只含本次源）
+    src_val = records[0].get("source", SOURCE_EASTMONEY) if records else SOURCE_EASTMONEY
     nonnull_main = con.execute(
         f"SELECT COUNT(*) FROM {TABLE} WHERE main_net_inflow IS NOT NULL "
-        f"AND trade_date IN ({','.join('?' * len(dates))})",
-        tuple(sorted(set(dates)))).fetchone()[0]
+        f"AND trade_date IN ({','.join('?' * len(dates))}) AND source=?",
+        tuple(sorted(set(dates))) + (src_val,)).fetchone()[0]
     bad_ident = con.execute(
         f"SELECT COUNT(*) FROM {TABLE} WHERE main_net_inflow IS NOT NULL "
         f"AND super_large_net_inflow IS NOT NULL AND large_net_inflow IS NOT NULL "
         f"AND ABS(main_net_inflow - (super_large_net_inflow + large_net_inflow)) > 1 "
-        f"AND trade_date IN ({','.join('?' * len(dates))})",
-        tuple(sorted(set(dates)))).fetchone()[0]
+        f"AND trade_date IN ({','.join('?' * len(dates))}) AND source=?",
+        tuple(sorted(set(dates))) + (src_val,)).fetchone()[0]
     ncode = con.execute(
         f"SELECT COUNT(DISTINCT code) FROM {TABLE} "
-        f"WHERE trade_date IN ({','.join('?' * len(dates))})",
-        tuple(sorted(set(dates)))).fetchone()[0]
+        f"WHERE trade_date IN ({','.join('?' * len(dates))}) AND source=?",
+        tuple(sorted(set(dates))) + (src_val,)).fetchone()[0]
     con.close()
 
     checks = {
@@ -752,11 +943,17 @@ def stage_main(records: list, dates: list) -> dict:
     dates_sorted = sorted(set(dates))
     ph_d = ",".join("?" * len(dates_sorted))
 
-    fp_before = _range_fingerprint(PROD_DB, TABLE, dates_sorted)
-    (EVID / "fingerprint_before.json").write_text(
-        json.dumps({"as_of": _now(), "range": fp_before}, ensure_ascii=False, indent=2),
-        encoding="utf-8")
-    _log(f"③ 写前指纹(日期范围): {fp_before['total_in_range']} 行")
+    # [DS-DE-271] 多源并存：写前指纹只查本源行数（不动其他源）
+    src_val = records[0].get("source", SOURCE_EASTMONEY) if records else SOURCE_EASTMONEY
+    con_ro = _connect_ro(PROD_DB)
+    fp_before = {}
+    for d in dates_sorted:
+        cnt = con_ro.execute(
+            f"SELECT COUNT(*) FROM {TABLE} WHERE trade_date=? AND source=?",
+            (d, src_val)).fetchone()[0]
+        fp_before[d] = cnt
+    con_ro.close()
+    _log(f"③ 写前指纹(日期范围, 本源 {src_val}): {sum(fp_before.values())} 行")
 
     con = sqlite3.connect(PROD_DB)
     con.isolation_level = None
@@ -772,15 +969,20 @@ def stage_main(records: list, dates: list) -> dict:
     try:
         con.execute("BEGIN IMMEDIATE")
         for d in dates_sorted:
-            con.execute(f"DELETE FROM {TABLE} WHERE trade_date=?", (d,))
+            # [DS-DE-271] PK 迁移后多源并存：只删本次采集 source 的行，不动其他源
+            src_val = records[0].get("source", SOURCE_EASTMONEY) if records else SOURCE_EASTMONEY
+            con.execute(
+                f"DELETE FROM {TABLE} WHERE trade_date=? AND source=?", (d, src_val))
         con.executemany(
             f"INSERT OR REPLACE INTO {TABLE}({','.join(cols)}) VALUES({ph})", payload)
+        # [DS-DE-271] 多源并存：只校验本次 source 的行数，不校验全 range（含其他源）
+        src_val = records[0].get("source", SOURCE_EASTMONEY) if records else SOURCE_EASTMONEY
         n_in_range = con.execute(
-            f"SELECT COUNT(*) FROM {TABLE} WHERE trade_date IN ({ph_d})",
-            dates_sorted).fetchone()[0]
+            f"SELECT COUNT(*) FROM {TABLE} WHERE trade_date IN ({ph_d}) AND source=?",
+            tuple(dates_sorted) + (src_val,)).fetchone()[0]
         if n_in_range != len(records):
             raise RuntimeError(
-                f"短写：范围行数 {n_in_range} != 输入 {len(records)}")
+                f"短写：本源范围行数 {n_in_range} != 输入 {len(records)}")
         con.execute("COMMIT")
     except Exception as e:
         try:
@@ -792,20 +994,29 @@ def stage_main(records: list, dates: list) -> dict:
             json.dumps({"as_of": _now(), "error": f"{type(e).__name__}: {e}",
                         "action": "rollback", "dates": dates_sorted},
                        ensure_ascii=False, indent=2), encoding="utf-8")
-        return {"rolled_back": True, "range": {d: fp_before["dates"].get(d, 0)
+        return {"rolled_back": True, "range": {d: fp_before.get(d, 0)
                                                 for d in dates_sorted}}
     con.close()
-    _log(f"③ 主库写入完成，目标日期范围 rows={n_in_range}")
+    _log(f"③ 主库写入完成，目标日期范围 rows={n_in_range}（本源）")
 
-    fp_after = _range_fingerprint(PROD_DB, TABLE, dates_sorted)
+    # [DS-DE-271] 多源并存：diff 只查本源行数（不动其他源）
+    src_val = records[0].get("source", SOURCE_EASTMONEY) if records else SOURCE_EASTMONEY
+    con_ro = _connect_ro(PROD_DB)
+    fp_after = {}
+    for d in dates_sorted:
+        cnt = con_ro.execute(
+            f"SELECT COUNT(*) FROM {TABLE} WHERE trade_date=? AND source=?",
+            (d, src_val)).fetchone()[0]
+        fp_after[d] = cnt
+    con_ro.close()
     (EVID / "fingerprint_after.json").write_text(
         json.dumps({"as_of": _now(), "range": fp_after}, ensure_ascii=False, indent=2),
         encoding="utf-8")
 
     diff = {"range": {}, "target_dates": dates_sorted}
     for d in dates_sorted:
-        diff["range"][d] = {"before": fp_before["dates"].get(d, 0),
-                            "after": fp_after["dates"].get(d, 0)}
+        diff["range"][d] = {"before": fp_before.get(d, 0),
+                            "after": fp_after.get(d, 0)}
     (EVID / "diff.json").write_text(
         json.dumps(diff, ensure_ascii=False, indent=2), encoding="utf-8")
     _log(f"⑤ diff(日期范围): {json.dumps(diff['range'], ensure_ascii=False)}")
@@ -828,8 +1039,8 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="抽样（测试用）")
     ap.add_argument("--resume", action="store_true", help="断点续跑（跳过已 ok 票）")
     ap.add_argument("--skip-halfcheck", action="store_true", help="跳过半截日防护（测试用）")
-    ap.add_argument("--source", type=str, choices=["eastmoney", "sina", "ths"], default=None,
-                    help="强制指定源（测试用）：eastmoney/sina/ths")
+    ap.add_argument("--source", type=str, choices=["eastmoney_dc", "eastmoney", "sina", "ths"], default=None,
+                    help="强制指定源（测试用）：eastmoney_dc/sina/ths；eastmoney=降级 push2his 路径")
     args = ap.parse_args()
 
     if args.limit > 0 and not args.dry_run:
@@ -837,6 +1048,9 @@ def main():
         args.dry_run = True
 
     EVID.mkdir(parents=True, exist_ok=True)
+    # [DE-275 锁层+磁盘层] 进程锁（并发直接跳过，12-04 链撞锁教训）+ 写库前空间门槛
+    _proc_lock.startup_guard("slde094_daily_ingest", dbs=[PROD_DB])
+    _disk_guard.abort_if_low_space("slde094_daily_ingest 写库前")
 
     fallback_used = False
     if args.target_dates:

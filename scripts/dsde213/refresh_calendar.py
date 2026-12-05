@@ -29,6 +29,14 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# [DE-275 三层防护] 锁层 + 磁盘层 + socket 超时兜底（akshare 高层函数无显式 timeout）
+sys.path.insert(0, str(ROOT / "scripts"))
+import _net_guard   # noqa: E402
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
+
+_net_guard.set_default_socket_timeout()
 sys.path.insert(0, str(ROOT))
 
 DB_PATH = ROOT / "data" / "fusiontrader.db"
@@ -247,6 +255,9 @@ def main() -> int:
 
     EVID.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
+    # [DE-275 锁层+磁盘层] 日历续期互斥 + 写库前空间门槛
+    _proc_lock.startup_guard("calendar_refresh")
+    _disk_guard.abort_if_low_space("dsde213 日历续期写库前")
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     logp = LOG_DIR / "retry.log"
     today = date.today().isoformat()

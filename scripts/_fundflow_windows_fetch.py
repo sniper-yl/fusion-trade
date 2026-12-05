@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Windows 端 fundflow 回补抓取脚本（换 IP 抓东财 daykline）。
 
+⚠️ 已废弃（DEPRECATED，2026-12-05 · DS-DE-267 R7-3）：
+    新浪历史端点 MoneyFlow.ssl_qsfx_lscjfb 在 80 本机直连可用，无需跨机抓取东财。
+    本脚本与 universe CSV 留档不删（R7-3），仅作历史参考，勿再执行。
+
 用法：
   python _fundflow_windows_fetch.py --universe universe_20261204.csv \
       --start 2026-11-30 --end 2026-12-02 --out fundflow_1130_1202.csv

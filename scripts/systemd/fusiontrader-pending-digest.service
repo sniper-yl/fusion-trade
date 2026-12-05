@@ -11,6 +11,4 @@ Restart=on-failure
 RestartSec=1800
 StartLimitBurst=3
 StartLimitIntervalSec=86400
-
-[Install]
-WantedBy=multi-user.target
+# 无 [Install]：纯 timer 触发，不独立 enable（enable 会开机直跑一次，无意义）

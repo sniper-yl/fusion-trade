@@ -59,6 +59,10 @@ from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# [DE-275 磁盘层] 报告落盘前空间门槛（urlopen 已带 timeout 参数，网络层已合规）
+sys.path.insert(0, str(ROOT / "scripts"))
+import _disk_guard  # noqa: E402
 # DS-DE-145 R-6：计划任务以 python scripts/xxx.py 启动时 sys.path[0]=scripts/，
 # 不含项目根目录 → from src.gateway_discover import 会 ModuleNotFoundError。
 sys.path.insert(0, str(ROOT))
@@ -339,6 +343,10 @@ def main():
     ap.add_argument("--config", default=None,
                     help="交易所源配置路径（默认 config/dsde122/exchange_source.json；验收/反例测试用）")
     args = ap.parse_args()
+
+    # [DE-275 锁层+磁盘层] 月度抽查互斥 + 报告落盘前空间门槛
+    _proc_lock.startup_guard("dsde122_spotcheck")
+    _disk_guard.abort_if_low_space("dsde122 月度抽查落盘前")
 
     # DS-DE-251 R-1：单一交易所源。备源已废止（用户 2026-12-02 裁定），传入其他值明确拒绝，
     # 不静默回退、不发起任何网络请求。

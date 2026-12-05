@@ -37,6 +37,14 @@ from urllib3.util.retry import Retry
 
 # ---- 路径常量 ----
 ROOT = Path(__file__).resolve().parents[1]
+
+# [DE-275 三层防护] 锁层 + 磁盘层 + socket 超时兜底（requests 直调处已有 timeout=15）
+sys.path.insert(0, str(ROOT / "scripts"))
+import _net_guard   # noqa: E402
+import _disk_guard  # noqa: E402
+import _proc_lock   # noqa: E402
+
+_net_guard.set_default_socket_timeout()
 DB = ROOT / "data" / "fusiontrader.db"
 WORK = ROOT / "data" / "dsde118"          # R-5: 日志路径归位，DSDE118 自己的目录
 WORK.mkdir(parents=True, exist_ok=True)
@@ -612,6 +620,9 @@ def load_universe(conn):
 # ========== 主流程（DS-DE-008 六步）==========
 def main():
     force = "--force" in sys.argv
+    # [DE-275 锁层+磁盘层] 多实例互斥（防并发打 CNINFO）+ 写库前空间门槛
+    _proc_lock.startup_guard("dsde118_disclosure")
+    _disk_guard.abort_if_low_space("dsde118 披露调度写库前")
     limit = None
     if "--limit" in sys.argv:
         limit = int(sys.argv[sys.argv.index("--limit") + 1])
