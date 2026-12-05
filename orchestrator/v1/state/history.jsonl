@@ -232,3 +232,5 @@
 {"at": "2026-12-05T17:27:50Z", "task": "DS-DE-275", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-05T17:29:52Z", "task": "DS-DEV-062", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-05T17:29:52Z", "task": "DS-DEV-062", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-05T17:37:03Z", "task": "DS-DEV-062", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-05T17:37:03Z", "task": "DS-DEV-062", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
