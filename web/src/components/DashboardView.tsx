@@ -8,7 +8,7 @@
  * 红线：judgement 三禁字段零渲染；无源留空位+caption 禁 mock
  */
 import React, { useEffect, useState } from 'react';
-import { Card, Col, Row, Statistic, Tag, Empty, Typography, Alert, Space, Button, List, Modal } from 'antd';
+import { Card, Col, Row, Statistic, Tag, Empty, Typography, Alert, Space, Button, List, Modal, Select } from 'antd';
 import {
   api, type MarketBreadthResp, type MarketIndicesResp, type MarketJudgementResp,
   type DataSyncStatusResp, type MarketSessionResp,
@@ -31,13 +31,17 @@ function Caption({ text }: { text: string }) {
   return <div style={{ marginBottom: 12 }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
 }
 
-/** X-3：停更数值显示——null→「未更新」+ 截止日小字；真值→数字（禁 0 冒充） */
+/** X-3：停更数值显示——null→「未更新」+ 截止日小字（有日期才显，无日期显「停更中」禁悬空「—」）；真值→数字（禁 0 冒充） */
 function StaleValue({ v, staleSince, label }: { v: number | null | undefined; staleSince?: string | null; label?: string }) {
   if (v == null) {
     return (
-      <div>
+      /* DS-DEV-061 病灶③：固定渲染高度（44px=单值列两行基线），三列与单值列垂直基线一致 */
+      <div style={{ minHeight: 44 }}>
         <div className="fs-page" style={{ color: 'var(--text-muted)' }}>未更新</div>
-        <div className="fs-xs" style={{ color: 'var(--warn-text)' }}>未更新至 {staleSince ?? '—'}</div>
+        {/* DS-DEV-061 病灶②：staleSince 为 null 时禁悬空「—」——整行隐藏或「停更中」 */}
+        {staleSince
+          ? <div className="fs-xs" style={{ color: 'var(--warn-text)' }}>未更新至 {staleSince}</div>
+          : <div className="fs-xs" style={{ color: 'var(--warn-text)' }}>停更中</div>}
         {label ? <div className="fs-xs" style={{ color: 'var(--text-muted)' }}>{label}</div> : null}
       </div>
     );
@@ -62,6 +66,9 @@ export const DashboardView: React.FC = () => {
   const [sessionData, setSessionData] = useState<MarketSessionResp | null>(null);
   // X-6：数字下钻弹层
   const [drill, setDrill] = useState<{ title: string; rows: [string, string][] } | null>(null);
+  // DS-DEV-062：指数切换——当前选中指数 + 其 K 线数据（index_daily 只读）
+  const [selectedIndex, setSelectedIndex] = useState<string>('000001.SH');
+  const [indexKline, setIndexKline] = useState<{ trade_date: string; open: number; high: number; low: number; close: number }[]>([]);
 
   const loadSelection = async () => {
     setSelectionLoading(true);
@@ -73,6 +80,18 @@ export const DashboardView: React.FC = () => {
       setDataDateLagVal(0);
     } finally {
       setSelectionLoading(false);
+    }
+  };
+
+  // DS-DEV-062：指数切换——选中指数 → 拉 index_daily K 线（index-kline 端点只读）
+  const switchIndex = async (code: string) => {
+    setSelectedIndex(code);
+    setIndexKline([]);
+    try {
+      const res = await api.marketIndexKline(code);
+      setIndexKline(res.kline?.map(k => ({ ...k, volume: 0 })) ?? []);
+    } catch {
+      setIndexKline([]);  // 无源如实空态（禁 mock）
     }
   };
 
@@ -93,6 +112,7 @@ export const DashboardView: React.FC = () => {
   useEffect(() => {
     void load();
     void loadSelection();
+    void switchIndex(selectedIndex);  // DS-DEV-062：初始拉上证日K
   }, []);
 
   // X-5：三时段数据
@@ -142,13 +162,28 @@ export const DashboardView: React.FC = () => {
       <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
 
         {/* 大盘 K 线图（DS-DEV-057 病灶①：height 200→420，绘图区 88px→358px≥300 达标） */}
-        <Card title="上证指数分时走势" style={{ marginBottom: 16 }}>
+        {/* DS-DEV-062：指数切换——7 指数选择器 + index_daily 实数据（日K；分钟未就绪如实标注） */}
+        <Card
+          title={
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {INDEX_NAMES[selectedIndex] ?? selectedIndex} 走势（日K）
+              <Select
+                size="small"
+                value={selectedIndex}
+                onChange={switchIndex}
+                style={{ width: 160 }}
+                options={(indices?.indices ? Object.keys(indices.indices) : []).map(c => ({ value: c, label: INDEX_NAMES[c] ?? c }))}
+              />
+            </span>
+          }
+          style={{ marginBottom: 16 }}
+        >
           <TradingChart
-            code="000001.SH"
-            klineData={[]}
+            code={selectedIndex}
+            klineData={indexKline}
             height={420}
             width="100%"
-            availableCodes={[]}
+            availableCodes={indices?.indices ? Object.keys(indices.indices) : []}
           />
         </Card>
 
@@ -303,8 +338,8 @@ export const DashboardView: React.FC = () => {
               </Row>
               <Row gutter={16} style={{ marginTop: 8 }}>
                 <Col span={8}><Statistic title={DASHBOARD.breadthLianban} valueRender={() => <StaleValue v={lianban} staleSince={derivedStale} label={lianban == null ? '派生表停更' : undefined} />} /></Col>
-                <Col span={8}><Statistic title={DASHBOARD.breadthMaxBoard} valueRender={() => <StaleValue v={max_board} staleSince={derivedStale} label="pending（占位未实现）" />} /></Col>
-                <Col span={8}><Statistic title={DASHBOARD.breadthPrevLimitPerf} valueRender={() => <StaleValue v={prev_limit_perf} staleSince={derivedStale} label="pending（占位未实现）" />} /></Col>
+                <Col span={8}><Statistic title={DASHBOARD.breadthMaxBoard} valueRender={() => <StaleValue v={max_board} staleSince={derivedStale} />} /></Col>
+                <Col span={8}><Statistic title={DASHBOARD.breadthPrevLimitPerf} valueRender={() => <StaleValue v={prev_limit_perf} staleSince={derivedStale} />} /></Col>
               </Row>
               {/* X-3：停更提示（派生表落后 >0 交易日） */}
               {derivedStale && (limit_up == null || lianban == null || zhaaban == null) ? (

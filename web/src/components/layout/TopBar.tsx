@@ -191,7 +191,10 @@ export const TopBar: React.FC = () => {
           </span>
           <span className="freshness-item">
             派生表 <b className={staleFlag ? 'stale' : ''}>{freshness?.derivedLimitThrough ?? '—'}</b>
-            {staleFlag ? <i className="stale-note">未更新至 {freshness?.derivedLimitThrough ?? '—'}</i> : null}
+            {/* DS-DEV-061 病灶②：staleFlag 真但日期为 null 时禁「未更新至 —」悬空——整行隐藏 */}
+            {staleFlag && freshness?.derivedLimitThrough
+              ? <i className="stale-note">未更新至 {freshness.derivedLimitThrough}</i>
+              : null}
           </span>
           <span className="freshness-item">
             上次同步 <b>{lastSync ?? '—'}</b>
