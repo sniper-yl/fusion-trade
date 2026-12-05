@@ -165,9 +165,12 @@ def main() -> int:
         idx_text = ""
     for item in board:
         # 索引已结案/闭环的单（场景 B 单结案后状态机冻结留痕）不算待转发
+        # [PM-1009 修正] 只判状态单元格（第3列），不判整行——备注列出现「已闭环/结案」
+        # 字样（如「C1 已闭环（PM-1005）」）曾把活单 DS-DE-273 误判为已结案，漏出待转发清单
         idx_done = any(
             l.startswith("| **") and item["id"] in l
-            and ("结案" in l or "闭环" in l)
+            and len(l.split("|")) > 3
+            and ("结案" in l.split("|")[3] or "闭环" in l.split("|")[3])
             for l in idx_text.split("\n")
         )
         if idx_done:

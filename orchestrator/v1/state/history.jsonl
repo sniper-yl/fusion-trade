@@ -187,3 +187,5 @@
 {"at": "2026-12-05T10:43:36Z", "task": "DS-DE-272", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-05T10:43:46Z", "task": "DS-DE-272", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过（QA-204 PASS 红线0约束0：现态四指标独立复验零偏差、bj过滤+assert在位、CSV/live口径一致；CAVEAT 1=DE取证缺口已由QA补证，结案登记不阻塞）", "back_to": null}
 {"at": "2026-12-05T10:43:46Z", "task": "DS-DE-272", "event": "hold_resolved"}
+{"at": "2026-12-05T10:55:07Z", "task": "DS-DE-273", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-05T10:55:07Z", "task": "DS-DE-273", "event": "pending_feed", "stage": "test"}
