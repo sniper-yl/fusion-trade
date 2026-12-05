@@ -57,7 +57,7 @@ def main():
     # 1. 读取 stock_daily
     print("  读取 stock_daily（1400 万行）...")
     df = pd.read_sql(
-        "SELECT code, trade_date, open, high, low, close, volume, amount, source FROM stock_daily",
+        "SELECT code, trade_date, open, high, low, close, volume, amount, source FROM stock_daily WHERE trade_date >= '2026-12-01'",
         conn
     )
     print(f"  行数: {df.shape[0]}, 耗时 {time.time()-t0:.1f}s", flush=True)

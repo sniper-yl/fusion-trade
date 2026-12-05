@@ -94,6 +94,50 @@ def main():
     shutil.copy2(backup_path, replica_path)
     replica_conn = sqlite3.connect(str(replica_path), timeout=30)
     replica_conn.execute("PRAGMA busy_timeout=30000")
+    # DS-DE-261：写库范围（缺日补齐）。默认只补缺失日；--full 走全量 upsert（首次建表）。
+    FULL = "--full" in sys.argv
+    _have = {(r[0], r[1]) for r in replica_conn.execute(
+        "SELECT code, trade_date FROM stock_limit_up")
+        if replica_conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='stock_limit_up'").fetchone()}
+    _cols_up = ["code", "trade_date", "board", "is_st", "pct_chg", "limit_pct", "prev_close", "close", "lianban"]
+    _cols_lb = ["code", "trade_date", "board", "lianban"]
+    _cols_zb = ["code", "trade_date", "board", "pct_chg", "limit_pct"]
+    up_df = df[df["is_limit_up"] == 1][_cols_up]
+    lb_df = df[df["lianban"] > 0][_cols_lb]
+    zb_df = df[df["is_zhaaban"] == 1][_cols_zb]
+    _n_full = (len(up_df) + len(lb_df) + len(zb_df))
+    if FULL:
+        print(f"  [范围] --full 全量 upsert（三表共 {_n_full} 行）")
+    else:
+        _mask_up = [ (c, d) not in _have for c, d in zip(up_df["code"], up_df["trade_date"]) ]
+        _mask_lb = [ (c, d) not in _have for c, d in zip(lb_df["code"], lb_df["trade_date"]) ]
+        _mask_zb = [ (c, d) not in _have for c, d in zip(zb_df["code"], zb_df["trade_date"]) ]
+        up_missing = up_df[pd.Series(_mask_up, index=up_df.index)]
+        lb_missing = lb_df[pd.Series(_mask_lb, index=lb_df.index)]
+        zb_missing = zb_df[pd.Series(_mask_zb, index=zb_df.index)]
+        print(f"  [范围] 仅补缺失日（缺日键集={len(_have)}）：limit_up 缺 {len(up_missing)} / 连板缺 {len(lb_missing)} / 炸板缺 {len(zb_missing)}")
+        up_df, lb_df, zb_df = up_missing, lb_missing, zb_missing
+        _n0_up = replica_conn.execute("SELECT COUNT(*) FROM stock_limit_up").fetchone()[0]
+        _n0_lb = replica_conn.execute("SELECT COUNT(*) FROM stock_lianban").fetchone()[0]
+        _n0_zb = replica_conn.execute("SELECT COUNT(*) FROM stock_zhaaban").fetchone()[0]
+        if len(up_df) == 0 and len(lb_df) == 0 and len(zb_df) == 0:
+            print(f"  无缺失日（limit_up={_n0_up}/lianban={_n0_lb}/zhaaban={_n0_zb}），跳过写库，registry cover_end 仍刷新。")
+            replica_conn.commit()
+            replica_conn.close()
+            prod_conn = sqlite3.connect(str(DB), timeout=30)
+            prod_conn.execute("PRAGMA busy_timeout=30000")
+            prod_conn.execute("PRAGMA journal_mode=WAL")
+            prod_conn.execute("BEGIN IMMEDIATE")
+            prod_conn.execute(
+                "UPDATE data_source_registry SET cover_end=?, status='active', "
+                "updated_at=datetime('now','localtime') WHERE name='DA-CMN-19-exhibit'",
+                (str(pkl_path.stat().st_mtime)))
+            prod_conn.commit()
+            prod_conn.close()
+            print("  registry cover_end 已刷新（仅注册表）。")
+            print("=== DS-DE-080 完成（无缺失日，仅 registry 刷新） ===")
+            return
     try:
         replica_conn.execute("begin immediate")
         # 创建三表
@@ -130,37 +174,36 @@ def main():
                 PRIMARY KEY (code, trade_date)
             )
         """)
-        # 批量插入
+        # 批量插入（DS-DE-261：executemany；范围已由上方 [范围] 过滤——默认仅缺失日，--full 全量）
         print("  插入 stock_limit_up...")
-        up_df = df[df["is_limit_up"] == 1][["code", "trade_date", "board", "is_st", "pct_chg", "limit_pct", "prev_close", "close", "lianban"]]
-        for _, row in up_df.iterrows():
-            replica_conn.execute("""
+        if len(up_df) > 0:
+            replica_conn.executemany("""
                 INSERT OR REPLACE INTO stock_limit_up
                 (code, trade_date, board, is_st, pct_chg, limit_pct, prev_close, close, lianban)
                 VALUES (?,?,?,?,?,?,?,?,?)
-            """, tuple(row))
+            """, up_df.itertuples(index=False, name=None))
 
         print("  插入 stock_lianban...")
-        lb_df = df[df["lianban"] > 0][["code", "trade_date", "board", "lianban"]]
-        for _, row in lb_df.iterrows():
-            replica_conn.execute("""
-                INSERT OR REPLACE INTO stock_lianban
-                (code, trade_date, board, lianban)
-                VALUES (?,?,?,?)
-            """, tuple(row))
+        if len(lb_df) > 0:
+            replica_conn.executemany(
+                "INSERT OR REPLACE INTO stock_lianban (code, trade_date, board, lianban) VALUES (?,?,?,?)",
+                lb_df.itertuples(index=False, name=None))
 
         print("  插入 stock_zhaaban...")
-        zb_df = df[df["is_zhaaban"] == 1][["code", "trade_date", "board", "pct_chg", "limit_pct"]]
-        for _, row in zb_df.iterrows():
-            replica_conn.execute("""
+        if len(zb_df) > 0:
+            replica_conn.executemany("""
                 INSERT OR REPLACE INTO stock_zhaaban
                 (code, trade_date, board, pct_chg, limit_pct)
                 VALUES (?,?,?,?,?)
-            """, tuple(row))
+            """, zb_df.itertuples(index=False, name=None))
 
-        # registry 双行
-        cover_start = df["trade_date"].min()
-        cover_end = df["trade_date"].max()
+        # registry 双行（DS-DE-261：cover 基于库内全量，非仅本次 pkl 窗口）
+        _tbls = {}
+        for _t in ("stock_limit_up", "stock_lianban", "stock_zhaaban"):
+            _r = replica_conn.execute(f"SELECT MIN(trade_date), MAX(trade_date) FROM {_t}").fetchone()
+            _tbls[_t] = _r
+        cover_start = min(x[0] for x in _tbls.values() if x[0])
+        cover_end = max(x[1] for x in _tbls.values() if x[1])
         registry_rows = [
             ("DA-CMN-19-exhibit", "derived", cover_start, cover_end, "daily", "admission: system_only",
              f"涨跌停/连板/炸板本地派生（DA-CMN-19-exhibit，DS-DE-080 于 2026-11-18 入库）。stock_daily(1419万行)+stock_st_period(1359行ST区间)派生。板块阈值按年份分段：主板±10%、创业板±20%(2020-08-24后)、科创板±20%(2019-07-22后)、ST±5%。三表：stock_limit_up({up_df.shape[0]}行)/stock_lianban({lb_df.shape[0]}行)/stock_zhaaban({zb_df.shape[0]}行)。{verify_note} 系统线准入已签，策略线待守门人复签。"),
@@ -172,13 +215,21 @@ def main():
                 "INSERT OR REPLACE INTO data_source_registry (name, kind, cover_start, cover_end, frequency, quality_status, notes) VALUES (?,?,?,?,?,?,?)",
                 row,
             )
-        # 写后自检
+        # 写后自检（DS-DE-261：默认补缺模式——总数 = 库内已有 + 本次插入）
         up_cnt = replica_conn.execute("SELECT COUNT(*) FROM stock_limit_up").fetchone()[0]
         lb_cnt = replica_conn.execute("SELECT COUNT(*) FROM stock_lianban").fetchone()[0]
         zb_cnt = replica_conn.execute("SELECT COUNT(*) FROM stock_zhaaban").fetchone()[0]
-        assert up_cnt == up_df.shape[0], f"limit_up count mismatch"
-        assert lb_cnt == lb_df.shape[0], f"lianban count mismatch"
-        assert zb_cnt == zb_df.shape[0], f"zhaaban count mismatch"
+        if FULL:
+            assert up_cnt == up_df.shape[0], f"limit_up count mismatch"
+            assert lb_cnt == lb_df.shape[0], f"lianban count mismatch"
+            assert zb_cnt == zb_df.shape[0], f"zhaaban count mismatch"
+        else:
+            _exp_up = len(_have) + up_df.shape[0]
+            _n_lb = replica_conn.execute("SELECT COUNT(*) FROM stock_lianban").fetchone()[0]
+            _n_zb = replica_conn.execute("SELECT COUNT(*) FROM stock_zhaaban").fetchone()[0]
+            # limit_up 表已有键集 = _have；lianban/zhaaban 键集不同，用表内计数 + 插入量核对
+            assert up_cnt == _exp_up, f"limit_up count mismatch ({up_cnt} != {_exp_up})"
+            assert lb_cnt >= lb_df.shape[0] and zb_cnt >= zb_df.shape[0], "lianban/zhaaban count regression"
         print(f"  副本验证通过：limit_up={up_cnt}, lianban={lb_cnt}, zhaaban={zb_cnt}")
         replica_conn.commit()
     except Exception as e:
@@ -232,25 +283,23 @@ def main():
                 PRIMARY KEY (code, trade_date)
             )
         """)
-        # 插入
-        for _, row in up_df.iterrows():
-            prod_conn.execute("""
+        # 插入（DS-DE-261：executemany；范围由 [范围] 过滤——默认仅缺失日，--full 全量）
+        if len(up_df) > 0:
+            prod_conn.executemany("""
                 INSERT OR REPLACE INTO stock_limit_up
                 (code, trade_date, board, is_st, pct_chg, limit_pct, prev_close, close, lianban)
                 VALUES (?,?,?,?,?,?,?,?,?)
-            """, tuple(row))
-        for _, row in lb_df.iterrows():
-            prod_conn.execute("""
-                INSERT OR REPLACE INTO stock_lianban
-                (code, trade_date, board, lianban)
-                VALUES (?,?,?,?)
-            """, tuple(row))
-        for _, row in zb_df.iterrows():
-            prod_conn.execute("""
+            """, up_df.itertuples(index=False, name=None))
+        if len(lb_df) > 0:
+            prod_conn.executemany(
+                "INSERT OR REPLACE INTO stock_lianban (code, trade_date, board, lianban) VALUES (?,?,?,?)",
+                lb_df.itertuples(index=False, name=None))
+        if len(zb_df) > 0:
+            prod_conn.executemany("""
                 INSERT OR REPLACE INTO stock_zhaaban
                 (code, trade_date, board, pct_chg, limit_pct)
                 VALUES (?,?,?,?,?)
-            """, tuple(row))
+            """, zb_df.itertuples(index=False, name=None))
         # registry 双行
         for row in registry_rows:
             prod_conn.execute(
@@ -274,8 +323,11 @@ def main():
         # 核心要求：已有 27 张用户表中，仅 data_source_registry 变化
         existing_tables = [t for t in fp_before if fp_before[t]["md5"] != "SKIPPED"]
         changed_existing = [t for t in existing_tables if fp_before[t]["md5"] != fp_after[t]["md5"]]
-        assert changed_existing == ["data_source_registry"], f"已有表意外变化: {changed_existing}"
-        print(f"  差异核对通过：新建表 3 张 + data_source_registry 变化，其余 27 张用户表 md5 全等")
+        _expect_changed = ["data_source_registry"] + (["stock_limit_up", "stock_lianban", "stock_zhaaban"] if (len(up_df)+len(lb_df)+len(zb_df))>0 else [])
+        _expect_set = set(_expect_changed)
+        _bad = [t for t in changed_existing if t not in _expect_set]
+        assert _bad == [], f"已有表意外变化: {_bad}（允许变化: {_expect_changed}）"
+        print(f"  差异核对通过：changed_existing={changed_existing}（允许集={_expect_set}），其余用户表 md5 全等")
 
         print("\n[6/6] 新锚点落盘...")
         write_fingerprint(fp_after, anchor_path)

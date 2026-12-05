@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import argparse
 import sqlite3
 import subprocess
 import sys
@@ -104,8 +105,18 @@ def adj_ready(td: str) -> tuple[bool, int, int]:
         con.close()
 
 
-def main(check_only: bool = False) -> int:
-    td = date.today().isoformat()
+def main(check_only: bool = False, trade_date: str = None) -> int:
+    if trade_date:
+        td = trade_date
+    else:
+        # 自动查找数据库中最新的交易日期
+        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+        try:
+            r = con.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()
+            td = r[0] if r and r[0] else date.today().isoformat()
+        finally:
+            con.close()
+    log.info(f"=== DS-DE-231 postclose refresh start td={td} ===")
     log.info(f"=== DS-DE-231 postclose refresh start td={td} ===")
 
     ok, reason = is_trading_day(td)
@@ -119,15 +130,22 @@ def main(check_only: bool = False) -> int:
         return 0
 
     # 【DS-DE-249 R-2】adj 就绪门：数据不就绪不跑，不得以 0 只/1 只冒充成功。
+    # 韧性修复：adjfactor timer 完成时间可能晚于 daily-chain 启动（时序竞争），
+    #   未就绪时等 600s 重查一次，仍不就绪才判 NOT_READY。
     ready, total_rows, filled_rows = adj_ready(td)
     if not ready:
+        log.warning(f"[WAIT] {td} adj 未就绪（总数={total_rows}，非空={filled_rows} < {ADJ_READY_MIN}），"
+                    f"等待 600s 后重查一次（时序竞争韧性）")
+        time.sleep(600)
+        ready, total_rows, filled_rows = adj_ready(td)
+    if not ready:
         ts = datetime.now().strftime('%Y%m%d_%H%M%S')
-        log.error(f"[NOT_READY] {td} adj 未就绪：stock_daily 总数={total_rows}，"
+        log.error(f"[NOT_READY] {td} adj 未就绪（重查后）：stock_daily 总数={total_rows}，"
                   f"adj 非空={filled_rows} < 门槛 {ADJ_READY_MIN}，exit 1，不调用流水线")
         (LOG_DIR / f"not_ready_{ts}.json").write_text(
             json.dumps({"td": td, "result": "not_ready", "total_rows": total_rows,
                         "filled_rows": filled_rows, "threshold": ADJ_READY_MIN,
-                        "note": "DS-DE-249 R-2 数据不就绪不跑，禁以 0/1 只冒充成功"},
+                        "note": "DS-DE-249 R-2 数据不就绪不跑，禁以 0/1 只冒充成功；已重试一次"},
                        ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
