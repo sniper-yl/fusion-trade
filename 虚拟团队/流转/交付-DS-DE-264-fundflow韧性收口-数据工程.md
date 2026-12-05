@@ -44,6 +44,8 @@ cat data/dsde264/a2_sina_crosscheck.json
 ```
 **结果**：⚠️ **如实登记缺口**——PM 探测环境新浪 `CN_Bill.getBillList` 返回 `opendate/netamount`，DE 本地多种参数组合均返回 `[]`。**不造数（R1）**，待东财解封后同源复核覆盖。
 
+> **E2 更正注记（2026-12-05 · DS-DE-267 · R7-1 生效，原文保留）**：上段「本地无法复现」根因已查明=**端点用错**，非新浪无数据。正确端点 `MoneyFlow.ssl_qsfx_lscjfb`（daima=sh600000 去点格式）本机直连单票返回约 1 年逐日历史。本轮实测：改 `fetch_sina_moneyflow()` 后抽样 3/3 票跑通（`data/dsde264/s2_sample3.log`）；11-27 对拍 60/60 票：**净额符号一致率 55%（33/60）、量级比值中位 4.27（0.5~2.0 区间仅 14/60）**，close 列 54/60 与东财一致——证实新浪 `netamount`＝r0~r3 四档净额之和，与东财 `main`＝超大+大**不同口径**，跨源互验不过闸。**按 DS-DE-267 §四.2「不过不入库」，11-30~12-02 回补暂停，待 PM 裁定口径方案**（详见 `交付-DS-DE-267-*.md` §三）。对拍明细：`data/dsde264/e2_xcheck_1127.json`。
+
 ### E3 备源入库 source 标记 + 东财零改动
 ```bash
 cat data/dsde264/e3_source_marking.json
@@ -140,6 +142,8 @@ find data/dsde264 -type f -exec wc -c {} + | tail -1  # ~3.17 MB（全非零）
 3. **systemd 实测待 PM**（DE 无 sudo）——按 `sudo_commands.md` 执行 unit 部署 + `systemctl show` 验证 + 失败告警端到端实测
 4. **同花顺为排行型源**——仅 `main_net_inflow`（净额）有值，档位字段 NULL（符合派单「档位缺失如实 NULL」）；东财解封后恢复主链 13 字段全量
 5. **THS 仅返回最新交易日**——历史日期回补需东财/新浪，`backfill_watch.sh` 覆盖
+
+> **遗留项更正注记（2026-12-05 · DS-DE-267 · R7-1/R7-2）**：#1 根因=端点用错（详见上文 E2 注记），新浪历史端点已修复并实测；#2 口径收窄为**三日**（11-30/12-01/12-02）——12-03 已于 12-04 经 THS 回补 5,220 行（R7-2，本轮不动）；新浪对拍 60 票不过闸（符号 55%/中位比 4.27，口径差异实锤），**三日回补按「不过不入库」暂停待 PM 裁定**；#5 中「历史回补需新浪」的前提已具备（端点可用），是否启用取决于 PM 对混口径入库的裁定。Windows 跨机抓取路线作废（R7-3，`_fundflow_windows_fetch.py` 已标 DEPRECATED 留档）。
 
 ---
 

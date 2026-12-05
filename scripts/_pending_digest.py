@@ -13,6 +13,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -117,6 +118,25 @@ def action_for(item: dict) -> tuple[str, str]:
     return "—", ""
 
 
+def r11_trigger_check() -> list[str]:
+    """G-2（监督轮次11）：新派单命中公共条款 §四 R11 触发条件 ≥2 条 → 待核 R11。
+    触发条件词表：①写库变更（schema/DELETE/入库/迁移）②代码改动（.py/脚本/代码）③新实质判断（裁定/主源/降级）。"""
+    out = []
+    for path in sorted(glob.glob(os.path.join(FLOW, "派单-*.md"))):
+        try:
+            text = open(path, encoding="utf-8").read()
+        except OSError:
+            continue
+        hits = sum([
+            bool(re.search(r"写库|schema|DELETE|INSERT|UPSERT|入库|迁移|回补", text)),
+            bool(re.search(r"\.py|脚本|代码改动|代码层|源码", text)),
+            bool(re.search(r"裁定|主源|降级|换源|口径裁定", text)),
+        ])
+        if hits >= 2:
+            out.append(os.path.basename(path))
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -168,6 +188,8 @@ def main() -> int:
     gates = gate_states()
     # 监督报告未处置
     sup = supervision_reports()
+    # R11 触发条件待核（监督轮次11 G-2）
+    r11_triggers = r11_trigger_check()
 
     lines += ["", "---", "## 盲区巡检（QA/闸门/监督）", ""]
     for tid in r11_todos:
@@ -176,6 +198,8 @@ def main() -> int:
         lines.append(f"- **闸门态 {tid}**：等 sign（{step}）")
     for name in sup:
         lines.append(f"- **监督报告 {name}**：未处置（无「## 处置」标记）→ PM 读取并按建议整改/派单")
+    for name in r11_triggers:
+        lines.append(f"- **R11 触发待核 {name}**：命中 §四触发条件 → PM 核是否已派 R11（未派则补派）")
 
     lines += ["", "---", f"共 {len([l for l in lines if l.startswith('- **')])} 项待转发。"]
     open(DIGEST, "w", encoding="utf-8").write("\n".join(lines) + "\n")
