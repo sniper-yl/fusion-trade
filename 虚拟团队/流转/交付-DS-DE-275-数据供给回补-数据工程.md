@@ -204,3 +204,48 @@ f91a91aaf75457798cd77cc30e45095b  data/fusiontrader.db          （后） SAME �
 ---
 
 *数据工程 · 2026-12-06 · DS-DE-275 · #564 · 待 PM 受理（R11 预取 DS-QA-211）*
+---
+
+## 十、R7 追加 · 执行记录（PM-1041 裁定放行 · 2026-12-06 01:13 · 回合 DE-286）
+
+> 追加声明：本段为**文末 R7 追加**，不改写 §一~§九 任何已有结论。
+
+**裁定**：PM-1041 放行 §四 第 5 项 —— `store_sys_benchmark.db` 补齐授权（派单 §七 白名单遗漏系 PM 缺陷，已补授权记录入台账）。#1~#4 项维持停手（PM-1041：#1 实时库为准不灌归档库；#2/#3/#4 等用户归口）。**本单未越界执行 #1~#4。**
+
+### 执行前
+
+- 写库前备份（§五 要求 sqlite backup API，落 `/tmp` 不入仓库）：
+  `/tmp/dsde275_backup/store_sys_benchmark.pre_dsde275.db`（5,910,528 B，md5 `1b09c0d3ec9c33834633e7cebe62998a`）
+- **发现并修正一处正确性缺陷**：`apply_rows()` 原会把 `sync_state.rows_total` 写成窗口行数（5），抹掉 de056 历史累计水位（8,773/4,104 等）。已改为写**库内该指数累计总数**（`SELECT COUNT(*) ... WHERE index_code=?`），执行前修正。
+
+### 执行命令与实际输出
+
+```
+$ .venv/bin/python scripts/de056_index_backfill.py --window-start 2026-11-30 --apply
+[3] 写库：35 行待写
+    逐指数: {'sh000001': 5, 'sz399001': 5, 'bj899050': 5, 'sh000300': 5,
+             'sh000905': 5, 'sh000852': 5, 'csi932000': 5}
+    写入完成: 35 行; 库内 MAX 现在=2026-12-04
+python exit=0
+```
+
+### 验收结果
+
+| # | 判据 | 实测 | 结果 |
+|---|---|---|---|
+| ① | `index_benchmark` MAX(trade_date) 达 2026-12-04 | 前 2026-11-27 → **后 2026-12-04** | ✅ |
+| ② | 行数对账 | 总行 32,903 → **32,938**，增量 **35**（=7×5 精确一致）；逐日 11-30~12-04 各 **7 行** ✅ | ✅ |
+| ③ | 前后 md5 对照 | 前 `4654af1ce264b251219fd4c76a835981` → 后 `b00b05fee28a78a63cb5e82249b11f9e`（DIFF，预期） | ✅ |
+| ④ | 取证落 data/dsde275/ 非零 | 新增 evidence_8（2,266 B）+ evidence_9（2,037 B）+ apply 载荷（11,965 B） | ✅ |
+
+- 逐指数 +5（`sync_state.rows_total` 实测=累计总数）：bj899050 1111→1116 / csi932000 3137→3142 / sh000001 8773→8778 / sh000300 4104→4109 / sh000852 2946→2951 / sh000905 4104→4109 / sz399001 8728→8733
+- `sync_state` 7 条全更新：`last_synced_date=2026-12-04`、`last_synced_at=2026-12-06 01:13:28`
+- 新增 35 行溯源：`vendor ∈ {sina, csindex_official}`（**东财降级未使用**）；`level_tag` 取值集合 `['validation']`（单一口径，无第三套复权口径）✅
+- 写库方式：`INSERT OR REPLACE`（幂等），**无 DELETE/DROP/ALTER/to_sql(replace)** —— DS-DE-256 R-8 禁的删表重建模式未出现
+- **其余三库本单仍零写入**：realtime / fusiontrader / 87G 归档库 md5 未变（§六 三库 SAME 结论不变）
+
+### 台账
+
+DE-286 回合已落（`grep -c '^## 回合 DE-286'` = 1）。
+
+*数据工程 · 2026-12-06 · DE-286 · DS-DE-275 续令① · index_benchmark 35 行落库（PM-1041 授权）*
