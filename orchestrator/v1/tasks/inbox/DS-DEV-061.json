@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DEV-061",
+  "index_row": 563,
+  "role": "DEV",
+  "line": "DS",
+  "title": "市场宽度UI缺陷修复",
+  "state": "inbox",
+  "created_at": "2026-12-05T15:18:32Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T15:18:32Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}

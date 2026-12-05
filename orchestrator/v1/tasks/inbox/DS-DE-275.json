@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DE-275",
+  "index_row": 564,
+  "role": "DE",
+  "line": "DS",
+  "title": "数据供给回补min_bar+3缺口+index_benchmark",
+  "state": "inbox",
+  "created_at": "2026-12-05T15:18:32Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T15:18:32Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
