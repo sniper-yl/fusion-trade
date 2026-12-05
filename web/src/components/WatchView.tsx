@@ -159,7 +159,7 @@ export const WatchView: React.FC = () => {
                   </div>
                   {panorama.kline.slice(-20).map((k) => (
                     <div key={k.trade_date} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-                      <span style={{ color: '#6b7280' }}>{k.trade_date}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{k.trade_date}</span>
                       <span style={{ color: k.close >= k.open ? '#c62828' : '#1b8b3a' }}>{k.close.toFixed(2)}</span>
                     </div>
                   ))}

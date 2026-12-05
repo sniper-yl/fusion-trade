@@ -20,7 +20,7 @@ function DevPage({ key }: { key: string }) {
     dev_postclose: '盘后选股 / 盯盘',
   };
   return (
-    <div style={{ padding: 24, color: '#6b7280' }}>
+    <div style={{ padding: 24, color: 'var(--text-muted)' }}>
       <h2 style={{ fontSize: 18, marginBottom: 12 }}>{labels[key] ?? key}</h2>
       <div style={{ border: '1px dashed var(--border-light)', borderRadius: 6, padding: 16, background: 'var(--bg-tertiary)' }}>
         {key === 'dev_quant' && (

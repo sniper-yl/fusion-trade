@@ -106,6 +106,14 @@ export const TradingChart: React.FC<ChartProps> = ({
     ]);
     const volumes = data.map(d => ({ value: d.volume, itemStyle: { color: d.close >= (d.open ?? d.close) ? '#c62828' : '#1b8b3a' } }));
 
+    // DS-DEV-057 病灶②：轴标签/图例灰字 #6b7280 硬编码 → 读 --text-muted token
+    // （ECharts canvas 不消费 CSS var()，须 JS 读 token 值；与 BacktestView 净值图同口径）
+    const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#7f8a9a';
+    // DS-DEV-057 病灶①：grid bottom 按子面板显隐收缩——VOL/MACD 启用时保留 80（子面板带），
+    // 关闭时缩至 x 轴标签所需 ~30（此前 80 为 500px 全功能图常量，低容器下吃掉绘图区）
+    const hasSubPanel = showIndicators.includes('VOL') || showIndicators.includes('MACD');
+    const gridBottom = hasSubPanel ? 80 : 30;
+
     // 生成 MA 线数据
     const series: any[] = [{
       name: 'K线', type: 'candlestick', data: kline,
@@ -150,23 +158,23 @@ export const TradingChart: React.FC<ChartProps> = ({
       },
       legend: {
         data: series.filter(s => s.name !== 'K线').map(s => s.name),
-        textStyle: { color: '#6b7280', fontSize: 10 },
+        textStyle: { color: mutedColor, fontSize: 10 },
       },
-      grid: { left: 64, right: 24, top: 32, bottom: 80 },
+      grid: { left: 64, right: 24, top: 32, bottom: gridBottom },
       xAxis: {
         type: 'category', data: dates,
-        axisLabel: { color: '#6b7280', fontSize: 10 },
+        axisLabel: { color: mutedColor, fontSize: 10 },
         axisLine: { lineStyle: { color: '#d1d5db' } },
       },
       yAxis: [
         {
           type: 'value', scale: true, name: '价格',
-          axisLabel: { color: '#6b7280', fontSize: 10 },
+          axisLabel: { color: mutedColor, fontSize: 10 },
           splitLine: { lineStyle: { color: '#eef0f3' } },
         },
         {
           type: 'value', scale: true, name: '成交量',
-          axisLabel: { color: '#6b7280', fontSize: 10 },
+          axisLabel: { color: mutedColor, fontSize: 10 },
           splitLine: { show: false },
         },
       ],

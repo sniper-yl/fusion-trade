@@ -141,12 +141,12 @@ export const DashboardView: React.FC = () => {
       </div>
       <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
 
-        {/* 大盘 K 线图（迷你走势） */}
+        {/* 大盘 K 线图（DS-DEV-057 病灶①：height 200→420，绘图区 88px→358px≥300 达标） */}
         <Card title="上证指数分时走势" style={{ marginBottom: 16 }}>
           <TradingChart
             code="000001.SH"
             klineData={[]}
-            height={200}
+            height={420}
             width="100%"
             availableCodes={[]}
           />
@@ -176,7 +176,7 @@ export const DashboardView: React.FC = () => {
                       <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>
                         {INDEX_NAMES[idx.index_code] ?? idx.index_code}
                       </div>
-                      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }} data-testid="market-index-value">
                         {idx.close.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                       <div style={{ fontSize: 12, color: chg >= 0 ? 'var(--color-red)' : 'var(--color-green)', marginTop: 2 }}>

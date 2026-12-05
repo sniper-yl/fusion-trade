@@ -18,10 +18,11 @@
   --border-color: #252d38;
   --border-light: #1e242d;
   --border-focus: #2f6fed;
-  /* 文字三档 */
+  /* 文字三档（DS-DEV-057 病灶②：muted/secondary 按 WCAG 最小提亮至三档背景全达标，
+     复算表 data/dsdev057/wcag_after.txt：muted #7f8a9a ≥4.53、secondary #95a1b0 ≥6.03） */
   --text-primary: #d6dde6;
-  --text-secondary: #8b97a6;
-  --text-muted: #6b7686;
+  --text-secondary: #95a1b0;
+  --text-muted: #7f8a9a;
   /* 涨跌（A股口径：涨红跌绿） */
   --color-red: #e5484d;
   --color-green: #18a058;
@@ -300,14 +301,18 @@ button, input, select, textarea {
   color: #fff;
 }
 
-/* 统计值/文案/标签页（字号入 7 档） */
+/* 统计值/文案/标签页（字号入 7 档）
+   DS-DEV-057 病灶③：字号权威走 App.tsx ConfigProvider Statistic token（contentFontSize=18，
+   替代本文件原 0,1,0 覆盖——打不赢 antd :where() 0,2,0）；字重 antd v5 无 Statistic token，
+   此处用同特异性（.ant-statistic .ant-statistic-content = 0,2,0）补 600 与首页指数卡一致，
+   非 !important；若 antd 版本升级提供字重 token 应迁移回 ConfigProvider。 */
 .ant-statistic-title {
   color: var(--text-secondary);
   font-size: 11px;
 }
-.ant-statistic-content {
+.ant-statistic .ant-statistic-content {
   color: var(--text-primary);
-  font-size: 18px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .ant-empty-description {
@@ -377,8 +382,9 @@ button, input, select, textarea {
   --bg-mask: rgba(0, 0, 0, 0.45);
   --divider: #e4e7eb;
   --text-primary: #1f2328;
-  --text-secondary: #656d76;
-  --text-muted: #8a9199;
+  /* DS-DEV-057 病灶②亮色成对（R-1）：#545c65 ≥6.05 / #686f77 ≥4.54（wcag_after.txt） */
+  --text-secondary: #545c65;
+  --text-muted: #686f77;
   --border-color: #d0d7de;
   --border-light: #eaeef2;
   --border-focus: #2f6fed;

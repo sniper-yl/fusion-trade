@@ -43,6 +43,9 @@ export const BacktestView: React.FC = () => {
     const chart = echarts.init(chartRef.current);
     const dates = equity.equity_curve.map(p => p.d);
     const values = equity.equity_curve.map(p => p.equity);
+    // DS-DEV-057 病灶②：轴标签灰字 #6b7280 硬编码 → 读 --text-muted token
+    // （ECharts canvas 不消费 CSS var()，须 JS 读 token 值；U-1 强制 dark，主题不切）
+    const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#7f8a9a';
     // X-11：OOS 边界取 copy.ts OOS_SEAL_DATE 唯一源常量（不散落日期字面量）
     const oosStart = dates.findIndex(d => d > OOS_SEAL_DATE);
 
@@ -61,15 +64,15 @@ export const BacktestView: React.FC = () => {
       textStyle: { color: '#1f2937' },
       grid: { left: 64, right: 24, top: 32, bottom: 44 },
       tooltip: { trigger: 'axis', textStyle: { color: '#1f2937' } },
-      legend: { data: ['净值'], textStyle: { color: '#6b7280' } },
+      legend: { data: ['净值'], textStyle: { color: mutedColor } },
       xAxis: {
         type: 'category', data: dates, boundaryGap: false,
-        axisLabel: { color: '#6b7280', fontSize: 10, rotate: 40 },
+        axisLabel: { color: mutedColor, fontSize: 10, rotate: 40 },
         axisLine: { lineStyle: { color: '#d1d5db' } },
       },
       yAxis: {
         type: 'value', scale: true,
-        axisLabel: { color: '#6b7280', fontSize: 10 },
+        axisLabel: { color: mutedColor, fontSize: 10 },
         splitLine: { lineStyle: { color: '#eef0f3' } },
       },
       series: series.map(s => ({ ...s, markArea })),

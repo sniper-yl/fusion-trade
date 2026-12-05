@@ -18,7 +18,9 @@ function ThemedApp() {
           borderRadius: 4,
           borderRadiusLG: 6,
           fontSize: 12,
-          fontFamily: "'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+          // DS-DEV-057 病灶③（R-5b）：字体栈唯一源 = styles.css --font-sans（含 Segoe UI），
+          // antd token 经 var() 消费同一来源，禁再写字面量副本
+          fontFamily: 'var(--font-sans)',
           controlHeight: 28,
           controlHeightSM: 24,
           boxShadow: 'none',
@@ -45,7 +47,9 @@ function ThemedApp() {
           Card: { paddingLG: 12, borderRadiusLG: 6, headerFontSize: 13 },
           Tabs: { horizontalItemPadding: '8px 0', titleFontSize: 12, cardGutter: 8 },
           Button: { paddingInline: 12, fontSize: 12, fontWeight: 400, primaryShadow: 'none', defaultShadow: 'none', dangerShadow: 'none' },
-          Statistic: { contentFontSize: 24, titleFontSize: 11 },
+          // DS-DEV-057 病灶③：contentFontSize 24→18 与首页指数卡/基线 §3.1（content 18px）统一；
+          // 字重无 antd token，由 styles.css 同特异性规则补 600（非 !important，见 R1 边界说明）
+          Statistic: { contentFontSize: 18, titleFontSize: 11 },
           Tag: { fontSizeSM: 11, defaultBg: '#1c232c', defaultColor: '#8b97a6' },
           Modal: { titleFontSize: 15 },
           Alert: { fontSize: 12, withDescriptionPadding: '8px 12px' },
