@@ -143,3 +143,11 @@
 {"at": "2026-12-05T05:23:56Z", "task": "DS-DE-268", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "低风险运维单免独立复核（先例 DS-AR-040/042/043：纯口径/低风险改动 PM 核对闭环，告警分流无策略语义）", "back_to": null}
 {"at": "2026-12-05T05:23:56Z", "task": "DS-DE-268", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-05T05:23:56Z", "task": "DS-DE-268", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-05T05:36:31Z", "task": "DS-DE-268", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-201 · 2026-12-05 · DS-QA-201 DS-DE-268（orchestrator 夹具单告警噪音隔离）独立）"]}
+{"at": "2026-12-05T05:36:31Z", "task": "DS-DE-268", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-05T05:36:43Z", "task": "DS-DE-268", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-201 · 2026-12-05 · DS-QA-201 DS-DE-268（orchestrator 夹具单告警噪音隔离）独立）"]}
+{"at": "2026-12-05T05:36:44Z", "task": "DS-DE-268", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-05T05:36:54Z", "task": "DS-DE-268", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-05T05:36:54Z", "task": "DS-DE-268", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-05T05:36:54Z", "task": "DS-DE-268", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过（R11 QA-201 PASS_WITH_CAVEAT 红线0 四判据4/4：单一alarm漏斗+动态判定+fail-safe主流+迁移22→5与夹具流17吻合；CAVEAT 3条不阻断）", "back_to": null}
+{"at": "2026-12-05T05:36:54Z", "task": "DS-DE-268", "event": "hold_resolved"}
