@@ -212,3 +212,5 @@
 {"at": "2026-12-05T14:56:49Z", "task": "DS-DEV-060", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
 {"at": "2026-12-05T15:18:32Z", "task": "DS-DEV-061", "event": "create", "index_row": 563}
 {"at": "2026-12-05T15:18:32Z", "task": "DS-DE-275", "event": "create", "index_row": 564}
+{"at": "2026-12-05T15:26:55Z", "task": "DS-DEV-062", "event": "create", "index_row": 565}
+{"at": "2026-12-05T15:26:55Z", "task": "DS-DEV-063", "event": "create", "index_row": 566}
