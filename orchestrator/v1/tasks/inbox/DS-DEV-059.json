@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DEV-059",
+  "index_row": 561,
+  "role": "DEV",
+  "line": "DS",
+  "title": "基线§1.1文档值同步",
+  "state": "inbox",
+  "created_at": "2026-12-05T12:39:43Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T12:39:43Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}

@@ -199,3 +199,4 @@
 {"at": "2026-12-05T12:30:33Z", "task": "DS-DE-273", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过（QA-205 PASS 红线0约束0 CAVEAT0：证据4件齐备、档位统计量QA独立重算逐位一致、边界声明合规；QA-202 C2/C4 闭环）", "back_to": null}
 {"at": "2026-12-05T12:30:33Z", "task": "DS-DE-273", "event": "hold_resolved"}
 {"at": "2026-12-05T12:35:47Z", "task": "DS-DE-274", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-284 · 2026-12-05 · DS-DE-274 交付（fundflow 告警 unit 修复 ExecStopPost）"]}
+{"at": "2026-12-05T12:39:43Z", "task": "DS-DEV-059", "event": "create", "index_row": 561}
