@@ -129,3 +129,14 @@
 {"at": "2026-12-05T05:18:12Z", "task": "DS-DE-244", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-05T05:18:13Z", "task": "DS-DE-244", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过（R11 QA-200 PASS_WITH_CAVEAT 红线0：R-1✅ R-2✅ R-4✅；R-3源端DNS级封禁阻塞属实非代码缺陷；CAVEAT 3条如实登记——封禁升级为DNS级，硬化限流无效，多源路线必要性获验证）", "back_to": null}
 {"at": "2026-12-05T05:18:13Z", "task": "DS-DE-244", "event": "hold_resolved"}
+{"at": "2026-12-05T05:22:01Z", "task": "DS-DE-267", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-277 · 2026-12-05 · DS-DE-267（返工：新浪端点修复+11-30~12-02 缺口回补）· 交付）"]}
+{"at": "2026-12-05T05:22:02Z", "task": "DS-DE-268", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-05T05:22:02Z", "task": "DS-DE-268", "event": "hold_resolved"}
+{"at": "2026-12-05T05:22:02Z", "task": "DS-DE-0541", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-05T05:22:02Z", "task": "DS-DE-256", "event": "hold", "kind": "drift", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-05T05:22:02Z", "task": "DS-DEV-052", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-05T05:22:47Z", "task": "DS-DE-267", "event": "sync_from_index[执行中]", "to": "dev"}
+{"at": "2026-12-05T05:22:47Z", "task": "DS-DE-267", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-05T05:23:33Z", "task": "DS-DE-268", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "受理通过（交付件三必答齐全：告警分流设计+存量17条迁移+巡检只读主流）", "back_to": null}
+{"at": "2026-12-05T05:23:33Z", "task": "DS-DE-268", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "粗评通过（夹具单告警隔离，低风险运维单）", "back_to": null}
+{"at": "2026-12-05T05:23:46Z", "task": "DS-DE-268", "event": "sign_rejected", "exit": 2, "detail": "⛔ 五步不可压缩/跳步：当前态 pm-review 应签子步「r11」，收到「close」（子步序 accept→review→r11→test→close）"}
