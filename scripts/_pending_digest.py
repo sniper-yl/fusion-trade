@@ -130,6 +130,18 @@ def main() -> int:
 
     new_keys = []
     for item in board:
+        # 索引已结案/闭环的单（场景 B 单结案后状态机冻结留痕）不算待转发
+        try:
+            idx_text = open(INDEX, encoding="utf-8").read()
+        except OSError:
+            idx_text = ""
+        idx_done = any(
+            l.startswith("| **") and item["id"] in l
+            and ("| **结案** |" in l or "| **闭环** |" in l)
+            for l in idx_text.split("\n")
+        )
+        if idx_done:
+            continue
         act, detail = action_for(item)
         if act == "—" and not item["state"] in ("dev",):
             continue
