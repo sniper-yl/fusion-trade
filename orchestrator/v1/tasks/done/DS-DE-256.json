@@ -19,12 +19,12 @@
     }
   ],
   "last_check": {
-    "at": "2026-12-03T05:22:49Z",
-    "ok": true,
-    "reasons": [],
-    "warnings": [
-      "R11.1 时序倒挂登记：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（补落/R7 修订既判历史 → 不 hold，报 PM 追核）"
+    "at": "2026-12-05T05:22:02Z",
+    "ok": false,
+    "reasons": [
+      "R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"
     ],
+    "warnings": [],
     "index_word": "结案"
   },
   "pending_at": {}

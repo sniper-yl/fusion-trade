@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "DS",
   "title": "orchestrator夹具单告警噪音隔离",
-  "state": "dev",
+  "state": "pm-review",
   "created_at": "2026-12-05T04:22:23Z",
   "history": [
     {
@@ -21,10 +21,23 @@
       "event": "sync_from_index[执行中]",
       "to": "dev",
       "at": "2026-12-05T04:56:38Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-05T05:22:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-05T05:23:33Z",
+      "who": "pm",
+      "reason": "受理通过（交付件三必答齐全：告警分流设计+存量17条迁移+巡检只读主流）",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-05T04:56:38Z",
+    "at": "2026-12-05T05:22:02Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -32,5 +45,6 @@
   },
   "pending_at": {
     "dev": 1796446598.3405044
-  }
+  },
+  "pm_step": "review"
 }

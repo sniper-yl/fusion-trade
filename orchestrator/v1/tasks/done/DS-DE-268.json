@@ -1,0 +1,80 @@
+{
+  "task_id": "DS-DE-268",
+  "index_row": 553,
+  "role": "DE",
+  "line": "DS",
+  "title": "orchestrator夹具单告警噪音隔离",
+  "state": "done",
+  "created_at": "2026-12-05T04:22:23Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T04:22:23Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-05T04:28:44Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-05T04:56:38Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-05T05:22:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-05T05:23:33Z",
+      "who": "pm",
+      "reason": "受理通过（交付件三必答齐全：告警分流设计+存量17条迁移+巡检只读主流）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-05T05:23:33Z",
+      "who": "pm",
+      "reason": "粗评通过（夹具单告警隔离，低风险运维单）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-05T05:23:56Z",
+      "who": "pm",
+      "reason": "低风险运维单免独立复核（先例 DS-AR-040/042/043：纯口径/低风险改动 PM 核对闭环，告警分流无策略语义）",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-05T05:36:54Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-05T05:36:54Z",
+      "who": "pm",
+      "reason": "结案评审通过（R11 QA-201 PASS_WITH_CAVEAT 红线0 四判据4/4：单一alarm漏斗+动态判定+fail-safe主流+迁移22→5与夹具流17吻合；CAVEAT 3条不阻断）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-05T05:36:54Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "复核通过"
+  },
+  "pending_at": {
+    "dev": 1796446598.3405044,
+    "test": 1796448236.337067
+  },
+  "pm_step": null
+}

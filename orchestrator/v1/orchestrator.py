@@ -150,9 +150,28 @@ def resolve_hold(task_id: str) -> None:
 
 
 def alarm(task_id: str, reasons: list[str]) -> None:
-    v1_write("state/alarm.jsonl", json.dumps(
+    # [DS-DE-268 夹具单告警噪音隔离] 判定标志=task json index_override 含 tests/fixtures/
+    # → 写独立流 alarm_fixture.jsonl（测试重跑的漂移产出，不混入真实巡检主流）。
+    # 仅动告警分流，不动状态机流转；任务缺失/不可读 fail-safe 落主流（不漏真实告警）。
+    dest = ("state/alarm_fixture.jsonl" if _is_fixture_task(task_id)
+            else "state/alarm.jsonl")
+    v1_write(dest, json.dumps(
         {"at": now_iso(), "task": task_id, "reasons": reasons}, ensure_ascii=False) + "\n",
         append=True)
+
+
+FIXTURE_OVERRIDE_MARK = "tests/fixtures/"
+
+
+def _is_fixture_task(task_id: str) -> bool:
+    p = task_path(task_id)
+    if not p:
+        return False
+    try:
+        t = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return FIXTURE_OVERRIDE_MARK in str(t.get("index_override", ""))
 
 
 # ---------- PENDING 投递（执行方唤醒提示，非 DONE） ----------
