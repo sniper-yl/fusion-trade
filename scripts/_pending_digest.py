@@ -197,8 +197,22 @@ def main() -> int:
     sup = supervision_reports()
     # R11 触发条件待核（监督轮次11 G-2）
     r11_triggers = r11_trigger_check(live_ids)
+    # 待复核催单（PM-1011 加）：索引状态列=待复核 且无对应 复核报告-*<单号>* → 催单
+    review_owed = []
+    for l in idx_text.split("\n"):
+        cells = l.split("|")
+        if not (l.startswith("| **") and len(cells) > 4 and "待复核" in cells[3]):
+            continue
+        m = re.search(r"D[SG]-(?:DE|DEV|QA|AR)-\d{2,4}", cells[2])
+        if not m:
+            continue
+        tid = m.group(0)
+        if not glob.glob(os.path.join(FLOW, f"复核报告-*{tid}-*")):
+            review_owed.append(tid)
 
     lines += ["", "---", "## 盲区巡检（QA/闸门/监督）", ""]
+    for tid in review_owed:
+        lines.append(f"- **待复核催单 {tid}**：索引=待复核但复核报告未落盘 → 催测试/质量会话（附对应复核单号落报告）")
     for tid in r11_todos:
         lines.append(f"- **R11 待办 {tid}**：等 QA 复核报告落盘（落盘后 PM 签结案）")
     for tid, step in gates:
@@ -210,6 +224,15 @@ def main() -> int:
 
     lines += ["", "---", f"共 {len([l for l in lines if l.startswith('- **')])} 项待转发。"]
     open(DIGEST, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
+    # 催单新项并入弹窗去重（同 seen 机制）
+    for tid in review_owed:
+        key = f"review:{tid}"
+        if key not in seen:
+            new_keys.append(key)
+            seen[key] = True
+    if new_keys and not args.dry_run:
+        json.dump(seen, open(SEEN, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     if args.dry_run:
         print("\n".join(lines))
