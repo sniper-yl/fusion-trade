@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORCH = os.path.join(ROOT, "orchestrator", "v1")
 FLOW = os.path.join(ROOT, "虚拟团队", "流转")
+INDEX = os.path.join(FLOW, "00-任务闭环索引.md")
 DIGEST = os.path.join(FLOW, "待转发清单.md")
 SEEN = os.path.join(ROOT, "data", ".digest_seen.json")
 
@@ -134,15 +135,15 @@ def main() -> int:
             seen = {}
 
     new_keys = []
+    try:
+        idx_text = open(INDEX, encoding="utf-8").read()
+    except OSError:
+        idx_text = ""
     for item in board:
         # 索引已结案/闭环的单（场景 B 单结案后状态机冻结留痕）不算待转发
-        try:
-            idx_text = open(INDEX, encoding="utf-8").read()
-        except OSError:
-            idx_text = ""
         idx_done = any(
             l.startswith("| **") and item["id"] in l
-            and ("| **结案** |" in l or "| **闭环** |" in l)
+            and ("结案" in l or "闭环" in l)
             for l in idx_text.split("\n")
         )
         if idx_done:
@@ -156,10 +157,12 @@ def main() -> int:
         if key not in seen:
             new_keys.append(key)
 
-    # QA R11 待办盲区（报告落没落盘）
+    # QA R11 待办盲区（报告落没落盘；仅列活单——已结案单的 R11 todo 留痕不算待办）
+    live_ids = {item["id"] for item in board}
     r11_todos = sorted(
         os.path.basename(p)[:-3]
         for p in glob.glob(os.path.join(ORCH, "state", "todo", "R11_*.md"))
+        if os.path.basename(p)[4:-3] in live_ids
     )
     # 闸门态盲区（等 sign）
     gates = gate_states()
