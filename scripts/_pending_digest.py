@@ -118,22 +118,26 @@ def action_for(item: dict) -> tuple[str, str]:
     return "—", ""
 
 
-def r11_trigger_check() -> list[str]:
-    """G-2（监督轮次11）：新派单命中公共条款 §四 R11 触发条件 ≥2 条 → 待核 R11。
+def r11_trigger_check(live_ids: set[str]) -> list[str]:
+    """G-2（监督轮次11）：活单派单命中公共条款 §四 R11 触发条件 ≥2 条 → 待核 R11。
+    仅扫活单（check/dev/test/inbox）对应派单，排除 QA 派单文件与历史结案单。
     触发条件词表：①写库变更（schema/DELETE/入库/迁移）②代码改动（.py/脚本/代码）③新实质判断（裁定/主源/降级）。"""
     out = []
-    for path in sorted(glob.glob(os.path.join(FLOW, "派单-*.md"))):
-        try:
-            text = open(path, encoding="utf-8").read()
-        except OSError:
-            continue
-        hits = sum([
-            bool(re.search(r"写库|schema|DELETE|INSERT|UPSERT|入库|迁移|回补", text)),
-            bool(re.search(r"\.py|脚本|代码改动|代码层|源码", text)),
-            bool(re.search(r"裁定|主源|降级|换源|口径裁定", text)),
-        ])
-        if hits >= 2:
-            out.append(os.path.basename(path))
+    for tid in sorted(live_ids):
+        path = os.path.join(FLOW, f"派单-{tid}-*.md")
+        for p in sorted(glob.glob(path)):
+            try:
+                text = open(p, encoding="utf-8").read()
+            except OSError:
+                continue
+            hits = sum([
+                bool(re.search(r"写库|schema|DELETE|INSERT|UPSERT|入库|迁移|回补", text)),
+                bool(re.search(r"\.py|脚本|代码改动|代码层|源码", text)),
+                bool(re.search(r"裁定|主源|降级|换源|口径裁定", text)),
+            ])
+            if hits >= 2:
+                out.append(f"{tid}（{os.path.basename(p)}）")
+                break
     return out
 
 
@@ -189,7 +193,7 @@ def main() -> int:
     # 监督报告未处置
     sup = supervision_reports()
     # R11 触发条件待核（监督轮次11 G-2）
-    r11_triggers = r11_trigger_check()
+    r11_triggers = r11_trigger_check(live_ids)
 
     lines += ["", "---", "## 盲区巡检（QA/闸门/监督）", ""]
     for tid in r11_todos:
