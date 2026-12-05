@@ -317,44 +317,44 @@ const klineOption = {
 
 | Token | 消费状态（已接线 / 未接线） |
 |---|---|
-| `--bg-primary` | **未接线**：硬编码 `#0e1116` / `#f5f7fa` |
-| `--bg-secondary` | **未接线** |
-| `--bg-tertiary` | **未接线** |
-| `--bg-card` | **未接线** |
-| `--bg-hover` | **未接线** |
-| `--bg-mask` | **未接线**（AntD 默认） |
-| `--warn-bg` | **未接线**：TopBar.css:169 `var(--warn-bg, #241d10)` 带 fallback |
+| `--bg-primary` | **已接线**：grep `var(--bg-primary)` 命中 6（App.tsx colorBgLayout、styles.css x3） |
+| `--bg-secondary` | **已接线**：grep 命中 15（styles.css、WatchView.tsx、TradingChart.tsx） |
+| `--bg-tertiary` | **已接线**：grep 命中 11（WatchView.tsx、BacktestView.tsx、MainView.tsx） |
+| `--bg-card` | **已接线**：grep 命中 5（App.tsx colorBgContainer/Table headerBg、styles.css） |
+| `--bg-hover` | **已接线**：grep 命中 11（App.tsx rowHoverBg/Tag defaultBg、styles.css） |
+| `--bg-mask` | **未接线**（AntD 默认遮罩自带，1.1 注记无需接线） |
+| `--warn-bg` | **未接线**：TopBar.css:169 `var(--warn-bg, #241d10)` 带 fallback（消费点仍走 fallback 旧色，1.2 注记） |
 
 ### 4.2 文字类
 
 | Token | 消费状态 |
 |---|---|
-| `--text-primary` | **未接线** |
-| `--text-secondary` | **未接线** |
-| `--text-muted` | **未接线** |
+| `--text-primary` | **已接线**：grep `var(--text-primary)` 命中 21（App.tsx colorText、styles.css x3+） |
+| `--text-secondary` | **已接线**：grep 命中 19（App.tsx colorTextSecondary/Tag defaultColor、WatchView.tsx） |
+| `--text-muted` | **已接线**：grep 命中 18（MainView.tsx、Sidebar.tsx、styles.css） |
 
 ### 4.3 边框类
 
 | Token | 消费状态 |
 |---|---|
-| `--border-color` | **未接线** |
-| `--border-light` | **未接线** |
-| `--border-focus` | **未接线** |
+| `--border-color` | **已接线**：grep `var(--border-color)` 命中 25（App.tsx colorBorder、styles.css 表格/弹层、TopBar.css） |
+| `--border-light` | **已接线**：grep 命中 15（App.tsx Table borderColor、BacktestView.tsx、Sidebar.tsx） |
+| `--border-focus` | **已接线**：grep 命中 1（styles.css `:focus-visible` 全局桥接，DS-DEV-058 批A新增消费点） |
 
 ### 4.4 颜色（业务）
 
 | Token | 消费状态 |
 |---|---|
-| `--color-red` | **未接线**：硬编码 `#e5484d` |
-| `--color-green` | **未接线** |
-| `--color-blue` | **未接线** |
-| `--warn-red/orange/yellow/blue` | **未接线**（⚠️ 见 1.2 详细硬编码位置；BottomBar.tsx:59 / StockDetailDrawer.tsx:40 / useMessages.ts:17-20） |
+| `--color-red` | **已接线**：grep `var(--color-red)` 命中 8（MainView.tsx、DashboardView.tsx、WatchView.tsx） |
+| `--color-green` | **已接线**：grep 命中 4（WatchView.tsx、DashboardView.tsx、Sidebar.tsx） |
+| `--color-blue` | **已接线**：grep 命中 8（App.tsx colorPrimary、styles.css） |
+| `--warn-red/orange/yellow/blue` | **已接线**：grep 各命中 2（useMessages.ts LEVEL_COLORS、BottomBar.tsx:209 告警条 borderLeft，DS-DEV-058 批A） |
 
 ### 4.5 图表类
 
 | Token | 消费状态 |
 |---|---|
-| `--echarts-*` | **未接线**：TradingChart.tsx 初始化 option 尚未 var() 注入（派单 §4.5 注"待 DS-DEV-039 图表化落地"，沿用） |
+| `--echarts-*`（13 token） | **注入接线**：canvas 不消费 CSS var()，走 `getComputedStyle(document.documentElement).getPropertyValue('--<token>')` 注入——TradingChart.tsx L109-127（13 处）、BacktestView.tsx L50-62（13 处），DS-DEV-058 批B；canvas 中心像素实测 rgb(21,26,33)=--echarts-bg 深色值（data/dsdev058/token_wiring_evidence.txt） |
 
 ---
 
