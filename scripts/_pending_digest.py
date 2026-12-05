@@ -80,12 +80,17 @@ def gate_states() -> list[tuple[str, str]]:
 
 
 def supervision_reports() -> list[str]:
-    """外部监督报告未处置项（无「## 处置」标记即未处置）。"""
+    """外部监督报告未处置项（无「## 处置」标记即未处置）。
+    命名兼容：监督报告-*（新约定）· 监督结论-* · 检查报告-* · 检查任务-*（历史存量）。"""
     out = []
-    for path in sorted(glob.glob(os.path.join(FLOW, "监督报告-*.md"))):
-        text = open(path, encoding="utf-8").read()
-        if "## 处置" not in text:
-            out.append(os.path.basename(path))
+    for pat in ("监督报告-*.md", "监督结论-*.md", "检查报告-*.md", "检查任务-*.md"):
+        for path in sorted(glob.glob(os.path.join(FLOW, pat))):
+            try:
+                text = open(path, encoding="utf-8").read()
+            except OSError:
+                continue
+            if "## 处置" not in text:
+                out.append(os.path.basename(path))
     return out
 
 
