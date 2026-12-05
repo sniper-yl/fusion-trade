@@ -152,3 +152,4 @@
 {"at": "2026-12-05T05:36:54Z", "task": "DS-DE-268", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过（R11 QA-201 PASS_WITH_CAVEAT 红线0 四判据4/4：单一alarm漏斗+动态判定+fail-safe主流+迁移22→5与夹具流17吻合；CAVEAT 3条不阻断）", "back_to": null}
 {"at": "2026-12-05T05:36:54Z", "task": "DS-DE-268", "event": "hold_resolved"}
 {"at": "2026-12-05T05:46:49Z", "task": "DS-DE-270", "event": "create", "index_row": 555}
+{"at": "2026-12-05T05:50:14Z", "task": "DS-DE-271", "event": "create", "index_row": 556}
