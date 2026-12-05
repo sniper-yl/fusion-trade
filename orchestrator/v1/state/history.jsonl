@@ -208,3 +208,4 @@
 {"at": "2026-12-05T13:08:55Z", "task": "DS-DEV-058", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-05T13:16:55Z", "task": "DS-DEV-058", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-05T13:16:55Z", "task": "DS-DEV-058", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
+{"at": "2026-12-05T13:22:32Z", "task": "DS-DEV-060", "event": "create", "index_row": 562}
