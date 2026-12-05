@@ -549,6 +549,9 @@ def fetch_dc_fundflow(target_dates: set) -> tuple:
                         continue
                     num, suf = secucode.split(".", 1)
                     code = f"{suf.lower()}.{num}"
+                    # [DS-DE-272] 北交所过滤（bj. 前缀不在 universe 口径，剔除不入库）
+                    if code.startswith("bj."):
+                        continue
 
                     def _wan(v):
                         if v is None or v == "":
@@ -606,6 +609,11 @@ def fetch_dc_fundflow(target_dates: set) -> tuple:
         by_date[date] = rows_all
         if not got_any:
             _log(f"  DC {date} 重试后仍 0 行（非交易日或缺口），如实登记空")
+
+    # [DS-DE-272] 断言：bj 行不入库（过滤生效校验）
+    for date, rows in by_date.items():
+        bj_count = sum(1 for r in rows if r.get("code", "").startswith("bj."))
+        assert bj_count == 0, f"fetch_dc_fundflow {date}: {bj_count} bj 行泄漏，过滤未生效"
 
     return by_date, None
 
