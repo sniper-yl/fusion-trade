@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DE-272",
+  "index_row": 557,
+  "role": "DE",
+  "line": "DS",
+  "title": "fundflow bj泄漏清理与fetch_dc_fundflow过滤修复",
+  "state": "done",
+  "created_at": "2026-12-05T07:15:04Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T07:15:04Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-05T07:16:31Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-05T10:29:41Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-05T10:43:36Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-05T10:43:46Z",
+      "who": "pm",
+      "reason": "结案评审通过（QA-204 PASS 红线0约束0：现态四指标独立复验零偏差、bj过滤+assert在位、CSV/live口径一致；CAVEAT 1=DE取证缺口已由QA补证，结案登记不阻塞）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-05T10:43:36Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "复核通过"
+  },
+  "pending_at": {
+    "test": 1796466581.7395427
+  },
+  "pm_step": null
+}

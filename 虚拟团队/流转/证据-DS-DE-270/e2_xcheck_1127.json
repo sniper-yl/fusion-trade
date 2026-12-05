@@ -1,0 +1,13 @@
+{
+  "day": "2026-11-27",
+  "em_rows": 5218,
+  "total_pairs": 0,
+  "skip_null": 5218,
+  "same_sign": 0,
+  "diff_sign": 0,
+  "sign_agree_pct": 0.0,
+  "median_abs_ratio": null,
+  "ratio_p10_p90": null,
+  "口径边界": "新浪 main_net_inflow=四档和(netamount)；东财 main=超大+大(060)；档位口径不同源，本对拍只比净额符号与量级，不混比档位数值（派单 §三.4）。量级比值仅登记观察，非升源判据。",
+  "as_of": "2026-12-05T16:07:36"
+}
