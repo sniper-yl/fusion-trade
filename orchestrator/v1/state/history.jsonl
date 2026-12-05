@@ -200,3 +200,9 @@
 {"at": "2026-12-05T12:30:33Z", "task": "DS-DE-273", "event": "hold_resolved"}
 {"at": "2026-12-05T12:35:47Z", "task": "DS-DE-274", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-284 · 2026-12-05 · DS-DE-274 交付（fundflow 告警 unit 修复 ExecStopPost）"]}
 {"at": "2026-12-05T12:39:43Z", "task": "DS-DEV-059", "event": "create", "index_row": 561}
+{"at": "2026-12-05T13:08:00Z", "task": "DS-DE-274", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-208 · 2026-12-05 · DS-QA-208 DS-DE-274（fundflow 告警 unit 修复+264 遗）"]}
+{"at": "2026-12-05T13:08:00Z", "task": "DS-DE-274", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 inbox；闸门态=pm-review/test-review）"}
+{"at": "2026-12-05T13:08:15Z", "task": "DS-DE-274", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-05T13:08:16Z", "task": "DS-DE-274", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
+{"at": "2026-12-05T13:08:55Z", "task": "DS-DEV-058", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-05T13:08:55Z", "task": "DS-DEV-058", "event": "pending_feed", "stage": "test"}

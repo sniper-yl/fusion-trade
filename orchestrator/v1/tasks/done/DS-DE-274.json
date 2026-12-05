@@ -4,23 +4,26 @@
   "role": "DE",
   "line": "DS",
   "title": "fundflow告警unit修复与264遗留收尾",
-  "state": "inbox",
+  "state": "done",
   "created_at": "2026-12-05T11:36:08Z",
   "history": [
     {
       "event": "create",
       "to": "inbox",
       "at": "2026-12-05T11:36:08Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-05T13:08:15Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-05T12:35:47Z",
-    "ok": false,
-    "reasons": [
-      "三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-284 · 2026-12-05 · DS-DE-274 交付（fundflow 告警 unit 修复 ExecStopPost）"
-    ],
+    "at": "2026-12-05T13:08:15Z",
+    "ok": true,
+    "reasons": [],
     "warnings": [],
-    "index_word": "待复核"
+    "index_word": "结案"
   },
   "pending_at": {}
 }

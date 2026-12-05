@@ -24,8 +24,8 @@
 | `--bg-mask` | `rgba(0,0,0,0.45)` | `rgba(0,0,0,0.6)` | **未接线**：AntD 默认遮罩自带，无需接线。 |
 | `--divider` | `#e4e7eb` | `#252d38` | **未接线**：派单 R-1 新增跨面板分割线 token；grep `var(--divider)` 零命中；**CSS 变量已定义但未消费**。迁移归后续 UI 单。 |
 | `--text-primary` | `#1f2328` | `#d6dde6` | **未接线**：grep `var(--text-primary)` 零命中。 |
-| `--text-secondary` | `#656d76` | `#8b97a6` | **未接线**：grep `var(--text-secondary)` 零命中。 |
-| `--text-muted` | `#8a9199` | `#6b7686` | **未接线**：grep `var(--text-muted)` 零命中。 |
+| `--text-secondary` | `#545c65` | `#95a1b0` | 已接线（DS-DEV-058 批A：grep `var(--text-secondary)` ≥1 命中；light value 经 DS-AR-067 审定） |
+| `--text-muted` | `#686f77` | `#7f8a9a` | 已接线（DS-DEV-058 批A：grep `var(--text-muted)` ≥1 命中；light value 经 DS-AR-067 审定） |
 | `--border-color` | `#d0d7de` | `#252d38` | **未接线**：grep `var(--border-color)` 零命中。 |
 | `--border-light` | `#eaeef2` | `#1e242d` | **未接线**：grep `var(--border-light)` 零命中。 |
 | `--border-focus` | `#2f6fed` | `#2f6fed` | **未接线**：grep `var(--border-focus)` 零命中。 |
