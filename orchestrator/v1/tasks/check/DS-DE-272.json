@@ -1,0 +1,29 @@
+{
+  "task_id": "DS-DE-272",
+  "index_row": 557,
+  "role": "DE",
+  "line": "DS",
+  "title": "fundflow bj泄漏清理与fetch_dc_fundflow过滤修复",
+  "state": "check",
+  "created_at": "2026-12-05T07:15:04Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T07:15:04Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-05T07:16:31Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-05T07:16:39Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {}
+}

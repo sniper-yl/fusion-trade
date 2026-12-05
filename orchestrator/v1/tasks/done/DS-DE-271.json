@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DE-271",
+  "index_row": 556,
+  "role": "DE",
+  "line": "DS",
+  "title": "东财datacenter主源切换+四日缺口回补",
+  "state": "done",
+  "created_at": "2026-12-05T05:50:14Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T05:50:14Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-05T06:20:33Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-05T07:05:52Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-05T07:14:47Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-05T07:14:52Z",
+      "who": "pm",
+      "reason": "结案评审通过（QA-203 PASS_WITH_CAVEAT 红线0：PK迁移/主备链全实证；C1 bj泄漏派DS-DE-272清理）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-05T07:14:47Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "复核通过"
+  },
+  "pending_at": {
+    "dev": 1796454352.861158
+  },
+  "pm_step": null
+}

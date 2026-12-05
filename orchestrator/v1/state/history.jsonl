@@ -162,3 +162,18 @@
 {"at": "2026-12-05T07:03:54Z", "task": "DS-DE-271", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-995 · 2026-12-05 · DS-DE-271 派发（DC 主源切换））"]}
 {"at": "2026-12-05T07:05:52Z", "task": "DS-DE-271", "event": "sync_from_index[执行中]", "to": "dev"}
 {"at": "2026-12-05T07:05:52Z", "task": "DS-DE-271", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-05T07:13:17Z", "task": "DS-DE-270", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 dev；闸门态=pm-review/test-review）"}
+{"at": "2026-12-05T07:13:43Z", "task": "DS-DE-270", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-05T07:13:44Z", "task": "DS-DE-271", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-05T07:14:47Z", "task": "DS-DE-270", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-05T07:14:47Z", "task": "DS-DE-270", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-05T07:14:47Z", "task": "DS-DE-271", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-05T07:14:47Z", "task": "DS-DE-271", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-05T07:14:52Z", "task": "DS-DE-270", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过（QA-202 PASS_WITH_CAVEAT 红线0：任务A全实证，E2对拍定案新浪不升主源，PM-999附加判据通过）", "back_to": null}
+{"at": "2026-12-05T07:14:52Z", "task": "DS-DE-270", "event": "hold_resolved"}
+{"at": "2026-12-05T07:14:52Z", "task": "DS-DE-271", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过（QA-203 PASS_WITH_CAVEAT 红线0：PK迁移/主备链全实证；C1 bj泄漏派DS-DE-272清理）", "back_to": null}
+{"at": "2026-12-05T07:14:52Z", "task": "DS-DE-271", "event": "hold_resolved"}
+{"at": "2026-12-05T07:15:04Z", "task": "DS-DE-272", "event": "create", "index_row": 557}
+{"at": "2026-12-05T07:15:09Z", "task": "DS-DE-272", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**数据工程**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-05T07:15:45Z", "task": "DS-DE-272", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1002 · 2026-12-05 · DS-DE-272 派发（bj 泄漏清理）+ 270/271 结案）"]}
+{"at": "2026-12-05T07:16:31Z", "task": "DS-DE-272", "event": "sync_from_index[已派发]", "to": "check"}
