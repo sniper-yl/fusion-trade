@@ -65,6 +65,30 @@ def r11_pending(task_id: str) -> bool:
     return os.path.exists(os.path.join(ORCH, "state", "todo", f"R11_{task_id}.md"))
 
 
+def gate_states() -> list[tuple[str, str]]:
+    """闸门态单（等 sign）——架构师/守门人盲区。"""
+    out = []
+    for state_dir in ("pm-review", "test-review"):
+        for path in sorted(glob.glob(os.path.join(ORCH, "tasks", state_dir, "*.json"))):
+            try:
+                d = json.load(open(path, encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                continue
+            step = "结案评审(close)" if state_dir == "test-review" else "受理/粗评后待签"
+            out.append((d.get("task_id", path), step))
+    return out
+
+
+def supervision_reports() -> list[str]:
+    """外部监督报告未处置项（无「## 处置」标记即未处置）。"""
+    out = []
+    for path in sorted(glob.glob(os.path.join(FLOW, "监督报告-*.md"))):
+        text = open(path, encoding="utf-8").read()
+        if "## 处置" not in text:
+            out.append(os.path.basename(path))
+    return out
+
+
 def action_for(item: dict) -> tuple[str, str]:
     """返回（动作, 明细）。"""
     tid = item["id"]
@@ -114,6 +138,24 @@ def main() -> int:
         lines.append(entry)
         if key not in seen:
             new_keys.append(key)
+
+    # QA R11 待办盲区（报告落没落盘）
+    r11_todos = sorted(
+        os.path.basename(p)[:-3]
+        for p in glob.glob(os.path.join(ORCH, "state", "todo", "R11_*.md"))
+    )
+    # 闸门态盲区（等 sign）
+    gates = gate_states()
+    # 监督报告未处置
+    sup = supervision_reports()
+
+    lines += ["", "---", "## 盲区巡检（QA/闸门/监督）", ""]
+    for tid in r11_todos:
+        lines.append(f"- **R11 待办 {tid}**：等 QA 复核报告落盘（落盘后 PM 签结案）")
+    for tid, step in gates:
+        lines.append(f"- **闸门态 {tid}**：等 sign（{step}）")
+    for name in sup:
+        lines.append(f"- **监督报告 {name}**：未处置（无「## 处置」标记）→ PM 读取并按建议整改/派单")
 
     lines += ["", "---", f"共 {len([l for l in lines if l.startswith('- **')])} 项待转发。"]
     open(DIGEST, "w", encoding="utf-8").write("\n".join(lines) + "\n")
