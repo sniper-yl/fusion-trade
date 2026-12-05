@@ -103,3 +103,5 @@ PASS / PASS_WITH_CAVEAT / FAIL。
 ---
 
 *PM 派单 · 2026-12-05 · DS-DE-275 · #564*
+
+> **R7 续令①执行记录（DE-286，2026-12-06，PM-1041 授权）**：index_benchmark 补齐已执行——MAX 11-27→12-04、+35 行（7×5 精确）、INSERT OR REPLACE 无 DROP、backup API 备份至 /tmp（不入仓库）、apply_rows 水位缺陷先修后跑；PM-1049 受理（独立复验全过）。#1~#4 维持停手待归口。

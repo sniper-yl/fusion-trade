@@ -228,3 +228,5 @@
 {"at": "2026-12-05T17:22:52Z", "task": "DS-DEV-068", "event": "create", "index_row": 572}
 {"at": "2026-12-05T17:22:52Z", "task": "DS-DEV-069", "event": "create", "index_row": 573}
 {"at": "2026-12-05T17:22:52Z", "task": "DS-DEV-070", "event": "create", "index_row": 574}
+{"at": "2026-12-05T17:27:50Z", "task": "DS-DE-275", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-05T17:27:50Z", "task": "DS-DE-275", "event": "pending_feed", "stage": "test"}

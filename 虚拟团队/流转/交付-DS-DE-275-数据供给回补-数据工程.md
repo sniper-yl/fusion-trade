@@ -249,3 +249,5 @@ python exit=0
 DE-286 回合已落（`grep -c '^## 回合 DE-286'` = 1）。
 
 *数据工程 · 2026-12-06 · DE-286 · DS-DE-275 续令① · index_benchmark 35 行落库（PM-1041 授权）*
+
+> **R7 续令①执行记录（DE-286，2026-12-06，PM-1041 授权）**：index_benchmark 补齐已执行——MAX 11-27→12-04、+35 行（7×5 精确）、INSERT OR REPLACE 无 DROP、backup API 备份至 /tmp（不入仓库）、apply_rows 水位缺陷先修后跑；PM-1049 受理（独立复验全过）。#1~#4 维持停手待归口。
