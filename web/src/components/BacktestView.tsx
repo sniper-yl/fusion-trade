@@ -46,6 +46,22 @@ export const BacktestView: React.FC = () => {
     // DS-DEV-057 病灶②：轴标签灰字 #6b7280 硬编码 → 读 --text-muted token
     // （ECharts canvas 不消费 CSS var()，须 JS 读 token 值；U-1 强制 dark，主题不切）
     const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#7f8a9a';
+    // DS-DEV-058 批B：ECharts 13 token getComputedStyle 输入（主题切换自适应，与 TradingChart 同口径）
+    const echartsColors = {
+      bg: getComputedStyle(document.documentElement).getPropertyValue('--echarts-bg').trim() || '#ffffff',
+      text: getComputedStyle(document.documentElement).getPropertyValue('--echarts-text').trim() || '#1f2328',
+      gridLine: getComputedStyle(document.documentElement).getPropertyValue('--echarts-grid-line').trim() || 'rgba(37,45,56,0.6)',
+      axisLine: getComputedStyle(document.documentElement).getPropertyValue('--echarts-axis-line').trim() || '#252d38',
+      kUp: getComputedStyle(document.documentElement).getPropertyValue('--echarts-k-up').trim() || '#e5484d',
+      kDown: getComputedStyle(document.documentElement).getPropertyValue('--echarts-k-down').trim() || '#18a058',
+      ma5: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma5').trim() || '#2f6fed',
+      ma10: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma10').trim() || '#f0a020',
+      ma20: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma20').trim() || '#a030a0',
+      ma60: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma60').trim() || '#606060',
+      volUp: getComputedStyle(document.documentElement).getPropertyValue('--echarts-volume-up').trim() || 'rgba(229,72,77,0.6)',
+      volDown: getComputedStyle(document.documentElement).getPropertyValue('--echarts-volume-down').trim() || 'rgba(24,160,88,0.6)',
+      crosshair: getComputedStyle(document.documentElement).getPropertyValue('--echarts-crosshair').trim() || '#6b7686',
+    };
     // X-11：OOS 边界取 copy.ts OOS_SEAL_DATE 唯一源常量（不散落日期字面量）
     const oosStart = dates.findIndex(d => d > OOS_SEAL_DATE);
 
@@ -60,20 +76,22 @@ export const BacktestView: React.FC = () => {
     } : undefined;
 
     chart.setOption({
-      backgroundColor: 'transparent',
-      textStyle: { color: '#1f2937' },
+      // DS-DEV-058 批B：净值图 echarts token 消费（getComputedStyle 注入，主题切换自适应）
+      backgroundColor: echartsColors.bg,
+      textStyle: { color: echartsColors.text },
       grid: { left: 64, right: 24, top: 32, bottom: 44 },
-      tooltip: { trigger: 'axis', textStyle: { color: '#1f2937' } },
+      tooltip: { trigger: 'axis', textStyle: { color: echartsColors.text } },
       legend: { data: ['净值'], textStyle: { color: mutedColor } },
       xAxis: {
         type: 'category', data: dates, boundaryGap: false,
+        // ECharts fontSize 仅收数值（禁 var() 字符串，同 antd zIndexPopupBase 豁免口径）
         axisLabel: { color: mutedColor, fontSize: 10, rotate: 40 },
-        axisLine: { lineStyle: { color: '#d1d5db' } },
+        axisLine: { lineStyle: { color: echartsColors.axisLine } },
       },
       yAxis: {
         type: 'value', scale: true,
         axisLabel: { color: mutedColor, fontSize: 10 },
-        splitLine: { lineStyle: { color: '#eef0f3' } },
+        splitLine: { lineStyle: { color: echartsColors.gridLine } },
       },
       series: series.map(s => ({ ...s, markArea })),
     });
@@ -145,7 +163,7 @@ export const BacktestView: React.FC = () => {
                       { title: '股数', dataIndex: 'shares' },
                       { title: '盈亏', dataIndex: 'pnl' },
                       { title: '收益率', dataIndex: 'return' },
-                      { title: ' 수', dataIndex: 'holding_days' },
+                      { title: '持仓天数', dataIndex: 'holding_days' },
                       { title: '离场', dataIndex: 'exit_reason' },
                     ]}
                   />

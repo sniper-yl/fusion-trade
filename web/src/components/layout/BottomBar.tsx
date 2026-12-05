@@ -155,7 +155,7 @@ export const BottomBar: React.FC = () => {
                       { title: '平仓', dataIndex: 'exit_price', width: 70, render: (v: any) => Number(v || 0).toFixed(2) },
                       { title: '盈亏', dataIndex: 'id', render: (_: any, r: any) => {
                         const pnl = (Number(r.exit_price || 0) - Number(r.entry_price || 0)) * Number(r.quantity || 0) - Number(r.cost || 0);
-                        return <span style={{ color: pnl >= 0 ? '#c62828' : '#1b8b3a' }}>{pnl.toFixed(2)}</span>;
+                        return <span style={{ color: pnl >= 0 ? 'var(--color-red)' : 'var(--color-green)' }}>{pnl.toFixed(2)}</span>;
                       }},
                     ]}
                   />
@@ -206,7 +206,7 @@ function MessageStreamInline() {
         <Empty description="暂无消息源" />
       ) : (
         state.messages.map((m) => (
-          <div key={m.id} style={{ padding: '4px 8px', marginBottom: 4, borderLeft: `3px solid ${m.level === 'red' ? '#c62828' : m.level === 'orange' ? '#e67e22' : m.level === 'yellow' ? '#f39c12' : '#3498db'}` }}>
+          <div key={m.id} style={{ padding: '4px 8px', marginBottom: 4, borderLeft: `3px solid ${m.level === 'red' ? 'var(--warn-red)' : m.level === 'orange' ? 'var(--warn-orange)' : m.level === 'yellow' ? 'var(--warn-yellow)' : 'var(--warn-blue)'}` }}>
             <Text type="secondary" style={{ fontSize: 11 }}>{m.title}</Text>
             <Text style={{ fontSize: 12 }}>{m.content}</Text>
           </div>

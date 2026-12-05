@@ -125,7 +125,7 @@ body {
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.45;
   min-width: 1280px;
   /* V5：全页面基线等宽数字（数字容器另逐个确保） */
@@ -141,7 +141,7 @@ button, input, select, textarea {
 
 /* V4：图标字体入 7 档（anticon 默认 8/20px 越档，归一到 11px 辅助档；SVG path 无字号不计） */
 .anticon {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 /* antd cssinjs 的 Tag/Alert close 图标规则优先级更高，需同级加权（值仍入 7 档） */
 .anticon-close,
@@ -156,7 +156,7 @@ button, input, select, textarea {
 .ant-alert-message .anticon, .ant-alert-description .anticon { font-size: 11px !important; }
 /* Empty 图标/插画字号归一（原型空态用一行 12px 灰字，禁大插画） */
 .ant-empty-image { display: none; }
-.ant-empty-description { font-size: 12px; color: var(--text-secondary); }
+.ant-empty-description { font-size: var(--fs-12); color: var(--text-secondary); }
 
 /* ============ AntD 暗色消费层（U-1 单轨 darkAlgorithm 配合）============ */
 
@@ -171,18 +171,18 @@ button, input, select, textarea {
   border-bottom-color: var(--border-color);
   color: var(--text-primary);
   min-height: 36px;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
 }
 .ant-card-head-title {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 500;
 }
 .ant-card-extra {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 .ant-card-body {
-  padding: 12px;
+  padding: var(--space-12);
 }
 
 .ant-layout {
@@ -197,21 +197,21 @@ button, input, select, textarea {
 .ant-table {
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .ant-table-thead > tr > th {
   background: var(--bg-secondary);
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-color);
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 500;
-  padding: 5px 8px;
+  padding: 5px var(--space-8);
 }
 .ant-table-tbody > tr > td {
   border-bottom: 1px solid var(--border-light);
   color: var(--text-primary);
-  font-size: 12px;
-  padding: 5px 8px;
+  font-size: var(--fs-12);
+  padding: 5px var(--space-8);
 }
 .ant-table-tbody > tr:hover > td {
   background: var(--bg-hover) !important;
@@ -226,7 +226,7 @@ button, input, select, textarea {
   background: var(--bg-tertiary) !important;
   border-color: var(--border-color) !important;
   color: var(--text-primary) !important;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .ant-select-dropdown {
   background: var(--bg-secondary) !important;
@@ -234,7 +234,7 @@ button, input, select, textarea {
 }
 .ant-select-item {
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .ant-select-item-option-selected {
   background: var(--bg-hover) !important;
@@ -270,7 +270,7 @@ button, input, select, textarea {
 }
 .ant-dropdown-menu-item {
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .ant-dropdown-menu-item:hover {
   background: var(--bg-hover);
@@ -281,8 +281,8 @@ button, input, select, textarea {
   border-color: var(--border-color);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-11);
 }
 
 /* 分页 */
@@ -290,8 +290,8 @@ button, input, select, textarea {
   background: var(--bg-tertiary);
   border-color: var(--border-color);
   color: var(--text-primary);
-  border-radius: 4px;
-  font-size: 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-12);
 }
 .ant-pagination-item-active {
   background: var(--color-blue);
@@ -308,7 +308,7 @@ button, input, select, textarea {
    非 !important；若 antd 版本升级提供字重 token 应迁移回 ConfigProvider。 */
 .ant-statistic-title {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 .ant-statistic .ant-statistic-content {
   color: var(--text-primary);
@@ -317,11 +317,11 @@ button, input, select, textarea {
 }
 .ant-empty-description {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .ant-tabs-tab {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .ant-tabs-tab-active .ant-tabs-tab-btn {
   color: var(--color-blue) !important;
@@ -361,7 +361,7 @@ button, input, select, textarea {
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
@@ -419,4 +419,10 @@ button, input, select, textarea {
   --echarts-crosshair: #8a9199;
 
   /* 尺寸：间距/字号/圆角/阴影 浅深相同（布局常量无主题差异） */
+}
+
+/* DS-DEV-058 批A：--border-focus 全局消费桥接——交互控件 focus 环统一走 token（禁散落硬编码） */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }

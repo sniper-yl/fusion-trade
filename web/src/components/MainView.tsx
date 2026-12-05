@@ -26,7 +26,7 @@ function DevPage({ key }: { key: string }) {
         {key === 'dev_quant' && (
           <>
             <div style={{ marginBottom: 8, fontSize: 13 }}>{QUANT.desc}</div>
-            <div style={{ marginTop: 8, fontSize: 12, color: '#c62828' }}>{QUANT.hint}</div>
+            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--color-red)' }}>{QUANT.hint}</div>
           </>
         )}
         <div style={{ marginTop: 12, fontSize: 11, color: '#9ca3af' }}>开发者模式页签 · 仅供技术参考</div>

@@ -34,10 +34,8 @@ const INDICATOR_TEMPLATES: Record<string, string[]> = {
   '资金流':   ['MA5', 'MA20', 'BOLL', 'VOL', 'OBV'],
 };
 
-const INDICATOR_COLORS: Record<string, string> = {
-  MA5: '#e74c3c', MA10: '#e67e22', MA20: '#3498db', MA60: '#9b59b6',
-  BOLL: '#f39c12', MACD: '#1abc9c', VOL: '#6b7280', OBV: '#34495e',
-};
+// DS-DEV-058 批B：MA 系列颜色已改为 echartsColors（ma5/ma10/ma20/ma60）getComputedStyle 注入；
+// BOLL/MACD/VOL/OBV 模板复用 echartsColors.ma20 等（同族同值），不再维护字面量表
 
 // 生成 demo K 线数据（klineData 为空时使用）
 function genDemoData(code: string, count: number = 60): KlineItem[] {
@@ -104,57 +102,74 @@ export const TradingChart: React.FC<ChartProps> = ({
       d.low ?? d.close,     // fallback to close if low missing
       d.high ?? d.close     // fallback to close if high missing
     ]);
-    const volumes = data.map(d => ({ value: d.volume, itemStyle: { color: d.close >= (d.open ?? d.close) ? '#c62828' : '#1b8b3a' } }));
-
-    // DS-DEV-057 病灶②：轴标签/图例灰字 #6b7280 硬编码 → 读 --text-muted token
-    // （ECharts canvas 不消费 CSS var()，须 JS 读 token 值；与 BacktestView 净值图同口径）
+    // DS-DEV-058 批B：ECharts 13 token 改 getComputedStyle var() 读解——canvas 不消费 CSS var()，
+    // 实测：每 token 1 次 getComputedStyle(document.documentElement).getPropertyValue('--<token>').trim()，
+    // 与 057 口径一致，每效果块缓存一次，主题切换自适应。
     const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#7f8a9a';
+    const echartsColors = {
+      bg: getComputedStyle(document.documentElement).getPropertyValue('--echarts-bg').trim() || '#ffffff',
+      text: getComputedStyle(document.documentElement).getPropertyValue('--echarts-text').trim() || '#1f2328',
+      gridLine: getComputedStyle(document.documentElement).getPropertyValue('--echarts-grid-line').trim() || 'rgba(37,45,56,0.6)',
+      axisLine: getComputedStyle(document.documentElement).getPropertyValue('--echarts-axis-line').trim() || '#252d38',
+      kUp: getComputedStyle(document.documentElement).getPropertyValue('--echarts-k-up').trim() || '#e5484d',
+      kDown: getComputedStyle(document.documentElement).getPropertyValue('--echarts-k-down').trim() || '#18a058',
+      ma5: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma5').trim() || '#2f6fed',
+      ma10: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma10').trim() || '#f0a020',
+      ma20: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma20').trim() || '#a030a0',
+      ma60: getComputedStyle(document.documentElement).getPropertyValue('--echarts-ma60').trim() || '#606060',
+      volUp: getComputedStyle(document.documentElement).getPropertyValue('--echarts-volume-up').trim() || 'rgba(229,72,77,0.6)',
+      volDown: getComputedStyle(document.documentElement).getPropertyValue('--echarts-volume-down').trim() || 'rgba(24,160,88,0.6)',
+      crosshair: getComputedStyle(document.documentElement).getPropertyValue('--echarts-crosshair').trim() || '#6b7686',
+    };
     // DS-DEV-057 病灶①：grid bottom 按子面板显隐收缩——VOL/MACD 启用时保留 80（子面板带），
     // 关闭时缩至 x 轴标签所需 ~30（此前 80 为 500px 全功能图常量，低容器下吃掉绘图区）
     const hasSubPanel = showIndicators.includes('VOL') || showIndicators.includes('MACD');
     const gridBottom = hasSubPanel ? 80 : 30;
 
+    const volumes = data.map(d => ({ value: d.volume, itemStyle: { color: d.close >= (d.open ?? d.close) ? echartsColors.volUp : echartsColors.volDown } }));
+
     // 生成 MA 线数据
     const series: any[] = [{
       name: 'K线', type: 'candlestick', data: kline,
       itemStyle: {
-        color: '#c62828', color0: '#1b8b3a',
-        borderColor: '#c62828', borderColor0: '#1b8b3a',
+        color: echartsColors.kUp, color0: echartsColors.kDown,
+        borderColor: echartsColors.kUp, borderColor0: echartsColors.kDown,
       },
     }];
 
     if (showIndicators.includes('MA5')) {
       series.push({
         name: 'MA5', type: 'line', data: computeMA(data, 5),
-        lineStyle: { color: INDICATOR_COLORS.MA5, width: 1 },
+        lineStyle: { color: echartsColors.ma5, width: 1 },
       });
     }
     if (showIndicators.includes('MA10')) {
       series.push({
         name: 'MA10', type: 'line', data: computeMA(data, 10),
-        lineStyle: { color: INDICATOR_COLORS.MA10, width: 1 },
+        lineStyle: { color: echartsColors.ma10, width: 1 },
       });
     }
     if (showIndicators.includes('MA20')) {
       series.push({
         name: 'MA20', type: 'line', data: computeMA(data, 20),
-        lineStyle: { color: INDICATOR_COLORS.MA20, width: 1 },
+        lineStyle: { color: echartsColors.ma20, width: 1 },
       });
     }
     if (showIndicators.includes('MA60')) {
       series.push({
         name: 'MA60', type: 'line', data: computeMA(data, 60),
-        lineStyle: { color: INDICATOR_COLORS.MA60, width: 1 },
+        lineStyle: { color: echartsColors.ma60, width: 1 },
       });
     }
 
     chart.setOption({
-      backgroundColor: 'transparent',
-      textStyle: { color: '#1f2937' },
+      // DS-DEV-058 批B：图表底色/文字/网格线/轴线全部消费 echartsColors（getComputedStyle 注入）
+      backgroundColor: echartsColors.bg,
+      textStyle: { color: echartsColors.text },
       tooltip: {
         trigger: 'axis',
-        axisPointer: { type: 'cross' },
-        textStyle: { color: '#1f2937' },
+        axisPointer: { type: 'cross', lineStyle: { color: echartsColors.crosshair } },
+        textStyle: { color: echartsColors.text },
       },
       legend: {
         data: series.filter(s => s.name !== 'K线').map(s => s.name),
@@ -164,13 +179,13 @@ export const TradingChart: React.FC<ChartProps> = ({
       xAxis: {
         type: 'category', data: dates,
         axisLabel: { color: mutedColor, fontSize: 10 },
-        axisLine: { lineStyle: { color: '#d1d5db' } },
+        axisLine: { lineStyle: { color: echartsColors.axisLine } },
       },
       yAxis: [
         {
           type: 'value', scale: true, name: '价格',
           axisLabel: { color: mutedColor, fontSize: 10 },
-          splitLine: { lineStyle: { color: '#eef0f3' } },
+          splitLine: { lineStyle: { color: echartsColors.gridLine } },
         },
         {
           type: 'value', scale: true, name: '成交量',

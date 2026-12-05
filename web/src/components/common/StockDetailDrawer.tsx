@@ -34,10 +34,10 @@ export const StockDetailDrawer: React.FC = () => {
     <Drawer
       title={code ? `标的详情 · ${code}` : '标的详情'}
       placement="right"
-      width={520}
+      width="var(--drawer-width)"
       open={state.drawerOpen}
       onClose={() => dispatch({ type: 'SET_DRAWER_OPEN', open: false })}
-      extra={lastPrice ? <Text strong style={{ color: '#c62828' }}>{lastPrice.toFixed(2)}</Text> : null}
+      extra={lastPrice ? <Text strong style={{ color: 'var(--color-red)' }}>{lastPrice.toFixed(2)}</Text> : null}
     >
       {loading && <Spin tip="加载详情..." />}
       {!code && <Empty description="点击任意股票打开详情" />}

@@ -7,20 +7,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 48px;
+  height: var(--topbar-height);
   padding: 0 16px;
-  gap: 24px;
+  gap: var(--space-4);
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: var(--z-topbar);
 }
 
 .top-bar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 200px;
 }
 
@@ -34,7 +34,7 @@
 .top-bar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 200px;
   justify-content: flex-end;
 }
@@ -44,8 +44,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--sidebar-collapsed);
+  height: var(--sidebar-collapsed);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 4px);
   background: var(--bg-tertiary);
@@ -61,7 +61,7 @@
 /* Logo（原型：15px / accent 色第二段） */
 .logo {
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 600;
   letter-spacing: 0.5px;
   color: var(--text-primary);
@@ -77,7 +77,7 @@
 .nav-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
 }
 
 .nav-tab {
@@ -99,7 +99,7 @@
   color: var(--text-primary);
 }
 .nav-tab.active {
-  background: rgba(47, 111, 237, 0.14);
+  background: var(--color-blue-soft);
   color: #6ea0ff;
   font-weight: 500;
 }
@@ -144,7 +144,7 @@
   padding: 1px 4px;
   background: var(--bg-hover);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-family: var(--font-mono, monospace);
 }
@@ -153,7 +153,7 @@
 .freshness-bar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-16);
   font-size: 12px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -168,7 +168,7 @@
   color: var(--warn-text, #d9a24a);
   background: var(--warn-bg, #241d10);
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .freshness-item .stale-note {
   font-style: normal;
@@ -191,10 +191,10 @@
   height: 16px;
   line-height: 16px;
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--color-red);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--fs-10);
   font-weight: 600;
   text-align: center;
 }

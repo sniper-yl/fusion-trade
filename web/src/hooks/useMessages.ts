@@ -13,11 +13,13 @@ import { useApp } from '../context/AppContext';
 
 const POLL_INTERVAL = 5000;
 
+// DS-DEV-058 批A：告警四色改消费 token var() 字符串——内联样式按渲染时解析，
+// 主题切换自适应（U-1 强制暗色；亮色成对值由 styles.css [data-theme] 切换）
 const LEVEL_COLORS: Record<string, string> = {
-  red: '#c62828',
-  orange: '#e67e22',
-  yellow: '#f39c12',
-  blue: '#3498db',
+  red: 'var(--warn-red)',
+  orange: 'var(--warn-orange)',
+  yellow: 'var(--warn-yellow)',
+  blue: 'var(--warn-blue)',
 };
 
 export const useMessages = () => {

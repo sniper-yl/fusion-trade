@@ -26,22 +26,28 @@ function ThemedApp() {
           boxShadow: 'none',
           boxShadowSecondary: 'none',
           boxShadowTertiary: 'none',
-          colorBgLayout: '#0e1116',
-          colorBgContainer: '#151a21',
-          colorBorder: '#252d38',
-          colorText: '#d6dde6',
-          colorTextSecondary: '#8b97a6',
-          colorPrimary: '#2f6fed',
+          // DS-DEV-058 批A：antd token 全部改为消费 CSS token（单源，禁字面量副本）；
+          // 亮/暗成对由 styles.css :root/[data-theme] 切换，此处不再区分主题
+          colorBgLayout: 'var(--bg-primary)',
+          colorBgContainer: 'var(--bg-card)',
+          colorBorder: 'var(--border-color)',
+          colorText: 'var(--text-primary)',
+          colorTextSecondary: 'var(--text-secondary)',
+          colorPrimary: 'var(--color-blue)',
           lineWidth: 1,
+          // DS-DEV-058 批C：弹层层级单源——zIndexPopupBase=1000 与 styles.css --z-drawer-mask(1000)
+          // 同值同源（antd token 仅收数值、不收 var()，同 echarts 豁免口径）；antd mask=1000/panel=1001/1002
+          // 由 base 派生，与 --z-topbar(100)/--z-sidebar(90) 同族（禁散落硬编码）
+          zIndexPopupBase: 1000,
           motion: false,
         },
         components: {
           Table: {
             cellPaddingBlock: 4,
             cellPaddingInline: 8,
-            headerBg: '#151a21',
-            rowHoverBg: '#1c232c',
-            borderColor: '#1e242d',
+            headerBg: 'var(--bg-card)',
+            rowHoverBg: 'var(--bg-hover)',
+            borderColor: 'var(--border-light)',
             fontSize: 12,
           },
           Card: { paddingLG: 12, borderRadiusLG: 6, headerFontSize: 13 },
@@ -50,7 +56,7 @@ function ThemedApp() {
           // DS-DEV-057 病灶③：contentFontSize 24→18 与首页指数卡/基线 §3.1（content 18px）统一；
           // 字重无 antd token，由 styles.css 同特异性规则补 600（非 !important，见 R1 边界说明）
           Statistic: { contentFontSize: 18, titleFontSize: 11 },
-          Tag: { fontSizeSM: 11, defaultBg: '#1c232c', defaultColor: '#8b97a6' },
+          Tag: { fontSizeSM: 11, defaultBg: 'var(--bg-hover)', defaultColor: 'var(--text-secondary)' },
           Modal: { titleFontSize: 15 },
           Alert: { fontSize: 12, withDescriptionPadding: '8px 12px' },
         },

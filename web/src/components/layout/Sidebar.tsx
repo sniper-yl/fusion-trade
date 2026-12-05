@@ -14,16 +14,15 @@ export const Sidebar: React.FC = () => {
     <Layout.Sider
       trigger={null}
       collapsed={state.sidebarCollapsed}
-      width={264}
       theme="light"
-      style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border-light)', overflow: 'auto' }}
+      style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border-light)', overflow: 'auto', width: 'var(--sidebar-expanded)' }}
     >
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+      <div style={{ padding: 'var(--space-8) 12px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-8)' }}>
         <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>标的池</span>
         <small style={{ fontSize: 11, color: 'var(--text-muted)' }}>{state.watchlist.length} 只</small>
       </div>
       {/* 表头一次、sticky：11px，列宽对齐原型 stock-list-head */}
-      <div style={{ padding: '4px 12px', fontSize: 11, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 56px 56px', gap: 6, position: 'sticky', top: 0, background: 'var(--bg-secondary)', zIndex: 1 }}>
+      <div style={{ padding: 'var(--space-4) 12px', fontSize: 'var(--fs-11)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 56px 56px', gap: 'var(--space-6)', position: 'sticky', top: 0, background: 'var(--bg-secondary)', zIndex: 1 }}>
         <span>名称 / 代码</span>
         <span style={{ textAlign: 'right' }}>现价</span>
         <span style={{ textAlign: 'right' }}>涨跌幅</span>
@@ -45,7 +44,7 @@ export const Sidebar: React.FC = () => {
               alignItems: 'center',
               borderBottom: '1px solid var(--border-light)',
               borderLeft: state.selectedCode === w.code ? '2px solid var(--color-blue)' : '2px solid transparent',
-              background: state.selectedCode === w.code ? 'rgba(47,111,237,0.14)' : 'transparent',
+              background: state.selectedCode === w.code ? 'var(--color-blue-soft)' : 'transparent',
               fontVariantNumeric: 'tabular-nums',
               letterSpacing: 0,
             }}
