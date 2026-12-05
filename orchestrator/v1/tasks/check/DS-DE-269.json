@@ -1,0 +1,29 @@
+{
+  "task_id": "DS-DE-269",
+  "index_row": 554,
+  "role": "DE",
+  "line": "DS",
+  "title": "资金流自算影子链建设+对拍验证升源",
+  "state": "check",
+  "created_at": "2026-12-05T04:54:47Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T04:54:47Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-05T04:54:48Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-05T04:54:48Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {}
+}
