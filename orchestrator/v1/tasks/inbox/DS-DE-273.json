@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DE-273",
+  "index_row": 558,
+  "role": "DE",
+  "line": "DS",
+  "title": "QA-202遗留闭环：证据补录与档位映射独立验证",
+  "state": "inbox",
+  "created_at": "2026-12-05T09:43:26Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T09:43:26Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}

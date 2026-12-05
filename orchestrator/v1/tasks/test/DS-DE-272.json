@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "DS",
   "title": "fundflow bj泄漏清理与fetch_dc_fundflow过滤修复",
-  "state": "check",
+  "state": "test",
   "created_at": "2026-12-05T07:15:04Z",
   "history": [
     {
@@ -16,14 +16,21 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-05T07:16:31Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-05T10:29:41Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-05T07:16:39Z",
+    "at": "2026-12-05T10:29:41Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "待复核"
   },
-  "pending_at": {}
+  "pending_at": {
+    "test": 1796466581.7395427
+  }
 }

@@ -24,11 +24,13 @@
     }
   ],
   "last_check": {
-    "at": "2026-12-05T05:22:47Z",
-    "ok": true,
-    "reasons": [],
+    "at": "2026-12-05T10:29:42Z",
+    "ok": false,
+    "reasons": [
+      "读③ 索引「结案」但无 复核报告-*DS-DE-267*"
+    ],
     "warnings": [],
-    "index_word": "执行中"
+    "index_word": "结案"
   },
   "pending_at": {
     "dev": 1796448167.4296825

@@ -1,10 +1,10 @@
 # HOLD：DS-DE-269（索引 #554）
 
-- 时间：2026-12-05T06:10:05Z｜类型：drift
+- 时间：2026-12-05T10:29:42Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-997 · 2026-12-05 · DS-DE-269 结案（用户裁定终止））
+- 读③ 索引「结案」但无 复核报告-*DS-DE-269*
 
 ## 三源快照
 ```json
@@ -13,8 +13,8 @@
     "found": true,
     "row": 554,
     "section": "DS",
-    "status_raw": "**已派发**",
-    "status_word": "已派发",
+    "status_raw": "**结案**",
+    "status_word": "结案",
     "invalid_word": false,
     "tid_in_row": true,
     "row_head": "**DS-DE-269**（资金流自算口径影子链建设+对拍验证升源，pytdx/mootdx TCP 直连通达信分笔自算",
@@ -22,7 +22,7 @@
   },
   "ledger": {
     "tid": "DS-DE-269",
-    "rounds_mentioning": 8,
+    "rounds_mentioning": 11,
     "evidence_level": 5,
     "judged_rounds": [
       {
@@ -31,6 +31,10 @@
       },
       {
         "round": "回合 PM-992 · 2026-12-05 · DS-DE-268 结案 + DS-DE-269 BLOCKED 裁定",
+        "level": 5
+      },
+      {
+        "round": "回合 PM-997 · 2026-12-05 · DS-DE-269 结案（用户裁定终止）",
         "level": 5
       },
       {
@@ -61,8 +65,3 @@
   }
 }
 ```
-
-## PM 处置注记（2026-12-05 · PM-997）
-- 用户裁定终止结案（TDX 双网络出口实证判死）
-- 索引 #554=结案、台账回合 PM-997、流水已同步——三处一致
-- 状态机 check→结案无直跳路径（设计防跳步）；场景 B 单结案权威在 PM 裁定（先例 DS-AR-040/042/043），本 task 冻结于 check 态留痕，不再 advance
