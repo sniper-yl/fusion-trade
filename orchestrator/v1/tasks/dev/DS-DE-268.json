@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "DS",
   "title": "orchestrator夹具单告警噪音隔离",
-  "state": "check",
+  "state": "dev",
   "created_at": "2026-12-05T04:22:23Z",
   "history": [
     {
@@ -16,16 +16,21 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-05T04:28:44Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-05T04:56:38Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-05T04:29:53Z",
-    "ok": false,
-    "reasons": [
-      "三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-977 · DS-DE-268 派单（orchestrator 夹具单告警噪音隔离）（PM，2026-12-05））"
-    ],
+    "at": "2026-12-05T04:56:38Z",
+    "ok": true,
+    "reasons": [],
     "warnings": [],
     "index_word": "执行中"
   },
-  "pending_at": {}
+  "pending_at": {
+    "dev": 1796446598.3405044
+  }
 }

@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "DS",
   "title": "",
-  "state": "dev",
+  "state": "pm-review",
   "created_at": "2026-12-04T09:12:49Z",
   "history": [
     {
@@ -16,10 +16,23 @@
       "event": "sync_from_index[执行中]",
       "to": "dev",
       "at": "2026-12-04T09:12:49Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-05T04:56:45Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-05T04:57:01Z",
+      "who": "pm",
+      "reason": "受理通过（交付件 12-01 DE-246，DONE 回执 12-05 补落盘，timer 实证在跑）",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-05T04:16:39Z",
+    "at": "2026-12-05T04:56:45Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -30,5 +43,6 @@
   },
   "index_override": "tests/fixtures/dsdev055/索引样例-0505.md",
   "ledger_override": "tests/fixtures/dsdev055/台账样例-0505.md",
-  "flow_override": "tests/fixtures/dsdev055/flow"
+  "flow_override": "tests/fixtures/dsdev055/flow",
+  "pm_step": "review"
 }

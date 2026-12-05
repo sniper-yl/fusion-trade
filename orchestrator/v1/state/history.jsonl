@@ -104,3 +104,14 @@
 {"at": "2026-12-05T04:28:44Z", "task": "DS-DE-268", "event": "sync_from_index[已派发]", "to": "check"}
 {"at": "2026-12-05T04:29:53Z", "task": "DS-DE-267", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-978 · DS-DE-267 派单（新浪端点修复+11-30~12-02 缺口回补）（PM，2026-12-05））"]}
 {"at": "2026-12-05T04:29:53Z", "task": "DS-DE-268", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-977 · DS-DE-268 派单（orchestrator 夹具单告警噪音隔离）（PM，2026-12-05））"]}
+{"at": "2026-12-05T04:54:47Z", "task": "DS-DE-269", "event": "create", "index_row": 554}
+{"at": "2026-12-05T04:54:48Z", "task": "DS-DE-269", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-05T04:56:27Z", "task": "DS-DE-268", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-276 · 2026-12-05 · DS-DE-268（orchestrator 夹具单告警噪音隔离）· 交付）"]}
+{"at": "2026-12-05T04:56:38Z", "task": "DS-DE-268", "event": "sync_from_index[执行中]", "to": "dev"}
+{"at": "2026-12-05T04:56:38Z", "task": "DS-DE-268", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-05T04:56:45Z", "task": "DS-DE-244", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-05T04:56:45Z", "task": "DS-DE-244", "event": "hold_resolved"}
+{"at": "2026-12-05T04:57:01Z", "task": "DS-DE-244", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "受理通过（交付件 12-01 DE-246，DONE 回执 12-05 补落盘，timer 实证在跑）", "back_to": null}
+{"at": "2026-12-05T04:57:01Z", "task": "DS-DE-244", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "粗评通过（多源+熔断+22:00 独立触发实证；余项已由 264/267 接力）", "back_to": null}
+{"at": "2026-12-05T04:57:06Z", "task": "DS-DE-244", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "派 R11 独立复核（fundflow 多源+熔断+22:00 触发链，QA 会话执行）", "back_to": null}
+{"at": "2026-12-05T04:57:06Z", "task": "DS-DE-244", "event": "pending_feed", "stage": "test"}

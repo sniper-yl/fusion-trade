@@ -1,0 +1,12 @@
+{
+  "task": "DS-DE-244",
+  "stage": "dev",
+  "role": "de",
+  "at": "2026-12-05T04:56:45Z",
+  "receipt_archived": "state/receipts/DONE_DS-DE-244.md",
+  "fm": {
+    "task_id": "DS-DE-244",
+    "role": "de",
+    "completed_at": "2026-12-05T12:45:00Z"
+  }
+}
