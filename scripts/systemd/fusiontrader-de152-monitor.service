@@ -13,6 +13,11 @@ Environment=PYTHONUNBUFFERED=1
 # 数据新鲜度 / L2 业务指标）。全部只读探测（生产库一律 file:...?mode=ro），不写库。
 # 退出码非 0 仅表示有告警项，不影响 timer 继续 5min 后再触发。
 ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/monitor_tasks.py --once
+# 失败重试：Restart=on-failure + StartLimitBurst=3 → 首次 + 2 次重试
+Restart=on-failure
+RestartSec=300
+StartLimitIntervalSec=3600
+StartLimitBurst=3
 StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/de152-monitor.log
 StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/de152-monitor.log
 Nice=10

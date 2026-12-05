@@ -10,6 +10,11 @@ User=super
 WorkingDirectory=/home/super/workbuddy/fusion-trade
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/dsde125_integrity_guard.py --quiet
+# 失败重试：RestartSec=1800(30min) + StartLimitBurst=3 + 窗口24h → 首次+2次重试
+Restart=on-failure
+RestartSec=1800
+StartLimitIntervalSec=86400
+StartLimitBurst=3
 TimeoutStartSec=1h
 StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/dsde125-guard.log
 StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/dsde125-guard.log

@@ -4,7 +4,7 @@ Documentation=file:///home/super/workbuddy/fusion-trade/docs
 After=network-online.target
 Wants=network-online.target
 # StartLimit* 属 [Unit] 段；写在 [Service] 会被 systemd 忽略，导致无限重试
-StartLimitIntervalSec=3600
+StartLimitIntervalSec=86400
 StartLimitBurst=3
 
 [Service]
@@ -16,7 +16,7 @@ Environment=FUNDFLOW_EVID=/home/super/workbuddy/fusion-trade/data/dsde264
 # 常规日更必须从零采集（去掉无条件 --resume），否则遗留 checkpoint 会让本次取回 0 行并误判半截日而中止
 ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python -u scripts/slde094_daily_ingest.py
 TimeoutStartSec=8h
-# 失败重试：Restart=on-failure + StartLimitBurst=3 → 首次 + 2 次重试
+# 失败重试：RestartSec=1800(30min) + StartLimitBurst=3 + 窗口24h → 首次+2次重试
 # 熔断码 exit 3（主动熔断/封禁）排除在自动重启外（DS-DE-264 C-1）
 Restart=on-failure
 RestartSec=1800
@@ -25,10 +25,5 @@ StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/fundflow-d
 StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/fundflow-daily.log
 Nice=10
 
-# 失败/熔断告警：通过 ExecStopPost 在失败时调用 notify_cmd（DS-DE-260 交付通道）
-# 注意：ExecStopPost 仅在服务停止时运行（包括失败退出），可区分 exit code
-ExecStopPost=/bin/bash -c 'if [ $SERVICE_RESULT = "exit-code" ] && [ $EXIT_CODE -ne 0 ]; then /home/super/workbuddy/fusion-trade/.venv/bin/python -c "
-import subprocess, json, os, sys
-msg = f\"fundflow service failed: exit_code={os.environ.get(\"EXIT_CODE\")}, result={os.environ.get(\"SERVICE_RESULT\")}\"
-subprocess.run([\"notify-send\", \"-a\", \"fusiontrader-monitor\", \"-u\", \"critical\", \"-t\", \"12000\", \"fundflow 告警\", msg], capture_output=True)
-" || true; fi'
+# 失败/熔断告警：独立脚本 slde094_fundflow_notify.py（避免 systemd unit 内嵌套引号）
+ExecStopPost=/bin/bash -c '/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbuddy/fusion-trade/scripts/slde094_fundflow_notify.py || true'

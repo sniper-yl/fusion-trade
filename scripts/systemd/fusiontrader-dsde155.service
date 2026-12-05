@@ -22,6 +22,11 @@ Environment=LC_ALL=C.UTF-8
 ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbuddy/fusion-trade/scripts/dsde155/dsde155_main.py --once
 
 # ── 日志（与 Windows 原设计 data/dsde155/schedule/ 对齐；journal 亦有启停记录）──
+# 失败重试：RestartSec=1800(30min) + StartLimitBurst=3 + 窗口24h → 首次+2次重试
+Restart=on-failure
+RestartSec=1800
+StartLimitIntervalSec=86400
+StartLimitBurst=3
 StandardOutput=append:/home/super/workbuddy/fusion-trade/data/dsde155/schedule/dsde155.log
 StandardError=inherit
 
