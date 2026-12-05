@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-DE-273",
+  "index_row": 558,
+  "role": "DE",
+  "line": "DS",
+  "title": "QA-202遗留闭环：证据补录与档位映射独立验证",
+  "state": "done",
+  "created_at": "2026-12-05T09:43:26Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T09:43:26Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-05T10:55:07Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-05T12:30:32Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-05T12:30:32Z",
+      "who": "pm",
+      "reason": "结案评审通过（QA-205 PASS 红线0约束0 CAVEAT0：证据4件齐备、档位统计量QA独立重算逐位一致、边界声明合规；QA-202 C2/C4 闭环）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-05T12:30:32Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "复核通过"
+  },
+  "pending_at": {
+    "test": 1796468107.3688064
+  },
+  "pm_step": null
+}

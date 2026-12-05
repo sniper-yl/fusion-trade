@@ -35,8 +35,8 @@ get_gap_dates() {
 import sqlite3
 conn = sqlite3.connect('file:$PROD_DB?mode=ro&immutable=1', uri=True)
 c = conn.cursor()
-# 获取所有交易日
-c.execute(\"SELECT trade_date FROM trade_calendar WHERE is_open=1 AND trade_date >= '2026-11-23' ORDER BY trade_date\")
+# 获取所有交易日（DS-DE-274 C-3：加 today 上限过滤，防 trade_calendar 未来日白跑）
+c.execute(\"SELECT trade_date FROM trade_calendar WHERE is_open=1 AND trade_date >= '2026-11-23' AND trade_date <= date('now') ORDER BY trade_date\")
 all_days = [r[0] for r in c.fetchall()]
 # 获取库内已有 fund_flow 日期
 c.execute('SELECT DISTINCT trade_date FROM stock_l4_fund_flow_eastmoney WHERE trade_date >= \"2026-11-23\" ORDER BY trade_date')

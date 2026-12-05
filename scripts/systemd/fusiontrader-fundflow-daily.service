@@ -25,5 +25,5 @@ StandardOutput=append:/home/super/workbuddy/fusion-trade/data/systemd/fundflow-d
 StandardError=append:/home/super/workbuddy/fusion-trade/data/systemd/fundflow-daily.log
 Nice=10
 
-# 失败/熔断告警：独立脚本 slde094_fundflow_notify.py（避免 systemd unit 内嵌套引号）
-ExecStopPost=/bin/bash -c '/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbuddy/fusion-trade/scripts/slde094_fundflow_notify.py || true'
+# 失败/熔断告警：单行脚本引用（DS-DE-274 · 告警逻辑落 scripts/dsde274/fundflow_alert.sh，根治 unit 内嵌套引号；业界标准）
+ExecStopPost=/home/super/workbuddy/fusion-trade/scripts/dsde274/fundflow_alert.sh
