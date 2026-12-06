@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
@@ -158,12 +158,12 @@ def main():
     # 3) 六步写库
     backup_path = WORK / f"backup_market_snapshot_{ts}.db"
     print(f"[3] 备份 {backup_path.name} ...")
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, WORK, "backup_market_snapshot", keep=2)
     print(f"    md5={md5_file(backup_path)}")
 
     # 副本验证
     replica_path = WORK / f"replica_market_snapshot_{ts}.db"
-    shutil.copy2(backup_path, replica_path)
+    db_snapshot.replica(backup_path, replica_path)
     rc = sqlite3.connect(str(replica_path), timeout=30)
     rc.execute("PRAGMA busy_timeout=30000")
     try:

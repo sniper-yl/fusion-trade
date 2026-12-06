@@ -30,11 +30,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 from datetime import datetime
 from pathlib import Path
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
@@ -66,7 +66,7 @@ def six_step(phase: str, mutations: list[tuple], ledger_rows: list[tuple]):
     # 1 备份
     bak = WORK_DIR / f"fusiontrader_backup_finalize_{ts}.db"
     log(f"[六步-1 备份] {bak.name}")
-    shutil.copy2(MAIN_DB, bak)
+    bak = db_snapshot.snapshot(MAIN_DB, WORK_DIR, "fusiontrader_backup_finalize", keep=2)
     sha_before = hashlib.sha256(MAIN_DB.read_bytes()).hexdigest()
 
     # 2 副本验证（置 NULL + 插台账）

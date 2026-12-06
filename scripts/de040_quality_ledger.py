@@ -20,6 +20,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "fusiontrader.db"
 MARGIN_DB = ROOT / "data" / "store_sys_margin.db"
@@ -133,7 +135,7 @@ def stage_replica():
     rep = EVID / "replica_de040.db"
     if rep.exists():
         rep.unlink()
-    shutil.copy2(BACKUP_DIR / "pre_de040_registry.db", rep)
+    db_snapshot.replica(BACKUP_DIR / "pre_de040_registry.db", rep)
     con = sqlite3.connect(str(rep))
     upd = REGISTRY_UPDATES["DATA-036"]
     cur = con.execute("UPDATE data_source_registry SET cover_start=?, cover_end=?, notes=notes||? WHERE name=?",

@@ -20,6 +20,8 @@
 import hashlib, json, os, shutil, sqlite3, sys, time
 from datetime import datetime, timezone, timedelta
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = r"D:/文档/WorkBuddy/FusionTrader"
 TGT_DB = os.path.join(ROOT, "data", "store_sys_margin.db")
 BACKUP_DIR = os.path.join(ROOT, "data", "backup_de036")
@@ -136,7 +138,7 @@ def stage_backup():
     os.makedirs(BACKUP_DIR, exist_ok=True)
     dst = os.path.join(BACKUP_DIR, "store_sys_margin.db")
     if os.path.exists(dst): os.remove(dst)
-    shutil.copy2(TGT_DB, dst)
+    db_snapshot.snapshot(TGT_DB, BACKUP_DIR, "store_sys_margin", keep=2, dest=dst)
     m_src, m_dst = md5_file(TGT_DB), md5_file(dst)
     manifest = {"as_of": now_ts(), "src": TGT_DB, "dst": dst,
                 "src_size": os.path.getsize(TGT_DB), "dst_size": os.path.getsize(dst),
@@ -195,7 +197,7 @@ def stage_replica():
     records, n_src = load_records()
     rep = os.path.join(BACKUP_DIR, "replica_verify_de036.db")
     if os.path.exists(rep): os.remove(rep)
-    shutil.copy2(os.path.join(BACKUP_DIR, "store_sys_margin.db"), rep)
+    db_snapshot.replica(os.path.join(BACKUP_DIR, "store_sys_margin.db"), rep)
     conn = sqlite3.connect(rep.replace("\\", "/"))
     build(conn, records)
     conn.close()

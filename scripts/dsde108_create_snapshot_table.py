@@ -11,6 +11,8 @@ import shutil
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = Path(r"D:/文档/WorkBuddy/FusionTrader")
 RT_DB = ROOT / "data" / "store_sys_realtime.db"
 CST = timezone(timedelta(hours=8))
@@ -52,10 +54,9 @@ def main():
     print(f"  库: {RT_DB}")
 
     # 备份
-    import shutil
     ts = datetime.now(CST).strftime("%Y%m%d_%H%M%S")
-    bak = ROOT / "data" / "dsde108" / f"store_sys_realtime_backup_createtable_{ts}.db"
-    shutil.copy2(RT_DB, bak)
+    bak = db_snapshot.snapshot(RT_DB, ROOT / "data" / "dsde108",
+                               "store_sys_realtime_backup_createtable", keep=2)
     print(f"  备份: {bak.name} md5={md5(bak)}")
 
     conn = sqlite3.connect(str(RT_DB))

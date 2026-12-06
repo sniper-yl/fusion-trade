@@ -21,6 +21,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(__file__).resolve().parent.parent
 PROD_DB = ROOT / "data" / "fusiontrader.db"
@@ -100,7 +101,7 @@ def stage_backup():
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     bk = BACKUP / f"fusiontrader_before_de008_v4_{ts}.db"
     _log("备份生产库 -> %s" % bk.name)
-    shutil.copy2(PROD_DB, bk)
+    bk = db_snapshot.snapshot(PROD_DB, BACKUP, "fusiontrader_before_de008_v4", keep=2)
     size = bk.stat().st_size
     # 单表导出（额外留痕）
     con = sqlite3.connect(f"file:{bk.as_posix()}?mode=ro", uri=True)
@@ -118,7 +119,7 @@ def stage_replica():
     rep = BACKUP / "replica_verify_de008_v4.db"
     src = Path((BACKUP / "BACKUP_PATH.txt").read_text(encoding="utf-8").strip())
     _log("复制备份 -> 副本 %s" % rep.name)
-    shutil.copy2(src, rep)
+    db_snapshot.replica(src, rep)
     before = _read_row(rep)
     con = sqlite3.connect(rep)
     con.execute("PRAGMA busy_timeout=30000")

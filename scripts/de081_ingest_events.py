@@ -11,13 +11,13 @@ registry 3 组 exhibit/validation（共 6 行）
 """
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 import time
 from pathlib import Path
 
 import pandas as pd
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 DB = r"D:\文档\WorkBuddy\FusionTrader\data\fusiontrader.db"
 WORK = Path(r"D:\文档\WorkBuddy\FusionTrader\data\de081")
@@ -148,7 +148,6 @@ def prepare_data():
 
 def main():
     ts = time.strftime("%Y%m%d_%H%M%S")
-    backup_path = WORK / f"backup_de081_{ts}.db"
     replica_path = WORK / f"replica_de081_{ts}.db"
     fp_before_path = WORK / f"fingerprint_before_de081_{ts}.json"
     fp_after_path = WORK / f"fingerprint_after_de081_{ts}.json"
@@ -161,7 +160,7 @@ def main():
 
     # 步骤 1：备份
     print("\n[1/6] 备份生产库...")
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, WORK, "backup_de081", keep=2)
     print(f"  备份完成: {backup_path.stat().st_size / 1024**2:.1f} MB, md5: {md5_file(backup_path)}")
 
     DDL = {
@@ -225,7 +224,7 @@ def main():
 
     # 步骤 2：副本验证
     print("\n[2/6] 副本验证...")
-    shutil.copy2(backup_path, replica_path)
+    db_snapshot.replica(backup_path, replica_path)
     replica_conn = sqlite3.connect(str(replica_path), timeout=30)
     replica_conn.execute("PRAGMA busy_timeout=30000")
     try:
@@ -301,7 +300,7 @@ def main():
         prod_conn.rollback()
         print(f"\n❌ 失败，已回滚: {e}", file=sys.stderr)
         if backup_path.exists():
-            shutil.copy2(backup_path, DB)
+            db_snapshot.restore(backup_path, DB)
         raise
     finally:
         prod_conn.close()

@@ -29,6 +29,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = Path(__file__).resolve().parent.parent
 PROD_DB = ROOT / "data" / "fusiontrader.db"
 BACKUP = ROOT / "data" / "backup_slde094"
@@ -172,7 +174,7 @@ def stage_replica():
     rep = BACKUP / "replica_verify_slde094.db"
     src = Path((BACKUP / "BACKUP_PATH.txt").read_text(encoding="utf-8").strip())
     _log("复制备份 -> 副本 %s" % rep.name)
-    shutil.copy2(src, rep)
+    db_snapshot.replica(src, rep)
     rows = load_raw()
     _log("副本建表 + 写入 %d 行（来自 raw）" % len(rows))
     con = sqlite3.connect(rep)

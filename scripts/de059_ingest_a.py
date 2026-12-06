@@ -13,6 +13,7 @@ import json, shutil, sqlite3, sys, hashlib
 from datetime import datetime
 from pathlib import Path
 import pandas as pd
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "fusiontrader.db"
@@ -73,9 +74,8 @@ def main():
     conn.execute("PRAGMA query_only=0")
 
     # ---- 第 1 步：备份 ----
-    bak = ROOT / f"data/backup_fusiontrader_de059a_{STAMP}.db"
     conn.close()
-    shutil.copy2(DB, bak)
+    bak = db_snapshot.snapshot(DB, ROOT / "data", "backup_fusiontrader_de059a", keep=2)
     print(f"[A][1/6] 备份 -> {bak.name}")
     conn = sqlite3.connect(str(DB))
 

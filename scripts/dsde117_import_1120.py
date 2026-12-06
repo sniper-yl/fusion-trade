@@ -21,7 +21,6 @@
 import os
 import sys
 import json
-import shutil
 import hashlib
 import sqlite3
 import datetime
@@ -34,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 from src.data.sources import tdx_source
 from src.data import universe_store as us
 from src.data import storage
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 TDX_DIR = r"D:\new_tdx"
 DB = "data/fusiontrader.db"
@@ -128,8 +128,7 @@ def main():
 
     # ---- 1 备份 ----
     print("[1/6] 备份...")
-    backup = OUT / f"backup_{ts}.db"
-    shutil.copy2(DB, backup)
+    backup = db_snapshot.snapshot(DB, OUT, "backup", keep=2)
     print(f"  {backup.name} ({backup.stat().st_size/1024/1024:.1f} MB) md5={md5_file(backup)}")
 
     # ---- 抓取增量 ----
@@ -153,7 +152,7 @@ def main():
     # ---- 2 副本验证 ----
     print("[2/6] 副本验证（备份副本模拟 UPSERT，验行数/日期/不覆盖既有）...")
     replica = OUT / f"replica_{ts}.db"
-    shutil.copy2(backup, replica)
+    db_snapshot.replica(backup, replica)
     vc = sqlite3.connect(str(replica), timeout=60)
     vc.execute("VACUUM")
     vc.close()

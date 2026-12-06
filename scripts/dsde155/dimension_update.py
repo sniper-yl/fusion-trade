@@ -34,6 +34,8 @@ sys = None
 import sys as _sys
 _sys.path.insert(0, str(ROOT))
 
+from scripts import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 
 def _md5_file(p: Path) -> str:
     h = hashlib.md5()
@@ -170,9 +172,8 @@ def refresh_trade_calendar(cfg: dict, out_dir: Path, ts: str, commit: bool = Tru
     if not commit:
         return {"status": "dry_run", "new_dates": new_dates_sorted, "max_db": max_db}
 
-    # 六步：备份→副本→主库→指纹→核对→锚点
-    backup = out_dir / f"backup_cal_{ts}.db"
-    shutil.copy2(db_path, backup)
+    # 六步：备份→副本→主库→指纹→核对→锚点（DS-DE-277：backup API + keep=2 轮转）
+    backup = db_snapshot.snapshot(db_path, out_dir, "backup_cal", keep=2)
     print(f"  备份 {backup.name}")
     fp_b = _all_fp(db_path)
     (out_dir / f"fp_before_cal_{ts}.json").write_text(json.dumps(fp_b, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -214,10 +215,9 @@ def refresh_dimension(cfg: dict, mapping_id: str, out_dir: Path, ts: str,
         return {"status": "skipped", "reason": f"本地产物不存在 {src}"}
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 备份（仅对写库操作）
+    # 备份（仅对写库操作；DS-DE-277：backup API + keep=2 轮转）
     if commit:
-        backup = out_dir / f"backup_dim_{mapping_id}_{ts}.db"
-        shutil.copy2(db_path, backup)
+        backup = db_snapshot.snapshot(db_path, out_dir, f"backup_dim_{mapping_id}", keep=2)
         print(f"  备份 {backup.name}")
         fp_b = _all_fp(db_path)
         (out_dir / f"fp_before_{mapping_id}_{ts}.json").write_text(

@@ -30,6 +30,8 @@ import sqlite3
 import hashlib
 from datetime import datetime
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 OUT = "data/de034"
 PROD = "data/fusiontrader.db"
 TBL = "data_source_registry"
@@ -177,7 +179,7 @@ def do_backup():
     bpath = os.path.join(bdir, "fusiontrader.db")
     if not os.path.exists(bpath):
         print("[backup] 复制 %s -> %s ..." % (PROD, bpath))
-        shutil.copy2(PROD, bpath)
+        db_snapshot.snapshot(PROD, bdir, "fusiontrader", keep=2, dest=bpath)
     bsize = os.path.getsize(bpath)
     bmd5 = md5_file(bpath)
     print("[backup] 纯净备份完成 size=%d md5=%s" % (bsize, bmd5))
@@ -188,7 +190,7 @@ def do_backup():
     vpath = os.path.join(vdir, "fusiontrader.db")
     if not os.path.exists(vpath):
         print("[verify-copy] 从纯净备份另复制验证副本 -> %s ..." % vpath)
-        shutil.copy2(bpath, vpath)
+        db_snapshot.replica(bpath, vpath)
     print("[verify-copy] 在验证副本上执行写入并验证（备份与生产库均不改动）...")
     vconn = sqlite3.connect(vpath, timeout=120)
     vconn.execute("BEGIN")

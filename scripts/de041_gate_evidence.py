@@ -21,6 +21,7 @@ os.environ.setdefault("FT_GUARD_DIR", str(ROOT / "data" / "de041" / "guard"))
 from src.data import load_guard as lg          # noqa: E402
 from src.data import universe_store, universe_etl  # noqa: E402
 from src.factors import cross_section          # noqa: E402
+from scripts import db_snapshot  # DS-DE-277：写库前快照统一助手（ROOT 已在 path）
 
 EVID = ROOT / "data" / "de041"
 EVID.mkdir(parents=True, exist_ok=True)
@@ -49,7 +50,7 @@ def run_case(name: str, fn):
 def tmp_copy(tag: str) -> Path:
     d = Path(tempfile.mkdtemp(prefix="de041_"))
     p = d / (tag + ".db")
-    shutil.copy2(SLIM, p)
+    db_snapshot.snapshot(SLIM, d, "gate_evidence", keep=2, dest=p)
     return p
 
 

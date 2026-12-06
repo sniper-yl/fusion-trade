@@ -10,10 +10,10 @@ price_caliber 列显式固化禁漂移）。主键 (code, trade_date) UPSERT 幂
 """
 import sqlite3
 import hashlib
-import shutil
 import json
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(r"D:/文档/WorkBuddy/FusionTrader")
 RT_DB = ROOT / "data" / "store_sys_realtime.db"
@@ -49,8 +49,7 @@ def main():
     ev.mkdir(parents=True, exist_ok=True)
 
     # 备份实时库（建表前）
-    bak = ev / f"store_sys_realtime_backup_createtable_{ts}.db"
-    shutil.copy2(RT_DB, bak)
+    bak = db_snapshot.snapshot(RT_DB, ev, "store_sys_realtime_backup_createtable", keep=2)
     md5_before_db = md5(RT_DB)
 
     conn = sqlite3.connect(str(RT_DB))

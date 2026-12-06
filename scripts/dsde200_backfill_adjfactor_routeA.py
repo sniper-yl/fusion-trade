@@ -44,6 +44,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from pytdx.reader import GbbqReader, TdxDailyBarReader
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 # ---- 路径常量（唯一权威，见 AGENTS.md §一）----
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -395,7 +396,7 @@ def six_step_write(updates: list[tuple[str, str, float]], phase: str, cur_conn,
     #   且以 shutil.rmtree 删除单文件必然失败被静默吞掉。现改为 copy2 出独立副本 → 副本回验 →
     #   unlink 副本；备份本体保持写前状态，并断言其 size 与创建时一致（不一致即中止）。
     replica = ev / "replica_verify.db"
-    shutil.copy2(bak, replica)
+    db_snapshot.replica(bak, replica)
     try:
         vconn = sqlite3.connect(str(replica))
         try:

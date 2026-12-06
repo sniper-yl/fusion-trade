@@ -14,6 +14,7 @@ from pathlib import Path
 
 import akshare as ak
 import pandas as pd
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
 DB = r"D:\文档\WorkBuddy\FusionTrader\data\fusiontrader.db"
@@ -177,7 +178,6 @@ def diff_fingerprint(before: dict, after: dict) -> dict:
 
 def main():
     ts_str = datetime.now(CST).strftime("%Y%m%d_%H%M%S")
-    backup_path = OUT_DIR / f"backup_slde088_{ts_str}.db"
     replica_path = OUT_DIR / f"replica_{ts_str}.db"
     fp_before = OUT_DIR / f"fingerprint_before_slde088_{ts_str}.json"
     fp_after = OUT_DIR / f"fingerprint_after_slde088_{ts_str}.json"
@@ -197,13 +197,13 @@ def main():
 
     # 步骤 1: 备份
     print("\n[1/6] 备份生产库...")
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, OUT_DIR, "backup_slde088", keep=2)
     size_mb = backup_path.stat().st_size / 1024 / 1024
     print(f"  完成: {backup_path} ({size_mb:.1f} MB)")
 
-    # 步骤 2: 副本验证
+    # 步骤 2: 副本验证（活库→验证副本：用 backup API 在线一致快照，替代裸 copy2）
     print("\n[2/6] 副本验证...")
-    shutil.copy2(DB, replica_path)
+    replica_path = db_snapshot.snapshot(DB, OUT_DIR, "replica", keep=2)
     rc = sqlite3.connect(f"file:{backup_path}?mode=ro", uri=True)
     try:
         # 仅检查表结构

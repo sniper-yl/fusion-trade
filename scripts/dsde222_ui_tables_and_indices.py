@@ -38,6 +38,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = Path(__file__).resolve().parents[1]
 PROD_DB = ROOT / "data" / "fusiontrader.db"
 SIM_DB = ROOT / "data" / "fusiontrader_sim.db"
@@ -108,7 +110,7 @@ def six_step(db_path: Path, tag: str, statements: list[str], expected_new: list[
 
     # ---- 2 副本验证（独立副本；备份本体不改写——SL-DE-130 R-1 同款纪律）----
     replica = ev_dir / "replica_verify.db"
-    shutil.copy2(bak, replica)
+    db_snapshot.replica(bak, replica)
     try:
         rc = sqlite3.connect(str(replica))
         try:

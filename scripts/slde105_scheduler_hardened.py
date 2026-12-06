@@ -14,7 +14,6 @@
 """
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 import time
@@ -24,6 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 # ---- 路径常量 ----
 ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
@@ -398,7 +398,6 @@ def main():
     print(f"=== SL-DE-105 调度器加固版六步 ({ts}) as_of={as_of} force={force} ===")
     print(f"[表断言] target={TARGET_TABLE}（加固 4）")
 
-    backup_path = WORK / f"backup_slde105_{ts}.db"
     replica_path = WORK / f"replica_slde105_{ts}.db"
     fp_before_p = WORK / f"fp_before_slde105_{ts}.json"
     fp_after_p = WORK / f"fp_after_slde105_{ts}.json"
@@ -414,12 +413,12 @@ def main():
 
         # ---- 步骤 1：备份 ----
         print("\n[1/6] 备份生产库...")
-        shutil.copy2(DB, backup_path)
+        backup_path = db_snapshot.snapshot(DB, WORK, "backup_slde105", keep=2)
         print(f"  {backup_path.name} ({backup_path.stat().st_size/1024/1024:.1f} MB) md5={md5_file(backup_path)}")
 
         # ---- 步骤 2：副本验证 ----
         print("\n[2/6] 副本验证（加列+CNINFO优先级+UPSERT+S1~S4）...")
-        shutil.copy2(backup_path, replica_path)
+        db_snapshot.replica(backup_path, replica_path)
         rc = sqlite3.connect(str(replica_path), timeout=60)
         rc.execute("PRAGMA busy_timeout=60000")
         try:

@@ -17,6 +17,7 @@ from pathlib import Path
 
 import akshare as ak
 import pandas as pd
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 DB = r"D:\文档\WorkBuddy\FusionTrader\data\fusiontrader.db"
 WORK = Path(r"D:\文档\WorkBuddy\FusionTrader\data\de086")
@@ -135,7 +136,6 @@ def build_seat(conn):
 
 def main():
     ts = time.strftime("%Y%m%d_%H%M%S")
-    backup_path = WORK / f"backup_de086_{ts}.db"
     replica_path = WORK / f"replica_de086_{ts}.db"
     fbp = WORK / f"fingerprint_before_de086_{ts}.json"
     fap = WORK / f"fingerprint_after_de086_{ts}.json"
@@ -168,7 +168,7 @@ def main():
 
     # 1 备份
     print("\n[1/6] 备份...")
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, WORK, "backup_de086", keep=2)
     print(f"  {backup_path.stat().st_size/1024**2:.1f} MB md5={md5_file(backup_path)}")
 
     DDL_MACRO = """CREATE TABLE IF NOT EXISTS macro_indicator (
@@ -191,7 +191,7 @@ def main():
 
     # 2 副本
     print("\n[2/6] 副本验证...")
-    shutil.copy2(backup_path, replica_path)
+    db_snapshot.replica(backup_path, replica_path)
     rc = sqlite3.connect(str(replica_path), timeout=30)
     rc.execute("PRAGMA busy_timeout=30000")
     try:
@@ -241,7 +241,7 @@ def main():
         print("\n✅ DS-DE-086 六步全部通过")
     except Exception as e:
         pc.rollback(); print(f"\n❌ 失败回滚 {e}", file=sys.stderr)
-        if backup_path.exists(): shutil.copy2(backup_path, DB)
+        if backup_path.exists(): db_snapshot.restore(backup_path, DB)
         raise
     finally: pc.close()
 

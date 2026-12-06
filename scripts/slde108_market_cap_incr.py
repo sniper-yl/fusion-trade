@@ -11,7 +11,6 @@
 import bisect
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 from collections import defaultdict
@@ -25,6 +24,7 @@ DB = ROOT / "data" / "fusiontrader.db"
 # [DE-275 磁盘层] 写库前空间门槛（本脚本无网络：本地增量计算，网络层不适用）
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _disk_guard  # noqa: E402
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 WORK = ROOT / "data" / "slde108"
 WORK.mkdir(parents=True, exist_ok=True)
 
@@ -114,7 +114,7 @@ def main():
     # 4) 备份 + 写库
     backup_path = WORK / f"backup_slde108_{ts}.db"
     print(f"[4] 备份 {backup_path.name} ...")
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, WORK, "backup_slde108", keep=2)
     print(f"    md5={md5_file(backup_path)}")
 
     conn.execute("begin immediate")

@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT))
 from src.data.sources import tdx_source
 from src.data import universe_store as us
 from src.data import storage
+from scripts import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 
 def md5_file(p: Path) -> str:
@@ -195,10 +196,9 @@ def run_daily_incremental(cfg: dict, out_dir: Path, ts: str,
         return {"status": "skipped", "reason": "no_new_data",
                 "db_latest": db_latest, "local_latest": local_latest}
 
-    # ---- 1 备份 ----
+    # ---- 1 备份 ----（DS-DE-277：backup API 在线一致快照 + keep=2 生成时轮转）
     print("[1/6] 备份...")
-    backup = out_dir / f"backup_{ts}.db"
-    shutil.copy2(db_path, backup)
+    backup = db_snapshot.snapshot(db_path, out_dir, "backup", keep=2)
     print(f"  {backup.name} ({backup.stat().st_size/1024/1024:.1f} MB) md5={md5_file(backup)}")
 
     # ---- 抓取增量 ----
@@ -222,10 +222,10 @@ def run_daily_incremental(cfg: dict, out_dir: Path, ts: str,
     assert not zero, f"有 {len(zero)} 行 close/volume 非正（0 值占位，R1 禁导入，停）"
     print(f"  区间校验 pass；0 值占位复检 pass（{len(rows)} 行全 close>0/volume>0）")
 
-    # ---- 2 副本验证 ----
+    # ---- 2 副本验证 ----（DS-DE-277：副本统一走 db_snapshot.replica，源=已闭合一致性备份）
     print("[2/6] 副本验证...")
     replica = out_dir / f"replica_{ts}.db"
-    shutil.copy2(backup, replica)
+    db_snapshot.replica(backup, replica)
     # 大库（14M+ 行）VACUUM 会因磁盘/内存压力报 "disk image is malformed"；
     # 改用 wal_checkpoint 合并 WAL（copy2 复制的副本 WAL 未合并，需 checkpoint 使数据可见），
     # 避免 upsert 内部多连接锁冲突。VACUUM 非必需（只为紧凑，验证不依赖）。

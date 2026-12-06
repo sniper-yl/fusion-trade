@@ -24,7 +24,6 @@ PK INSERT OR IGNORE 重复插同 (code,report_period,announce_date) 无副作用
 """
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 import time
@@ -34,6 +33,7 @@ from pathlib import Path
 
 import akshare as ak
 import pandas as pd
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
 DB = ROOT / "data" / "fusiontrader.db"
@@ -308,7 +308,6 @@ def main():
     print(f"[表断言] target={TARGET_TABLE}（加固 4）")
     print(f"[增量口径] T-1/T-2/T-3，扫描最近 {len(RECENT_PERIODS)} 报告期 {RECENT_PERIODS}，全A股基线 {SCAN_BASELINE}")
 
-    backup_p = WORK / f"backup_slde106_{ts}.db"
     replica_p = WORK / f"replica_slde106_{ts}.db"
     fp_b_p = WORK / f"fp_before_slde106_{ts}.json"
     fp_a_p = WORK / f"fp_after_slde106_{ts}.json"
@@ -319,7 +318,7 @@ def main():
 
         # 步骤 1：备份
         print("\n[1/6] 备份生产库...")
-        shutil.copy2(DB, backup_p)
+        backup_p = db_snapshot.snapshot(DB, WORK, "backup_slde106", keep=2)
         print(f"  {backup_p.name} ({backup_p.stat().st_size/1024/1024:.1f} MB) md5={md5_file(backup_p)}")
 
         # 增量抓取
@@ -331,7 +330,7 @@ def main():
 
         # 步骤 2：副本验证
         print("\n[2/6] 副本验证（UPSERT+S1~S4）...")
-        shutil.copy2(backup_p, replica_p)
+        db_snapshot.replica(backup_p, replica_p)
         rc = sqlite3.connect(str(replica_p), timeout=60)
         rc.execute("PRAGMA busy_timeout=60000")
         try:

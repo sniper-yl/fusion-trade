@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pandas as pd
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = Path(__file__).resolve().parent.parent
 MARGIN_DB = ROOT / "data" / "store_sys_margin.db"
 EVID = ROOT / "data" / "de043"
@@ -157,7 +159,7 @@ def stage_backup():
     BACKUP.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     dst = BACKUP / "store_sys_margin.db"
-    shutil.copy2(MARGIN_DB, dst)
+    db_snapshot.snapshot(MARGIN_DB, BACKUP, "store_sys_margin", keep=2, dest=dst)
     fp = _fingerprint(dst)
     _save_json(BACKUP / "backup_manifest_de043.json",
                {"as_of": _now(), "source": str(MARGIN_DB), "backup": str(dst),
@@ -177,7 +179,7 @@ def stage_replica():
     replica = EVID / "replica_verify_de043.db"
     if replica.exists():
         replica.unlink()
-    shutil.copy2(MARGIN_DB, replica)
+    db_snapshot.snapshot(MARGIN_DB, EVID, "replica_verify_de043", keep=2, dest=replica)
     con = sqlite3.connect(str(replica))
     ingest_ts = _now()
     print(f"[replica] 整表替换 {len(df)} 行 ...", flush=True)

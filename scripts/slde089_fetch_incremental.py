@@ -16,7 +16,6 @@ UPSERT 规则：仅增量有 actual 且（主表无 actual / 日期不一致）�
 import argparse
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 import time
@@ -25,6 +24,7 @@ from pathlib import Path
 
 import akshare as ak
 import pandas as pd
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 DB = r"D:\文档\WorkBuddy\FusionTrader\data\fusiontrader.db"
 WORK = Path(r"D:\文档\WorkBuddy\FusionTrader\data\slde089")
@@ -173,7 +173,6 @@ def main():
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     as_of = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     date_str = datetime.now().strftime("%Y%m%d")
-    backup_path = WORK / f"backup_slde089_{ts}.db"
     replica_path = WORK / f"replica_slde089_{ts}.db"
     fp_before_p = WORK / f"fingerprint_before_slde089_{ts}.json"
     fp_after_p = WORK / f"fingerprint_after_slde089_{ts}.json"
@@ -189,12 +188,12 @@ def main():
 
     # ---- 步骤 1：备份 ----
     print("\n[1/6] 备份生产库...")
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, WORK, "backup_slde089", keep=2)
     print(f"  完成: {backup_path} ({backup_path.stat().st_size/1024/1024:.1f} MB), md5={md5_file(backup_path)}")
 
     # ---- 步骤 2：副本验证（加列 + 模拟 UPSERT，自检通过才动主库）----
     print("\n[2/6] 副本验证（加列 + 模拟 UPSERT）...")
-    shutil.copy2(backup_path, replica_path)
+    db_snapshot.replica(backup_path, replica_path)
     rc = sqlite3.connect(str(replica_path), timeout=60)
     rc.execute("PRAGMA busy_timeout=60000")
     try:

@@ -12,11 +12,11 @@
 import hashlib
 import json
 import os
-import shutil
 import sqlite3
 import sys
 import time
 from pathlib import Path
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 DB = r"D:\文档\WorkBuddy\FusionTrader\data\fusiontrader.db"
 BACKUP_DIR = Path(r"D:\文档\WorkBuddy\FusionTrader\data\de077")
@@ -95,7 +95,6 @@ def diff_fingerprint(before: dict, after: dict) -> dict:
 
 def main():
     ts = time.strftime("%Y%m%d_%H%M%S")
-    backup_path = BACKUP_DIR / f"backup_de077_{ts}.db"
     replica_path = REPLICA_DIR / f"replica_de077_{ts}.db"
     fp_before_path = FINGERPRINT_DIR / f"fingerprint_before_de077_{ts}.json"
     fp_after_path = FINGERPRINT_DIR / f"fingerprint_after_de077_{ts}.json"
@@ -107,14 +106,14 @@ def main():
     # 步骤 1：纯净备份生产库
     print("\n[1/6] 备份生产库...")
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, BACKUP_DIR, "backup_de077", keep=2)
     print(f"  备份完成: {backup_path} ({backup_path.stat().st_size / 1024**2:.1f} MB)")
     print(f"  备份 md5: {md5_file(backup_path)}")
 
     # 步骤 2：副本验证（副本上先跑一遍 UPDATE，自检通过才进主库）
     print("\n[2/6] 副本验证...")
     REPLICA_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(backup_path, replica_path)
+    db_snapshot.replica(backup_path, replica_path)
     replica_conn = sqlite3.connect(str(replica_path), timeout=30)
     replica_conn.execute("PRAGMA busy_timeout=30000")
     try:
@@ -215,7 +214,7 @@ def main():
         prod_conn.rollback()
         print(f"\n❌ 失败，已回滚: {e}", file=sys.stderr)
         if backup_path.exists():
-            shutil.copy2(backup_path, DB)
+            db_snapshot.restore(backup_path, DB)
             print("  已从备份恢复生产库", file=sys.stderr)
         raise
     finally:

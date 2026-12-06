@@ -29,6 +29,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = Path(__file__).resolve().parent.parent
 PROD_DB = ROOT / "data" / "fusiontrader.db"
 BACKUP = ROOT / "data" / "backup_de047"
@@ -105,9 +107,8 @@ def stage_backup():
     BACKUP.mkdir(parents=True, exist_ok=True)
     EVID.mkdir(parents=True, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    dst = BACKUP / ("fusiontrader_before_de047_%s.db" % ts)
+    dst = db_snapshot.snapshot(PROD_DB, BACKUP, "fusiontrader_before_de047", keep=2)
     _log("备份 %s -> %s" % (PROD_DB.name, dst.name))
-    shutil.copy2(str(PROD_DB), str(dst))
     (BACKUP / "BACKUP_PATH.txt").write_text(str(dst), encoding="utf-8")
     _log("备份大小 %.2f GB" % (dst.stat().st_size / 1024 ** 3))
 
@@ -116,7 +117,7 @@ def stage_replica():
     src = Path((BACKUP / "BACKUP_PATH.txt").read_text(encoding="utf-8").strip())
     rep = BACKUP / "replica_verify_de047.db"
     _log("副本验证：%s -> %s" % (src.name, rep.name))
-    shutil.copy2(str(src), str(rep))
+    db_snapshot.replica(src, rep)
     con = sqlite3.connect(str(rep))
     con.execute("PRAGMA busy_timeout=30000")
     before = con.execute("SELECT COUNT(*) FROM %s" % TARGET).fetchone()[0]

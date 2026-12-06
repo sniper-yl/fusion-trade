@@ -89,7 +89,7 @@
 
 1. **禁 `git add .` / `git add -A`**。已跟踪用 `git add -u`，未跟踪逐个点名。
 2. **`data/` 永不进 git**（约 128G 数据与证据）。只有 `src/data/` 是代码，进 git。
-3. **禁复制生产库**。需要独立库时用只读 URI `file:...?mode=ro` 或 `ATTACH`；确需副本只放 `/tmp`，结案同批删除。
+3. **禁复制生产库**。需要独立库时用只读 URI `file:...?mode=ro` 或 `ATTACH`。**写库前安全快照例外**：必须走统一助手 `scripts/db_snapshot.py`（sqlite3 backup API 在线一致快照 + 同目录同前缀保留最新 N=2 自动轮转 + quick_check），**禁 `shutil.copy2`/`cp` 复制活跃库文件**；探索/分析用临时副本仍只放 `/tmp`，结案同批删除。（R7 修订注记 2026-12-06：原「副本只放 /tmp」与写库前快照实际实践冲突、且未约束快照方式与轮转；277 落地验收后按 PM-1062 执行，PM-1059 挂账销账）
 4. **白名单任务必须三读一核**：读索引行 → 读台账回合 → 读交付件 mtime → 核三源一致。
    白名单：DS-QA-034、DS-AR-046、DS-DE-101、DA-SYS-05、hm_map registry 写库、DA-SYS-05 解锁。
 5. **派单前必须跑** `./scripts/pre_dispatch_check.sh <任务编号>`，不通过禁止生成派单文件。

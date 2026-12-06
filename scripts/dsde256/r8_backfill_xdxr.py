@@ -14,7 +14,6 @@
 """
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 import time
@@ -23,6 +22,8 @@ from pathlib import Path
 
 import akshare as ak
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # 仓库根（depth-2），from scripts import 需要
+from scripts import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(__file__).resolve().parents[2]
 DB = ROOT / "data" / "fusiontrader.db"
@@ -174,13 +175,12 @@ def apply_backfill(new_rows):
     print(f"[before] 行数={before_count[0]}, ex_date {before_count[1]}~{before_count[2]}, md5={before_md5}", flush=True)
 
     # 备份
-    backup = EVIDENCE / f"backup_xdxr_{ts}.db"
-    shutil.copy2(DB, backup)
+    backup = db_snapshot.snapshot(DB, EVIDENCE, "backup_xdxr", keep=2)
     print(f"[1/4] 备份完成: {backup.name}, md5={md5_file(backup)}", flush=True)
 
     # 副本验证
     replica = EVIDENCE / f"replica_xdxr_{ts}.db"
-    shutil.copy2(backup, replica)
+    db_snapshot.replica(backup, replica)
     rconn = sqlite3.connect(str(replica), timeout=30)
     rconn.execute("PRAGMA busy_timeout=30000")
     try:

@@ -17,6 +17,8 @@ import hashlib
 import json
 import os
 import re
+
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 import shutil
 import sqlite3
 import sys
@@ -415,7 +417,7 @@ def stage_backup():
     dst = os.path.join(BACKUP_DIR, "fusiontrader.db")
     if os.path.exists(dst):
         os.remove(dst)
-    shutil.copy2(DB, dst)
+    db_snapshot.snapshot(DB, BACKUP_DIR, "fusiontrader", keep=2, dest=dst)
     m_src, m_dst = md5_file(DB), md5_file(dst)
     manifest = {"as_of": NOW(), "src": DB, "dst": dst,
                 "src_size": os.path.getsize(DB), "dst_size": os.path.getsize(dst),
@@ -429,7 +431,7 @@ def stage_backup():
 def stage_replica():
     if os.path.exists(REPLICA):
         os.remove(REPLICA)
-    shutil.copy2(os.path.join(BACKUP_DIR, "fusiontrader.db"), REPLICA)
+    db_snapshot.replica(os.path.join(BACKUP_DIR, "fusiontrader.db"), REPLICA)
     assert md5_file(REPLICA) == md5_file(os.path.join(BACKUP_DIR, "fusiontrader.db"))
     rows = load_ingest_rows()
     conn = sqlite3.connect(REPLICA.replace("\\", "/"))

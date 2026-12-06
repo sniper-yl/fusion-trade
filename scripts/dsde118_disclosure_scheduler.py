@@ -22,7 +22,6 @@ trade_calendar 缺行告警不误跳）。
 import hashlib
 import json
 import random
-import shutil
 import sqlite3
 import sys
 import time
@@ -43,6 +42,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import _net_guard   # noqa: E402
 import _disk_guard  # noqa: E402
 import _proc_lock   # noqa: E402
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 _net_guard.set_default_socket_timeout()
 DB = ROOT / "data" / "fusiontrader.db"
@@ -648,7 +648,6 @@ def main():
     print(f"=== DS-DE-118 财报公告日自动调度 ({ts}) as_of={as_of} force={force} ===")
     print(f"[表断言] target={TARGET_TABLE}")
 
-    backup_path = EVID / f"backup_dsde118_{ts}.db"
     replica_path = EVID / f"replica_dsde118_{ts}.db"
     fp_before_p = EVID / f"fp_before_{ts}.json"
     fp_after_p = EVID / f"fp_after_{ts}.json"
@@ -658,14 +657,14 @@ def main():
         assert_target_table(None)
 
         print(f"\n[1/6] 备份生产库...")
-        shutil.copy2(DB, backup_path)
+        backup_path = db_snapshot.snapshot(DB, EVID, "backup_dsde118", keep=2)
         print(f"  {backup_path.name} md5={md5_file(backup_path)}")
 
         print(f"\n[2/6] 取数：东财全市场打底 + CNINFO 逐只覆盖...")
         em_df = fetch_eastmoney_all()
         print(f"  东财 stock_yysj_em 返回 {len(em_df)} 行（全市场打底）")
         # 用备份副本读 universe（避免锁主库）
-        shutil.copy2(backup_path, replica_path)
+        db_snapshot.replica(backup_path, replica_path)
         rc = sqlite3.connect(str(replica_path), timeout=60)
         rc.execute("PRAGMA busy_timeout=60000")
         try:

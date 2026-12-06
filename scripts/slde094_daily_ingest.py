@@ -36,6 +36,8 @@ import sys
 import time
 from pathlib import Path
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 # [DE-275 三层防护] 网络/磁盘/锁公共模块 + 非 requests 通道 socket 超时兜底
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _net_guard   # noqa: E402
@@ -885,7 +887,7 @@ def stage_backup() -> Path:
 def stage_replica(records: list, dates: list) -> dict:
     rep = BACKUP_DIR / "replica_verify.db"
     src = Path((BACKUP_DIR / "BACKUP_PATH.txt").read_text(encoding="utf-8").strip())
-    shutil.copy2(src, rep)
+    db_snapshot.replica(src, rep)
     _log(f"② 副本验证: {rep.name}")
     con = sqlite3.connect(rep)
     con.execute("PRAGMA busy_timeout=30000")

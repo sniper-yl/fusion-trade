@@ -23,6 +23,8 @@ import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = Path(r"D:/文档/WorkBuddy/FusionTrader")
 DB = ROOT / "data" / "fusiontrader.db"
 DICT_FILE = ROOT / "虚拟团队" / "数据字典.md"
@@ -163,7 +165,7 @@ def stage_backup():
     dst_db = BACKUP_DIR / "fusiontrader.db"
     if dst_db.exists():
         dst_db.unlink()
-    shutil.copy2(DB, dst_db)
+    db_snapshot.snapshot(DB, BACKUP_DIR, "fusiontrader", keep=2, dest=dst_db)
     m_src, m_dst = md5_file(DB), md5_file(dst_db)
     assert m_src == m_dst, "库备份 md5 不一致"
     
@@ -188,7 +190,7 @@ def stage_backup():
 def stage_replica():
     if REPLICA.exists():
         REPLICA.unlink()
-    shutil.copy2(BACKUP_DIR / "fusiontrader.db", REPLICA)
+    db_snapshot.replica(BACKUP_DIR / "fusiontrader.db", REPLICA)
     assert md5_file(REPLICA) == md5_file(BACKUP_DIR / "fusiontrader.db")
     
     # 1. 在副本上执行 ALTER TABLE ADD COLUMN level_tag

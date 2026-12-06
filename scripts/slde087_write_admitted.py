@@ -10,11 +10,11 @@ DA-CMN-17-exhibit 等其他行完全不动。
 """
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
 DB = str(ROOT / "data" / "fusiontrader.db")
@@ -89,7 +89,6 @@ def row_diff(before_conn, after_conn):
 
 
 def main():
-    backup_path = OUT / f"backup_{ts_str}.db"
     replica_path = OUT / f"replica_{ts_str}.db"
     fp_before_path = OUT / f"fingerprint_before_sl-de087_{ts_str}.json"
     fp_after_path = OUT / f"fingerprint_after_sl-de087_{ts_str}.json"
@@ -100,7 +99,7 @@ def main():
 
     # 步骤 1：写前备份
     print("\n[1/6] 备份生产库...")
-    shutil.copy2(DB, backup_path)
+    backup_path = db_snapshot.snapshot(DB, OUT, "backup", keep=2)
     size_mb = backup_path.stat().st_size / 1024 / 1024
     print(f"  完成: {backup_path.name} ({size_mb:.1f} MB)")
     h = hashlib.md5()

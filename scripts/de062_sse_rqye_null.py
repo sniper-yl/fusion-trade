@@ -27,6 +27,8 @@ DS-DE-008 六步：
 import hashlib, json, os, shutil, sqlite3, sys
 from datetime import datetime, timezone, timedelta
 
+import db_snapshot  # DS-DE-277：写库前快照统一助手
+
 ROOT = r"D:/文档/WorkBuddy/FusionTrader"
 TGT_DB = os.path.join(ROOT, "data", "store_sys_margin.db")
 BACKUP_DIR = os.path.join(ROOT, "data", "backup_de062")
@@ -78,7 +80,7 @@ def step1_backup():
     dst = os.path.join(BACKUP_DIR, "store_sys_margin_backup_de062.db")
     if os.path.exists(dst):
         os.remove(dst)
-    shutil.copy2(TGT_DB, dst)
+    db_snapshot.snapshot(TGT_DB, BACKUP_DIR, "store_sys_margin_backup_de062", keep=2, dest=dst)
     m_src, m_dst = md5_file(TGT_DB), md5_file(dst)
     manifest = {
         "as_of": now_ts(), "src": TGT_DB, "dst": dst,
@@ -96,7 +98,7 @@ def step2_replica_verify(backup_path):
     rep = os.path.join(BACKUP_DIR, "replica_verify_de062.db")
     if os.path.exists(rep):
         os.remove(rep)
-    shutil.copy2(backup_path, rep)
+    db_snapshot.replica(backup_path, rep)
 
     # 先算副本改前指纹
     before = md5_db(rep)

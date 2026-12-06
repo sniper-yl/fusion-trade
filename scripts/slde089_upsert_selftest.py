@@ -24,6 +24,7 @@ WORK.mkdir(parents=True, exist_ok=True)
 import sys
 sys.path.insert(0, r"D:\文档\WorkBuddy\FusionTrader\scripts")
 from slde089_fetch_incremental import do_upsert, ensure_columns, load_existing
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 
 def main():
@@ -38,7 +39,7 @@ def main():
         return
     src = backups[-1]
     print(f"  底库: {src.name}")
-    shutil.copy2(src, test_db)
+    db_snapshot.replica(src, test_db)
 
     conn = sqlite3.connect(str(test_db), timeout=60)
     conn.execute("PRAGMA busy_timeout=60000")

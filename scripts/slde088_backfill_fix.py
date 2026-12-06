@@ -20,11 +20,11 @@
 """
 import hashlib
 import json
-import shutil
 import sqlite3
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+import db_snapshot  # DS-DE-277：写库前快照统一助手
 
 CST = timezone(timedelta(hours=8))
 ROOT = Path(r"D:\文档\WorkBuddy\FusionTrader")
@@ -75,7 +75,6 @@ def main():
     print(f"=== SL-DE-088 补完修复 ({ts}) ===")
     print(f"  as_of(修复时刻) = {as_of}")
 
-    backup = OUT / f"backup_slde088_fix_{ts}.db"
     fpb_p = OUT / f"fix_fingerprint_before_{ts}.json"
     fpa_p = OUT / f"fix_fingerprint_after_{ts}.json"
     diff_p = OUT / f"fix_fingerprint_diff_{ts}.json"
@@ -83,7 +82,7 @@ def main():
 
     # 步骤 1：备份
     print("\n[1/5] 备份生产库...")
-    shutil.copy2(DB, backup)
+    backup = db_snapshot.snapshot(DB, OUT, "backup_slde088_fix", keep=2)
     print(f"  完成: {backup.name} ({backup.stat().st_size/1024/1024:.1f} MB), md5={md5_file(backup)[:16]}")
 
     conn = sqlite3.connect(str(DB), timeout=60)
