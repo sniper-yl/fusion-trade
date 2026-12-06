@@ -30,6 +30,8 @@ export const StockDetailDrawer: React.FC = () => {
   const ffChartRef = useRef<HTMLDivElement>(null);
   // DS-DEV-070：板块族（个股行业/概念标签，事实归属禁轮动推断）
   const [sectorData, setSectorData] = useState<any>(null);
+  // DS-DEV-071：财务 tab（一致预期 EPS 摘要，只读；量薄空态如实）
+  const [financeData, setFinanceData] = useState<any>(null);
 
   const code = state.selectedCode;
 
@@ -45,6 +47,8 @@ export const StockDetailDrawer: React.FC = () => {
     api.fundflow(code, ffWindow).then(setFfData).catch(() => setFfData(null));
     // DS-DEV-070：板块族并行拉取（行业/概念标签，只读）
     api.sector(code, 'stock').then(setSectorData).catch(() => setSectorData(null));
+    // DS-DEV-071：财务并行拉取（一致预期 EPS，只读）
+    api.finance(code).then(setFinanceData).catch(() => setFinanceData(null));
   }, [code, state.drawerOpen]);
 
   // DS-DEV-069：时间窗口切换（近 10/20/60 日）
@@ -332,8 +336,40 @@ export const StockDetailDrawer: React.FC = () => {
               <Empty description="该股无行业/概念归属记录（如实空态）" />
             ) : <Empty description="板块数据加载中…" />
           )},
+          // DS-DEV-071：财务 tab（一致预期 EPS 摘要，事实数值禁编造口径；量薄空态如实）
           { key: 'finance', label: '财务', children: (
-            <Empty description="财务摘要待接入" />
+            financeData && financeData.consensus?.length > 0 ? (
+              <div>
+                <Caption text="一致预期 EPS（机构汇总口径 · source 如实标注）" />
+                <Table
+                  rowKey="year"
+                  size="small" bordered pagination={false}
+                  dataSource={financeData.consensus}
+                  columns={[
+                    { title: '年份', dataIndex: 'year', width: 64 },
+                    { title: '机构数', dataIndex: 'institution_cnt', width: 70,
+                      render: (v: number) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</span> },
+                    { title: '一致预期(元)', dataIndex: 'eps_mean', width: 100,
+                      render: (v: number | null) => v === null ? '—' : <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v.toFixed(2)}</span> },
+                    { title: '区间', width: 130,
+                      render: (_: any, r: any) => (r.eps_min === null || r.eps_max === null)
+                        ? '—' : <span style={{ fontVariantNumeric: 'tabular-nums' }}>{r.eps_min.toFixed(2)} ~ {r.eps_max.toFixed(2)}</span> },
+                    { title: '行业均值', dataIndex: 'eps_industry_avg', width: 90,
+                      render: (v: number | null) => v === null ? '—' : <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v.toFixed(2)}</span> },
+                    { title: '口径', dataIndex: 'source', render: (v: string | null) => v || '—' },
+                  ]}
+                />
+                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                  source: {financeData.consensus.map((c: any) => c.source).filter((v: string | null, i: number, a: any[]) => a.findIndex(x => x === v) === i).join(' / ') || '—'} ·
+                  as_of: {financeData.consensus[0]?.as_of || '—'} · fetch_date: {financeData.consensus[0]?.fetch_date || '—'}
+                </div>
+                <div style={{ marginTop: 4, fontSize: 11, color: 'var(--text-muted)' }}>
+                  一致预期为机构汇总事实值（口径 source 如实），不构成盈利预测建议
+                </div>
+              </div>
+            ) : financeData ? (
+              <Empty description="暂无一致预期数据（如实空态，禁 mock）" />
+            ) : <Empty description="财务数据加载中…" />
           )},
           { key: 'advice', label: '建议', children: (
             panorama?.basis && panorama.basis.length > 0 ? (

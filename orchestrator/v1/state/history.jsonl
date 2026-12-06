@@ -335,3 +335,5 @@
 {"at": "2026-12-06T12:39:11Z", "task": "DS-DE-281", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-06T12:39:12Z", "task": "DS-DE-282", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-06T12:39:12Z", "task": "DS-DE-283", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-06T13:09:12Z", "task": "DS-DE-284", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-06T13:09:12Z", "task": "DS-DEV-071", "event": "sync_from_index[结案]", "to": "done"}

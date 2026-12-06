@@ -191,6 +191,23 @@ export const api = {
       as_of?: string | null;
       verification_status: string;
     }>(`/api/sector?code=${encodeURIComponent(code)}&mode=${mode}&offset=${offset}&limit=${limit}`),
+  // DS-DEV-071：财务 tab（一致预期 EPS 摘要，只读；无数据空态禁 mock）
+  finance: (code: string) =>
+    get<{
+      code: string;
+      consensus: {
+        year: string;
+        institution_cnt: number;
+        eps_min: number | null;
+        eps_mean: number | null;
+        eps_max: number | null;
+        eps_industry_avg: number | null;
+        source: string | null;
+        as_of: string | null;
+        fetch_date: string | null;
+      }[];
+      verification_status: string;
+    }>(`/api/finance?code=${encodeURIComponent(code)}`),
   marketJudgement: () => get<MarketJudgementResp>('/api/market/judgement'),
   backtestConfig: (runId?: string) =>
     get<BacktestConfigResp>(`/api/backtest/config${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),
