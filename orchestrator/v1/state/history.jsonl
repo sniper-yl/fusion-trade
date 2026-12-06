@@ -278,3 +278,7 @@
 {"at": "2026-12-06T04:09:04Z", "task": "DS-DE-277", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-06T04:09:04Z", "task": "DS-DE-277", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-06T04:11:06Z", "task": "DS-DE-278", "event": "create", "index_row": 575}
+{"at": "2026-12-06T04:21:29Z", "task": "DS-DE-275", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-06T04:21:30Z", "task": "DS-DE-277", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-06T04:21:30Z", "task": "DS-DE-275", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
+{"at": "2026-12-06T04:21:30Z", "task": "DS-DE-277", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
