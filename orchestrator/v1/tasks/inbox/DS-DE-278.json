@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DE-278",
+  "index_row": 575,
+  "role": "DE",
+  "line": "DS",
+  "title": "行业B4产物链路排查",
+  "state": "inbox",
+  "created_at": "2026-12-06T04:11:06Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T04:11:06Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
