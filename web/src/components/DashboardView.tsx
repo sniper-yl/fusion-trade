@@ -15,6 +15,7 @@ import {
 } from '../api';
 import { useApp } from '../context/AppContext';
 import { TradingChart } from './TradingChart';
+import { LhbOverview } from './common/LhbOverview';
 import { DASHBOARD } from '../copy';
 import { UI_CONFIG } from '../ui-config';
 
@@ -245,6 +246,9 @@ export const DashboardView: React.FC = () => {
             )}
           </Row>
         </Card>
+
+        {/* DS-DEV-068 续令（PM 裁定 A）：当日龙虎榜速览挂载——最新交易日上榜个股简表，点击行联动详情抽屉 */}
+        <LhbOverview />
 
         {/* X-5：三时段切换（盘前/午盘/收盘；午盘标注采样约 2,700 只） */}
         <Card title="三时段切换" style={{ marginBottom: 16 }}>

@@ -1569,6 +1569,209 @@ def index_benchmark(code: str):
     return {"kline": kline, "verification_status": UNVERIFIED}
 
 
+@app.get("/api/fundflow")
+def fundflow(code: str, window_days: int = 20):
+    """DS-DEV-069 资金流四档结构（只读）：stock_l4_fund_flow_eastmoney 近 N 日。
+
+    返回四档（超大/大/中/小）+ 主力净流入序列 + source/as_of 如实标注；
+    缺档 NULL 如实返 null（不造数）；无数据空数组（200 空态不 500）。
+    窗口钳制 [5, 120]，默认 20。
+    """
+    window_days = max(5, min(int(window_days or 20), 120))
+    from datetime import timedelta
+    window_start = (datetime.datetime.now() - timedelta(days=window_days + 15)).strftime("%Y-%m-%d")
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            """SELECT trade_date, main_net_inflow, super_large_net_inflow, large_net_inflow,
+                      medium_net_inflow, small_net_inflow, source, as_of
+               FROM stock_l4_fund_flow_eastmoney
+               WHERE code=? AND trade_date>=? ORDER BY trade_date""",
+            (code, window_start),
+        ).fetchall()
+        series = [{
+            "trade_date": r["trade_date"],
+            "main": r["main_net_inflow"],
+            "super_large": r["super_large_net_inflow"],
+            "large": r["large_net_inflow"],
+            "medium": r["medium_net_inflow"],
+            "small": r["small_net_inflow"],
+            "source": r["source"],
+            "as_of": r["as_of"],
+        } for r in rows][-window_days:]
+        sources = sorted({r["source"] for r in rows if r["source"]})
+        as_of = rows[-1]["as_of"] if rows else None
+    except Exception:
+        series, sources, as_of = [], [], None
+    conn.close()
+    return {
+        "code": code,
+        "window_days": window_days,
+        "series": series,
+        "sources": sources,
+        "as_of": as_of,
+        "verification_status": UNVERIFIED,
+    }
+
+
+@app.get("/api/sector")
+def sector(code: str = "", mode: str = "stock", offset: int = 0, limit: int = 100):
+    """DS-DEV-070 板块族（只读）：事实归属与快照数值，禁板块轮动/资金流向类推断文案。
+
+    mode=stock：个股所属板块——stock_industry（tdx/sw 三级行业路径，source_tag 如实）+
+                concept_membership⋈concept_block（概念标签全列不禁截断，vendor/source_tag 如实标注）。
+    mode=index：板块指数速览——zs_index 880xxx 系列（块名/快照日/source_tag），分页 offset/limit。
+                as_of=snapshot_date 如实标注（快照至 12-02，禁冒充最新）。
+    无数据空数组（200 空态不 500）。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    out: dict = {"mode": mode, "verification_status": UNVERIFIED}
+
+    if mode == "index":
+        try:
+            offset = max(0, int(offset)); limit = max(1, min(200, int(limit)))
+            rows = conn.execute(
+                """SELECT block_code, block_name, source_tag, snapshot_date FROM zs_index
+                   ORDER BY block_code LIMIT ? OFFSET ?""",
+                (limit, offset),
+            ).fetchall()
+            total = conn.execute("SELECT COUNT(*) FROM zs_index").fetchone()[0]
+            as_of = conn.execute("SELECT MAX(snapshot_date) FROM zs_index").fetchone()[0]
+            out.update({
+                "list": [dict(r) for r in rows],
+                "total": total,
+                "as_of": as_of,  # 快照日如实（禁冒充最新）
+            })
+        except Exception:
+            out.update({"list": [], "total": 0, "as_of": None})
+        conn.close()
+        return out
+
+    # mode=stock
+    out["code"] = code
+    try:
+        # 个股行业（tdx/sw 三级路径）
+        ind = conn.execute(
+            "SELECT tdx_l1, tdx_l2, tdx_l3, sw_l1, sw_l2, sw_l3, source_tag, snapshot_date "
+            "FROM stock_industry WHERE code=?", (code,),
+        ).fetchone()
+        # 概念标签（membership ⋈ concept_block，全列）
+        concepts = conn.execute(
+            """SELECT b.block_code, b.block_name, m.vendor, m.source_tag, m.snapshot_date
+               FROM concept_membership m JOIN concept_block b ON m.block_code=b.block_code
+               WHERE m.code=? ORDER BY b.block_code""",
+            (code,),
+        ).fetchall()
+        out.update({
+            "industry": dict(ind) if ind else None,  # 无行业如实 null
+            "concepts": [dict(c) for c in concepts],  # 全列不禁截断
+            "concept_cnt": len(concepts),
+        })
+    except Exception:
+        out.update({"industry": None, "concepts": [], "concept_cnt": 0})
+    conn.close()
+    return out
+
+
+@app.get("/api/lhb")
+def lhb(code: str = "", mode: str = "stock"):
+    """DS-DEV-068 龙虎榜板块（只读）：事实记录与计数，禁结论性推断文案（事实台账版口径）。
+
+    mode=stock：个股近 1 年上榜明细（detail+seat），席位别名经 _seat_alias 归一（原名 tooltip 保留）；
+                seat_alias 空表时原名直显（如实降级）。机构画像 _inst_portrait_daily 字段充分则附带。
+    mode=market：当日速览——最新交易日上榜个股简表（代码/名称/涨跌幅/上榜原因）；
+                非交易日查最新交易日（按 MAX(trade_date)，禁当日无数据冒充）。
+    席位联动计数：seat 表按 seat_name 近 1 年上榜次数（事实计数，禁"游资实力/胜率"推断）。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    out: dict = {"mode": mode, "verification_status": UNVERIFIED}
+
+    if mode == "market":
+        try:
+            last = conn.execute("SELECT MAX(trade_date) AS d FROM stock_lhb_detail").fetchone()["d"]
+            if last:
+                rows = conn.execute(
+                    """SELECT DISTINCT code, name, pct_chg, reason FROM stock_lhb_detail
+                       WHERE trade_date=? ORDER BY code""",
+                    (last,),
+                ).fetchall()
+                out.update({
+                    "trade_date": last,
+                    "list": [{"code": r["code"], "name": r["name"],
+                              "pct_chg": round(float(r["pct_chg"] or 0), 4),
+                              "reason": r["reason"]} for r in rows],
+                })
+            else:
+                out.update({"trade_date": None, "list": []})
+        except Exception:
+            out.update({"trade_date": None, "list": []})
+        conn.close()
+        return out
+
+    # mode=stock
+    out["code"] = code
+    out["window_start"] = None
+    try:
+        from datetime import timedelta
+        window_start = (datetime.datetime.now() - timedelta(days=365)).strftime("%Y-%m-%d")
+        out["window_start"] = window_start
+        # 上榜明细（近 1 年）
+        details = conn.execute(
+            """SELECT trade_date, reason, close, pct_chg, net_buy_amt, lhb_amt FROM stock_lhb_detail
+               WHERE code=? AND trade_date>=? ORDER BY trade_date DESC""",
+            (code, window_start),
+        ).fetchall()
+        # 买卖席位
+        seats = conn.execute(
+            """SELECT trade_date, reason, direction, rank, seat_name, seat_type, buy_amt, sell_amt, net_amt
+               FROM stock_lhb_seat WHERE code=? AND trade_date>=? ORDER BY trade_date DESC, rank""",
+            (code, window_start),
+        ).fetchall()
+        # 席位别名归一（空表如实降级）
+        alias_map: dict = {}
+        try:
+            for a in conn.execute(
+                "SELECT seat_uid, canonical_name FROM stock_lhb_seat_alias WHERE canonical_name IS NOT NULL"
+            ).fetchall():
+                alias_map[a["seat_uid"]] = a["canonical_name"]
+        except Exception:
+            pass
+        # 机构画像（字段充分才附，空则 null 如实）
+        portrait = conn.execute(
+            """SELECT trade_date, inst_buy_rows, inst_sell_rows, inst_net_amt, board_seat_cnt, inst_seat_ratio
+               FROM stock_lhb_inst_portrait_daily WHERE code=? ORDER BY trade_date DESC LIMIT 20""",
+            (code,),
+        ).fetchall()
+        # 席位联动事实计数（近 1 年该股关联席位的全局上榜次数——hm_map 可映射）
+        seat_names = [s["seat_name"] for s in seats]
+        counters: list = []
+        if seat_names:
+            ph = ",".join("?" * len(set(seat_names)))
+            for c in conn.execute(
+                f"""SELECT seat_name, COUNT(*) AS cnt, COUNT(DISTINCT trade_date) AS days
+                     FROM stock_lhb_seat WHERE seat_name IN ({ph}) AND trade_date>=?
+                     GROUP BY seat_name ORDER BY cnt DESC""",
+                [*set(seat_names), window_start],
+            ).fetchall():
+                counters.append({"seat_name": c["seat_name"], "count": c["cnt"], "days": c["days"]})
+        out.update({
+            "details": [dict(r) for r in details],
+            "seats": [dict(r) for r in seats],
+            "alias_map": alias_map,  # seat_uid → canonical_name（归一展示，原名保留于 seats）
+            "portrait": [dict(r) for r in portrait],
+            "seat_counters": counters,  # 事实计数，禁推断
+            "has_alias": bool(alias_map),
+        })
+    except Exception:
+        out.update({"details": [], "seats": [], "alias_map": {}, "portrait": [],
+                    "seat_counters": [], "has_alias": False})
+    conn.close()
+    return out
+
+
 @app.get("/api/events")
 def market_events(code: str):
     """DS-DEV-066 事件族聚合（只读）：解禁/停复牌/披露日程/业绩预告/增减持明细/户数变动

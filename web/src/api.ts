@@ -130,6 +130,67 @@ export const api = {
     get<{ kline: { trade_date: string; open: number; high: number; low: number; close: number }[]; verification_status: string }>(
       `/api/market/index-kline?code=${encodeURIComponent(code)}`,
     ),
+  // DS-DEV-066：事件族聚合（解禁/停复牌/披露日程/业绩预告/增减持明细/户数变动 + 一致预期，只读）
+  marketEvents: (code: string) =>
+    get<{
+      code: string;
+      window: { start: string; end: string };
+      events: { type: string; date: string; desc: string; source_tag?: string; source?: string; [k: string]: unknown }[];
+      consensus: { year: number; institution_cnt: number; eps_mean: number | null; eps_min: number | null; eps_max: number | null; source: string }[];
+      verification_status: string;
+    }>(`/api/events?code=${encodeURIComponent(code)}`),
+  // DS-DEV-068：龙虎榜板块（事实记录与计数，禁结论推断；mode=stock/market，只读）
+  lhb: (code: string, mode: 'stock' | 'market' = 'stock') =>
+    get<{
+      mode: string;
+      code?: string;
+      trade_date?: string | null;
+      window_start?: string | null;
+      list?: { code: string; name: string; pct_chg: number; reason: string }[];
+      details?: { trade_date: string; reason: string; close: number; pct_chg: number; net_buy_amt: number | null; lhb_amt: number | null }[];
+      seats?: { trade_date: string; reason: string; direction: string; rank: number; seat_name: string; seat_type: string; buy_amt: number | null; sell_amt: number | null; net_amt: number | null }[];
+      alias_map?: Record<string, string>;
+      portrait?: { trade_date: string; inst_buy_rows: number; inst_sell_rows: number; inst_net_amt: number | null; board_seat_cnt: number | null; inst_seat_ratio: number | null }[];
+      seat_counters?: { seat_name: string; count: number; days: number }[];
+      has_alias?: boolean;
+      verification_status: string;
+    }>(`/api/lhb?code=${encodeURIComponent(code)}&mode=${mode}`),
+  // DS-DEV-069：资金流四档结构（近 N 日，只读；缺档 NULL 如实返 null）
+  fundflow: (code: string, windowDays: number = 20) =>
+    get<{
+      code: string;
+      window_days: number;
+      series: {
+        trade_date: string;
+        main: number | null;
+        super_large: number | null;
+        large: number | null;
+        medium: number | null;
+        small: number | null;
+        source: string | null;
+        as_of: string | null;
+      }[];
+      sources: string[];
+      as_of: string | null;
+      verification_status: string;
+    }>(`/api/fundflow?code=${encodeURIComponent(code)}&window_days=${windowDays}`),
+  // DS-DEV-070：板块族（个股行业/概念标签 + 板块指数速览，只读；禁板块轮动类推断）
+  sector: (code: string, mode: 'stock' | 'index' = 'stock', offset = 0, limit = 100) =>
+    get<{
+      mode: string;
+      code?: string;
+      industry?: {
+        tdx_l1: string | null; tdx_l2: string | null; tdx_l3: string | null;
+        sw_l1: string | null; sw_l2: string | null; sw_l3: string | null;
+        source_tag: string | null; snapshot_date: string | null;
+      } | null;
+      concepts?: { block_code: string; block_name: string; vendor: string | null; source_tag: string | null; snapshot_date: string | null }[];
+      concept_cnt?: number;
+      list?: { block_code: string; block_name: string; source_tag: string | null; snapshot_date: string | null }[];
+      total?: number;
+      as_of?: string | null;
+      verification_status: string;
+    }>(`/api/sector?code=${encodeURIComponent(code)}&mode=${mode}&offset=${offset}&limit=${limit}`),
   marketJudgement: () => get<MarketJudgementResp>('/api/market/judgement'),
   backtestConfig: (runId?: string) =>
     get<BacktestConfigResp>(`/api/backtest/config${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),
@@ -137,6 +198,11 @@ export const api = {
   backtestTrades: (runId: string) => get<BacktestTradesResp>(`/api/backtest/trades?run_id=${encodeURIComponent(runId)}`),
   backtestUnfilled: (runId: string) => get<BacktestUnfilledResp>(`/api/backtest/unfilled?run_id=${encodeURIComponent(runId)}`),
   backtestReplay: (runId: string) => get<BacktestReplayResp>(`/api/backtest/replay?run_id=${encodeURIComponent(runId)}`),
+  // DS-DEV-067：基准指数日线（index_benchmark 只读，基准叠加用）
+  indexBenchmark: (code: string) =>
+    get<{ kline: { trade_date: string; close: number }[]; verification_status: string }>(
+      `/api/index-benchmark?code=${encodeURIComponent(code)}`,
+    ),
   dataAssets: () => get<DataAssetsResp>('/api/data/assets'),
   dataSyncStatus: () => get<DataSyncStatusResp>('/api/data/sync-status'),
   dataIngest: (dataset: string) => post<DataIngestResp>('/api/data/ingest', { dataset }),
@@ -241,6 +307,8 @@ export type DataFreshnessResp = {
 };
 
 export type BacktestConfigResp = {
+  // DS-DEV-065：server 返回含 run_id 列（SELECT *），类型补声明供 X-6 下钻取数
+  run_id?: string;
   strategy: string; params: string; start_date: string; end_date: string;
   initial_capital: number; slippage: number; commission: number;
   total_return: number; annual_return: number; max_drawdown: number;
