@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DEV-068",
+  "index_row": 572,
+  "role": "DEV",
+  "line": "DS",
+  "title": "龙虎榜板块",
+  "state": "done",
+  "created_at": "2026-12-05T17:22:52Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T17:22:52Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T04:28:43Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T06:12:58Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T06:12:58Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796531323.469649
+  }
+}
