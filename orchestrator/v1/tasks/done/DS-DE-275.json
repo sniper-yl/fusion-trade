@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DE-275",
+  "index_row": 564,
+  "role": "DE",
+  "line": "DS",
+  "title": "数据供给回补min_bar+3缺口+index_benchmark",
+  "state": "done",
+  "created_at": "2026-12-05T15:18:32Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T15:18:32Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-05T17:27:50Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T04:21:29Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T04:21:29Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796491670.2273576
+  }
+}
