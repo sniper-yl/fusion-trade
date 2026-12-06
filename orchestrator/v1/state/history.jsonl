@@ -275,3 +275,5 @@
 {"at": "2026-12-06T04:04:50Z", "task": "SL-DE-900", "event": "stage_done[test]", "to": "test-review"}
 {"at": "2026-12-06T04:04:50Z", "task": "SL-DE-900", "event": "hold_resolved"}
 {"at": "2026-12-06T04:04:50Z", "task": "SL-DE-900", "event": "close_review_passed", "to": "done", "who": "gk", "reason": "策略线侧测试：守门人结案评审通过（测试单全链验证）", "back_to": null}
+{"at": "2026-12-06T04:09:04Z", "task": "DS-DE-277", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T04:09:04Z", "task": "DS-DE-277", "event": "pending_feed", "stage": "test"}
