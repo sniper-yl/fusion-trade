@@ -349,3 +349,10 @@
 {"at": "2026-12-06T16:26:06Z", "task": "DS-AR-070", "event": "create", "index_row": 586}
 {"at": "2026-12-06T16:48:05Z", "task": "DS-DE-285", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-06T16:48:06Z", "task": "DS-DE-286", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-06T16:51:03Z", "task": "DS-DE-278", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-06T16:51:03Z", "task": "DS-DEV-060", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-06T16:51:04Z", "task": "DS-DE-269", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-06T16:51:04Z", "task": "DS-DE-267", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-06T16:51:05Z", "task": "DS-DEV-059", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-06T16:55:27Z", "task": "SL-DE-141", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-06T17:02:01Z", "task": "DS-AR-070", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
