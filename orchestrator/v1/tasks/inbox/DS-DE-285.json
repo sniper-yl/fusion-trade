@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DE-285",
+  "index_row": 583,
+  "role": "DE",
+  "line": "DS",
+  "title": "sh688513股本回补",
+  "state": "inbox",
+  "created_at": "2026-12-06T13:25:26Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T13:25:26Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
