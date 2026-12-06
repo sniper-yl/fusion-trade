@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DE-282",
+  "index_row": 579,
+  "role": "DE",
+  "line": "DS",
+  "title": "sh92误标修码",
+  "state": "inbox",
+  "created_at": "2026-12-06T09:41:18Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T09:41:18Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
