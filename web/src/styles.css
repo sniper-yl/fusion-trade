@@ -19,8 +19,10 @@
   --border-light: #1e242d;
   --border-focus: #2f6fed;
   /* 文字三档（DS-DEV-057 病灶②：muted/secondary 按 WCAG 最小提亮至三档背景全达标，
-     复算表 data/dsdev057/wcag_after.txt：muted #7f8a9a ≥4.53、secondary #95a1b0 ≥6.03） */
-  --text-primary: #d6dde6;
+     复算表 data/dsdev057/wcag_after.txt：muted #7f8a9a ≥4.53、secondary #95a1b0 ≥6.03）；
+     DS-DEV-064：primary #d6dde6→#E8EAED（Material 暗色 primary≈87% 白，更亮护眼；
+     secondary 保持不动——057 实测 WCAG 6.03 达标，盲改回退） */
+  --text-primary: #E8EAED;
   --text-secondary: #95a1b0;
   --text-muted: #7f8a9a;
   /* 涨跌（A股口径：涨红跌绿） */
@@ -83,12 +85,13 @@
   --space-24: 24px;
   --space-32: 32px;
 
-  /* 1.4 字号梯度（7 档，禁硬编码其他值；SVG 轴号 10px 除外） */
-  --fs-10: 10px;
-  --fs-11: 11px;
+  /* 1.4 字号梯度（DS-DEV-064 对标 antd v5：正文 base=14/标题=16；fs-11 提至 12 消除「最伤眼」根因；
+   * fs-10 仅 SVG 轴角标白名单。禁硬编码其他值） */
+  --fs-10: 10px;   /* 白名单：SVG 坐标轴角标 */
+  --fs-11: 12px;   /* DS-DEV-064：11→12（表头/小标签提字号） */
   --fs-12: 12px;
-  --fs-13: 13px;
-  --fs-15: 15px;
+  --fs-13: 14px;   /* DS-DEV-064：正文 base 14（antd v5 fontSize） */
+  --fs-15: 16px;   /* DS-DEV-064：标题 16（antd fontSizeLG） */
   --fs-18: 18px;
   --fs-24: 24px;
 

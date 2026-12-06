@@ -29,7 +29,7 @@ function DevPage({ key }: { key: string }) {
             <div style={{ marginTop: 8, fontSize: 12, color: 'var(--color-red)' }}>{QUANT.hint}</div>
           </>
         )}
-        <div style={{ marginTop: 12, fontSize: 11, color: '#9ca3af' }}>开发者模式页签 · 仅供技术参考</div>
+        <div style={{ marginTop: 12, fontSize: 'var(--fs-11)', color: 'var(--text-muted)' }}>开发者模式页签 · 仅供技术参考</div>
       </div>
     </div>
   );

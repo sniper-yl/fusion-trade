@@ -63,14 +63,17 @@ export const WatchView: React.FC = () => {
   // DS-DEV-042 X-6：数字下钻——盈亏构成明细 Modal（原型 .drill-pop：回测 vs 实盘差异对比）
   const [drillOpen, setDrillOpen] = useState(false);
 
-  // X-6 drill 明细（回测侧为占位，后续接 /api/backtest/series；实盘侧用 review.per_trade 实值）
+  // DS-DEV-065 X-6：回测侧实值——最新 run 的 backtest_trades 计算胜率/累计盈亏（null=无回测数据，禁 mock）
+  const [btData, setBtData] = useState<{ winRate: number | null; cum: number; trades: number } | null>(null);
+
+  // X-6 drill 明细（DS-DEV-065：回测侧接 backtest_trades 实值；实盘侧用 review.per_trade 实值）
   const drillContent = review ? {
     liveWinRate: (review.per_trade.filter((t: any) => t.net_pnl > 0).length / Math.max(1, review.n_trades)) * 100,
     liveCum: review.per_trade.reduce((a: number, t: any) => a + Number(t.net_pnl || 0), 0),
     liveTrades: review.n_trades,
-    btWinRate: null as number | null,  // 占位：后续接 backtest 端点
-    btCum: null as number | null,
-    btTrades: 0,
+    btWinRate: btData?.winRate ?? null,
+    btCum: btData?.cum ?? null,
+    btTrades: btData?.trades ?? 0,
   } : null;
 
   const loadWatch = async (code: string) => {
@@ -90,6 +93,23 @@ export const WatchView: React.FC = () => {
       setTrades(t.items); setReview(r);
       // R-1 (DS-DEV-030)：同步全局 Context，供 BottomBar 成交流水消费
       dispatch({ type: 'SET_TRADES', trades: t.items });
+      // DS-DEV-065 X-6：拉最新回测 run（backtest_config 无参取最新）——无 run 时 btData=null 如实显「无回测数据」
+      try {
+        const cfg = await api.backtestConfig();
+        if (cfg?.run_id) {
+          const bt = await api.backtestTrades(cfg.run_id);
+          const wins = (bt.trades ?? []).filter((x: any) => Number(x.pnl) > 0).length;
+          setBtData({
+            winRate: bt.trades?.length ? (wins / bt.trades.length) * 100 : null,
+            cum: (bt.trades ?? []).reduce((a: number, x: any) => a + Number(x.pnl || 0), 0),
+            trades: bt.trades?.length ?? 0,
+          });
+        } else {
+          setBtData(null);
+        }
+      } catch {
+        setBtData(null);  // 无回测数据如实（禁 mock）
+      }
     } catch (e) { setError(String(e)); }
     finally { setLoading(false); }
   };
@@ -191,7 +211,7 @@ export const WatchView: React.FC = () => {
                   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                     {panorama.basis.map((b, i) => (
                       <Card key={i} size="small" style={{ minWidth: 200, flex: 1 }}>
-                        <Text style={{ fontSize: 12, color: '#4b5563' }}>{b}</Text>
+                        <Text style={{ fontSize: 'var(--fs-12)', color: 'var(--text-secondary)' }}>{b}</Text>
                       </Card>
                     ))}
                   </div>
@@ -313,13 +333,13 @@ export const WatchView: React.FC = () => {
                 { title: '可能原因', dataIndex: 'reason' },
               ]}
               dataSource={[
-                { item: '胜率', bt: '（占位）', live: `${drillContent.liveWinRate.toFixed(1)}%`, diff: '—', reason: '回测撮合假设 vs 实盘滑点' },
-                { item: '累计盈亏', bt: '（占位）', live: drillContent.liveCum.toFixed(2), diff: '—', reason: '实盘成交价格偏离回测假设' },
+                { item: '胜率', bt: btData?.winRate != null ? `${btData.winRate.toFixed(1)}%` : '—（无回测数据）', live: `${drillContent.liveWinRate.toFixed(1)}%`, diff: '—', reason: '回测撮合假设 vs 实盘滑点' },
+                { item: '累计盈亏', bt: btData?.winRate != null ? btData.cum.toFixed(2) : '—（无回测数据）', live: drillContent.liveCum.toFixed(2), diff: '—', reason: '实盘成交价格偏离回测假设' },
                 { item: '笔数', bt: String(drillContent.btTrades), live: String(drillContent.liveTrades), diff: '—', reason: '回测含模拟触发，实盘含放弃/未执行' },
               ]}
             />
             <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-muted)' }}>
-              回测侧占位，后续接 /api/backtest/series 端点填充
+              回测侧取自最新回测 run（backtest_trades 实值）；无回测 run 时如实显「—（无回测数据）」（DS-DEV-065 X-6 兑现）
             </div>
           </div>
         ) : <Empty description="无实盘数据" />}

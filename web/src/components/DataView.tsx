@@ -52,7 +52,7 @@ export const DataView: React.FC = () => {
   const datasets = Object.keys(syncStatus?.datasets ?? {});
 
   return (
-    <Card title={DATA.title} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Card title={DATA.title} extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={DATA.desc} />
         <Alert message={DATA.bannedNotice} type="info" showIcon style={{ marginBottom: 8 }} />
