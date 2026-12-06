@@ -234,3 +234,6 @@
 {"at": "2026-12-05T17:29:52Z", "task": "DS-DEV-062", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-05T17:37:03Z", "task": "DS-DEV-062", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-05T17:37:03Z", "task": "DS-DEV-062", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
+{"at": "2026-12-06T01:23:25Z", "task": "DS-DEV-063", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DEV-058 · 2026-12-06 · DS-DEV-063 交付（盘后计算空态与交易日提示修正））"]}
+{"at": "2026-12-06T01:23:26Z", "task": "DS-DEV-065", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DEV-060 · 2026-12-06 · DS-DEV-065 交付（X-6 下钻回测侧实值兑现；删除部分报 PM 裁定））"]}
+{"at": "2026-12-06T01:23:26Z", "task": "DS-DEV-066", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DEV-061 · 2026-12-06 · DS-DEV-066 交付（事件族图上标记与列表双形态））"]}
