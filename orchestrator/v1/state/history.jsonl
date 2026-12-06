@@ -339,3 +339,9 @@
 {"at": "2026-12-06T13:09:12Z", "task": "DS-DEV-071", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-06T13:25:26Z", "task": "DS-DE-285", "event": "create", "index_row": 583}
 {"at": "2026-12-06T14:40:50Z", "task": "DS-DE-286", "event": "create", "index_row": 584}
+{"at": "2026-12-06T15:16:42Z", "task": "SL-DE-141", "event": "create", "index_row": 5017}
+{"at": "2026-12-06T15:16:48Z", "task": "SL-DE-141", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T15:56:29Z", "task": "DS-DE-285", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T15:56:29Z", "task": "DS-DE-285", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-06T15:56:30Z", "task": "DS-DE-286", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T15:56:30Z", "task": "DS-DE-286", "event": "pending_feed", "stage": "test"}
