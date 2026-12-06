@@ -1,0 +1,29 @@
+{
+  "task_id": "SL-DE-141",
+  "index_row": 5017,
+  "role": "DE",
+  "line": "SL",
+  "title": "gdhq派生表增量刷新12-01→12-04数据保鲜",
+  "state": "test",
+  "created_at": "2026-12-06T15:16:42Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T15:16:42Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T15:16:48Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T15:16:48Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {}
+}
