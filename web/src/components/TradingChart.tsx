@@ -23,6 +23,8 @@ interface ChartProps {
   availableCodes?: string[];
   resolution?: string;
   onResolutionChange?: (res: string) => void;
+  // DS-DEV-066：事件标记层（解禁/停复牌/披露日程/业绩预告/增减持/户数——图上 markLine 竖线）
+  events?: { type: string; date: string; desc: string }[];
 }
 
 const RESOLUTIONS = ['1d', '5d', '1w', '1m'];
@@ -80,6 +82,7 @@ export const TradingChart: React.FC<ChartProps> = ({
   availableCodes = [],
   resolution = '1d',
   onResolutionChange,
+  events = [],
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
@@ -131,12 +134,24 @@ export const TradingChart: React.FC<ChartProps> = ({
     const volumes = data.map(d => ({ value: d.volume, itemStyle: { color: d.close >= (d.open ?? d.close) ? echartsColors.volUp : echartsColors.volDown } }));
 
     // 生成 MA 线数据
+    // DS-DEV-066：事件标记层——仅在有 kline 数据时渲染（R2 反例：无 K 线不渲染事件层）
+    const eventMarks = data.length > 0 && events.length > 0
+      ? events.map(e => ({
+          xAxis: e.date,
+          label: { show: true, formatter: e.type.slice(0, 2), fontSize: 9, color: echartsColors.text },
+          lineStyle: { color: echartsColors.axisLine, type: 'dashed' as const, width: 1 },
+          tooltip: { formatter: () => `${e.type} · ${e.date}\n${e.desc}` },
+        }))
+      : [];
+
     const series: any[] = [{
       name: 'K线', type: 'candlestick', data: kline,
       itemStyle: {
         color: echartsColors.kUp, color0: echartsColors.kDown,
         borderColor: echartsColors.kUp, borderColor0: echartsColors.kDown,
       },
+      // DS-DEV-066：事件 markLine 叠加在 K 线主图上（解禁/停复牌/披露等竖线标记）
+      markLine: eventMarks.length > 0 ? { silent: true, symbol: 'none', data: eventMarks } : undefined,
     }];
 
     if (showIndicators.includes('MA5')) {

@@ -69,6 +69,22 @@ export const DashboardView: React.FC = () => {
   // DS-DEV-062：指数切换——当前选中指数 + 其 K 线数据（index_daily 只读）
   const [selectedIndex, setSelectedIndex] = useState<string>('000001.SH');
   const [indexKline, setIndexKline] = useState<{ trade_date: string; open: number; high: number; low: number; close: number }[]>([]);
+  // DS-DEV-063：盘后计算运行态（研判空态按钮 loading）
+  const [postcloseBusy, setPostcloseBusy] = useState(false);
+
+  // DS-DEV-063：运行盘后计算（接现成 /api/postclose/run；n_codes 用端点默认语义，日期空串→服务端回退最新再平衡日）
+  const runPostclose = async () => {
+    setPostcloseBusy(true);
+    try {
+      await api.run(30, '');
+      // 重拉研判（端点只读不写库，研判生成由 daily_chain S7 负责——按钮后刷新如实反映）
+      api.marketJudgement().then(setJudgement).catch(() => {});
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setPostcloseBusy(false);
+    }
+  };
 
   const loadSelection = async () => {
     setSelectionLoading(true);
@@ -383,23 +399,42 @@ export const DashboardView: React.FC = () => {
         {/* DS-DEV-035：今日研判标题按 data_date_lag 切换 */}
         <Card title={data_date_lag_val > 0 ? '研判结果' : DASHBOARD.judgementTitle}>
           <Caption text={DASHBOARD.judgementCaption} />
-          {judgement ? (
-            <Row gutter={16}>
-              <Col span={6}>
-                <Statistic title={DASHBOARD.judgementStage} value={judgement.stage} />
-              </Col>
-              <Col span={18}>
-                <div style={{ border: '1px solid var(--border-light)', borderRadius: 6, padding: 12 }}>
-                  <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementBasis}</Text>
-                  <Text>{judgement.basis}</Text>
-                  <div style={{ marginTop: 8 }}>
-                    <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementRisk}</Text>
-                    <Text>{judgement.risk}</Text>
-                  </div>
-                </div>
-              </Col>
-            </Row>
-          ) : <Empty description="研判数据暂不可用" />}
+          {/* DS-DEV-063：两类空态——非交易日（周末/日历无数据）vs 交易日研判未生成（内嵌运行按钮） */}
+          {(() => {
+            const dayIdx = new Date().getDay(); // 0=周日 6=周六
+            const isWeekend = dayIdx === 0 || dayIdx === 6;
+            const judgementReal = judgement && judgement.stage !== '情绪周期阶段待定';
+            const lastDataDate = breadth?.trade_date || '—';
+            if (judgementReal) {
+              return (
+                <Row gutter={16}>
+                  <Col span={6}>
+                    <Statistic title={DASHBOARD.judgementStage} value={judgement.stage} />
+                  </Col>
+                  <Col span={18}>
+                    <div style={{ border: '1px solid var(--border-light)', borderRadius: 6, padding: 12 }}>
+                      <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementBasis}</Text>
+                      <Text>{judgement.basis}</Text>
+                      <div style={{ marginTop: 8 }}>
+                        <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementRisk}</Text>
+                        <Text>{judgement.risk}</Text>
+                      </div>
+                    </div>
+                  </Col>
+                </Row>
+              );
+            }
+            if (isWeekend) {
+              return <Empty description={DASHBOARD.judgementNonTradingDay(new Date().toISOString().slice(0, 10), lastDataDate)} />;
+            }
+            return (
+              <Empty description={DASHBOARD.judgementNotGenerated} style={{ marginBottom: 12 }}>
+                <Button type="primary" loading={postcloseBusy} onClick={() => void runPostclose()}>
+                  {DASHBOARD.runPostclose}
+                </Button>
+              </Empty>
+            );
+          })()}
         </Card>
 
         {/* 实时消息流（消费 state.messages；无源空态禁 mock；色板入 5 色相内） */}

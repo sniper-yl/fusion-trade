@@ -81,6 +81,11 @@ export const DASHBOARD = {
   judgementBasis: '数据事实依据',
   judgementRisk: '风险触发条件',
   judgementCaption: '仅 stage/basis/risk 上页；position_advice/allow_action/forbid_action 端点排除',
+  // DS-DEV-063：两类空态（非交易日 / 交易日研判未生成）
+  judgementNonTradingDay: (d: string, lastData: string) =>
+    `今日非交易日（${d}），最近数据截至 ${lastData}`,
+  judgementNotGenerated: '今日研判未生成（盘后计算未运行或数据未就绪）',
+  runPostclose: '运行盘后计算',
 };
 
 // ========== 2. 盯盘页 ==========

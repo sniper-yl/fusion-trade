@@ -1543,6 +1543,154 @@ def market_index_kline(code: str):
     return {"kline": kline, "verification_status": UNVERIFIED}
 
 
+@app.get("/api/index-benchmark")
+def index_benchmark(code: str):
+    """DS-DEV-067 回测基准端点：读 index_benchmark（store_sys_benchmark.db，只读 mode=ro）。
+
+    口径：{trade_date, close}（基准叠加只需收盘价序列）。非法 code/无数据：
+    返回空 kline 数组（200 空态，不 500）。
+    """
+    conn = sqlite3.connect("file:data/store_sys_benchmark.db?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only=ON")
+    try:
+        rows = conn.execute(
+            """SELECT trade_date, close FROM index_benchmark
+               WHERE index_code=? ORDER BY trade_date ASC""",
+            (code,)
+        ).fetchall()
+        kline = [{
+            "trade_date": r["trade_date"],
+            "close": round(float(r["close"]), 4),
+        } for r in rows]
+    except Exception:
+        kline = []  # 无源不返回（禁 mock）
+    conn.close()
+    return {"kline": kline, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/events")
+def market_events(code: str):
+    """DS-DEV-066 事件族聚合（只读）：解禁/停复牌/披露日程/业绩预告/增减持明细/户数变动
+    + 一致预期。窗口=近 90 日 + 未来 60 日（相对今日；未来事件=披露日程预约日）。
+
+    禁 mock：各表按 code 查，无记录如实不返；source_tag/source 原字段如实展示。
+    mode=ro 只读，不写库。
+    """
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    from datetime import timedelta
+    win_start = (datetime.datetime.now() - timedelta(days=90)).strftime("%Y-%m-%d")
+    win_end = (datetime.datetime.now() + timedelta(days=60)).strftime("%Y-%m-%d")
+    conn = prod_ro()
+    events: list = []
+
+    def _add(type_: str, date: str, desc: str, extra: dict | None = None):
+        if not date:
+            return
+        events.append({"type": type_, "date": date, "desc": desc, **(extra or {})})
+
+    # 1. 解禁（stock_unlock）
+    try:
+        for r in conn.execute(
+            "SELECT trade_date, unlock_type, volume, unlock_ratio, source_tag FROM stock_unlock "
+            "WHERE code=? AND trade_date BETWEEN ? AND ? ORDER BY trade_date",
+            (code, win_start, win_end),
+        ).fetchall():
+            _add("解禁", r["trade_date"],
+                 f"{r['unlock_type']} · 占比 {r['unlock_ratio']}", {"source_tag": r["source_tag"]})
+    except Exception:
+        pass
+    # 2. 停复牌（stock_suspend）
+    try:
+        for r in conn.execute(
+            "SELECT suspend_date, resume_date, suspend_reason, suspend_type, source_tag FROM stock_suspend "
+            "WHERE code=? AND suspend_date BETWEEN ? AND ? ORDER BY suspend_date",
+            (code, win_start, win_end),
+        ).fetchall():
+            _add("停复牌", r["suspend_date"],
+                 f"{r['suspend_type']} · {r['suspend_reason']}", {"source_tag": r["source_tag"]})
+    except Exception:
+        pass
+    # 3. 披露日程（stock_disclosure_schedule，预约日=未来事件源）
+    try:
+        for r in conn.execute(
+            "SELECT report_period, first_scheduled_date, change_1_date, change_2_date, change_3_date, "
+            "actual_disclosure_date, source FROM stock_disclosure_schedule WHERE code=? "
+            "AND (first_scheduled_date BETWEEN ? AND ? OR actual_disclosure_date BETWEEN ? AND ?) "
+            "ORDER BY COALESCE(first_scheduled_date, actual_disclosure_date)",
+            (code, win_start, win_end, win_start, win_end),
+        ).fetchall():
+            d = r["first_scheduled_date"] or r["actual_disclosure_date"]
+            _add("披露日程", d,
+                 f"{r['report_period']} · {'已披露' if r['actual_disclosure_date'] else '预约披露'}",
+                 {"source": r["source"]})
+    except Exception:
+        pass
+    # 4. 业绩预告（stock_yjyg_report）
+    try:
+        for r in conn.execute(
+            "SELECT announce_date, forecast_indicator, change_desc, forecast_type FROM stock_yjyg_report "
+            "WHERE code=? AND announce_date BETWEEN ? AND ? ORDER BY announce_date",
+            (code, win_start, win_end),
+        ).fetchall():
+            _add("业绩预告", r["announce_date"],
+                 f"{r['forecast_indicator']} · {r['change_desc']}", {"forecast_type": r["forecast_type"]})
+    except Exception:
+        pass
+    # 5. 增减持明细（stock_dzjy_detail，R7 补充）
+    try:
+        for r in conn.execute(
+            "SELECT trade_date, pct_chg, deal_price, premium_rate, buyer_dept, seller_dept FROM stock_dzjy_detail "
+            "WHERE code=? AND trade_date BETWEEN ? AND ? ORDER BY trade_date",
+            (code, win_start, win_end),
+        ).fetchall():
+            _add("增减持明细", r["trade_date"],
+                 f"买 {r['buyer_dept']} · 卖 {r['seller_dept']} · 溢价 {r['premium_rate']}",
+                 {"deal_price": r["deal_price"]})
+    except Exception:
+        pass
+    # 6. 股东户数变动（stock_gdhq_change，R7 补充）
+    try:
+        for r in conn.execute(
+            "SELECT change_date, person_name, position, change_shares, change_reason FROM stock_gdhq_change "
+            "WHERE code=? AND change_date BETWEEN ? AND ? ORDER BY change_date",
+            (code, win_start, win_end),
+        ).fetchall():
+            _add("户数变动", r["change_date"],
+                 f"{r['person_name']} {r['position']} · {r['change_reason']}",
+                 {"change_shares": r["change_shares"]})
+    except Exception:
+        pass
+
+    events.sort(key=lambda e: e["date"], reverse=True)
+    conn.close()
+
+    # 7. 一致预期（stock_consensus_eps，独立返回——口径标注不足则空态）
+    consensus: list = []
+    try:
+        conn2 = prod_ro()
+        for r in conn2.execute(
+            "SELECT year, institution_cnt, eps_mean, eps_min, eps_max, source FROM stock_consensus_eps "
+            "WHERE code=? ORDER BY year", (code,)
+        ).fetchall():
+            consensus.append({
+                "year": r["year"], "institution_cnt": r["institution_cnt"],
+                "eps_mean": r["eps_mean"], "eps_min": r["eps_min"], "eps_max": r["eps_max"],
+                "source": r["source"],
+            })
+        conn2.close()
+    except Exception:
+        pass
+
+    return {
+        "code": code,
+        "window": {"start": win_start, "end": win_end},
+        "events": events,
+        "consensus": consensus,
+        "verification_status": UNVERIFIED,
+    }
+
+
 @app.get("/api/market/judgement")
 def market_judgement():
     """当日研判（stage/basis/risk 上页，position_advice/allow_action/forbid_action 端点白名单排除）"""

@@ -18,6 +18,8 @@ export const StockDetailDrawer: React.FC = () => {
   const [panorama, setPanorama] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // DS-DEV-066：事件族数据（解禁/停复牌/披露/预告/增减持/户数 + 一致预期）
+  const [eventsData, setEventsData] = useState<any>(null);
 
   const code = state.selectedCode;
 
@@ -25,6 +27,8 @@ export const StockDetailDrawer: React.FC = () => {
     if (!code || !state.drawerOpen) return;
     setLoading(true); setError('');
     api.panorama(code).then(setPanorama).catch(e => setError(String(e))).finally(() => setLoading(false));
+    // DS-DEV-066：事件族并行拉取（只读端点，与 panorama 解耦不阻塞）
+    api.marketEvents(code).then(setEventsData).catch(() => setEventsData(null));
   }, [code, state.drawerOpen]);
 
   const kline = panorama?.kline ?? [];
@@ -51,6 +55,7 @@ export const StockDetailDrawer: React.FC = () => {
                 height={400}
                 width="100%"
                 availableCodes={state.watchlist?.map((w: any) => w.code) ?? []}
+                events={eventsData?.events ?? []}
               />
             ) : <Empty description="暂无 K 线数据" />
           )},
@@ -79,6 +84,42 @@ export const StockDetailDrawer: React.FC = () => {
                     <Tag>{e.type}</Tag>
                     <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
                     <Text>{e.desc}</Text>
+                  </Card>
+                ))}
+              </div>
+            ) : null}
+            {/* DS-DEV-066：事件族日历（解禁/停复牌/披露/业绩预告/增减持/户数——近90日+未来60日） */}
+            {eventsData && eventsData.events.length > 0 ? (
+              <div style={{ marginTop: 12 }}>
+                <Caption text={`事件日历（${eventsData.window.start} ~ ${eventsData.window.end}）`} />
+                {eventsData.events.map((e: any, i: number) => (
+                  <Card key={i} size="small" style={{ marginBottom: 6 }}>
+                    <Space>
+                      <Tag>{e.type}</Tag>
+                      <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
+                      {e.source_tag || e.source ? <Text type="secondary" style={{ fontSize: 10 }}>· {e.source_tag || e.source}</Text> : null}
+                    </Space>
+                    <Text style={{ fontSize: 12 }}>{e.desc}</Text>
+                  </Card>
+                ))}
+              </div>
+            ) : eventsData ? (
+              <Empty description="该窗口内无事件记录" style={{ marginTop: 12 }} />
+            ) : null}
+            {/* DS-DEV-066：一致预期 EPS（口径不足则空态） */}
+            {eventsData && eventsData.consensus && eventsData.consensus.length > 0 ? (
+              <div style={{ marginTop: 12 }}>
+                <Caption text="一致预期 EPS（机构覆盖数 + 区间）" />
+                {eventsData.consensus.map((c: any, i: number) => (
+                  <Card key={i} size="small" style={{ marginBottom: 6 }}>
+                    <Space>
+                      <Text strong>{c.year}年</Text>
+                      <Text type="secondary" style={{ fontSize: 11 }}>{c.institution_cnt} 家机构</Text>
+                      <Text>{c.eps_mean != null ? `均值 ${c.eps_mean}` : '均值 —'}</Text>
+                      <Text type="secondary" style={{ fontSize: 11 }}>
+                        区间 {c.eps_min ?? '—'} ~ {c.eps_max ?? '—'}
+                      </Text>
+                    </Space>
                   </Card>
                 ))}
               </div>
