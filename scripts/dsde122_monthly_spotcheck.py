@@ -63,6 +63,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # [DE-275 磁盘层] 报告落盘前空间门槛（urlopen 已带 timeout 参数，网络层已合规）
 sys.path.insert(0, str(ROOT / "scripts"))
 import _disk_guard  # noqa: E402
+import _proc_lock  # noqa: E402  # DS-DE-283：L348 曾用 _proc_lock 但缺 import → NameError
 # DS-DE-145 R-6：计划任务以 python scripts/xxx.py 启动时 sys.path[0]=scripts/，
 # 不含项目根目录 → from src.gateway_discover import 会 ModuleNotFoundError。
 sys.path.insert(0, str(ROOT))

@@ -1615,6 +1615,38 @@ def fundflow(code: str, window_days: int = 20):
     }
 
 
+@app.get("/api/finance")
+def finance(code: str):
+    """DS-DEV-071 财务 tab（只读）：stock_consensus_eps 一致预期 EPS 摘要。
+
+    展示该股各年份 EPS 一致预期（mean/区间 min~max/机构数/行业均值），最新年份在前；
+    source/口径如实标注（ths_profit_forecast 等），禁编造口径；无数据空数组（200 空态不 500）。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            """SELECT year, institution_cnt, eps_min, eps_mean, eps_max, eps_industry_avg, source, as_of, fetch_date
+               FROM stock_consensus_eps WHERE code=? ORDER BY year DESC""",
+            (code,),
+        ).fetchall()
+        rows = [{
+            "year": r["year"],
+            "institution_cnt": r["institution_cnt"],
+            "eps_min": r["eps_min"],
+            "eps_mean": r["eps_mean"],
+            "eps_max": r["eps_max"],
+            "eps_industry_avg": r["eps_industry_avg"],
+            "source": r["source"],
+            "as_of": r["as_of"],
+            "fetch_date": r["fetch_date"],
+        } for r in rows]
+    except Exception:
+        rows = []  # 无源不返回（禁 mock）
+    conn.close()
+    return {"code": code, "consensus": rows, "verification_status": UNVERIFIED}
+
+
 @app.get("/api/sector")
 def sector(code: str = "", mode: str = "stock", offset: int = 0, limit: int = 100):
     """DS-DEV-070 板块族（只读）：事实归属与快照数值，禁板块轮动/资金流向类推断文案。
@@ -2266,7 +2298,7 @@ def realtime_l2(code: str):
 #     不用 ATTACH（RT 库有活跃写入/hot journal，attach 实测 20s+），改为独立短连接
 #     （timeout=2s）预取 latest 后以字面量内嵌视图 SQL；子库不可读时该行降级 NULL。
 _FRESHNESS_DBS = (
-    ("mn", "data/store_str_minute_history.db", "min_bar", "trade_date"),
+    ("mn", "data/store_sys_realtime.db", "min_bar", "trade_date"),
     ("rt", "data/store_sys_realtime.db", "realtime_daily_snapshot", "trade_date"),
     ("bm", "data/store_sys_benchmark.db", "index_benchmark", "trade_date"),
 )
