@@ -358,3 +358,4 @@
 {"at": "2026-12-06T17:02:01Z", "task": "DS-AR-070", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
 {"at": "2026-12-06T22:59:46Z", "task": "DS-DEV-072", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-06T22:59:46Z", "task": "DS-DEV-072", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-06T23:02:01Z", "task": "DS-DEV-073", "event": "create", "index_row": 587}
