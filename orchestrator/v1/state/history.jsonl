@@ -288,3 +288,4 @@
 {"at": "2026-12-06T04:28:42Z", "task": "DS-DEV-067", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-06T04:28:43Z", "task": "DS-DEV-068", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-06T04:28:43Z", "task": "DS-DEV-068", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-06T05:09:01Z", "task": "DS-DE-279", "event": "create", "index_row": 576}
