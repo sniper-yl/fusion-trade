@@ -316,3 +316,15 @@
 {"at": "2026-12-06T09:46:42Z", "task": "DS-DE-283", "event": "create", "index_row": 580}
 {"at": "2026-12-06T09:46:42Z", "task": "DS-DE-284", "event": "create", "index_row": 581}
 {"at": "2026-12-06T09:46:42Z", "task": "DS-DEV-071", "event": "create", "index_row": 582}
+{"at": "2026-12-06T11:28:01Z", "task": "DS-DE-281", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-291 · 2026-12-06 · DS-DE-281 交付（监控 min_bar 指向修正：归档库→实时库））"]}
+{"at": "2026-12-06T11:28:02Z", "task": "DS-DE-282", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-292 · 2026-12-06 · DS-DE-282 交付（sh.92→bj.92 北交所码前缀修正：4 表 4,873 行）"]}
+{"at": "2026-12-06T11:28:02Z", "task": "DS-DE-283", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-293 · 2026-12-06 · DS-DE-283 交付（dsde122 _proc_lock NameError 修复：）"]}
+{"at": "2026-12-06T11:28:51Z", "task": "DS-DE-281", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-291 · 2026-12-06 · DS-DE-281 交付（监控 min_bar 指向修正：归档库→实时库））"]}
+{"at": "2026-12-06T11:28:52Z", "task": "DS-DE-282", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-292 · 2026-12-06 · DS-DE-282 交付（sh.92→bj.92 北交所码前缀修正：4 表 4,873 行）"]}
+{"at": "2026-12-06T11:28:52Z", "task": "DS-DE-283", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-293 · 2026-12-06 · DS-DE-283 交付（dsde122 _proc_lock NameError 修复：）"]}
+{"at": "2026-12-06T11:29:38Z", "task": "DS-DE-281", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T11:29:38Z", "task": "DS-DE-281", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-06T11:29:38Z", "task": "DS-DE-282", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T11:29:38Z", "task": "DS-DE-282", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-06T11:29:39Z", "task": "DS-DE-283", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T11:29:39Z", "task": "DS-DE-283", "event": "pending_feed", "stage": "test"}
