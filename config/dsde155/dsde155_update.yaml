@@ -74,7 +74,7 @@ dimension:
       source_artifact: "data/tdx_parsed/B4_blocks/tdx_blocks_industry.parquet"
       target_table: "stock_industry"
       frequency: "weekly"
-      refresh_enabled: false               # 待 PM 确认本地产物格式与目标表 schema 映射后启用
+      refresh_enabled: true                 # PM-1078 解除（2026-12-06）：schema 映射经 DS-DE-278 排查 + DS-DE-280 落地确认（申万列保留、snapshot_date=today）
       snapshot_date_column: "snapshot_date"
       consistency_check:
         min_rows: 5000

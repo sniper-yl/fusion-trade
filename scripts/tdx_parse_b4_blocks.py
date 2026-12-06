@@ -18,14 +18,20 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 from pytdx.reader import BlockReader
 
-T = Path(r"D:\new_tdx")
-OUT = Path(r"D:\文档\WorkBuddy\FusionTrader\data\tdx_parsed\B4_blocks")
+# DS-DE-280 路径参数化（仅路径来源；解析逻辑零改动）：
+#   TDX_SRC：通达信原始数据根（Windows 侧 D:\new_tdx；Ubuntu 侧 = ~/tdx_data/new_tdx 同步副本）
+#   B4_OUT ：B4_blocks 产物输出目录（仓库内 data/tdx_parsed/B4_blocks）
+T = Path(os.environ.get("TDX_SRC", "/home/super/tdx_data/new_tdx"))
+OUT = Path(os.environ.get("B4_OUT",
+                          str(Path(__file__).resolve().parent.parent
+                              / "data" / "tdx_parsed" / "B4_blocks")))
 HQ = T / "T0002" / "hq_cache"
 
 
