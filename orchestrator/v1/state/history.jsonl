@@ -328,3 +328,5 @@
 {"at": "2026-12-06T11:29:38Z", "task": "DS-DE-282", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-06T11:29:39Z", "task": "DS-DE-283", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-06T11:29:39Z", "task": "DS-DE-283", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-06T12:01:59Z", "task": "DS-DE-284", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T12:01:59Z", "task": "DS-DE-284", "event": "pending_feed", "stage": "test"}
