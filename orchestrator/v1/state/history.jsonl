@@ -289,3 +289,9 @@
 {"at": "2026-12-06T04:28:43Z", "task": "DS-DEV-068", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-06T04:28:43Z", "task": "DS-DEV-068", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-06T05:09:01Z", "task": "DS-DE-279", "event": "create", "index_row": 576}
+{"at": "2026-12-06T05:19:51Z", "task": "DS-DEV-067", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-06T05:19:51Z", "task": "DS-DEV-067", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
+{"at": "2026-12-06T05:23:13Z", "task": "DS-DEV-069", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 5（末判回合：回合 PM-1067 · 2026-12-06 · DS-DEV-069 待复核 · DS-DEV-070 待复核 · DS-DE-278 ）"]}
+{"at": "2026-12-06T05:23:14Z", "task": "DS-DEV-070", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 5（末判回合：回合 PM-1067 · 2026-12-06 · DS-DEV-069 待复核 · DS-DEV-070 待复核 · DS-DE-278 ）"]}
+{"at": "2026-12-06T05:23:14Z", "task": "DS-DE-278", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-06T05:23:14Z", "task": "DS-DE-278", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 inbox；闸门态=pm-review/test-review）"}

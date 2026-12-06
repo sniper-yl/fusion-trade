@@ -13,6 +13,14 @@
       "at": "2026-12-06T04:11:06Z"
     }
   ],
-  "last_check": null,
+  "last_check": {
+    "at": "2026-12-06T05:23:14Z",
+    "ok": false,
+    "reasons": [
+      "读③ 索引「结案」但无 复核报告-*DS-DE-278*"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
   "pending_at": {}
 }

@@ -13,6 +13,14 @@
       "at": "2026-12-05T17:22:52Z"
     }
   ],
-  "last_check": null,
+  "last_check": {
+    "at": "2026-12-06T05:23:14Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 待复核(3) ≠ 台账证据级 5（末判回合：回合 PM-1067 · 2026-12-06 · DS-DEV-069 待复核 · DS-DEV-070 待复核 · DS-DE-278 ）"
+    ],
+    "warnings": [],
+    "index_word": "待复核"
+  },
   "pending_at": {}
 }
