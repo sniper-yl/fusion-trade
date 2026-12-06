@@ -255,3 +255,23 @@
 {"at": "2026-12-06T03:45:13Z", "task": "DS-DEV-065", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-06T03:45:14Z", "task": "DS-DEV-064", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
 {"at": "2026-12-06T03:45:14Z", "task": "DS-DEV-065", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
+{"at": "2026-12-06T03:55:55Z", "task": "SL-DE-900", "event": "create", "index_row": 9001}
+{"at": "2026-12-06T03:57:55Z", "task": "SL-DE-900", "event": "create", "index_row": 9001}
+{"at": "2026-12-06T03:57:55Z", "task": "SL-DE-900", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-06T03:57:56Z", "task": "SL-DE-900", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 SL-9999 · 2026-12-06 · SL-DE-900 派发（B 方案策略线侧自流转测试·测试回合））"]}
+{"at": "2026-12-06T03:59:01Z", "task": "SL-DE-900", "event": "sync_from_index[执行中]", "to": "dev"}
+{"at": "2026-12-06T03:59:01Z", "task": "SL-DE-900", "event": "hold", "kind": "receipt_rejected", "reasons": ["front-matter task_id 不符/缺失：None", "署名角色段不符：fm.role=None ≠ 期望 'de'", "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"]}
+{"at": "2026-12-06T03:59:16Z", "task": "SL-DE-900", "event": "hold", "kind": "receipt_rejected", "reasons": ["front-matter task_id 不符/缺失：None", "署名角色段不符：fm.role=None ≠ 期望 'de'", "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"]}
+{"at": "2026-12-06T04:01:54Z", "task": "SL-DE-900", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-06T04:01:54Z", "task": "SL-DE-900", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-06T04:01:54Z", "task": "SL-DE-900", "event": "hold_resolved"}
+{"at": "2026-12-06T04:02:14Z", "task": "SL-DE-900", "event": "reject_back_to_dev", "to": "dev", "who": "gk", "reason": "策略线侧测试：守门人受理通过", "back_to": null}
+{"at": "2026-12-06T04:02:14Z", "task": "SL-DE-900", "event": "rejected", "kind": "accept_failed", "reasons": ["流转区无 交付-*SL-DE-900*.md（交付件缺失）→ 打回 dev"]}
+{"at": "2026-12-06T04:02:15Z", "task": "SL-DE-900", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「待复核」但流转区无 交付-SL-DE-900*.md"]}
+{"at": "2026-12-06T04:03:29Z", "task": "SL-DE-900", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-06T04:03:29Z", "task": "SL-DE-900", "event": "hold", "kind": "receipt_rejected", "reasons": ["角色自证不符：投于 sessions/de/，本阶段期望 qa/", "署名角色段不符：fm.role='de' ≠ 期望 'qa'", "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"]}
+{"at": "2026-12-06T04:03:29Z", "task": "SL-DE-900", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-06T04:03:45Z", "task": "SL-DE-900", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-06T04:04:50Z", "task": "SL-DE-900", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-06T04:04:50Z", "task": "SL-DE-900", "event": "hold_resolved"}
+{"at": "2026-12-06T04:04:50Z", "task": "SL-DE-900", "event": "close_review_passed", "to": "done", "who": "gk", "reason": "策略线侧测试：守门人结案评审通过（测试单全链验证）", "back_to": null}
