@@ -1,0 +1,12 @@
+{
+  "task": "SL-DE-900",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-06T04:04:50Z",
+  "receipt_archived": "state/receipts/DONE_SL-DE-900_20261206040450.md",
+  "fm": {
+    "task_id": "SL-DE-900",
+    "role": "qa",
+    "completed_at": "2026-12-06T04:15:00Z"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "task": "SL-DE-141",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-06T15:26:18Z",
+  "receipt_archived": "state/receipts/DONE_SL-DE-141.md",
+  "fm": {
+    "task_id": "SL-DE-141",
+    "role": "qa",
+    "completed_at": "2026-12-06T15:26:18Z"
+  }
+}

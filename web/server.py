@@ -1687,6 +1687,56 @@ def finance(code: str):
     return {"code": code, "consensus": rows, "verification_status": UNVERIFIED}
 
 
+@app.get("/api/limit-up")
+def limit_up_pool(date: str = ""):
+    """DS-DEV-075 涨停池（只读）：stock_limit_up 指定日（默认最新交易日）。
+
+    字段以库内实际为准（code/trade_date/board/is_st/pct_chg/limit_pct/prev_close/close/lianban）；
+    无数据空数组（200 空态不 500）；as_of 如实（禁冒充）。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        target = (date or "").strip()
+        if not target:
+            target = conn.execute("SELECT MAX(trade_date) FROM stock_limit_up").fetchone()[0]
+        rows = conn.execute(
+            "SELECT code, trade_date, board, is_st, pct_chg, limit_pct, prev_close, close, lianban "
+            "FROM stock_limit_up WHERE trade_date=? ORDER BY lianban DESC, code",
+            (target,),
+        ).fetchall() if target else []
+        items = [dict(r) for r in rows]
+    except Exception:
+        target, items = (date or "").strip(), []
+    conn.close()
+    return {"trade_date": target, "count": len(items), "items": items, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/zhaban")
+def zhaban_pool(date: str = ""):
+    """DS-DEV-075 炸板池（只读）：stock_zhaaban 指定日（默认最新交易日）。
+
+    字段以库内实际为准（code/trade_date/board/pct_chg/limit_pct）；
+    无数据空数组（200 空态不 500）；as_of 如实。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        target = (date or "").strip()
+        if not target:
+            target = conn.execute("SELECT MAX(trade_date) FROM stock_zhaaban").fetchone()[0]
+        rows = conn.execute(
+            "SELECT code, trade_date, board, pct_chg, limit_pct "
+            "FROM stock_zhaaban WHERE trade_date=? ORDER BY code",
+            (target,),
+        ).fetchall() if target else []
+        items = [dict(r) for r in rows]
+    except Exception:
+        target, items = (date or "").strip(), []
+    conn.close()
+    return {"trade_date": target, "count": len(items), "items": items, "verification_status": UNVERIFIED}
+
+
 @app.get("/api/sector")
 def sector(code: str = "", mode: str = "stock", offset: int = 0, limit: int = 100):
     """DS-DEV-070 板块族（只读）：事实归属与快照数值，禁板块轮动/资金流向类推断文案。

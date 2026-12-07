@@ -7,6 +7,7 @@ import {
 import { api, type WatchResp, type PanoramaResp, type TradeConfirmPayload, type TradeConfirmResp } from '../api';
 import { useApp } from '../context/AppContext';
 import { TradingChart } from './TradingChart';
+import { LazyChart, tokenColor } from './common/LazyChart';
 import { WATCH, UNVERIFIED, TODAY } from '../copy';
 import { mmdd } from '../ui-config';
 
@@ -43,7 +44,7 @@ function Caption({ text }: { text: string }) {
 }
 
 export const WatchView: React.FC = () => {
-  const { dispatch } = useApp();
+  const { state, dispatch } = useApp();
 
   // DS-DEV-072 ⑦：列设置状态（localStorage 持久化，刷新后保持；code 列常驻不入此表）
   const [visibleCols, setVisibleCols] = useState<string[]>(() => {
@@ -193,8 +194,13 @@ export const WatchView: React.FC = () => {
 
   const closeModal = () => { setModalVisible(false); setEditingTrade(null); };
 
+  // DS-DEV-074：子页内容区分——top/cmp/pos/attr/trade 互异（导航 SUB_VIEW 映射保留：实盘子页落本视图按 activeSub 分支）
+  const sub = state.activeSub;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 700 }}>
+    <>
+    {sub === 'top' && (<>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 700 }}>
       <div style={{ display: 'flex', flex: 1, minHeight: 400 }}>
         {/* 左栏：选股 */}
         <div style={{ width: 380, minWidth: 380, borderRight: '1px solid var(--border-light)', background: 'var(--bg-secondary)' }}>
@@ -401,6 +407,134 @@ export const WatchView: React.FC = () => {
         ) : <Empty description="无实盘数据" />}
       </Modal>
     </div>
+    </>)}
+
+    {sub === 'cmp' && (
+      <div style={{ padding: 'calc(12px * var(--density))' }}>
+        <Card title="批次对比" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="批次对比需两个 run_id 对照接口（§8 非目标：不新增数据层）——如实空态，禁 mock" />
+        </Card>
+        <Card title="新进 / 跌出 Top 榜 / 排名迁移" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="排名迁移明细属 selection 对照数据，本视图未接——如实空态" />
+        </Card>
+        <Card title="因子表现 / 因子相关性" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="因子 IC/ICIR/相关性属研究结论指标（基线 R-C1 禁上前台）——不展示，非缺陷" />
+        </Card>
+      </div>
+    )}
+
+    {sub === 'pos' && (
+      <div style={{ padding: 'calc(12px * var(--density))' }}>
+        <Card title="持仓卡（poscards）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {trades && trades.length > 0 ? (
+            <Row gutter={[12, 12]}>
+              {trades.slice(0, 6).map((r: any) => (
+                <Col key={r.id} span={6}>
+                  <Card size="small">
+                    <div style={{ fontSize: 12 }}>{r.code}</div>
+                    <div style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{Number(r.quantity ?? 0)}</div>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          ) : <Empty description="暂无持仓记录（如实空态）" />}
+        </Card>
+        <Card title="当前持仓（11 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="当前持仓浮盈依赖 tick_snapshot 实时快照，本视图未接（§8 非目标）——如实空态" />
+        </Card>
+      </div>
+    )}
+
+    {sub === 'attr' && (
+      <div style={{ padding: 'calc(12px * var(--density))' }}>
+        <Card title="累计净值（livenav）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <LazyChart
+            dataKey="live:attr:livenav"
+            height={240}
+            emptyText="暂无实盘净值数据（如实空态，禁 mock）"
+            buildOption={() => {
+              if (!review || !review.per_trade || review.per_trade.length === 0) return null;
+              const pts = review.per_trade;
+              return {
+                backgroundColor: 'transparent',
+                textStyle: { color: tokenColor('--echarts-text', '#d6dde6') },
+                tooltip: { trigger: 'axis' },
+                grid: { left: 64, right: 24, top: 24, bottom: 40 },
+                xAxis: { type: 'category', data: pts.map((_: any, i: number) => `#${i + 1}`), axisLabel: { color: tokenColor('--text-muted', '#7f8a9a'), fontSize: 10 } },
+                yAxis: { type: 'value', axisLabel: { color: tokenColor('--text-muted', '#7f8a9a'), fontSize: 10 }, splitLine: { lineStyle: { color: tokenColor('--echarts-grid-line', 'rgba(37,45,56,0.6)') } } },
+                series: [{ name: '累计净值', type: 'line', data: pts.map((p: any) => Number(p.cumulative_net_pnl ?? 0)), showSymbol: false, lineStyle: { color: tokenColor('--color-red', '#e5484d'), width: 2 } }],
+              };
+            }}
+          />
+        </Card>
+        <Card title="收益归因拆解" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="归因拆解（按来源/持有天数/Top-Bottom）需逐笔归因计算，本视图未接（§8 非目标）——如实空态，禁 mock" />
+        </Card>
+        <Card title="仓位结构（piebox）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <LazyChart
+            dataKey="live:attr:piebox"
+            height={220}
+            emptyText="无持仓数据（如实空态，禁 mock）"
+            buildOption={() => {
+              if (!trades || trades.length === 0) return null;
+              const data = trades.slice(0, 12).map((r: any) => ({ name: r.code, value: Math.abs(Number(r.quantity ?? 0)) }));
+              if (data.length === 0) return null;
+              return {
+                backgroundColor: 'transparent',
+                tooltip: { trigger: 'item' },
+                series: [{ type: 'pie', radius: ['40%', '70%'], data, label: { color: tokenColor('--text-secondary', '#95a1b0'), fontSize: 10 } }],
+              };
+            }}
+          />
+        </Card>
+        <Card title="风险敞口" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="风险敞口需逐笔持仓与敞口计算，本视图未接（§8 非目标）——如实空态，禁 mock" />
+        </Card>
+      </div>
+    )}
+
+    {sub === 'trade' && (
+      <div style={{ padding: 'calc(12px * var(--density))' }}>
+        <Card title="交易记录（6 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {trades && trades.length > 0 ? (
+            <Table rowKey="id" size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }} dataSource={trades}
+              scroll={{ x: 'max-content' }}
+              columns={[
+                { title: '代码', dataIndex: 'code' },
+                { title: '方向', dataIndex: 'direction' },
+                { title: '开仓日', dataIndex: 'entry_date' },
+                { title: '平仓日', dataIndex: 'exit_date' },
+                { title: '成本', render: (_: any, r: any) => money(r.cost) },
+                { title: '盈亏', render: (_: any, r: any) => money((Number(r.exit_price) - Number(r.entry_price)) * Number(r.quantity) - Number(r.cost)) },
+              ]} />
+          ) : <Empty description="暂无交易记录（如实空态）" />}
+        </Card>
+        <Card title="信号→执行→结果漏斗（funnelbox）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <LazyChart
+            dataKey="live:trade:funnelbox"
+            height={220}
+            emptyText="漏斗需信号→执行→结果三态计数（依赖信号库/执行记录关联，数据层未接）——如实空态，禁 mock"
+            buildOption={() => null}
+          />
+        </Card>
+        <Card title="告警规则（6 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="告警规则属风控配置（daily_chain/告警规则表），本视图未接（§8 非目标）——如实空态，禁 mock" />
+        </Card>
+        <Card title="触发记录（4 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {state.alerts && state.alerts.length > 0 ? (
+            <Table rowKey="id" size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }}
+              dataSource={state.alerts}
+              columns={[
+                { title: '时间', render: (_: any, r: any) => new Date(r.timestamp).toLocaleString('zh-CN') },
+                { title: '级别', dataIndex: 'level', width: 80 },
+                { title: '内容', dataIndex: 'message' },
+                { title: '状态', render: (_: any, r: any) => r.acknowledged ? '已确认' : '未确认', width: 80 },
+              ]} />
+          ) : <Empty description="暂无触发记录（如实空态）" />}
+        </Card>
+      </div>
+    )}
+  </>
   );
 };
 

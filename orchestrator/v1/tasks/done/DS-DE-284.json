@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DE-284",
+  "index_row": 581,
+  "role": "DE",
+  "line": "DS",
+  "title": "adj_factor缺口回补",
+  "state": "done",
+  "created_at": "2026-12-06T09:46:42Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T09:46:42Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T12:01:59Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T13:09:12Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T13:09:12Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796558519.4142926
+  }
+}

@@ -8,7 +8,7 @@
  * 红线：judgement 三禁字段零渲染；无源留空位+caption 禁 mock
  */
 import React, { useEffect, useState } from 'react';
-import { Card, Col, Row, Statistic, Tag, Empty, Typography, Alert, Space, Button, List, Modal, Select } from 'antd';
+import { Card, Col, Row, Statistic, Tag, Empty, Typography, Alert, Space, Button, List, Modal, Select, Table } from 'antd';
 import {
   api, type MarketBreadthResp, type MarketIndicesResp, type MarketJudgementResp,
   type DataSyncStatusResp, type MarketSessionResp,
@@ -16,6 +16,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { TradingChart } from './TradingChart';
 import { LhbOverview } from './common/LhbOverview';
+import { LazyChart, tokenColor } from './common/LazyChart';
 import { DASHBOARD } from '../copy';
 import { UI_CONFIG } from '../ui-config';
 
@@ -72,6 +73,10 @@ export const DashboardView: React.FC = () => {
   const [indexKline, setIndexKline] = useState<{ trade_date: string; open: number; high: number; low: number; close: number }[]>([]);
   // DS-DEV-063：盘后计算运行态（研判空态按钮 loading）
   const [postcloseBusy, setPostcloseBusy] = useState(false);
+  // DS-DEV-075：涨停池/炸板池（ladder 子页）、板块指数列表（sec 子页）——只读接线
+  const [limitUpData, setLimitUpData] = useState<any>(null);
+  const [zhabanData, setZhabanData] = useState<any>(null);
+  const [sectorIdx, setSectorIdx] = useState<any[]>([]);
 
   // DS-DEV-063：运行盘后计算（接现成 /api/postclose/run；n_codes 用端点默认语义，日期空串→服务端回退最新再平衡日）
   const runPostclose = async () => {
@@ -124,6 +129,10 @@ export const DashboardView: React.FC = () => {
       .then(setBreadth)
       .catch(() => {})
       .finally(() => setLoading(false));
+    // DS-DEV-075：涨停池/炸板池/板块指数并行拉取（只读，无数据如实空态，禁 mock）
+    api.limitUp().then(setLimitUpData).catch(() => setLimitUpData(null));
+    api.zhaban().then(setZhabanData).catch(() => setZhabanData(null));
+    api.sector('', 'index', 0, 200).then((r: any) => setSectorIdx(r.list ?? [])).catch(() => setSectorIdx([]));
   };
 
   useEffect(() => {
@@ -165,6 +174,9 @@ export const DashboardView: React.FC = () => {
     { key: 'backtest', label: '回测', onClick: () => dispatch({ type: 'SET_ACTIVE_TAB', tab: 'backtest' }) },
   ];
 
+  // DS-DEV-074：子页内容区分——按 activeSub 分支渲染（mkt/ladder/sec 内容互异）
+  const sub = state.activeSub;
+
   return (
     <Card title={DASHBOARD.title} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
@@ -177,6 +189,7 @@ export const DashboardView: React.FC = () => {
         </Space>
       </div>
       <div style={{ flex: 1, overflow: 'auto', padding: 'calc(12px * var(--density))' }}>
+      {sub === 'mkt' && (<>
 
         {/* 大盘 K 线图（DS-DEV-057 病灶①：height 200→420，绘图区 88px→358px≥300 达标） */}
         {/* DS-DEV-062：指数切换——7 指数选择器 + index_daily 实数据（日K；分钟未就绪如实标注） */}
@@ -451,6 +464,156 @@ export const DashboardView: React.FC = () => {
             )} />
           ) : <Empty description="暂无消息源" />}
         </Card>
+      </>)}
+
+      {sub === 'ladder' && (<>
+        <Card title="趋势强度" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Row gutter={16}>
+            <Col span={6}><Statistic title="上涨" value={up ?? '—'} /></Col>
+            <Col span={6}><Statistic title="平盘" value={flat ?? '—'} /></Col>
+            <Col span={6}><Statistic title="下跌" value={down ?? '—'} /></Col>
+            <Col span={6}><Statistic title="广度(up-down)" value={(up != null && down != null) ? up - down : '—'} /></Col>
+          </Row>
+        </Card>
+        <Card title="涨跌停细节" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Row gutter={16}>
+            <Col span={8}><Statistic title="涨停" value={limit_up ?? '—'} /></Col>
+            <Col span={8}><Statistic title="跌停" value={limit_down ?? '—'} /></Col>
+            <Col span={8}><Statistic title="最高连板" valueRender={() => <StaleValue v={max_board} staleSince={derivedStale} />} /></Col>
+          </Row>
+        </Card>
+        <Card title="连板天梯" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Row gutter={16}>
+            <Col span={8}><Statistic title="连板家数" valueRender={() => <StaleValue v={lianban} staleSince={derivedStale} />} /></Col>
+            <Col span={8}><Statistic title="炸板家数" valueRender={() => <StaleValue v={zhaaban} staleSince={derivedStale} />} /></Col>
+            <Col span={8}><Statistic title="昨日涨停表现" valueRender={() => <StaleValue v={prev_limit_perf} staleSince={derivedStale} />} /></Col>
+          </Row>
+        </Card>
+        <Card title="晋级率与断层" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Row gutter={16}>
+            <Col span={8}><Statistic title="连板率" value={bomb_rate != null ? (bomb_rate * 100).toFixed(2) + '%' : '未更新'} /></Col>
+            <Col span={16}>{bomb_rate == null && derivedStale ? <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>未更新至 {derivedStale}</div> : <Text type="secondary">晋级断层需结合连板天梯逐档观察</Text>}</Col>
+          </Row>
+        </Card>
+        <Card title={`涨停池（${limitUpData?.trade_date ?? '—'}，${limitUpData?.count ?? 0} 只）`} style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {limitUpData && limitUpData.items && limitUpData.items.length > 0 ? (
+            <Table
+              rowKey="code" size="small" bordered
+              pagination={{ pageSize: 8, showSizeChanger: false }}
+              scroll={{ x: 'max-content' }}
+              dataSource={limitUpData.items}
+              columns={[
+                { title: '代码', dataIndex: 'code', width: 110 },
+                { title: '板块', dataIndex: 'board', width: 90 },
+                { title: '连板', dataIndex: 'lianban', width: 60, render: (v: number | null) => v ?? '—' },
+                { title: '涨停%', dataIndex: 'limit_pct', width: 80, render: (v: number | null) => v == null ? '—' : `${Number(v).toFixed(2)}%` },
+                { title: '今收', dataIndex: 'close', width: 80, render: (v: number | null) => v == null ? '—' : Number(v).toFixed(2) },
+                { title: 'ST', dataIndex: 'is_st', width: 50, render: (v: number | null) => v ? '是' : '否' },
+              ]}
+            />
+          ) : limitUpData ? (
+            <Empty description="最新交易日无涨停池记录（如实空态，禁 mock）" />
+          ) : <Empty description="涨停池加载中…" />}
+        </Card>
+        <Card title={`炸板池（${zhabanData?.trade_date ?? '—'}，${zhabanData?.count ?? 0} 只）`} style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {zhabanData && zhabanData.items && zhabanData.items.length > 0 ? (
+            <Table
+              rowKey="code" size="small" bordered
+              pagination={{ pageSize: 8, showSizeChanger: false }}
+              scroll={{ x: 'max-content' }}
+              dataSource={zhabanData.items}
+              columns={[
+                { title: '代码', dataIndex: 'code', width: 110 },
+                { title: '板块', dataIndex: 'board', width: 90 },
+                { title: '涨幅%', dataIndex: 'pct_chg', width: 90, render: (v: number | null) => v == null ? '—' : `${Number(v).toFixed(2)}%` },
+                { title: '涨停价%', dataIndex: 'limit_pct', width: 90, render: (v: number | null) => v == null ? '—' : `${Number(v).toFixed(2)}%` },
+              ]}
+            />
+          ) : zhabanData ? (
+            <Empty description="最新交易日无炸板池记录（如实空态，禁 mock）" />
+          ) : <Empty description="炸板池加载中…" />}
+        </Card>
+      </>)}
+
+      {sub === 'sec' && (<>
+        <Card title={`板块指数热力（zs_index 880xxx，${sectorIdx.length} 个板块，快照 ${sectorIdx[0]?.snapshot_date ?? '—'}）`} style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {sectorIdx.length > 0 ? (
+            <Table
+              rowKey="block_code" size="small" bordered
+              pagination={{ pageSize: 10, showSizeChanger: false }}
+              dataSource={sectorIdx}
+              columns={[
+                { title: '板块代码', dataIndex: 'block_code', width: 110 },
+                { title: '板块名称', dataIndex: 'block_name' },
+                { title: '来源', dataIndex: 'source_tag', width: 110, render: (v: string | null) => v || '—' },
+                { title: '快照日', dataIndex: 'snapshot_date', width: 120 },
+              ]}
+            />
+          ) : (
+            <Empty description="板块指数无数据（如实空态，禁 mock）" />
+          )}
+        </Card>
+        {/* DS-DEV-076：板块热力 treemap（结构占位，金额热力需 moneyflow_sector 数据层） */}
+        <Card title="板块热力（treemap）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <LazyChart
+            dataKey="dash:sec:treemap"
+            height={240}
+            emptyText="板块热力无数据（如实空态，禁 mock）"
+            buildOption={() => {
+              if (!sectorIdx || sectorIdx.length === 0) return null;
+              return {
+                backgroundColor: 'transparent',
+                tooltip: { formatter: (p: any) => `${p.name}` },
+                series: [{
+                  type: 'treemap', roam: false, nodeClick: false, width: '100%', height: '100%',
+                  label: { show: true, fontSize: 10, color: tokenColor('--text-primary', '#E8EAED') },
+                  breadcrumb: { show: false },
+                  data: sectorIdx.slice(0, 40).map((s: any) => ({ name: s.block_name, value: 1 })),
+                }],
+              };
+            }}
+          />
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 'calc(4px * var(--density))' }}>
+            色块=板块清单结构占位（zs_index 无点位数）；金额热力需 moneyflow_sector 数据层（§8 非目标），禁照抄原型示意值
+          </div>
+        </Card>
+        <Card title="资金流 TOP" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="板块资金流（moneyflow_sector）属数据层接口，本视图未接（§8 非目标）——如实空态，禁 mock" />
+        </Card>
+        <Card title="概念热度榜" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="概念热度需 sector_members/概念成分聚合（数据层），本视图未接——如实空态，禁 mock" />
+        </Card>
+        <Card title="行业轮动象限（quad）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <LazyChart
+            dataKey="dash:sec:quad"
+            height={220}
+            emptyText="行业轮动象限需行业二维数据（涨跌幅×资金流），数据层未接（§8 非目标）——如实空态，禁 mock"
+            buildOption={() => null}
+          />
+        </Card>
+        <Card title="板块 5 日动量" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="板块 5 日动量需板块指数多日序列（zs_index 无点位列）——如实空态，禁 mock" />
+        </Card>
+        <Card title="自选盯盘" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {state.watchlist && state.watchlist.length > 0 ? (
+            <List size="small" dataSource={state.watchlist} rowKey="code" renderItem={(w: any) => (
+              <List.Item>
+                <span>{w.name || w.code}</span>
+                <span style={{ fontVariantNumeric: 'tabular-nums', color: (w.changePct ?? 0) >= 0 ? 'var(--color-red)' : 'var(--color-green)' }}>
+                  {w.price != null ? Number(w.price).toFixed(2) : '—'} {(w.changePct ?? 0) >= 0 ? '+' : ''}{(w.changePct ?? 0).toFixed(2)}%
+                </span>
+              </List.Item>
+            )} />
+          ) : <Empty description="暂无自选（标的池为空）" />}
+        </Card>
+        <Card title="今日信号" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          {state.messages.length > 0 ? (
+            <List size="small" dataSource={state.messages.slice(0, 8)} rowKey="id" renderItem={(m: any) => (
+              <List.Item><List.Item.Meta title={m.title} description={m.content} /></List.Item>
+            )} />
+          ) : <Empty description="暂无消息源" />}
+        </Card>
+      </>)}
       </div>
 
       {/* X-6：数字下钻弹层（构成明细） */}

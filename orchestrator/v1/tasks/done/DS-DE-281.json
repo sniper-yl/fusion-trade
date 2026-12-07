@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DE-281",
+  "index_row": 578,
+  "role": "DE",
+  "line": "DS",
+  "title": "监控min_bar指向修正",
+  "state": "done",
+  "created_at": "2026-12-06T09:41:18Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T09:41:18Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T11:29:38Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T12:39:11Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T12:39:11Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796556578.3479557
+  }
+}

@@ -5,8 +5,10 @@ import { api, type DataAssetsResp, type DataSyncStatusResp, type EtlLogsResp, ty
 import { DATA, UNVERIFIED } from '../copy';
 
 const { Text } = Typography;
+import { useApp } from '../context/AppContext';
 
 export const DataView: React.FC = () => {
+  const { state } = useApp();  // DS-DEV-074：按 activeSub 分支
   const [assets, setAssets] = useState<DataAssetsResp | null>(null);
   const [syncStatus, setSyncStatus] = useState<DataSyncStatusResp | null>(null);
   const [etlLogs, setEtlLogs] = useState<EtlLogsResp | null>(null);
@@ -51,7 +53,12 @@ export const DataView: React.FC = () => {
 
   const datasets = Object.keys(syncStatus?.datasets ?? {});
 
+  // DS-DEV-074：子页内容区分——ov/qc 互异
+  const sub = state.activeSub;
+
   return (
+    <>
+    {sub === 'ov' && (
     <Card title={DATA.title} extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={DATA.desc} />
@@ -313,6 +320,34 @@ export const DataView: React.FC = () => {
         </Card>
       </div>
     </Card>
+    )}
+
+    {sub === 'qc' && (
+      <Card title="质检与新鲜度（qc）" extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, overflow: 'auto', padding: 'calc(12px * var(--density))' }}>
+          <Card title="质检对拍 5 项" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+            <Empty description="THS/东财对拍一致率明细属质检计算数据层（qcSampleSize/qcConsistencyMin，§8 非目标：不新增后端）——如实空态，禁 mock" />
+          </Card>
+          <Card title="数据到位新鲜度矩阵（8 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+            {monitorFreshness?.items && monitorFreshness.items.length > 0 ? (
+              <Table rowKey="key" size="small" bordered pagination={false}
+                dataSource={monitorFreshness.items.map((it: any) => ({ ...it, key: it.table || it.metric || 'unknown' }))}
+                columns={[
+                  { title: '数据集', dataIndex: 'table', render: (v: string | null) => v || '—' },
+                  { title: '覆盖行数', render: () => '—' },
+                  { title: '最后更新', dataIndex: 'latest', render: (v: string | null) => v ? v.replace('T', ' ') : '—' },
+                  { title: '距今(小时)', dataIndex: 'age_hours', render: (v: number | null) => v == null ? '—' : v },
+                  { title: '阈值(小时)', dataIndex: 'max_age_hours', render: (v: number | null) => v == null ? '—' : v },
+                  { title: '近7日运行', render: () => '—' },
+                  { title: '新鲜度', dataIndex: 'passed', render: (v: boolean | null) => v === null ? '—' : (v ? <Tag color="green">达标</Tag> : <Tag color="red">超期</Tag>) },
+                  { title: '主源', dataIndex: 'level', render: (v: string | null) => v || '—' },
+                ]} />
+            ) : <Empty description={monitorFreshness?.reason || '暂无数据新鲜度记录'} />}
+          </Card>
+        </div>
+      </Card>
+    )}
+    </>
   );
 };
 

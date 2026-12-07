@@ -4,10 +4,13 @@ import { Card, Row, Col, Statistic, Table, Tabs, Empty, Tag, Space, Divider, Spi
 import * as echarts from 'echarts';
 import { api, type BacktestConfigResp, type BacktestEquityResp, type BacktestTradesResp, type BacktestUnfilledResp, type BacktestReplayResp } from '../api';
 import { BACKTEST, UNVERIFIED, OOS_SEAL_DATE } from '../copy';
+import { useApp } from '../context/AppContext';
+import { LazyChart, tokenColor } from './common/LazyChart';
 
 const { Text } = Typography;
 
 export const BacktestView: React.FC = () => {
+  const { state } = useApp();  // DS-DEV-074：按 activeSub 分支
   const [config, setConfig] = useState<BacktestConfigResp | null>(null);
   const [equity, setEquity] = useState<BacktestEquityResp | null>(null);
   const [trades, setTrades] = useState<BacktestTradesResp | null>(null);
@@ -19,6 +22,8 @@ export const BacktestView: React.FC = () => {
   // DS-DEV-067：基准叠加（默认沪深300 sh000300，可切换）+ 月度热力图 ref
   const [benchmarkCode, setBenchmarkCode] = useState<string>('sh000300');
   const [benchmarkKline, setBenchmarkKline] = useState<{ trade_date: string; close: number }[]>([]);
+  // DS-DEV-075：信号台账（siglib 子页接线；只读，R-C1 禁展示 confidence/trigger_factor/position_suggestion）
+  const [signalsData, setSignalsData] = useState<any>(null);
   const heatmapRef = useRef<HTMLDivElement>(null);
   // DS-DEV-067：月度收益热力图数据（年×月，纯计算自 equity_curve）
   const [heatmap, setHeatmap] = useState<{ year: string; months: { month: number; ret: number | null }[] }[]>([]);
@@ -44,6 +49,8 @@ export const BacktestView: React.FC = () => {
         } catch {
           setBenchmarkKline([]);
         }
+        // DS-DEV-075：信号台账并行拉取（siglib 子页；无数据如实空态，禁 mock）
+        api.signals().then(setSignalsData).catch(() => setSignalsData(null));
       } catch (e) { setError(String(e)); }
       finally { setLoading(false); }
     };
@@ -182,7 +189,12 @@ export const BacktestView: React.FC = () => {
 
   const pct = (v: number | undefined) => v === undefined ? '—' : `${(v * 100).toFixed(2)}%`;
 
+  // DS-DEV-074：子页内容区分——perf/siglib/paper 互异
+  const sub = state.activeSub;
+
   return (
+    <>
+    {sub === 'perf' && (
     <Card title={BACKTEST.title} extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={BACKTEST.desc} />
@@ -273,6 +285,82 @@ export const BacktestView: React.FC = () => {
               </Card>
             )}
 
+            {/* DS-DEV-076：月度收益热力图 ECharts 实例（mheat，spec §3.1 决策3 懒初始化） */}
+            <Card title="月度收益热力图（mheat）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+              <LazyChart
+                dataKey="bt:perf:mheat"
+                height={220}
+                emptyText="月度热力需 equity_curve 数据（当前无回测权益数据）——如实空态，禁 mock"
+                buildOption={() => {
+                  if (!heatmap || heatmap.length === 0) return null;
+                  const years = heatmap.map((h) => h.year);
+                  const data: [number, number, number][] = [];
+                  heatmap.forEach((h, yi) => h.months.forEach((m) => { if (m.ret !== null) data.push([m.month - 1, yi, Number((m.ret * 100).toFixed(2))]); }));
+                  return {
+                    backgroundColor: 'transparent',
+                    tooltip: { position: 'top' },
+                    grid: { left: 56, right: 24, top: 24, bottom: 40 },
+                    xAxis: { type: 'category', data: Array.from({ length: 12 }, (_, i) => `${i + 1}月`), axisLabel: { color: tokenColor('--text-muted', '#7f8a9a'), fontSize: 10 } },
+                    yAxis: { type: 'category', data: years, axisLabel: { color: tokenColor('--text-muted', '#7f8a9a'), fontSize: 10 } },
+                    visualMap: { min: -20, max: 20, calculable: false, orient: 'horizontal', left: 'center', bottom: 0, inRange: { color: [tokenColor('--color-green', '#18a058'), tokenColor('--bg-hover', '#1c232c'), tokenColor('--color-red', '#e5484d')] }, textStyle: { color: tokenColor('--text-secondary', '#95a1b0') } },
+                    series: [{ name: '月度收益%', type: 'heatmap', data, label: { show: false } }],
+                  };
+                }}
+              />
+            </Card>
+
+            {/* DS-DEV-076：参数敏感性热力（pheat）——参数扫描数据属数据层（§8 非目标），无端点如实空态 */}
+            <Card title="参数敏感性（pheat）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+              <LazyChart
+                dataKey="bt:perf:pheat"
+                height={200}
+                emptyText="参数敏感性需参数扫描回测数据（§8 非目标：不新增数据层/后端）——如实空态，禁照抄原型示意值"
+                buildOption={() => null}
+              />
+            </Card>
+
+            {/* DS-DEV-076：分年度与基准卡 */}
+            <Card title="分年度与基准" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+              {heatmap.length > 0 ? (
+                <Table
+                  size="small" bordered pagination={false} rowKey="year"
+                  dataSource={heatmap.map((h) => ({
+                    year: h.year,
+                    ytd: h.months.reduce((a, m) => a + (m.ret ?? 0), 0),
+                    months: h.months.filter((m) => m.ret !== null).length,
+                  }))}
+                  columns={[
+                    { title: '年份', dataIndex: 'year', width: 70 },
+                    { title: '年度累计%', render: (_: any, r: any) => `${(r.ytd * 100).toFixed(2)}%` },
+                    { title: '有效月数', dataIndex: 'months', width: 90 },
+                    { title: '基准对照', render: () => <Text type="secondary">基准曲线见净值曲线叠加（067）</Text> },
+                    { title: '超额', render: () => '—' },
+                    { title: '备注', render: () => <Text type="secondary">分年度基准逐列需 index_benchmark 对齐（067 已接）</Text> },
+                  ]}
+                />
+              ) : <Empty description="无权益数据（如实空态）" />}
+            </Card>
+
+            {/* DS-DEV-076：最近成交卡（7 列，接 backtest_trades 真实数据） */}
+            <Card title="最近成交" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+              {trades && trades.trades && trades.trades.length > 0 ? (
+                <Table
+                  rowKey={(r: any) => `${r.code}-${r.entry_date}-${r.exit_date}`} size="small" bordered
+                  pagination={{ pageSize: 8, showSizeChanger: false }}
+                  dataSource={trades.trades.slice(0, 20)}
+                  columns={[
+                    { title: '代码', dataIndex: 'code', width: 110 },
+                    { title: '方向', dataIndex: 'direction', width: 70 },
+                    { title: '开仓日', dataIndex: 'entry_date', width: 110 },
+                    { title: '平仓日', dataIndex: 'exit_date', width: 110 },
+                    { title: '收益率', render: (_: any, r: any) => r.return == null ? '—' : `${(Number(r.return) * 100).toFixed(2)}%`, width: 90 },
+                    { title: '持有天', dataIndex: 'holding_days', width: 80, render: (v: number | null) => v ?? '—' },
+                    { title: '离场原因', dataIndex: 'exit_reason' },
+                  ]}
+                />
+              ) : <Empty description="无成交数据（如实空态，禁 mock）" />}
+            </Card>
+
             {/* 子页 */}
             <Card>
               <Tabs items={[
@@ -339,6 +427,77 @@ export const BacktestView: React.FC = () => {
         )}
       </div>
     </Card>
+    )}
+
+    {sub === 'siglib' && (
+      <Card title="信号库（siglib）" extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%' }}>
+        <div style={{ flex: 1, overflow: 'auto', padding: 'calc(12px * var(--density))' }}>
+          <Card size="small" title="信号统计" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+            {signalsData && signalsData.count > 0 ? (
+              <Row gutter={16}>
+                <Col span={6}><Statistic title="信号条数" value={signalsData.count} /></Col>
+                <Col span={6}><Statistic title="数据日期" value={signalsData.data_date ?? '—'} /></Col>
+                <Col span={6}><Statistic title="距今(交易日)" value={signalsData.data_date_lag ?? '—'} /></Col>
+                <Col span={6}><Text type="secondary" style={{ fontSize: 11 }}>命中率需信号结果回填字段（signals 表无 outcome 列）——如实不可计算，禁编造</Text></Col>
+              </Row>
+            ) : signalsData ? (
+              <Empty description="该数据日无信号记录（如实空态）" />
+            ) : <Empty description="信号数据加载中…" />}
+          </Card>
+          <Card size="small" title="信号台账（8 列；信号价/现价/5日收益/结果待 DS-DE-287 回填，当前如实「—」不填 0）">
+            {signalsData && signalsData.items && signalsData.items.length > 0 ? (
+              <>
+                {/* DS-DEV-076：pill 条（信号类型分布，事实计数） */}
+                <div style={{ display: 'flex', gap: 'calc(6px * var(--density))', flexWrap: 'wrap', marginBottom: 'calc(8px * var(--density))' }}>
+                  {Object.entries((signalsData.items as any[]).reduce((acc: Record<string, number>, it: any) => { acc[it.signal_type] = (acc[it.signal_type] || 0) + 1; return acc; }, {} as Record<string, number>)).map(([tp, n]) => (
+                    <Tag key={tp}>{tp} · {n}</Tag>
+                  ))}
+                </div>
+                <Table
+                  rowKey="id" size="small" bordered
+                  pagination={{ pageSize: 10, showSizeChanger: false }}
+                  scroll={{ x: 'max-content' }}
+                  dataSource={signalsData.items}
+                  columns={[
+                    { title: '日期', dataIndex: 'data_date', width: 100 },
+                    { title: '代码名称', render: (_: any, r: any) => r.code, width: 120 },
+                    { title: '方向', dataIndex: 'signal_type', width: 70 },
+                    { title: '依据批次', dataIndex: 'source', width: 120 },
+                    { title: '信号价', render: () => '—', width: 80 },
+                    { title: '现价', render: () => '—', width: 80 },
+                    { title: '5日收益', render: () => '—', width: 90 },
+                    { title: '结果', render: () => '—', width: 80 },
+                  ]}
+                />
+              </>
+            ) : signalsData ? (
+              <Empty description="无信号台账（如实空态，禁 mock）" />
+            ) : <Empty description="加载中…" />}
+          </Card>
+          {/* DS-DEV-076：前向收益分布（fwdhist）——依赖 287 信号结果回填，当前如实空态 */}
+          <Card size="small" title="前向收益分布（fwdhist）" style={{ marginTop: 'calc(16px * var(--density))' }}>
+            <LazyChart
+              dataKey="bt:siglib:fwdhist"
+              height={200}
+              emptyText="前向收益分布需信号结果回填（DS-DE-287 供数据层）——UI 结构先行，如实空态，禁 mock"
+              buildOption={() => null}
+            />
+          </Card>
+        </div>
+      </Card>
+    )}
+
+    {sub === 'paper' && (
+      <Card title="模拟盘（paper）" extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%' }}>
+        <Card size="small" title="Preflight 自检" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="Preflight 自检项属模拟盘链路数据，本视图未接（§8 非目标）——如实空态，禁 mock" />
+        </Card>
+        <Card size="small" title="模拟账户 / 链路时延" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Empty description="模拟账户与链路时延本视图未接——如实空态" />
+        </Card>
+      </Card>
+    )}
+    </>
   );
 };
 

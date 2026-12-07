@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DEV-067",
+  "index_row": 571,
+  "role": "DEV",
+  "line": "DS",
+  "title": "回测基准叠加与月度热力图",
+  "state": "done",
+  "created_at": "2026-12-05T17:22:52Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-05T17:22:52Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T04:28:42Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T05:19:51Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T05:19:51Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796531322.9314847
+  }
+}

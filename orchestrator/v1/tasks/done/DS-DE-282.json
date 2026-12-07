@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DE-282",
+  "index_row": 579,
+  "role": "DE",
+  "line": "DS",
+  "title": "sh92误标修码",
+  "state": "done",
+  "created_at": "2026-12-06T09:41:18Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T09:41:18Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T11:29:38Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T12:39:12Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T12:39:12Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796556578.6951926
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DE-283",
+  "index_row": 580,
+  "role": "DE",
+  "line": "DS",
+  "title": "dsde122缺陷修复",
+  "state": "done",
+  "created_at": "2026-12-06T09:46:42Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T09:46:42Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T11:29:39Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T12:39:12Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T12:39:12Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796556579.2124012
+  }
+}

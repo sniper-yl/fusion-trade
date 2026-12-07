@@ -35,7 +35,7 @@ export const TopBar: React.FC = () => {
     top: 'watch', cmp: 'watch',
     pos: 'watch', attr: 'watch', trade: 'watch',
     perf: 'backtest', siglib: 'backtest', paper: 'backtest',
-    ov: 'data', qc: 'data', dp: 'data', tp: 'data', ui: 'data',
+    ov: 'data', qc: 'data', dp: 'settings', tp: 'settings', ui: 'settings',
   };
   // DS-DEV-039 X-2：全局数据新鲜度状态条（消费 /api/data/freshness 四时间 + etl/sync 真实时间）
   const [freshness, setFreshness] = useState<DataFreshnessResp | null>(null);

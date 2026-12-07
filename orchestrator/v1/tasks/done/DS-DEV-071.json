@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DEV-071",
+  "index_row": 582,
+  "role": "DEV",
+  "line": "DS",
+  "title": "财务tab实现",
+  "state": "done",
+  "created_at": "2026-12-06T09:46:42Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T09:46:42Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-06T12:36:33Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-06T13:09:12Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-06T13:09:12Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796560593.6207805
+  }
+}

@@ -9,9 +9,10 @@
 
 ## 一、判定方法（防再次「凭印象验收」）
 
-- 每个子页以原型 HTML 该 `data-sub` 面板的**卡片标题（h3）+ 图表实例（data-key 10 个）+ 表格列清单**为基准
+- 每个子页以原型 HTML 该 `data-sub` 面板的**卡片标题（h3）+ 图表实例（data-key 9 个）+ 表格列清单**为基准
 - 当前实现缺一项 = 该子页「未对齐」，须补齐；不得以「子页有内容」替代「结构对齐」
-- 图表 10 实例（spec 第 192 行简写 6，HTML 实列 10）：radar / treemap / quad / livenav / piebox / funnelbox / curve / mheat / pheat / fwdhist
+- 图表 9 实例（spec 第 192 行简写 6，HTML 实列 10 其中 radar 剔除）：treemap / quad / livenav / piebox / funnelbox / curve / mheat / pheat / fwdhist
+- **radar 剔除口径（PM-1121 R7 注记，2026-12-07）**：DS-AR-070 架构裁定「dash:mkt 雷达图剔除（不放开）」，QA-237 CAVEAT ① 同步——本表按 9 图表验收，radar 不接入、不算缺口
 - 数据层缺字段的（siglib 命中率）归 DS-DE-287 承接，本单 UI 结构对齐先行，数据接后由 287 喂真值；本单不造数
 
 ---
@@ -20,7 +21,7 @@
 
 | 子页 | 原型既定卡片（h3） | 原型图表（data-key） | 原型表格列 | 当前实现缺口（待补） |
 |---|---|---|---|---|
-| **mkt** 市场总览 | 涨跌分布/广度 · 情绪雷达 | **radar**（dash:mkt） | 指数条 idxbar + KPI 行 | 缺 radar 图；指数条/KPI 形态须对齐 |
+| **mkt** 市场总览 | 涨跌分布/广度 · 情绪雷达 | 无（radar 按 DS-AR-070 架构裁定剔除，PM-1121 同步本表） | 指数条 idxbar + KPI 行 | 指数条/KPI 形态须对齐；radar 不接入（架构裁定优先，非缺口） |
 | **ladder** 连板梯队 | 趋势强度·涨跌停细节·连板天梯·晋级率断层·涨停池·炸板池（6 卡） | 无（连板高度为内联 svg） | 涨停池 6 列（代码名称/连板/封单/炸板次数/首次封板/行业）· 炸板池 5 列（代码名称/板型/尾盘状态/今日表现/隔日溢价） | **列须对齐原型**（075 已接 limit-up/zhaban 端点，核对列名与原型一致） |
 | **sec** 板块与自选 | 板块热力·资金流TOP·概念热度·行业轮动象限·板块5日动量·自选盯盘·今日信号（**7 卡**） | **treemap**·**quad**（dash:sec） | 概念热度 4 列·板块动量 4 列·自选 7 列·今日信号 | **缺 4 卡（资金流TOP/概念热度/行业轮动/板块动量）+ treemap+quad 2 图** |
 | **top** 模型批次 | 筛选 chips 条 + 选股表（**15 列**） | 无 | #/代码名称/信号/标签/现价/涨跌幅/模型分/20日K线/1日/3日/5日/10日/20日/量比/换手 | 选股表须 15 列对齐 |
@@ -41,7 +42,7 @@
 
 ## 三、硬验收门槛（QA 逐条勾，不通过即 FAIL）
 
-1. **图表 10 实例全接**：radar/treemap/quad/livenav/piebox/funnelbox/curve/mheat/pheat/fwdhist 在 web/src 全部有渲染（grep 命中 ≥1/实例，非 0）
+1. **图表 9 实例全接（radar 按 DS-AR-070 裁定剔除）**：treemap/quad/livenav/piebox/funnelbox/curve/mheat/pheat/fwdhist 在 web/src 全部有渲染（grep 命中 ≥1/实例，非 0）
 2. **每子页卡片数对齐原型**：sec 7 卡/trade 4 卡/perf 6 卡 等上表「当前缺口」全部补齐
 3. **表格列逐列对齐**：top 15 列/pos 11 列/qc 新鲜度 8 列/perf 最近成交 7 列/siglib 8 列 等，列名与原型一致
 4. **导航不回归**：MODULES 数据驱动/侧栏 6 模块/顶部动态子页/骨架屏/console 0

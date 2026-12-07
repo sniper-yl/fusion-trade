@@ -191,6 +191,33 @@ export const api = {
       as_of?: string | null;
       verification_status: string;
     }>(`/api/sector?code=${encodeURIComponent(code)}&mode=${mode}&offset=${offset}&limit=${limit}`),
+  // DS-DEV-075：信号台账（只读；前端仅渲染事实列，R-C1 禁展示 confidence/trigger_factor/position_suggestion）
+  signals: (date = '') =>
+    get<{
+      data_date: string | null;
+      requested_date: string | null;
+      data_date_lag: number | null;
+      count: number;
+      items: {
+        id: number; ts: string; data_date: string; code: string; signal_type: string;
+        confidence: number | null; trigger_factor: string | null; position_suggestion: number | null; source: string;
+      }[];
+      verification_status: string;
+    }>(`/api/signals?date=${encodeURIComponent(date)}`),
+  // DS-DEV-075：涨停池（只读，stock_limit_up 实际字段）
+  limitUp: (date = '') =>
+    get<{
+      trade_date: string | null; count: number;
+      items: { code: string; trade_date: string; board: string | null; is_st: number | null; pct_chg: number | null; limit_pct: number | null; prev_close: number | null; close: number | null; lianban: number | null }[];
+      verification_status: string;
+    }>(`/api/limit-up?date=${encodeURIComponent(date)}`),
+  // DS-DEV-075：炸板池（只读，stock_zhaaban 实际字段）
+  zhaban: (date = '') =>
+    get<{
+      trade_date: string | null; count: number;
+      items: { code: string; trade_date: string; board: string | null; pct_chg: number | null; limit_pct: number | null }[];
+      verification_status: string;
+    }>(`/api/zhaban?date=${encodeURIComponent(date)}`),
   // DS-DEV-071：财务 tab（一致预期 EPS 摘要，只读；无数据空态禁 mock）
   finance: (code: string) =>
     get<{
