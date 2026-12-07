@@ -1,0 +1,34 @@
+{
+  "task_id": "DS-DEV-073",
+  "index_row": 587,
+  "role": "DEV",
+  "line": "DS",
+  "title": "密度变量落地",
+  "state": "done",
+  "created_at": "2026-12-06T23:02:01Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-06T23:02:01Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-07T03:03:07Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-07T04:12:24Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-07T04:12:24Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {}
+}

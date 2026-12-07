@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: space-between;
   height: var(--topbar-height);
-  padding: 0 16px;
+  padding: 0 calc(16px * var(--density));
   gap: var(--space-4);
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
@@ -84,7 +84,7 @@
   display: inline-flex;
   align-items: center;
   height: 28px;
-  padding: 0 12px;
+  padding: 0 calc(12px * var(--density));
   border: none;
   border-radius: var(--radius-sm, 4px);
   background: transparent;
@@ -109,9 +109,9 @@
 .notification-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--density));
   height: 28px;
-  padding: 0 8px;
+  padding: 0 calc(8px * var(--density));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 4px);
   background: var(--bg-tertiary);
@@ -141,7 +141,7 @@
 .search-kbd {
   margin-left: 8px;
   font-size: 11px;
-  padding: 1px 4px;
+  padding: calc(1px * var(--density)) calc(4px * var(--density));
   background: var(--bg-hover);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
@@ -167,7 +167,7 @@
 .freshness-item b.stale {
   color: var(--warn-text, #d9a24a);
   background: var(--warn-bg, #241d10);
-  padding: 1px 6px;
+  padding: calc(1px * var(--density)) calc(6px * var(--density));
   border-radius: var(--radius-sm);
 }
 .freshness-item .stale-note {
@@ -180,7 +180,7 @@
 /* 铃铛角标：仅 unread>0 渲染（R1 红线，禁假角标） */
 .notification-trigger {
   position: relative;
-  padding: 0 8px;
+  padding: 0 calc(8px * var(--density));
 }
 
 .notification-badge {
@@ -190,7 +190,7 @@
   min-width: 16px;
   height: 16px;
   line-height: 16px;
-  padding: 0 4px;
+  padding: 0 calc(4px * var(--density));
   border-radius: var(--radius-md);
   background: var(--color-red);
   color: #fff;
@@ -203,9 +203,9 @@
 .user-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--density));
   height: 28px;
-  padding: 0 8px;
+  padding: 0 calc(8px * var(--density));
   border: none;
   border-radius: var(--radius-sm, 4px);
   background: transparent;

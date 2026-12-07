@@ -53,16 +53,16 @@ export const DataView: React.FC = () => {
 
   return (
     <Card title={DATA.title} extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
+      <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={DATA.desc} />
-        <Alert message={DATA.bannedNotice} type="info" showIcon style={{ marginBottom: 8 }} />
+        <Alert message={DATA.bannedNotice} type="info" showIcon style={{ marginBottom: 'calc(8px * var(--density))' }} />
       </div>
-      <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
-        {loading && <Spin tip="加载中..." style={{ textAlign: 'center', marginTop: 40 }} />}
+      <div style={{ flex: 1, overflow: 'auto', padding: 'calc(12px * var(--density))' }}>
+        {loading && <Spin tip="加载中..." style={{ textAlign: 'center', marginTop: 'calc(40px * var(--density))' }} />}
         {error && <Text type="danger">{error}</Text>}
 
         {/* 数据资产总览 */}
-        <Card title={DATA.assetsTitle} style={{ marginBottom: 16 }}>
+        <Card title={DATA.assetsTitle} style={{ marginBottom: 'calc(16px * var(--density))' }}>
           <Table
             rowKey="name" size="small" bordered
             dataSource={assets?.assets ?? []}
@@ -81,7 +81,7 @@ export const DataView: React.FC = () => {
         </Card>
 
         {/* 同步 / 入库 两按钮 */}
-        <Row gutter={16} style={{ marginBottom: 16 }}>
+        <Row gutter={16} style={{ marginBottom: 'calc(16px * var(--density))' }}>
           <Col span={12}>
             <Card title={DATA.syncTitle}>
               <Space direction="vertical" style={{ width: '100%' }}>
@@ -140,7 +140,7 @@ export const DataView: React.FC = () => {
         </Card>
 
         {/* 同步状态查询（Ubuntu 侧 mtime） */}
-        <Card title={DATA.syncStatus} style={{ marginTop: 16 }}>
+        <Card title={DATA.syncStatus} style={{ marginTop: 'calc(16px * var(--density))' }}>
           <Table
             rowKey="key" size="small" bordered
             dataSource={Object.entries(syncStatus?.datasets ?? {}).map(([k, v]: [string, any]) => ({ key: k, ...v }))}
@@ -163,7 +163,7 @@ export const DataView: React.FC = () => {
               </Text>
             ) : null
           }
-          style={{ marginTop: 16 }}
+          style={{ marginTop: 'calc(16px * var(--density))' }}
         >
           {!monitorTasks?.checkers ? (
             <Empty description={monitorTasks?.reason || '暂无定时任务监控记录'} />
@@ -172,6 +172,9 @@ export const DataView: React.FC = () => {
               rowKey="task_name" size="small" bordered
               dataSource={monitorTasks.checkers.map(c => ({ ...c, key: c.task_name }))}
               pagination={false}
+              /* DS-DEV-072 ⑫：6 列规格 + scroll x（720px 宽完整显示，附件 §5.1-④ 根因=列溢出被裁）；
+                 成功率与柱状图同行（inline-flex，成功率由 passed/failed 事实计算禁编造） */
+              scroll={{ x: 'max-content' }}
               columns={[
                 {
                   title: '检查项',
@@ -181,19 +184,19 @@ export const DataView: React.FC = () => {
                 {
                   title: '通过',
                   dataIndex: 'passed_count',
-                  width: 80,
+                  width: 64,
                   align: 'center' as const,
                   render: (v: number | null) => (v === null || v === undefined) ? <Text type="secondary">—</Text> : v,
                 },
                 {
                   title: '失败',
                   dataIndex: 'failed_count',
-                  width: 80,
+                  width: 64,
                   align: 'center' as const,
                   render: (v: number | null) => {
                     if (v === null || v === undefined) return <Text type="secondary">—</Text>;
-                    const color = v === 0 ? '#22c55e' : v < 5 ? '#f59e0b' : '#ef4444';
-                    return <Tag color={color}>{v}</Tag>;
+                    const color = v === 0 ? 'var(--color-green)' : v < 5 ? 'var(--warn-yellow)' : 'var(--color-red)';
+                    return <Tag color={color} style={{ color: '#fff' }}>{v}</Tag>;
                   },
                 },
                 {
@@ -202,21 +205,39 @@ export const DataView: React.FC = () => {
                   width: 100,
                   align: 'center' as const,
                   render: (v: boolean | null) => {
-                    if (v === null) return <Tag color="#ef4444">无数据</Tag>;
-                    return v ? <Tag color="#22c55e">正常</Tag> : <Tag color="#ef4444">异常</Tag>;
+                    if (v === null) return <Tag color="error">无数据</Tag>;
+                    return v ? <Tag color="success">正常</Tag> : <Tag color="error">异常</Tag>;
                   },
                 },
                 {
-                  title: '最新消息',
-                  dataIndex: 'latest_message',
-                  ellipsis: true,
-                  render: (v: string | null) => v || '—',
+                  title: '成功率(7日)',
+                  dataIndex: 'passed_count',
+                  width: 140,
+                  render: (_v: number | null, r: any) => {
+                    const p = Number(r.passed_count ?? 0), f = Number(r.failed_count ?? 0);
+                    const total = p + f;
+                    if (total === 0) return <Text type="secondary">—</Text>; /* 无数据禁填 0 */
+                    const rate = p / total;
+                    const pctTxt = `${(rate * 100).toFixed(1)}%`;
+                    return (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'calc(6px * var(--density))', fontVariantNumeric: 'tabular-nums' }}>
+                        <span>{pctTxt}</span>
+                        <span style={{ display: 'inline-block', width: 56, height: 6, background: 'var(--bg-hover)', borderRadius: 3, overflow: 'hidden' }}>
+                          <span style={{ display: 'block', height: '100%', width: `${(rate * 100).toFixed(1)}%`, background: rate >= 0.99 ? 'var(--color-green)' : rate >= 0.95 ? 'var(--warn-orange)' : 'var(--color-red)' }} />
+                        </span>
+                      </span>
+                    );
+                  },
                 },
                 {
                   title: '最新时间',
                   dataIndex: 'latest_timestamp',
-                  width: 160,
-                  render: (v: string | null) => v ? v.replace('T', ' ') : '—',
+                  width: 150,
+                  render: (v: string | null, r: any) => (
+                    <span title={(r.latest_message || '').slice(0, 200) || undefined}>
+                      {v ? v.replace('T', ' ') : '—'}
+                    </span>
+                  ),
                 },
               ]}
             />
@@ -233,7 +254,7 @@ export const DataView: React.FC = () => {
               </Text>
             ) : null
           }
-          style={{ marginTop: 16 }}
+          style={{ marginTop: 'calc(16px * var(--density))' }}
         >
           {!monitorFreshness?.items ? (
             <Empty description={monitorFreshness?.reason || '暂无数据新鲜度记录'} />
@@ -296,5 +317,5 @@ export const DataView: React.FC = () => {
 };
 
 function Caption({ text }: { text: string }) {
-  return <div style={{ marginBottom: 12 }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
+  return <div style={{ marginBottom: 'calc(12px * var(--density))' }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
 }

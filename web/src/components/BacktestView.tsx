@@ -184,17 +184,17 @@ export const BacktestView: React.FC = () => {
 
   return (
     <Card title={BACKTEST.title} extra={<Tag color="warning">{UNVERIFIED}</Tag>} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
+      <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={BACKTEST.desc} />
       </div>
-      <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
-        {loading && <Spin tip="加载中..." style={{ textAlign: 'center', marginTop: 40 }} />}
+      <div style={{ flex: 1, overflow: 'auto', padding: 'calc(12px * var(--density))' }}>
+        {loading && <Spin tip="加载中..." style={{ textAlign: 'center', marginTop: 'calc(40px * var(--density))' }} />}
         {error && <Text type="danger">{error}</Text>}
 
         {/* 配置条 + 指标卡 */}
         {config && (
           <>
-            <Card title={BACKTEST.configTitle} style={{ marginBottom: 16 }}>
+            <Card title={BACKTEST.configTitle} style={{ marginBottom: 'calc(16px * var(--density))' }}>
               <Row gutter={16}>
                 <Col span={6}><Statistic title={BACKTEST.configStrategy} value={config.strategy || '—'} /></Col>
                 <Col span={6}><Statistic title={BACKTEST.configPeriod} value={`${config.start_date || '—'} ~ ${config.end_date || '—'}`} /></Col>
@@ -202,13 +202,13 @@ export const BacktestView: React.FC = () => {
                 <Col span={6}><Statistic title={BACKTEST.configSlippage} value={config.slippage ?? '—'} /></Col>
               </Row>
               {config.oos_seal && (
-                <div style={{ marginTop: 8 }}>
+                <div style={{ marginTop: 'calc(8px * var(--density))' }}>
                   <Tag color="orange">{BACKTEST.oosSeal}</Tag>
                 </div>
               )}
             </Card>
 
-            <Row gutter={16} style={{ marginBottom: 16 }}>
+            <Row gutter={16} style={{ marginBottom: 'calc(16px * var(--density))' }}>
               <Col span={4}><Statistic title={BACKTEST.kpiTotalReturn} value={pct(config.total_return)} /></Col>
               <Col span={4}><Statistic title={BACKTEST.kpiAnnualReturn} value={pct(config.annual_return)} /></Col>
               <Col span={4}><Statistic title={BACKTEST.kpiMaxDD} value={pct(config.max_drawdown)} /></Col>
@@ -237,7 +237,7 @@ export const BacktestView: React.FC = () => {
                   />
                 </Space>
               }
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 'calc(16px * var(--density))' }}
             >
               <Caption text={BACKTEST.equityOOSCaption} />
               {equity && equity.equity_curve.length > 0 ? (
@@ -247,7 +247,7 @@ export const BacktestView: React.FC = () => {
 
             {/* DS-DEV-067：月度收益热力图（年×月，红涨绿跌同项目口径；纯计算自 equity_curve） */}
             {heatmap.length > 0 && (
-              <Card title="月度收益热力图（年×月，红涨绿跌）" style={{ marginBottom: 16 }}>
+              <Card title="月度收益热力图（年×月，红涨绿跌）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
                 <Table
                   size="small"
                   pagination={false}
@@ -323,7 +323,7 @@ export const BacktestView: React.FC = () => {
                   </>
                 )},
                 { key: 'paramOpt', label: BACKTEST.tabParamOpt, children: (
-                  <Empty description={BACKTEST.paramOptEmpty} style={{ padding: 40 }} />
+                  <Empty description={BACKTEST.paramOptEmpty} style={{ padding: 'calc(40px * var(--density))' }} />
                 )},
                 { key: 'replay', label: BACKTEST.tabReplay, children: replay ? (
                   <Row gutter={16}>
@@ -343,5 +343,5 @@ export const BacktestView: React.FC = () => {
 };
 
 function Caption({ text }: { text: string }) {
-  return <div style={{ marginBottom: 12 }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
+  return <div style={{ marginBottom: 'calc(12px * var(--density))' }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
 }

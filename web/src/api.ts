@@ -208,6 +208,17 @@ export const api = {
       }[];
       verification_status: string;
     }>(`/api/finance?code=${encodeURIComponent(code)}`),
+  // DS-DEV-072：导航注册表 MODULES（后端返回唯一可信来源，前端禁写死——附件 §6 红线2）
+  navModules: () =>
+    get<{
+      modules: {
+        key: string;
+        title: string;
+        desc: string;
+        subs: { key: string; label: string }[];
+      }[];
+      verification_status: string;
+    }>('/api/nav/modules'),
   marketJudgement: () => get<MarketJudgementResp>('/api/market/judgement'),
   backtestConfig: (runId?: string) =>
     get<BacktestConfigResp>(`/api/backtest/config${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),

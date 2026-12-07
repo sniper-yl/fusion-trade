@@ -76,30 +76,36 @@
   --echarts-volume-down: rgba(24, 160, 88, 0.6);
   --echarts-crosshair: #6b7686;
 
-  /* 1.4 间距梯度（所有组件从此取值，禁硬编码其他值） */
-  --space-4: 4px;
-  --space-6: 6px;
-  --space-8: 8px;
-  --space-12: 12px;
-  --space-16: 16px;
-  --space-24: 24px;
-  --space-32: 32px;
+  /* 1.4 间距梯度（所有组件从此取值，禁硬编码其他值）
+   * DS-DEV-073 密度变量（附件 §6.6 红线6「间距只走密度变量」）：
+   * --density 默认 1.0（滑块实时驱动，localStorage 保持）；档位映射 0.85/1.0/1.15（紧凑/标准/宽松，
+   * 本单自行定档并登记——非原型示意值，见交付件 §一）；--space-* 全部改 calc(Npx * var(--density))，
+   * 既有 var(--space-*) 消费者自动随密度缩放（单源，禁再写死像素）。 */
+  --density: 1;
+  --space-4: calc(4px * var(--density));
+  --space-6: calc(6px * var(--density));
+  --space-8: calc(8px * var(--density));
+  --space-12: calc(12px * var(--density));
+  --space-16: calc(16px * var(--density));
+  --space-24: calc(24px * var(--density));
+  --space-32: calc(32px * var(--density));
 
-  /* 1.4 字号梯度（DS-DEV-064 对标 antd v5：正文 base=14/标题=16；fs-11 提至 12 消除「最伤眼」根因；
-   * fs-10 仅 SVG 轴角标白名单。禁硬编码其他值） */
-  --fs-10: 10px;   /* 白名单：SVG 坐标轴角标 */
-  --fs-11: 12px;   /* DS-DEV-064：11→12（表头/小标签提字号） */
+  /* 1.4 字号梯度（DS-DEV-072 #2 按 DS-AR-070 裁定收敛 4 档：标签 11 / 辅助 12 /
+   * 正文 13 / 大数字 16；fs-10→11（角标归标签档）、fs-15→16、fs-18→16（大数字档上沿）、
+   * fs-24→24（KPI 特例保留）。禁硬编码其他值） */
+  --fs-10: 11px;   /* 裁定 #2：10→11（角标归标签档，4 档收敛） */
+  --fs-11: 11px;   /* 标签档（裁定 #2：标签 11） */
   --fs-12: 12px;
-  --fs-13: 14px;   /* DS-DEV-064：正文 base 14（antd v5 fontSize） */
-  --fs-15: 16px;   /* DS-DEV-064：标题 16（antd fontSizeLG） */
-  --fs-18: 18px;
-  --fs-24: 24px;
+  --fs-13: 13px;   /* 裁定 #2：正文 13（回撤 DS-DEV-064 的 14，B 类裁定优先） */
+  --fs-15: 16px;   /* 裁定 #2：标题 16（大数字/标题档） */
+  --fs-18: 16px;   /* 裁定 #2：18→16（归大数字档 16-20 档位下沿；18 由组件显式行高控制） */
+  --fs-24: 24px;   /* KPI 特例保留（裁定 #2「24 仅限 KPI 特例」） */
 
-  /* 1.5 布局常量（硬编码值已从 CSS 挪到 token，组件引用 var()） */
+  /* 1.5 布局常量（DS-DEV-072 按 DS-AR-070 #3/#4/#5 裁定落地） */
   --topbar-height: 48px;
-  --sidebar-expanded: 264px;
-  --sidebar-collapsed: 64px;
-  --drawer-width: 520px;
+  --sidebar-expanded: 168px;    /* 裁定 #4：264→168 */
+  --sidebar-collapsed: 48px;    /* 裁定 #4：64→48（图标轨） */
+  --drawer-width: min(780px, 92vw); /* 裁定 #5：520→min(780px,92vw)（1024 窗口≤92vw 硬验收） */
   --bottombar-height: 280px;
   --main-gutter: 0;
   --z-topbar: 100;
@@ -109,9 +115,9 @@
   --z-modal-mask: 1000;
   --z-modal-panel: 1002;
 
-  /* 1.6 响应式断点（LayoutShell.css min-width=1280 保底，<768px 不折叠） */
-  --bp-lg: 1200px;
-  --bp-md: 768px;
+  /* 1.6 响应式断点（DS-DEV-072 #3 裁定：1000px 侧栏收展 / 900px 抽屉弹窗适配） */
+  --bp-lg: 1000px;
+  --bp-md: 900px;
 }
 
 * {
@@ -130,7 +136,7 @@ body {
   font-family: var(--font-sans);
   font-size: var(--fs-13);
   line-height: 1.45;
-  min-width: 1280px;
+  min-width: 1000px; /* DS-DEV-072 #3 裁定：1280→1000（--bp-lg 侧栏收展断点） */
   /* V5：全页面基线等宽数字（数字容器另逐个确保） */
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -208,13 +214,13 @@ button, input, select, textarea {
   border-bottom: 1px solid var(--border-color);
   font-size: var(--fs-11);
   font-weight: 500;
-  padding: 5px var(--space-8);
+  padding: calc(5px * var(--density)) var(--space-8);
 }
 .ant-table-tbody > tr > td {
   border-bottom: 1px solid var(--border-light);
   color: var(--text-primary);
   font-size: var(--fs-12);
-  padding: 5px var(--space-8);
+  padding: calc(5px * var(--density)) var(--space-8);
 }
 .ant-table-tbody > tr:hover > td {
   background: var(--bg-hover) !important;
@@ -265,6 +271,11 @@ button, input, select, textarea {
 }
 .ant-drawer-title {
   color: var(--text-primary);
+}
+/* DS-DEV-072 #2 裁定 4 档：antd 默认 14 → 正文 13（验收⑨ 全流程后中文 14px 唯一残留点；
+   antd cssinjs `.ant-drawer .ant-drawer-title` 特异性更高，同级加权至两级） */
+.ant-drawer .ant-drawer-title {
+  font-size: var(--fs-13) !important;
 }
 .ant-dropdown-menu {
   background: var(--bg-secondary);

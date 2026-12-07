@@ -12,14 +12,8 @@ import { api, type DataFreshnessResp } from '../../api';
 import { UI_CONFIG } from '../../ui-config';
 import './TopBar.css';
 
-// DS-DEV-039 X-4：单套导航，首签「市场」（原型 v3 #1「大盘研判→市场」改名）
-const NAV_TABS = [
-  { key: 'dashboard', label: '市场' },
-  { key: 'watch', label: '盯盘' },
-  { key: 'backtest', label: '回测' },
-  { key: 'data', label: '数据' },
-] as const;
-
+// DS-DEV-072 #1（DS-AR-070 #1 裁定）：顶部二级 Tab 改为按当前模块动态渲染（MODULES 后端返回，前端禁写死）
+// as-is NAV_TABS 四页签结构随裁定废止
 const KEY_PAGE_MAP: Record<string, string> = {
   '1': 'dashboard', '2': 'watch', '3': 'backtest', '4': 'data', '5': 'data',
 };
@@ -28,6 +22,21 @@ export const TopBar: React.FC = () => {
   const { state, dispatch } = useApp();
   // 搜索弹窗（接 StockSearch；无 mock 数据，消费 /api/universe 真实检索）
   const [searchOpen, setSearchOpen] = useState(false);
+  // DS-DEV-072 #1：MODULES 后端返回（与 Sidebar 同源；二级 Tab 按 activeModule 动态渲染）
+  const [modules, setModules] = useState<{ key: string; title: string; subs: { key: string; label: string }[] }[]>([]);
+  useEffect(() => {
+    api.navModules().then((r) => setModules(r.modules ?? [])).catch(() => setModules([]));
+  }, []);
+  const activeModuleDef = modules.find((m) => m.key === state.activeModule) ?? modules[0];
+  const subs = activeModuleDef?.subs ?? [];
+  // MODULE_VIEW：子页 → legacy 视图映射（与 Sidebar 同表，视图路由在 MainView）
+  const SUB_VIEW: Record<string, string> = {
+    mkt: 'dashboard', ladder: 'dashboard', sec: 'dashboard',
+    top: 'watch', cmp: 'watch',
+    pos: 'watch', attr: 'watch', trade: 'watch',
+    perf: 'backtest', siglib: 'backtest', paper: 'backtest',
+    ov: 'data', qc: 'data', dp: 'data', tp: 'data', ui: 'data',
+  };
   // DS-DEV-039 X-2：全局数据新鲜度状态条（消费 /api/data/freshness 四时间 + etl/sync 真实时间）
   const [freshness, setFreshness] = useState<DataFreshnessResp | null>(null);
   const [lastSync, setLastSync] = useState<string | null>(null);
@@ -108,7 +117,7 @@ export const TopBar: React.FC = () => {
       items={[
         {
           key: 'empty',
-          label: <Empty description="暂无消息源" image={Empty.PRESENTED_IMAGE_SIMPLE} style={{ margin: '12px 0' }} />,
+          label: <Empty description="暂无消息源" image={Empty.PRESENTED_IMAGE_SIMPLE} style={{ margin: 'calc(12px * var(--density)) 0' }} />,
           disabled: true,
         },
       ]}
@@ -140,16 +149,22 @@ export const TopBar: React.FC = () => {
       </div>
 
       <div className="top-bar-center">
+        {/* DS-DEV-072 #1：顶部二级 Tab——按当前模块动态渲染 MODULES.subs（后端返回） */}
         <div className="nav-tabs" role="tablist">
-          {NAV_TABS.map((tab) => (
+          {subs.map((s) => (
             <button
-              key={tab.key}
+              key={s.key}
               role="tab"
-              aria-selected={state.activeTab === tab.key}
-              className={`nav-tab ${state.activeTab === tab.key ? 'active' : ''}`}
-              onClick={() => dispatch({ type: 'SET_ACTIVE_TAB', tab: tab.key })}
+              aria-selected={state.activeSub === s.key}
+              className={`nav-tab ${state.activeSub === s.key ? 'active' : ''}`}
+              onClick={() => dispatch({
+                type: 'SET_NAV',
+                module: activeModuleDef?.key ?? state.activeModule,
+                sub: s.key,
+                view: (SUB_VIEW[s.key] ?? 'dashboard') as any,
+              })}
             >
-              <span>{tab.label}</span>
+              <span>{s.label}</span>
             </button>
           ))}
         </div>

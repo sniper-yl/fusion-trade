@@ -35,7 +35,7 @@ export const LhbOverview: React.FC = () => {
           {data.trade_date ? <Tag>{data.trade_date}（最新交易日）</Tag> : null}
         </Space>
       }
-      style={{ marginBottom: 16 }}
+      style={{ marginBottom: 'calc(16px * var(--density))' }}
     >
       {data.list.length > 0 ? (
         <Table
@@ -61,7 +61,7 @@ export const LhbOverview: React.FC = () => {
       ) : (
         <Empty description="最新交易日无龙虎榜记录（如实空态）" />
       )}
-      <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8 }}>
+      <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 'calc(8px * var(--density))' }}>
         事实记录呈现，不含任何解读或建议（事实台账版口径）
       </Text>
     </Card>

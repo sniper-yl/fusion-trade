@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Card, Table, Button, Space, Spin, Empty, Tag, Input, Select, InputNumber,
-  Form, Modal, Row, Col, Statistic, Tooltip, Popconfirm, Checkbox, Typography,
+  Form, Modal, Row, Col, Statistic, Tooltip, Popconfirm, Checkbox, Typography, Dropdown,
 } from 'antd';
 import { api, type WatchResp, type PanoramaResp, type TradeConfirmPayload, type TradeConfirmResp } from '../api';
 import { useApp } from '../context/AppContext';
@@ -12,12 +12,51 @@ import { mmdd } from '../ui-config';
 
 const { Text } = Typography;
 
+// DS-DEV-072 ⑦：持仓表列规格（列设置 checkbox 数据源；key/dataIndex 稳定供 localStorage 持久化）
+const TRADE_COLS: { key: string; label: string; dataIndex?: string; width?: number }[] = [
+  { key: 'code', label: WATCH.colCode, dataIndex: 'code' },
+  { key: 'name', label: WATCH.colName },
+  { key: 'qty', label: WATCH.colQty, dataIndex: 'quantity', width: 70 },
+  { key: 'cost', label: WATCH.colCost, dataIndex: 'entry_price', width: 80 },
+  { key: 'price', label: WATCH.colPrice, dataIndex: 'exit_price', width: 80 },
+  { key: 'pnl', label: WATCH.colPnl, dataIndex: 'id', width: 90 },
+  { key: 'pnlPct', label: WATCH.colPnlPct, width: 80 },
+  { key: 'stop', label: WATCH.colStop, width: 80 },
+  { key: 'action', label: WATCH.colAction, width: 100 },
+];
+// 列 render 映射（代码列常驻；name/stop 缺失值 '—' 禁填 0）
+const TRADE_COL_RENDER: Record<string, (r: any) => React.ReactNode> = {
+  name: () => <span style={{ color: 'var(--text-muted)' }}>—</span>,
+  qty: (r) => r.quantity,
+  cost: (r) => Number(r.entry_price).toFixed(2),
+  price: (r) => Number(r.exit_price).toFixed(2),
+  pnl: (r) => money((Number(r.exit_price) - Number(r.entry_price)) * Number(r.quantity) - Number(r.cost)),
+  pnlPct: (r) => {
+    const ep = Number(r.entry_price), pp = Number(r.exit_price);
+    return ep > 0 ? `${(((pp - ep) / ep) * 100).toFixed(2)}%` : '—';
+  },
+  stop: () => '—',
+};
+
 function Caption({ text }: { text: string }) {
-  return <div style={{ marginBottom: 12 }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
+  return <div style={{ marginBottom: 'calc(12px * var(--density))' }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
 }
 
 export const WatchView: React.FC = () => {
   const { dispatch } = useApp();
+
+  // DS-DEV-072 ⑦：列设置状态（localStorage 持久化，刷新后保持；code 列常驻不入此表）
+  const [visibleCols, setVisibleCols] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('ft.tradeVisibleCols');
+      return raw ? JSON.parse(raw) : TRADE_COLS.map((c) => c.key);
+    } catch {
+      return TRADE_COLS.map((c) => c.key);
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('ft.tradeVisibleCols', JSON.stringify(visibleCols)); } catch { /* 存储不可用如实忽略 */ }
+  }, [visibleCols]);
 
   // R-B / B-1（DS-DEV-035）：滞后提示与标题分支，真实调用后端 /api/selection/results
   const [data_date_lag_val, setDataDateLagVal] = useState<number>(0);
@@ -160,25 +199,25 @@ export const WatchView: React.FC = () => {
         {/* 左栏：选股 */}
         <div style={{ width: 380, minWidth: 380, borderRight: '1px solid var(--border-light)', background: 'var(--bg-secondary)' }}>
           <Card title={todayTitle} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%' }}>
-            <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
+            <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
               {todayCaption ? <Caption text={todayCaption} /> : null}
               {data_date_str && data_date_lag_val > 0 && (
-                <div style={{ marginTop: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+                <div style={{ marginTop: 'calc(6px * var(--density))', fontSize: 12, color: 'var(--text-secondary)' }}>
                   最近一次选股：{mmdd(data_date_str)}、距今 {data_date_lag_val} 个交易日
                 </div>
               )}
             </div>
-            <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
-              {loading && <Spin style={{ textAlign: 'center', marginTop: 40 }} />}
-              {!loading && !panorama && !error && <Empty description={todayEmpty} style={{ marginTop: 40 }} />}
+            <div style={{ flex: 1, overflow: 'auto', padding: 'calc(8px * var(--density))' }}>
+              {loading && <Spin style={{ textAlign: 'center', marginTop: 'calc(40px * var(--density))' }} />}
+              {!loading && !panorama && !error && <Empty description={todayEmpty} style={{ marginTop: 'calc(40px * var(--density))' }} />}
               {panorama && (
-                <div style={{ padding: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <div style={{ padding: 'calc(8px * var(--density))' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'calc(8px * var(--density))' }}>
                     <Text strong>{panorama.code}</Text>
                     <Tag color="default">{UNVERIFIED}</Tag>
                   </div>
                   {panorama.kline.slice(-20).map((k) => (
-                    <div key={k.trade_date} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+                    <div key={k.trade_date} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(4px * var(--density)) 0' }}>
                       <span style={{ color: 'var(--text-muted)' }}>{k.trade_date}</span>
                       <span style={{ color: k.close >= k.open ? 'var(--color-red)' : 'var(--color-green)' }}>{k.close.toFixed(2)}</span>
                     </div>
@@ -190,7 +229,7 @@ export const WatchView: React.FC = () => {
         </div>
 
         {/* 中栏：K线 + 研判 */}
-        <div style={{ flex: 1, minWidth: 0, padding: '16px 24px' }}>
+        <div style={{ flex: 1, minWidth: 0, padding: 'calc(16px * var(--density)) calc(24px * var(--density))' }}>
           {selectedCode && watch ? (
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
               {/* K线图 */}
@@ -205,10 +244,10 @@ export const WatchView: React.FC = () => {
                 </div>
               </Card>
               {/* 研判（§四.3：仅条件命中事实陈述） */}
-              <Card title={WATCH.analysisTitle} style={{ marginTop: 16, flex: 1 }}>
+              <Card title={WATCH.analysisTitle} style={{ marginTop: 'calc(16px * var(--density))', flex: 1 }}>
                 <Caption text={WATCH.analysisCaption} />
                 {panorama && (
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 'calc(12px * var(--density))', flexWrap: 'wrap' }}>
                     {panorama.basis.map((b, i) => (
                       <Card key={i} size="small" style={{ minWidth: 200, flex: 1 }}>
                         <Text style={{ fontSize: 'var(--fs-12)', color: 'var(--text-secondary)' }}>{b}</Text>
@@ -227,9 +266,9 @@ export const WatchView: React.FC = () => {
       </div>
 
       {/* 右栏：持仓/成交/盈亏 */}
-      <div style={{ height: 300, marginTop: 16 }}>
+      <div style={{ height: 300, marginTop: 'calc(16px * var(--density))' }}>
         <Card title="持仓与成交" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
+          <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
             <Space>
               <Text type="secondary" style={{ fontSize: 12 }}>{WATCH.pnlTitle}</Text>
               {review && (
@@ -247,35 +286,52 @@ export const WatchView: React.FC = () => {
                 </>
               )}
               <Button type="primary" onClick={loadTrades}>刷新</Button>
+              {/* DS-DEV-072 ⑦：列设置——checkbox 面板控制持仓表列显隐，localStorage 持久化（刷新保持） */}
+              <Dropdown
+                dropdownRender={() => (
+                  <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 'calc(8px * var(--density))' }}>
+                    {TRADE_COLS.map((c) => (
+                      <label key={c.key} style={{ display: 'block', fontSize: 12, padding: 'calc(2px * var(--density)) 0' }}>
+                        <input
+                          type="checkbox"
+                          checked={visibleCols.includes(c.key) || c.key === 'code'}
+                          disabled={c.key === 'code'}
+                          onChange={() => setVisibleCols((prev) =>
+                            prev.includes(c.key) ? prev.filter((k) => k !== c.key) : [...prev, c.key])}
+                        />{' '}{c.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                trigger={['click']}
+              >
+                <Button size="small">列设置</Button>
+              </Dropdown>
             </Space>
           </div>
-          <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
+          <div style={{ flex: 1, overflow: 'auto', padding: 'calc(8px * var(--density))' }}>
             <Table
               rowKey="id" size="small" bordered
               dataSource={trades}
+              scroll={{ x: 'max-content' }} /* ⑦：横向滚动容器 */
               pagination={{ pageSize: 8, showSizeChanger: false }}
-              columns={[
-                { title: WATCH.colCode, dataIndex: 'code' },
-                { title: WATCH.colName, render: () => '—' },
-                { title: WATCH.colQty, dataIndex: 'quantity', width: 70 },
-                { title: WATCH.colCost, dataIndex: 'entry_price', width: 80, render: (v: any) => Number(v).toFixed(2) },
-                { title: WATCH.colPrice, dataIndex: 'exit_price', width: 80, render: (v: any) => Number(v).toFixed(2) },
-                { title: WATCH.colPnl, dataIndex: 'id', width: 90, render: (_: any, r: any) =>
-                  money((Number(r.exit_price) - Number(r.entry_price)) * Number(r.quantity) - Number(r.cost)) },
-                { title: WATCH.colPnlPct, width: 80, render: (_: any, r: any) => {
-                  const ep = Number(r.entry_price), pp = Number(r.exit_price);
-                  return ep > 0 ? `${(((pp - ep) / ep) * 100).toFixed(2)}%` : '—';
-                }},
-                { title: WATCH.colStop, render: () => '—', width: 80 },
-                { title: WATCH.colAction, width: 100, render: (_: any, r: any) => (
-                  <Space>
-                    <Button size="small" type="link" onClick={() => openModal(r)}>编辑</Button>
-                    <Popconfirm title="确定删除？" onConfirm={() => { /* TODO */ }}>
-                      <Button size="small" type="link" danger>删</Button>
-                    </Popconfirm>
-                  </Space>
-                )},
-              ]}
+              columns={TRADE_COLS.filter((c) => c.key === 'code' || visibleCols.includes(c.key)).map((c, i) => ({
+                title: c.label,
+                dataIndex: c.dataIndex,
+                width: c.width,
+                render: c.key === 'action'
+                  ? (_v: any, r: any) => (
+                      <Space>
+                        <Button size="small" type="link" onClick={() => openModal(r)}>编辑</Button>
+                        <Popconfirm title="确定删除？" onConfirm={() => { /* TODO 065 待 PM 裁定 */ }}>
+                          <Button size="small" type="link" danger>删</Button>
+                        </Popconfirm>
+                      </Space>
+                    )
+                  : TRADE_COL_RENDER[c.key],
+                // ⑦：首列 position sticky 冻结（横向滚动时 code 列常驻，带背景防透字）
+                ...(i === 0 ? { fixed: 'left' as const } : {}),
+              }))}
             />
           </div>
         </Card>
@@ -302,7 +358,7 @@ export const WatchView: React.FC = () => {
           <Form.Item name="confirm" valuePropName="checked">
             <Checkbox>我已确认：提交将走 DS-DE-008 六步写库管道（备份→副本验证→主库→前后指纹→差异核对→新锚点）</Checkbox>
           </Form.Item>
-          <Space style={{ marginTop: 12 }}>
+          <Space style={{ marginTop: 'calc(12px * var(--density))' }}>
             <Button type="primary" htmlType="submit" loading={busy}>{editingTrade ? '保存' : '提交'}</Button>
             <Button onClick={closeModal}>取消</Button>
           </Space>
@@ -319,7 +375,7 @@ export const WatchView: React.FC = () => {
       >
         {drillContent ? (
           <div>
-            <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--text-secondary)' }}>
+            <div style={{ marginBottom: 'calc(12px * var(--density))', fontSize: 12, color: 'var(--text-secondary)' }}>
               实盘（review 实值）：{drillContent.liveTrades} 笔 · 胜率 {drillContent.liveWinRate.toFixed(1)}% · 累计 {drillContent.liveCum.toFixed(2)}
             </div>
             <Table
@@ -338,7 +394,7 @@ export const WatchView: React.FC = () => {
                 { item: '笔数', bt: String(drillContent.btTrades), live: String(drillContent.liveTrades), diff: '—', reason: '回测含模拟触发，实盘含放弃/未执行' },
               ]}
             />
-            <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-muted)' }}>
+            <div style={{ marginTop: 'calc(8px * var(--density))', fontSize: 11, color: 'var(--text-muted)' }}>
               回测侧取自最新回测 run（backtest_trades 实值）；无回测 run 时如实显「—（无回测数据）」（DS-DEV-065 X-6 兑现）
             </div>
           </div>

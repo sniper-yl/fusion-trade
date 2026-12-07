@@ -1,0 +1,12 @@
+{
+  "task": "DS-DEV-073",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-07T03:28:06Z",
+  "receipt_archived": "state/receipts/DONE_DS-DEV-073.md",
+  "fm": {
+    "task_id": "DS-DEV-073",
+    "role": "qa",
+    "completed_at": "2026-12-07T03:28:06Z"
+  }
+}

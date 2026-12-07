@@ -71,27 +71,32 @@
 
 **间距梯度**（消费：`padding`/`gap`/`margin`）：
 
+> **R7 修订（DS-DEV-073 密度变量落地，2026-12-07）**：新建 `--density`（默认 1.0，滑块档位 紧凑0.85/标准1.0/宽松1.15，localStorage 保持），全部 `--space-*` 改 `calc(Npx * var(--density))` 单源；全站 padding/margin/gap 硬编码 px 迁移为 calc（CSS 22 + TSX 112 处，grep 残留 0——附件 §6.6 红线6「间距只走密度变量」）。字号 4 档不受密度影响（DS-AR-070 #2 裁定隔离）。
+
 | Token | 值 | 消费状态 |
 |---|---|---|
-| `--space-4` | `4px` | **未接线**：grep `var(--space-4)` 零命中 |
-| `--space-6` | `6px` | **未接线** |
-| `--space-8` | `8px` | **未接线** |
-| `--space-12` | `12px` | **未接线** |
-| `--space-16` | `16px` | **未接线** |
-| `--space-24` | `24px` | **未接线** |
-| `--space-32` | `32px` | **未接线** |
+| `--density` | `1`（默认） | **已接线**（DS-DEV-073 新建；滑块驱动，localStorage `ft.density` 保持） |
+| `--space-4` | `calc(4px * var(--density))` | **已接线**（DS-DEV-073 密度化） |
+| `--space-6` | `calc(6px * var(--density))` | **已接线** |
+| `--space-8` | `calc(8px * var(--density))` | **已接线** |
+| `--space-12` | `calc(12px * var(--density))` | **已接线** |
+| `--space-16` | `calc(16px * var(--density))` | **已接线** |
+| `--space-24` | `calc(24px * var(--density))` | **已接线** |
+| `--space-32` | `calc(32px * var(--density))` | **已接线** |
 
 **字号梯度**（消费：`font-size`）：
 
 | Token | 值 | 消费状态 |
 |---|---|---|
-| `--fs-10` | `10px` | **未接线**：grep `var(--fs-10)` 零命中 |
-| `--fs-11` | `11px` | **未接线** |
-| `--fs-12` | `12px` | **未接线** |
-| `--fs-13` | `13px` | **未接线** |
-| `--fs-15` | `15px` | **未接线** |
-| `--fs-18` | `18px` | **未接线** |
-| `--fs-24` | `24px` | **未接线** |
+| `--fs-10` | `11px` | **已接线**（DS-DEV-072 #2 裁定：10→11 角标归标签档，4 档收敛） |
+| `--fs-11` | `11px` | **已接线**（标签档，DS-DEV-072 裁定 #2） |
+| `--fs-12` | `12px` | **已接线**（辅助档） |
+| `--fs-13` | `13px` | **已接线**（正文档，DS-DEV-072 裁定 #2 4 档收敛；回撤 064 的 14px） |
+| `--fs-15` | `16px` | **已接线**（标题/大数字档，裁定 #2） |
+| `--fs-18` | `16px` | **已接线**（归大数字档 16px，DS-DEV-072 裁定 #2） |
+| `--fs-24` | `24px` | **已接线**（KPI 特例，裁定 #2 保留） |
+
+> **R7 修订（DS-AR-070 #2 裁定，DS-DEV-072 落地 2026-12-07）**：七档收敛 **4 档**（标签 11 / 辅助 12 / 正文 13 / 大数字 16，KPI 24 特例），上表为裁定后现值；中文文本不套等宽字体（附件 §4.2）。
 
 **圆角**（V2 全站 ≤6，仅 4/6 两档）：
 
@@ -114,9 +119,9 @@
 | Token | 值 | 说明 |
 |---|---|---|
 | `--topbar-height` | `48px` | **架构裁定 DS-AR-067 确认 48px 唯一值**（原型规格曾 56px，v5 已定为 48px）。**R-A3 修订**：`TopBar.css:10` 当前硬编码 `height:48px` **未引用本 token**（未接线），接线归后续 UI 单（前版近似值措辞已删） |
-| `--sidebar-expanded` | `264px` | Sidebar 展开宽度（未接线，硬编码） |
-| `--sidebar-collapsed` | `64px` | Sidebar 折叠宽度（LayoutShell 声明） |
-| `--drawer-width` | `520px` | StockDetailDrawer 宽度（未接线，硬编码） |
+| `--sidebar-expanded` | `168px` | 一级模块导航展开宽度（**R7 修订：264→168，DS-AR-070 #4，DS-DEV-072 落地**；消费 `.side-modules`） |
+| `--sidebar-collapsed` | `48px` | 图标轨宽度（**R7 修订：64→48，DS-AR-070 #4**；LayoutShell.css 消费） |
+| `--drawer-width` | `min(780px, 92vw)` | StockDetailDrawer 宽度（**R7 修订：520px→min(780px,92vw)，DS-AR-070 #5**；1024 窗≤92vw 硬验收） |
 | `--bottombar-height` | `280px` | BottomBar 高度（R-2b 紧凑规格落地后收敛 ~220px，见 §二-b） |
 | `--main-gutter` | `0` | 主区与侧栏间无 gutter |
 | `--z-topbar` | `100` | TopBar 层级（未接线，硬编码） |
@@ -130,8 +135,8 @@
 
 | Token | 值 | 行为 | 消费状态 |
 |---|---|---|---|
-| `--bp-lg` | `1200px` | 完整态：TopBar + 展开 Sidebar + 完整 BottomBar | **未接线**：grep `var(--bp-lg)` 零命中 |
-| `--bp-md` | `768px` | 侧栏折叠态 | **未接线** |
+| `--bp-lg` | `1000px` | 侧栏收展断点：1000px 以下收 48px 图标轨（**R7 修订：1200→1000，DS-AR-070 #3**；LayoutShell.css @media 消费） |
+| `--bp-md` | `900px` | 抽屉/弹窗适配点（≤900px 转 96vw/92vh，**R7 修订：768→900，DS-AR-070 #3**） |
 | `--bp-sm` | `none` | 暂不支持，横向滚动保底 | N/A |
 
 ---
@@ -140,37 +145,44 @@
 
 ### 2.1 六区 Shell 区块树（文字版）
 
+> **R7 修订（DS-AR-070 #1/#4/#5/#7 裁定，DS-DEV-072 落地 2026-12-07）**：结构由「TopBar 四页签 + Sidebar 标的池速览」重写为**两级导航**（侧栏一级 6 模块 + 顶部二级 16 子页，MODULES 后端返回前端禁写死）；侧栏 168px/图标轨 48px；抽屉宽 min(780px,92vw)、页签收敛 5 个。原四页签结构随裁定废止（Sidebar watchlist 数据不删，归业务子页承载）。
+
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ TopBar (h=48px, z=100)                                       │
 │  ├── .top-bar-left: [sidebar-toggle] [logo]                  │
-│  ├── .top-bar-center: [nav-tabs 大盘研判/盯盘/回测/数据]     │
+│  ├── .top-bar-center: [二级 Tab：当前模块 16 子页之动态子集]  │
 │  └── .top-bar-right: [freshness-bar] [search-trigger] [bell] [user] │
-├──────────┬───────────────────────────────────────────────────┤
-│ Sidebar  │ MainView (flex:1, overflow:auto, min-width=0)     │
-│ (w=264)  │  ├── DashboardView（大盘研判页）                   │
-│  ├──     │  ├── WatchView（盯盘页）                          │
-│  ├──     │  ├── BacktestView（回测页）                        │
-│  └──     │  └── DataView（数据页）                            │
-├──────────┴───────────────────────────────────────────────────┤
+├────────────┬─────────────────────────────────────────────────┤
+│ SideModules│ MainView (flex:1, overflow:auto, min-width=0)   │
+│ (w=168px / │  ├── 看板 dash（mkt/ladder/sec）                │
+│  48px 轨   │  ├── 选股 watch（top/cmp）                      │
+│  6 模块    │  ├── 实盘 live（pos/attr/trade）                │
+│  @1000px   │  ├── 验证 bt（perf/siglib/paper）               │
+│            │  ├── 数据 data（ov/qc）                          │
+│            │  └── 设置 set（dp/tp/ui）                        │
+├────────────┴─────────────────────────────────────────────────┤
 │ BottomBar (h=280px)                                          │
 │  └── Tabs: 成交流水 / 消息流 / 策略状态                       │
 ├──────────────────────────────────────────────────────────────┤
-│ StockDetailDrawer (w=520px, z=1001, placement=right)        │
-│  └── Tabs: 走势 / 报价 / 消息 / 财务 / 建议 / 交易            │
+│ StockDetailDrawer (w=min(780px,92vw), z=1001, placement=right)│
+│  └── Tabs(5): K线+模型分 / 概况 / 财务 / 资讯 / 资金流        │
+│     （概况含原「建议」条件命中事实卡 C-4；资讯含消息+事件族+龙虎榜）│
 └──────────────────────────────────────────────────────────────┘
 ```
 
 - **z-index 梯度**：TopBar(100) < Sidebar(90) < Drawer mask(1000) < Modal mask(1000) < Drawer panel(1001) < Modal panel(1002)
-- **职责划分**：TopBar 导航/全局状态；Sidebar 标的池速览；MainView 四页签内容；BottomBar 流水/消息/策略；Drawer 股票详情全标签
+- **职责划分**：TopBar 二级子页导航/全局状态；SideModules 一级模块导航（MODULES 后端返回）；MainView 按模块:子页渲染；BottomBar 流水/消息/策略；Drawer 股票详情 5 页签
 
-### 2.2 响应式断点行为（当前只实现 ≥1200px）
+### 2.2 响应式断点行为（R7：1000/900 断点，DS-AR-070 #3）
 
 | 断点 | TopBar | Sidebar | MainView | BottomBar |
 |---|---|---|---|---|
-| ≥1200px | 完整 | 264px 展开 | flex:1 | 280px 完整 |
-| 768-1199px | 完整 | 64px 折叠 | flex:1 | 280px 完整 |
-| <768px | 横向滚动保底 | 不支持 | 不支持 | 不支持 |
+| ≥1000px | 完整 | 168px 展开 | flex:1 | 280px 完整 |
+| 900-999px | 完整 | 48px 图标轨（@media 收） | flex:1 | 280px 完整 |
+| <900px | 横向滚动保底（body min-width 1000） | 48px 图标轨 | 支持 | 支持 |
+
+> **R7 修订（DS-AR-070 #3 裁定）**：断点 1200/768 → **1000/900**（--bp-lg/--bp-md），随 DS-DEV-072 落地；body min-width 1280→1000。
 
 ### 2.3 四页签区块树
 
@@ -211,7 +223,7 @@
 
 | 卡类型 | 规格 | 间距消费 | 圆角 |
 |---|---|---|---|
-| 指数卡 | 190×96px，`--bg-card` 底，`--border-color` 边框 | 间距 16px 栅格 | `--radius-md`(6px) |
+| 指数卡 | 190×96px，`--bg-card` 底，`--border-color` 边框 | 间距 `calc(16px * var(--density))`（DS-DEV-073 密度化） | `--radius-md`(6px) |
 | 股票行卡 | 表格行，`height:28px`，行号/名称/现价/涨跌幅四列 | 间距 0（紧排） | 无（表格内） |
 | 告警横幅 | Alert 组件，message 13px / description 12px / icon 11px | `padding:8px 12px` | `--radius-sm`(4px) |
 | 操作建议卡 | **条件命中事实卡**（AR-066 C-4，B 项通过不返工）：只列触发条件事实，**禁建议价/止损/目标/方向词** | 卡片 12px 内边 | `--radius-md`(6px) |

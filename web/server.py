@@ -1615,6 +1615,46 @@ def fundflow(code: str, window_days: int = 20):
     }
 
 
+@app.get("/api/nav/modules")
+def nav_modules():
+    """DS-DEV-072 导航注册表（只读 schema，附件 §2.1 + DS-AR-070 #1 裁定）。
+
+    MODULES 是导航唯一可信来源（后端返回，前端禁写死——附件 §6 红线2）。
+    结构 {modules: [{key, title, desc, subs: [{key, label}]}]}；6 模块 16 子页。
+    """
+    modules = [
+        {"key": "dash", "title": "看板", "desc": "情绪与梯队概览", "subs": [
+            {"key": "mkt", "label": "市场总览"},
+            {"key": "ladder", "label": "连板梯队"},
+            {"key": "sec", "label": "板块与自选"},
+        ]},
+        {"key": "watch", "title": "选股", "desc": "模型批次与因子", "subs": [
+            {"key": "top", "label": "模型批次"},
+            {"key": "cmp", "label": "批次对比与因子"},
+        ]},
+        {"key": "live", "title": "实盘", "desc": "持仓与交易监控", "subs": [
+            {"key": "pos", "label": "持仓"},
+            {"key": "attr", "label": "盈亏与风险"},
+            {"key": "trade", "label": "交易与监控"},
+        ]},
+        {"key": "bt", "title": "验证", "desc": "回测与信号", "subs": [
+            {"key": "perf", "label": "回测绩效与参数"},
+            {"key": "siglib", "label": "信号库"},
+            {"key": "paper", "label": "模拟盘"},
+        ]},
+        {"key": "data", "title": "数据全景", "desc": "总览与质检", "subs": [
+            {"key": "ov", "label": "总览与调度"},
+            {"key": "qc", "label": "质检与新鲜度"},
+        ]},
+        {"key": "set", "title": "设置", "desc": "参数与显示", "subs": [
+            {"key": "dp", "label": "数据与质检"},
+            {"key": "tp", "label": "交易与风控"},
+            {"key": "ui", "label": "显示与交互"},
+        ]},
+    ]
+    return {"modules": modules, "verification_status": UNVERIFIED}
+
+
 @app.get("/api/finance")
 def finance(code: str):
     """DS-DEV-071 财务 tab（只读）：stock_consensus_eps 一致预期 EPS 摘要。

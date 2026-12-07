@@ -47,9 +47,9 @@ export const StockSearch: React.FC<StockSearchProps> = ({ open = false, onClose 
         allowClear
         enterButton="搜索"
       />
-      <div style={{ marginTop: 12, minHeight: 120 }}>
+      <div style={{ marginTop: 'calc(12px * var(--density))', minHeight: 120 }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: 24 }}><Spin /></div>
+          <div style={{ textAlign: 'center', padding: 'calc(24px * var(--density))' }}><Spin /></div>
         ) : !searched ? (
           <Empty description="输入代码或名称检索（如 600519 / 茅台）" image={Empty.PRESENTED_IMAGE_SIMPLE} />
         ) : results.length === 0 ? (

@@ -2,13 +2,16 @@
  *
  * 依 state.activeTab 渲染 DashboardView/WatchView/BacktestView/DataView
  * 开发者模式下额外渲染 dev_quant/strategy 等技术页面
+ * DS-DEV-072 ⑧：子页首次进入渲染 3 行骨架屏 shimmer（附件 §4.2 flashSkeleton），数据到达后替换
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { DashboardView } from './DashboardView';
 import { WatchView } from './WatchView';
 import { BacktestView } from './BacktestView';
 import { DataView } from './DataView';
+import { SettingsView } from './SettingsView';
+import { Skeleton } from 'antd';
 import { QUANT } from '../copy';
 
 function DevPage({ key }: { key: string }) {
@@ -20,16 +23,16 @@ function DevPage({ key }: { key: string }) {
     dev_postclose: '盘后选股 / 盯盘',
   };
   return (
-    <div style={{ padding: 24, color: 'var(--text-muted)' }}>
-      <h2 style={{ fontSize: 18, marginBottom: 12 }}>{labels[key] ?? key}</h2>
-      <div style={{ border: '1px dashed var(--border-light)', borderRadius: 6, padding: 16, background: 'var(--bg-tertiary)' }}>
+    <div style={{ padding: 'calc(24px * var(--density))', color: 'var(--text-muted)' }}>
+      <h2 style={{ fontSize: 18, marginBottom: 'calc(12px * var(--density))' }}>{labels[key] ?? key}</h2>
+      <div style={{ border: '1px dashed var(--border-light)', borderRadius: 6, padding: 'calc(16px * var(--density))', background: 'var(--bg-tertiary)' }}>
         {key === 'dev_quant' && (
           <>
-            <div style={{ marginBottom: 8, fontSize: 13 }}>{QUANT.desc}</div>
-            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--color-red)' }}>{QUANT.hint}</div>
+            <div style={{ marginBottom: 'calc(8px * var(--density))', fontSize: 13 }}>{QUANT.desc}</div>
+            <div style={{ marginTop: 'calc(8px * var(--density))', fontSize: 12, color: 'var(--color-red)' }}>{QUANT.hint}</div>
           </>
         )}
-        <div style={{ marginTop: 12, fontSize: 'var(--fs-11)', color: 'var(--text-muted)' }}>开发者模式页签 · 仅供技术参考</div>
+        <div style={{ marginTop: 'calc(12px * var(--density))', fontSize: 'var(--fs-11)', color: 'var(--text-muted)' }}>开发者模式页签 · 仅供技术参考</div>
       </div>
     </div>
   );
@@ -37,12 +40,20 @@ function DevPage({ key }: { key: string }) {
 
 export const MainView: React.FC = () => {
   const { state } = useApp();
+  // DS-DEV-072 ⑧：子页切换骨架屏（首进 shimmer 3 行，~350ms 后替换为真实页；同一 key 不重复）
+  const [skeletonKey, setSkeletonKey] = useState<string | null>(state.activeTab);
+  useEffect(() => {
+    setSkeletonKey(state.activeTab);
+    const t = setTimeout(() => setSkeletonKey(null), 350);
+    return () => clearTimeout(t);
+  }, [state.activeTab]);
 
   const renderContent = () => {
     switch (state.activeTab) {
       case 'watch': return <WatchView />;
       case 'backtest': return <BacktestView />;
       case 'data': return <DataView />;
+      case 'settings': return <SettingsView />;
       case 'dashboard':
       default:
         // 开发者模式下的技术页签
@@ -53,6 +64,13 @@ export const MainView: React.FC = () => {
     }
   };
 
+  if (skeletonKey === state.activeTab) {
+    return (
+      <div className="main-view-content" data-testid="page-skeleton" aria-busy="true">
+        <Skeleton active paragraph={{ rows: 3, width: ['90%', '75%', '60%'] }} title={false} style={{ padding: 'calc(16px * var(--density))' }} />
+      </div>
+    );
+  }
   return <div className="main-view-content">{renderContent()}</div>;
 };
 

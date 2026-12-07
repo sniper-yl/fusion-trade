@@ -1,73 +1,69 @@
-/** Sidebar - 标的池速览（DS-DEV-039 X-4：一级导航单套归 TopBar，Sidebar 不再放导航）
+/** Sidebar - 一级业务模块导航（DS-DEV-072 #1，DS-AR-070 #1 裁定采纳 to-be 两级导航）
  *
- * 原型 v5 sidebar = 标的池（264px 宽、32px 行高、名称+代码+现价+涨跌幅单行网格）。
- * 点击触发 SELECT_STOCK 联动个股抽屉。
+ * 模块/子页清单由后端 /api/nav/modules 返回（MODULES 唯一可信来源，附件 §6 红线2 前端禁写死）。
+ * 平铺 6 项（看板/选股/实盘/验证/数据/设置），每项名称在上、描述小字在下；
+ * 不加分组标题（附件 §3.2 已推翻「分组标题」做法）。
+ * 1000px 以下收为 48px 图标轨（--bp-lg 断点，附件 §4.1/#3 裁定）。
+ * as-is「标的池速览」结构已废止（DS-AR-070 #1）；watchlist 数据由各业务子页承载。
  */
-import React from 'react';
-import { Layout, Empty } from 'antd';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../api';
+
+export interface NavModule {
+  key: string;
+  title: string;
+  desc: string;
+  subs: { key: string; label: string }[];
+}
+
+// MODULE_VIEW：模块默认落地的 legacy 视图（MainView 按 activeTab 渲染；不写死清单只映射视图）
+const MODULE_VIEW: Record<string, string> = {
+  dash: 'dashboard', watch: 'watch', live: 'watch', bt: 'backtest', data: 'data', set: 'settings',
+};
 
 export const Sidebar: React.FC = () => {
   const { state, dispatch } = useApp();
+  const [modules, setModules] = useState<NavModule[]>([]);
+
+  useEffect(() => {
+    // MODULES 后端返回（R2：前端不写死）；失败=空态如实（不 mock 模块清单）
+    api.navModules()
+      .then((r) => setModules(r.modules ?? []))
+      .catch(() => setModules([]));
+  }, []);
+
+  const go = (m: NavModule) => {
+    const firstSub = m.subs[0]?.key ?? '';
+    dispatch({
+      type: 'SET_NAV',
+      module: m.key,
+      sub: firstSub,
+      view: (MODULE_VIEW[m.key] ?? 'dashboard') as any,
+    });
+  };
 
   return (
-    <Layout.Sider
-      trigger={null}
-      collapsed={state.sidebarCollapsed}
-      theme="light"
-      style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border-light)', overflow: 'auto', width: 'var(--sidebar-expanded)' }}
-    >
-      <div style={{ padding: 'var(--space-8) 12px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-8)' }}>
-        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>标的池</span>
-        <small style={{ fontSize: 11, color: 'var(--text-muted)' }}>{state.watchlist.length} 只</small>
-      </div>
-      {/* 表头一次、sticky：11px，列宽对齐原型 stock-list-head */}
-      <div style={{ padding: 'var(--space-4) 12px', fontSize: 'var(--fs-11)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 56px 56px', gap: 'var(--space-6)', position: 'sticky', top: 0, background: 'var(--bg-secondary)', zIndex: 1 }}>
-        <span>名称 / 代码</span>
-        <span style={{ textAlign: 'right' }}>现价</span>
-        <span style={{ textAlign: 'right' }}>涨跌幅</span>
-      </div>
-      {/* R-1 (DS-DEV-030)：消费 state.watchlist（修"只写不读"断链）；空态如实展示，禁 mock */}
-      {state.watchlist.length > 0 ? (
-        state.watchlist.map((w) => (
-          <div
-            key={w.code}
-            className="stock-item"
-            onClick={() => dispatch({ type: 'SELECT_STOCK', code: w.code, source: 'sidebar' })}
-            style={{
-              height: 32,
-              padding: '0 12px',
-              cursor: 'pointer',
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0,1fr) 56px 56px',
-              gap: 6,
-              alignItems: 'center',
-              borderBottom: '1px solid var(--border-light)',
-              borderLeft: state.selectedCode === w.code ? '2px solid var(--color-blue)' : '2px solid transparent',
-              background: state.selectedCode === w.code ? 'var(--color-blue-soft)' : 'transparent',
-              fontVariantNumeric: 'tabular-nums',
-              letterSpacing: 0,
-            }}
+    <aside className="side-modules" aria-label="一级业务模块导航">
+      {modules.length > 0 ? (
+        modules.map((m) => (
+          <button
+            key={m.key}
+            className={`side-module ${state.activeModule === m.key ? 'active' : ''}`}
+            aria-current={state.activeModule === m.key ? 'page' : undefined}
+            onClick={() => go(m)}
+            title={m.title}
           >
-            <span style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {w.name || w.code}
-              <i style={{ fontStyle: 'normal', color: 'var(--text-muted)', fontSize: 11, marginLeft: 6 }}>{w.code}</i>
-            </span>
-            <span style={{ textAlign: 'right', fontSize: 12, fontWeight: 500 }}>{Number(w.price ?? 0).toFixed(2)}</span>
-            <span style={{ textAlign: 'right', fontSize: 12, color: w.changePct >= 0 ? 'var(--color-red)' : 'var(--color-green)' }}>
-              {w.changePct >= 0 ? '+' : ''}{w.changePct.toFixed(2)}%
-            </span>
-          </div>
+            <span className="side-module-title">{m.title}</span>
+            <span className="side-module-desc">{m.desc}</span>
+          </button>
         ))
       ) : (
-        <Empty
-          description="暂无自选股"
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          className="empty-none"
-          style={{ marginTop: 40 }}
-        />
+        <div className="side-module-empty" style={{ fontSize: 11, color: 'var(--text-muted)', padding: 'calc(12px * var(--density))' }}>
+          导航加载中…
+        </div>
       )}
-    </Layout.Sider>
+    </aside>
   );
 };
 

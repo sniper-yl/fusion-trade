@@ -21,16 +21,11 @@ interface ChartProps {
   width?: string;
   onCodeChange?: (code: string) => void;
   availableCodes?: string[];
-  resolution?: string;
-  onResolutionChange?: (res: string) => void;
+  // DS-DEV-072 R6：周期切换选择器已移除——多周期 K 线本轮不做（附件 §5.3），UI 只保留日K，
+  // 不留半成品占位（原 RESOLUTIONS 5d/1w/1m 假切换：onResolutionChange 无父组件接线，切了不生效）
   // DS-DEV-066：事件标记层（解禁/停复牌/披露日程/业绩预告/增减持/户数——图上 markLine 竖线）
   events?: { type: string; date: string; desc: string }[];
 }
-
-const RESOLUTIONS = ['1d', '5d', '1w', '1m'];
-const RESOLUTION_LABELS: Record<string, string> = {
-  '1d': '日K', '5d': '5日', '1w': '周K', '1m': '月K',
-};
 
 const INDICATOR_TEMPLATES: Record<string, string[]> = {
   '短线盯盘': ['MA5', 'MA10', 'MA20', 'VOL', 'MACD'],
@@ -80,8 +75,6 @@ export const TradingChart: React.FC<ChartProps> = ({
   width = '100%',
   onCodeChange,
   availableCodes = [],
-  resolution = '1d',
-  onResolutionChange,
   events = [],
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -223,10 +216,6 @@ export const TradingChart: React.FC<ChartProps> = ({
     };
   }, [data, showIndicators, height]);
 
-  const handleResolutionChange = (res: string) => {
-    if (onResolutionChange) onResolutionChange(res);
-  };
-
   const toggleIndicator = (name: string) => {
     setShowIndicators((prev) => {
       const next = prev.includes(name) ? prev.filter(i => i !== name) : [...prev, name];
@@ -250,7 +239,7 @@ export const TradingChart: React.FC<ChartProps> = ({
   return (
     <Card style={{ width, height: height + 60 }}>
       {/* 顶部工具栏 */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, padding: '0 8px', flexWrap: 'wrap', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'calc(8px * var(--density))', padding: '0 calc(8px * var(--density))', flexWrap: 'wrap', gap: 'calc(8px * var(--density))' }}>
         <Space wrap>
           <Select
             style={{ width: 140 }}
@@ -259,12 +248,6 @@ export const TradingChart: React.FC<ChartProps> = ({
             onChange={v => onCodeChange?.(v)}
             placeholder="选择标的"
             showSearch
-          />
-          <Select
-            style={{ width: 80 }}
-            value={resolution}
-            options={RESOLUTIONS.map(r => ({ value: r, label: RESOLUTION_LABELS[r] }))}
-            onChange={handleResolutionChange}
           />
           <Select
             style={{ width: 120 }}
@@ -279,7 +262,7 @@ export const TradingChart: React.FC<ChartProps> = ({
                 closable
                 onClose={(e) => { e.preventDefault(); toggleIndicator(ind); }}
                 color={showIndicators.includes(ind) ? 'blue' : 'default'}
-                style={{ marginLeft: 4, cursor: 'pointer' }}
+                style={{ marginLeft: 'calc(4px * var(--density))', cursor: 'pointer' }}
               >
                 {ind}
               </Tag>

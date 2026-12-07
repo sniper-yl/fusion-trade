@@ -5,18 +5,29 @@ import React, { createContext, useContext, useReducer, ReactNode } from 'react';
 
 // ============ 状态类型 ============
 
-export type DrawerTab = 'chart' | 'quote' | 'news' | 'finance' | 'advice' | 'trade';
+// DS-DEV-072 #7（DS-AR-070 #7 裁定）：抽屉收敛 5 页签 K线+模型分/概况/财务/资讯/资金流
+export type DrawerTab = 'chart' | 'overview' | 'finance' | 'news' | 'fundflow';
 export type LayoutMode = 'full' | 'sidebar-collapsed' | 'mobile';
 export type AlertLevel = 'red' | 'orange' | 'yellow' | 'blue';
-export type MainTab = 'dashboard' | 'watch' | 'backtest' | 'data';
+export type MainTab = 'dashboard' | 'watch' | 'backtest' | 'data' | 'settings';
+
+// DS-DEV-072 #1（DS-AR-070 #1 裁定）：两级导航状态——侧栏一级 6 模块 + 顶部二级 16 子页
+// 模块/子页清单由后端 /api/nav/modules 返回（MODULES 唯一可信来源，前端禁写死）
+export interface NavState {
+  activeModule: string; // 'dash' | 'watch' | 'live' | 'bt' | 'data' | 'set'（以后端注册表为准）
+  activeSub: string;    // 子页 key（mkt/ladder/sec/top/cmp/...）
+}
 
 export interface AppState {
   // 核心选中态（全链路联动）
   selectedCode: string | null;
   drawerOpen: boolean;
   drawerTab: DrawerTab;
-  // 主页签
+  // 主页签（legacy：MainView 仍按 activeTab 渲染视图；SET_NAV 会同步映射）
   activeTab: MainTab;
+  // DS-DEV-072：两级导航（模块:子页，DS-AR-070 #1 裁定采纳 to-be）
+  activeModule: string;
+  activeSub: string;
   // UI 状态
   sidebarCollapsed: boolean;
   layoutMode: LayoutMode;
@@ -65,6 +76,7 @@ export type AppAction =
   | { type: 'SET_DRAWER_OPEN'; open: boolean }
   | { type: 'SET_DRAWER_TAB'; tab: DrawerTab }
   | { type: 'SET_ACTIVE_TAB'; tab: MainTab }
+  | { type: 'SET_NAV'; module: string; sub: string; view: MainTab }
   | { type: 'SET_SIDEBAR_COLLAPSED'; collapsed: boolean }
   | { type: 'SET_LAYOUT_MODE'; mode: LayoutMode }
   | { type: 'SET_DEV_MODE'; devMode: boolean }
@@ -90,6 +102,9 @@ const initialState: AppState = {
   drawerOpen: false,
   drawerTab: 'chart',
   activeTab: 'dashboard',
+  // DS-DEV-072 #1：两级导航初始（默认看板-市场总览）
+  activeModule: 'dash',
+  activeSub: 'mkt',
   sidebarCollapsed: false,
   layoutMode: 'full',
   devMode: false,
@@ -121,6 +136,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, drawerTab: action.tab };
     case 'SET_ACTIVE_TAB':
       return { ...state, activeTab: action.tab };
+    case 'SET_NAV':
+      // DS-DEV-072 #1：模块:子页 切换；view 同步 legacy activeTab（MainView 视图路由不变）
+      return { ...state, activeModule: action.module, activeSub: action.sub, activeTab: action.view };
     case 'SET_SIDEBAR_COLLAPSED':
       return { ...state, sidebarCollapsed: action.collapsed };
     case 'SET_LAYOUT_MODE':

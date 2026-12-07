@@ -1,8 +1,9 @@
-/** StockDetailDrawer - 股票详情抽屉（全局单例，6 标签页）
+/** StockDetailDrawer - 股票详情抽屉（全局单例，DS-DEV-072 #7 裁定 5 标签页）
  *
- * 点击任意股票名打开：走势/报价/消息/财务/建议/交易
- * 消费 /api/watch /api/panorama /api/sim/trades /api/review + POST /api/trades
- * 消息源为空态（禁 mock，裁定 §五2 前台禁令）
+ * 5 页签（DS-AR-070 #7 裁定）：K线+模型分/概况/财务/资讯/资金流
+ * 概况 = 原报价 + 建议（条件命中事实卡，C-4 口径）+ 板块归属；资讯 = 消息 + 事件族 + 龙虎榜
+ * 消费 /api/panorama /api/events /api/lhb /api/fundflow /api/sector /api/finance + TradingChart
+ * 空态禁 mock（裁定 §五2 前台禁令）
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Drawer, Tabs, Card, Tag, Button, Space, Empty, Spin, Typography, Descriptions, InputNumber, Table, Divider, Select } from 'antd';
@@ -116,7 +117,7 @@ export const StockDetailDrawer: React.FC = () => {
       {!code && <Empty description="点击任意股票打开详情" />}
       {code && (
         <Tabs activeKey={state.drawerTab} onChange={(tab) => dispatch({ type: 'SET_DRAWER_TAB', tab: tab as any })} items={[
-          { key: 'chart', label: '走势', children: (
+          { key: 'chart', label: 'K线+模型分', children: (
             panorama?.kline ? (
               <TradingChart
                 code={code}
@@ -128,215 +129,54 @@ export const StockDetailDrawer: React.FC = () => {
               />
             ) : <Empty description="暂无 K 线数据" />
           )},
-          { key: 'quote', label: '报价', children: (
-            <Empty description="实时行情待接入" />
-          )},
-          { key: 'news', label: '消息', children: (
+          { key: 'overview', label: '概况', children: (
             <div>
-            {panorama?.events && panorama.events.length > 0 ? (
-              panorama.events.map((e: any, i: number) => (
-                <Card key={i} size="small" style={{ marginBottom: 8, borderLeft: `3px solid ${e.tone === '利好' ? '#c62828' : e.tone === '利空' ? '#1b8b3a' : '#d97400'}` }}>
-                  <Tag>{e.type}</Tag>
-                  <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
-                  <Text>{e.desc}</Text>
-                </Card>
-              ))
-            ) : panorama?.events_note ? (
-              // DS-DEV-038 R-1：无近期事件 → 明确截止日文案，不以空列表冒充正常
-              <Empty description={panorama.events_note} />
-            ) : <Empty description="暂无消息" />}
-            {panorama?.stale_events && panorama.stale_events.length > 0 ? (
-              <div style={{ marginTop: 8 }}>
-                <Caption text={`历史事件（超 ${5} 交易日未更新，非近期）`} />
-                {panorama.stale_events.map((e: any, i: number) => (
-                  <Card key={i} size="small" style={{ marginBottom: 8, opacity: 0.75 }}>
-                    <Tag>{e.type}</Tag>
-                    <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
-                    <Text>{e.desc}</Text>
-                  </Card>
-                ))}
-              </div>
-            ) : null}
-            {/* DS-DEV-066：事件族日历（解禁/停复牌/披露/业绩预告/增减持/户数——近90日+未来60日） */}
-            {eventsData && eventsData.events.length > 0 ? (
-              <div style={{ marginTop: 12 }}>
-                <Caption text={`事件日历（${eventsData.window.start} ~ ${eventsData.window.end}）`} />
-                {eventsData.events.map((e: any, i: number) => (
-                  <Card key={i} size="small" style={{ marginBottom: 6 }}>
-                    <Space>
-                      <Tag>{e.type}</Tag>
-                      <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
-                      {e.source_tag || e.source ? <Text type="secondary" style={{ fontSize: 10 }}>· {e.source_tag || e.source}</Text> : null}
+              {/* 建议页签迁移：技术面条件命中事实卡（C-4：只列触发条件事实，禁建议价/止损/目标/方向词） */}
+              {panorama?.basis && panorama.basis.length > 0 ? (
+                <div>
+                  <Caption text="技术面条件命中 · 现算自行情 · 非选股依据 · 不构成操作建议" />
+                  {panorama.basis.map((b: string, i: number) => (
+                    <Card key={i} size="small" style={{ marginBottom: 'calc(8px * var(--density))' }}>
+                      <Text>{b}</Text>
+                    </Card>
+                  ))}
+                </div>
+              ) : <Empty description="暂无研判" />}
+              {/* 板块归属迁移（DS-DEV-070 成果保留：行业+概念+板块指数） */}
+              {sectorData && (sectorData.industry || sectorData.concepts?.length > 0) ? (
+                <div style={{ marginTop: 'calc(12px * var(--density))' }}>
+                  <Caption text="所属板块（事实归属，禁轮动/资金流向推断）" />
+                  {sectorData.industry ? (
+                    <Card size="small" style={{ marginBottom: 'calc(8px * var(--density))' }}>
+                      <Caption text={`所属行业（source: ${sectorData.industry.source_tag || '—'} · 快照 ${sectorData.industry.snapshot_date || '—'}）`} />
+                      <Space size={4} wrap>
+                        {sectorData.industry.tdx_l1 ? <Tag>通达信：{[sectorData.industry.tdx_l1, sectorData.industry.tdx_l2, sectorData.industry.tdx_l3].filter(Boolean).join(' / ')}</Tag> : null}
+                        {sectorData.industry.sw_l1 ? <Tag>申万：{[sectorData.industry.sw_l1, sectorData.industry.sw_l2, sectorData.industry.sw_l3].filter(Boolean).join(' / ')}</Tag> : null}
+                      </Space>
+                    </Card>
+                  ) : null}
+                  <Caption text={`所属概念板块（${sectorData.concept_cnt ?? 0} 个，全列展示）`} />
+                  {sectorData.concepts?.length > 0 ? (
+                    <Space size={4} wrap>
+                      {sectorData.concepts.map((c: any) => (
+                        <Tag key={c.block_code} title={`code: ${c.block_code} · vendor: ${c.vendor ?? '—'} · source: ${c.source_tag ?? '—'} · 快照: ${c.snapshot_date ?? '—'}`}>
+                          {c.block_name}
+                        </Tag>
+                      ))}
                     </Space>
-                    <Text style={{ fontSize: 12 }}>{e.desc}</Text>
-                  </Card>
-                ))}
-              </div>
-            ) : eventsData ? (
-              <Empty description="该窗口内无事件记录" style={{ marginTop: 12 }} />
-            ) : null}
-            {/* DS-DEV-066：一致预期 EPS（口径不足则空态） */}
-            {eventsData && eventsData.consensus && eventsData.consensus.length > 0 ? (
-              <div style={{ marginTop: 12 }}>
-                <Caption text="一致预期 EPS（机构覆盖数 + 区间）" />
-                {eventsData.consensus.map((c: any, i: number) => (
-                  <Card key={i} size="small" style={{ marginBottom: 6 }}>
-                    <Space>
-                      <Text strong>{c.year}年</Text>
-                      <Text type="secondary" style={{ fontSize: 11 }}>{c.institution_cnt} 家机构</Text>
-                      <Text>{c.eps_mean != null ? `均值 ${c.eps_mean}` : '均值 —'}</Text>
-                      <Text type="secondary" style={{ fontSize: 11 }}>
-                        区间 {c.eps_min ?? '—'} ~ {c.eps_max ?? '—'}
-                      </Text>
-                    </Space>
-                  </Card>
-                ))}
-              </div>
-            ) : null}
+                  ) : (
+                    <Empty description="该股无概念映射（如实空态）" />
+                  )}
+                  <div style={{ marginTop: 'calc(8px * var(--density))', fontSize: 11, color: 'var(--text-muted)' }}>
+                    事实归属呈现（hover 标签可见 code/vendor/source），不含轮动预测或资金流向解读
+                  </div>
+                  <div style={{ marginTop: 'calc(12px * var(--density))' }}>
+                    <SectorIndexList />
+                  </div>
+                </div>
+              ) : null}
             </div>
           )},
-          // DS-DEV-068：龙虎榜 tab（事实记录与计数，禁结论推断；近 1 年窗口）
-          { key: 'lhb', label: '龙虎榜', children: (
-            lhbData && (lhbData.details?.length > 0 || lhbData.seats?.length > 0) ? (
-              <div>
-                <Caption text={`龙虎榜记录（${lhbData.window_start} 起，事实记录与计数，不构成解读）`} />
-                {/* 上榜明细 */}
-                <Table
-                  rowKey={(r: any) => `${r.trade_date}-${r.reason}`}
-                  size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }}
-                  dataSource={lhbData.details}
-                  columns={[
-                    { title: '日期', dataIndex: 'trade_date', width: 96 },
-                    { title: '上榜原因', dataIndex: 'reason' },
-                    { title: '涨跌幅%', render: (_: any, r: any) => `${Number(r.pct_chg ?? 0).toFixed(2)}` },
-                    { title: '净买(万)', render: (_: any, r: any) => r.net_buy_amt != null ? (Number(r.net_buy_amt) / 10000).toFixed(0) : '—' },
-                  ]}
-                />
-                <Divider />
-                {/* 买卖席位（席位别名归一展示，原名 tooltip） */}
-                <Table
-                  rowKey={(r: any) => `${r.trade_date}-${r.direction}-${r.rank}-${r.seat_name}`}
-                  size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }}
-                  dataSource={lhbData.seats}
-                  columns={[
-                    { title: '日期', dataIndex: 'trade_date', width: 96 },
-                    { title: '方向', dataIndex: 'direction', width: 56 },
-                    { title: '席位', render: (_: any, r: any) => {
-                      const canonical = lhbData.alias_map?.[r.seat_uid];
-                      return canonical ? (
-                        <span title={`原始名：${r.seat_name}`}>{canonical} <Tag style={{ fontSize: 10 }}>原名</Tag></span>
-                      ) : r.seat_name;
-                    } },
-                    { title: '净额(万)', render: (_: any, r: any) => r.net_amt != null ? (Number(r.net_amt) / 10000).toFixed(0) : '—' },
-                  ]}
-                />
-                {/* 席位联动事实计数（近 1 年上榜次数，禁"游资实力/胜率"推断） */}
-                {lhbData.seat_counters && lhbData.seat_counters.length > 0 && (
-                  <>
-                    <Divider />
-                    <Caption text="席位近 1 年上榜次数（事实计数，不含任何评价）" />
-                    <Table
-                      rowKey="seat_name" size="small" bordered pagination={false}
-                      dataSource={lhbData.seat_counters}
-                      columns={[
-                        { title: '席位', dataIndex: 'seat_name' },
-                        { title: '上榜次数', dataIndex: 'count' },
-                        { title: '涉及天数', dataIndex: 'days' },
-                      ]}
-                    />
-                  </>
-                )}
-                {/* 机构席位画像（字段充分则表格化） */}
-                {lhbData.portrait && lhbData.portrait.length > 0 && (
-                  <>
-                    <Divider />
-                    <Caption text="机构席位画像（日度事实）" />
-                    <Table
-                      rowKey="trade_date" size="small" bordered pagination={{ pageSize: 5, showSizeChanger: false }}
-                      dataSource={lhbData.portrait}
-                      columns={[
-                        { title: '日期', dataIndex: 'trade_date' },
-                        { title: '机构买行', dataIndex: 'inst_buy_rows' },
-                        { title: '机构卖行', dataIndex: 'inst_sell_rows' },
-                        { title: '机构净额', render: (_: any, r: any) => r.inst_net_amt != null ? (Number(r.inst_net_amt) / 10000).toFixed(0) : '—' },
-                      ]}
-                    />
-                  </>
-                )}
-              </div>
-            ) : lhbData ? (
-              <Empty description="该股近 1 年无龙虎榜记录" />
-            ) : <Empty description="龙虎榜数据加载中…" />
-          )},
-          // DS-DEV-069：资金流四档结构（近 N 日，事实数值，禁"主力流入=看涨"类解读）
-          { key: 'fundflow', label: '资金流', children: (
-            ffData && ffData.series?.length > 0 ? (
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    四档净流入（万元）· 主力净流入（右轴）
-                  </span>
-                  <Space size={8}>
-                    <Select
-                      size="small" value={ffWindow} onChange={switchFfWindow}
-                      style={{ width: 100 }}
-                      options={[10, 20, 60].map(d => ({ value: d, label: `近 ${d} 日` }))}
-                    />
-                  </Space>
-                </div>
-                <div ref={ffChartRef} style={{ height: 260, width: '100%' }} />
-                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
-                  source: {ffData.sources?.join(' / ') || '—'} · as_of: {ffData.as_of || '—'} ·
-                  窗口 {ffData.window_days} 日 · {ffData.series.length} 条
-                </div>
-                <div style={{ marginTop: 4, fontSize: 11, color: 'var(--text-muted)' }}>
-                  事实数值呈现，不含任何动向解读（事实台账版口径）
-                </div>
-              </div>
-            ) : ffData ? (
-              <Empty description="该股窗口内无资金流数据（如实空态）" />
-            ) : <Empty description="资金流数据加载中…" />
-          )},
-          // DS-DEV-070：板块标签（事实归属，禁板块轮动/资金流向类推断）
-          { key: 'sector', label: '板块', children: (
-            sectorData && (sectorData.industry || sectorData.concepts?.length > 0) ? (
-              <div>
-                {/* 所属行业（stock_industry tdx/sw 路径，source_tag 如实） */}
-                {sectorData.industry ? (
-                  <Card size="small" style={{ marginBottom: 8 }}>
-                    <Caption text={`所属行业（source: ${sectorData.industry.source_tag || '—'} · 快照 ${sectorData.industry.snapshot_date || '—'}）`} />
-                    <Space size={4} wrap>
-                      {sectorData.industry.tdx_l1 ? <Tag>通达信：{[sectorData.industry.tdx_l1, sectorData.industry.tdx_l2, sectorData.industry.tdx_l3].filter(Boolean).join(' / ')}</Tag> : null}
-                      {sectorData.industry.sw_l1 ? <Tag>申万：{[sectorData.industry.sw_l1, sectorData.industry.sw_l2, sectorData.industry.sw_l3].filter(Boolean).join(' / ')}</Tag> : null}
-                    </Space>
-                  </Card>
-                ) : null}
-                {/* 概念标签（membership ⋈ concept_block 全列不禁截断，vendor/source 如实） */}
-                <Caption text={`所属概念板块（${sectorData.concept_cnt ?? 0} 个，全列展示）`} />
-                {sectorData.concepts?.length > 0 ? (
-                  <Space size={4} wrap>
-                    {sectorData.concepts.map((c: any) => (
-                      <Tag key={c.block_code} title={`code: ${c.block_code} · vendor: ${c.vendor ?? '—'} · source: ${c.source_tag ?? '—'} · 快照: ${c.snapshot_date ?? '—'}`}>
-                        {c.block_name}
-                      </Tag>
-                    ))}
-                  </Space>
-                ) : (
-                  <Empty description="该股无概念映射（如实空态）" />
-                )}
-                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-muted)' }}>
-                  事实归属呈现（hover 标签可见 code/vendor/source），不含轮动预测或资金流向解读
-                </div>
-                {/* DS-DEV-070：板块指数速览（zs_index 880xxx，as_of 如实，个股页挂载——派单 §一.2 允许） */}
-                <div style={{ marginTop: 12 }}>
-                  <SectorIndexList />
-                </div>
-              </div>
-            ) : sectorData ? (
-              <Empty description="该股无行业/概念归属记录（如实空态）" />
-            ) : <Empty description="板块数据加载中…" />
-          )},
-          // DS-DEV-071：财务 tab（一致预期 EPS 摘要，事实数值禁编造口径；量薄空态如实）
           { key: 'finance', label: '财务', children: (
             financeData && financeData.consensus?.length > 0 ? (
               <div>
@@ -359,11 +199,11 @@ export const StockDetailDrawer: React.FC = () => {
                     { title: '口径', dataIndex: 'source', render: (v: string | null) => v || '—' },
                   ]}
                 />
-                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ marginTop: 'calc(8px * var(--density))', fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                   source: {financeData.consensus.map((c: any) => c.source).filter((v: string | null, i: number, a: any[]) => a.findIndex(x => x === v) === i).join(' / ') || '—'} ·
                   as_of: {financeData.consensus[0]?.as_of || '—'} · fetch_date: {financeData.consensus[0]?.fetch_date || '—'}
                 </div>
-                <div style={{ marginTop: 4, fontSize: 11, color: 'var(--text-muted)' }}>
+                <div style={{ marginTop: 'calc(4px * var(--density))', fontSize: 11, color: 'var(--text-muted)' }}>
                   一致预期为机构汇总事实值（口径 source 如实），不构成盈利预测建议
                 </div>
               </div>
@@ -371,26 +211,130 @@ export const StockDetailDrawer: React.FC = () => {
               <Empty description="暂无一致预期数据（如实空态，禁 mock）" />
             ) : <Empty description="财务数据加载中…" />
           )},
-          { key: 'advice', label: '建议', children: (
-            panorama?.basis && panorama.basis.length > 0 ? (
-              <div>
-                <Caption text="技术面条件命中 · 现算自行情 · 非选股依据 · 不构成操作建议" />
-                {panorama.basis.map((b: string, i: number) => (
-                  <Card key={i} size="small" style={{ marginBottom: 8 }}>
-                    <Text>{b}</Text>
+          { key: 'news', label: '资讯', children: (
+            <div>
+            {panorama?.events && panorama.events.length > 0 ? (
+              panorama.events.map((e: any, i: number) => (
+                <Card key={i} size="small" style={{ marginBottom: 'calc(8px * var(--density))', borderLeft: `3px solid ${e.tone === '利好' ? '#c62828' : e.tone === '利空' ? '#1b8b3a' : '#d97400'}` }}>
+                  <Tag>{e.type}</Tag>
+                  <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
+                  <Text>{e.desc}</Text>
+                </Card>
+              ))
+            ) : panorama?.events_note ? (
+              // DS-DEV-038 R-1：无近期事件 → 明确截止日文案，不以空列表冒充正常
+              <Empty description={panorama.events_note} />
+            ) : <Empty description="暂无消息" />}
+            {panorama?.stale_events && panorama.stale_events.length > 0 ? (
+              <div style={{ marginTop: 'calc(8px * var(--density))' }}>
+                <Caption text={`历史事件（超 ${5} 交易日未更新，非近期）`} />
+                {panorama.stale_events.map((e: any, i: number) => (
+                  <Card key={i} size="small" style={{ marginBottom: 'calc(8px * var(--density))', opacity: 0.75 }}>
+                    <Tag>{e.type}</Tag>
+                    <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
+                    <Text>{e.desc}</Text>
                   </Card>
                 ))}
               </div>
-            ) : <Empty description="暂无研判" />
+            ) : null}
+            {/* DS-DEV-066：事件族日历（解禁/停复牌/披露/业绩预告/增减持/户数——近90日+未来60日） */}
+            {eventsData && eventsData.events.length > 0 ? (
+              <div style={{ marginTop: 'calc(12px * var(--density))' }}>
+                <Caption text={`事件日历（${eventsData.window.start} ~ ${eventsData.window.end}）`} />
+                {eventsData.events.map((e: any, i: number) => (
+                  <Card key={i} size="small" style={{ marginBottom: 'calc(6px * var(--density))' }}>
+                    <Space>
+                      <Tag>{e.type}</Tag>
+                      <Text type="secondary" style={{ fontSize: 11 }}>{e.date}</Text>
+                      {e.source_tag || e.source ? <Text type="secondary" style={{ fontSize: 10 }}>· {e.source_tag || e.source}</Text> : null}
+                    </Space>
+                    <Text style={{ fontSize: 12 }}>{e.desc}</Text>
+                  </Card>
+                ))}
+              </div>
+            ) : eventsData ? (
+              <Empty description="该窗口内无事件记录" style={{ marginTop: 'calc(12px * var(--density))' }} />
+            ) : null}
+            {/* DS-DEV-072 #7 资讯页签并入龙虎榜（DS-DEV-068 成果保留：明细/席位/计数/画像，事实记录禁推断） */}
+            {lhbData && (lhbData.details?.length > 0 || lhbData.seats?.length > 0) ? (
+              <div style={{ marginTop: 'calc(12px * var(--density))' }}>
+                <Caption text={`龙虎榜记录（${lhbData.window_start} 起，事实记录与计数，不构成解读）`} />
+                <Table
+                  rowKey={(r: any) => `${r.trade_date}-${r.reason}`}
+                  size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }}
+                  dataSource={lhbData.details}
+                  columns={[
+                    { title: '日期', dataIndex: 'trade_date', width: 96 },
+                    { title: '上榜原因', dataIndex: 'reason' },
+                    { title: '涨跌幅%', render: (_: any, r: any) => `${Number(r.pct_chg ?? 0).toFixed(2)}` },
+                    { title: '净买(万)', render: (_: any, r: any) => r.net_buy_amt != null ? (Number(r.net_buy_amt) / 10000).toFixed(0) : '—' },
+                  ]}
+                />
+                <Divider />
+                <Table
+                  rowKey={(r: any) => `${r.trade_date}-${r.direction}-${r.rank}-${r.seat_name}`}
+                  size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }}
+                  dataSource={lhbData.seats}
+                  columns={[
+                    { title: '日期', dataIndex: 'trade_date', width: 96 },
+                    { title: '方向', dataIndex: 'direction', width: 56 },
+                    { title: '席位', render: (_: any, r: any) => {
+                      const canonical = lhbData.alias_map?.[r.seat_uid];
+                      return canonical ? (
+                        <span title={`原始名：${r.seat_name}`}>{canonical} <Tag style={{ fontSize: 11 }}>原名</Tag></span>
+                      ) : r.seat_name;
+                    } },
+                    { title: '净额(万)', render: (_: any, r: any) => r.net_amt != null ? (Number(r.net_amt) / 10000).toFixed(0) : '—' },
+                  ]}
+                />
+                {lhbData.seat_counters && lhbData.seat_counters.length > 0 && (
+                  <>
+                    <Divider />
+                    <Caption text="席位近 1 年上榜次数（事实计数，不含任何评价）" />
+                    <Table
+                      rowKey="seat_name" size="small" bordered pagination={false}
+                      dataSource={lhbData.seat_counters}
+                      columns={[
+                        { title: '席位', dataIndex: 'seat_name' },
+                        { title: '上榜次数', dataIndex: 'count' },
+                        { title: '涉及天数', dataIndex: 'days' },
+                      ]}
+                    />
+                  </>
+                )}
+              </div>
+            ) : lhbData ? (
+              <Empty description="该股近 1 年无龙虎榜记录" style={{ marginTop: 'calc(12px * var(--density))' }} />
+            ) : null}
+            </div>
           )},
-          { key: 'trade', label: '交易', children: (
-            <Card title="手工录入（六步写管道 + confirm）" size="small">
-              <Space direction="vertical" style={{ width: '100%' }}>
-                <InputNumber style={{ width: '100%' }} placeholder="数量" />
-                <InputNumber style={{ width: '100%' }} placeholder="价格" />
-                <Button type="primary">提交（需显式 confirm=true）</Button>
-              </Space>
-            </Card>
+          { key: 'fundflow', label: '资金流', children: (
+            ffData && ffData.series?.length > 0 ? (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'calc(8px * var(--density))' }}>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    四档净流入（万元）· 主力净流入（右轴）
+                  </span>
+                  <Space size={8}>
+                    <Select
+                      size="small" value={ffWindow} onChange={switchFfWindow}
+                      style={{ width: 100 }}
+                      options={[10, 20, 60].map(d => ({ value: d, label: `近 ${d} 日` }))}
+                    />
+                  </Space>
+                </div>
+                <div ref={ffChartRef} style={{ height: 260, width: '100%' }} />
+                <div style={{ marginTop: 'calc(8px * var(--density))', fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                  source: {ffData.sources?.join(' / ') || '—'} · as_of: {ffData.as_of || '—'} ·
+                  窗口 {ffData.window_days} 日 · {ffData.series.length} 条
+                </div>
+                <div style={{ marginTop: 'calc(4px * var(--density))', fontSize: 11, color: 'var(--text-muted)' }}>
+                  事实数值呈现，不含任何动向解读（事实台账版口径）
+                </div>
+              </div>
+            ) : ffData ? (
+              <Empty description="该股窗口内无资金流数据（如实空态）" />
+            ) : <Empty description="资金流数据加载中…" />
           )},
         ]} />
       )}
@@ -399,7 +343,7 @@ export const StockDetailDrawer: React.FC = () => {
 };
 
 function Caption({ text }: { text: string }) {
-  return <div style={{ marginBottom: 12 }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
+  return <div style={{ marginBottom: 'calc(12px * var(--density))' }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
 }
 
 export default StockDetailDrawer;

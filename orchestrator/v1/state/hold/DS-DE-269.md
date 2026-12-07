@@ -1,6 +1,6 @@
 # HOLD：DS-DE-269（索引 #554）
 
-- 时间：2026-12-05T10:29:42Z｜类型：drift
+- 时间：2026-12-06T16:51:04Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
@@ -22,7 +22,7 @@
   },
   "ledger": {
     "tid": "DS-DE-269",
-    "rounds_mentioning": 11,
+    "rounds_mentioning": 12,
     "evidence_level": 5,
     "judged_rounds": [
       {

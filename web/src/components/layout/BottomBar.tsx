@@ -201,12 +201,12 @@ export const BottomBar: React.FC = () => {
 function MessageStreamInline() {
   const { state, dispatch } = useApp();
   return (
-    <div style={{ padding: 8 }}>
+    <div style={{ padding: 'calc(8px * var(--density))' }}>
       {state.messages.length === 0 ? (
         <Empty description="暂无消息源" />
       ) : (
         state.messages.map((m) => (
-          <div key={m.id} style={{ padding: '4px 8px', marginBottom: 4, borderLeft: `3px solid ${m.level === 'red' ? 'var(--warn-red)' : m.level === 'orange' ? 'var(--warn-orange)' : m.level === 'yellow' ? 'var(--warn-yellow)' : 'var(--warn-blue)'}` }}>
+          <div key={m.id} style={{ padding: 'calc(4px * var(--density)) calc(8px * var(--density))', marginBottom: 'calc(4px * var(--density))', borderLeft: `3px solid ${m.level === 'red' ? 'var(--warn-red)' : m.level === 'orange' ? 'var(--warn-orange)' : m.level === 'yellow' ? 'var(--warn-yellow)' : 'var(--warn-blue)'}` }}>
             <Text type="secondary" style={{ fontSize: 11 }}>{m.title}</Text>
             <Text style={{ fontSize: 12 }}>{m.content}</Text>
           </div>

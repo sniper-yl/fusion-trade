@@ -29,7 +29,7 @@ const MARKET_SESSIONS = [
 ] as const;
 
 function Caption({ text }: { text: string }) {
-  return <div style={{ marginBottom: 12 }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
+  return <div style={{ marginBottom: 'calc(12px * var(--density))' }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
 }
 
 /** X-3：停更数值显示——null→「未更新」+ 截止日小字（有日期才显，无日期显「停更中」禁悬空「—」）；真值→数字（禁 0 冒充） */
@@ -167,22 +167,22 @@ export const DashboardView: React.FC = () => {
 
   return (
     <Card title={DASHBOARD.title} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
+      <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
         <Caption text={DASHBOARD.desc} />
         {/* 核心操作入口 */}
-        <Space style={{ marginBottom: 8 }}>
+        <Space style={{ marginBottom: 'calc(8px * var(--density))' }}>
           {coreActions.map(a => (
             <Button key={a.key} type="primary" onClick={a.onClick}>{a.label}</Button>
           ))}
         </Space>
       </div>
-      <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: 'calc(12px * var(--density))' }}>
 
         {/* 大盘 K 线图（DS-DEV-057 病灶①：height 200→420，绘图区 88px→358px≥300 达标） */}
         {/* DS-DEV-062：指数切换——7 指数选择器 + index_daily 实数据（日K；分钟未就绪如实标注） */}
         <Card
           title={
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 'calc(8px * var(--density))' }}>
               {INDEX_NAMES[selectedIndex] ?? selectedIndex} 走势 · 日K（分时数据未就绪，当前展示日K）
               <Select
                 size="small"
@@ -193,7 +193,7 @@ export const DashboardView: React.FC = () => {
               />
             </span>
           }
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: 'calc(16px * var(--density))' }}
         >
           <TradingChart
             code={selectedIndex}
@@ -206,7 +206,7 @@ export const DashboardView: React.FC = () => {
 
         {/* 核心告警横幅（红/橙/黄/蓝四级；无源空态禁 mock） */}
         {alerts.length > 0 ? (
-          <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }}>
+          <Space direction="vertical" style={{ width: '100%', marginBottom: 'calc(16px * var(--density))' }}>
             {alerts.map(a => (
               <Alert key={a.id} type={a.level === 'red' ? 'error' : a.level === 'orange' ? 'warning' : 'info'}
                 message={a.title} description={a.message} showIcon closable
@@ -216,7 +216,7 @@ export const DashboardView: React.FC = () => {
         ) : null}
 
         {/* 指数卡片（R-7, DS-DEV-030 续令①：消费 /api/market/indices 7 实源） */}
-        <Card title={DASHBOARD.indexTitle} style={{ marginBottom: 16 }}>
+        <Card title={DASHBOARD.indexTitle} style={{ marginBottom: 'calc(16px * var(--density))' }}>
           <Caption text="7 实源（上证/深证成指/北证50/沪深300/中证500/中证1000/中证2000）· 取数日为最近交易日回退 · 涨跌口径=close vs prev_close（market_snapshot 收盘口径，DS-DE-227 已验收）· 无数据指数如实空态" />
           <Row gutter={[12, 12]}>
             {indices && Object.keys(indices.indices).length > 0 ? (
@@ -225,16 +225,16 @@ export const DashboardView: React.FC = () => {
                 return (
                   <Col key={idx.index_code} xs={12} sm={8} md={6} lg={6} xl={3}>
                     <Card size="small" style={{ height: '100%' }}>
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 'calc(4px * var(--density))' }}>
                         {INDEX_NAMES[idx.index_code] ?? idx.index_code}
                       </div>
                       <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }} data-testid="market-index-value">
                         {idx.close.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
-                      <div style={{ fontSize: 12, color: chg >= 0 ? 'var(--color-red)' : 'var(--color-green)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: chg >= 0 ? 'var(--color-red)' : 'var(--color-green)', marginTop: 'calc(2px * var(--density))' }}>
                         {chg >= 0 ? '+' : ''}{chg.toFixed(2)}%
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 'calc(4px * var(--density))' }}>
                         as_of {idx.as_of}
                       </div>
                     </Card>
@@ -251,8 +251,8 @@ export const DashboardView: React.FC = () => {
         <LhbOverview />
 
         {/* X-5：三时段切换（盘前/午盘/收盘；午盘标注采样约 2,700 只） */}
-        <Card title="三时段切换" style={{ marginBottom: 16 }}>
-          <Space style={{ marginBottom: 8 }}>
+        <Card title="三时段切换" style={{ marginBottom: 'calc(16px * var(--density))' }}>
+          <Space style={{ marginBottom: 'calc(8px * var(--density))' }}>
             {MARKET_SESSIONS.map(s => (
               <Button
                 key={s.key}
@@ -270,8 +270,8 @@ export const DashboardView: React.FC = () => {
                 {sessionData.date} · {sessionData.session} · 上涨 {sessionData.up_cnt} / 下跌 {sessionData.down_cnt} / 平 {sessionData.flat_cnt}
                 · 涨停 {sessionData.limit_up_cnt} / 跌停 {sessionData.limit_down_cnt}
               </span>
-              {session === 'mid' && <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>采样约 2,700 只</span>}
-              {sessionData.stale && <Tag color="warning" style={{ marginLeft: 8 }}>该时段无快照</Tag>}
+              {session === 'mid' && <span style={{ marginLeft: 'calc(8px * var(--density))', color: 'var(--text-muted)' }}>采样约 2,700 只</span>}
+              {sessionData.stale && <Tag color="warning" style={{ marginLeft: 'calc(8px * var(--density))' }}>该时段无快照</Tag>}
             </div>
           ) : (
             <Empty description="该时段暂无 market_snapshot" image={Empty.PRESENTED_IMAGE_SIMPLE} />
@@ -288,7 +288,7 @@ export const DashboardView: React.FC = () => {
               {lag_sessions ? <Tag color="warning">滞后 {lag_sessions} 交易日</Tag> : null}
             </Space>
           ) : undefined}
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: 'calc(16px * var(--density))' }}
         >
           {breadth && (up ?? 0) + (flat ?? 0) + (down ?? 0) === 0 ? (
             <Empty description="暂无数据 · 可点击上方「同步数据」同步后查看" image={Empty.PRESENTED_IMAGE_SIMPLE} />
@@ -356,7 +356,7 @@ export const DashboardView: React.FC = () => {
                   />
                 </Col>
               </Row>
-              <Row gutter={16} style={{ marginTop: 8 }}>
+              <Row gutter={16} style={{ marginTop: 'calc(8px * var(--density))' }}>
                 <Col span={8}><Statistic title={DASHBOARD.breadthLianban} valueRender={() => <StaleValue v={lianban} staleSince={derivedStale} label={lianban == null ? '派生表停更' : undefined} />} /></Col>
                 <Col span={8}><Statistic title={DASHBOARD.breadthMaxBoard} valueRender={() => <StaleValue v={max_board} staleSince={derivedStale} />} /></Col>
                 <Col span={8}><Statistic title={DASHBOARD.breadthPrevLimitPerf} valueRender={() => <StaleValue v={prev_limit_perf} staleSince={derivedStale} />} /></Col>
@@ -366,7 +366,7 @@ export const DashboardView: React.FC = () => {
                 <Alert
                   type="warning"
                   showIcon
-                  style={{ marginTop: 8 }}
+                  style={{ marginTop: 'calc(8px * var(--density))' }}
                   message={`派生表未更新至 ${derivedStale}`}
                   description="涨停/连板/炸板等派生指标显示「未更新」，待数据链补齐后自动恢复（补数后零改动）。"
                 />
@@ -379,7 +379,7 @@ export const DashboardView: React.FC = () => {
         <Card
           title={DASHBOARD.volumeTitle}
           extra={breadth ? <Tag color="default">as_of {as_of ?? trade_date}</Tag> : undefined}
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: 'calc(16px * var(--density))' }}
         >
           {breadth && (volume ?? 0) === 0 ? (
             <Empty description="暂无数据 · 可点击上方「同步数据」同步后查看" image={Empty.PRESENTED_IMAGE_SIMPLE} />
@@ -416,11 +416,11 @@ export const DashboardView: React.FC = () => {
                     <Statistic title={DASHBOARD.judgementStage} value={judgement.stage} />
                   </Col>
                   <Col span={18}>
-                    <div style={{ border: '1px solid var(--border-light)', borderRadius: 6, padding: 12 }}>
-                      <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementBasis}</Text>
+                    <div style={{ border: '1px solid var(--border-light)', borderRadius: 6, padding: 'calc(12px * var(--density))' }}>
+                      <Text type="secondary" style={{ fontSize: 12, marginBottom: 'calc(6px * var(--density))', display: 'block' }}>{DASHBOARD.judgementBasis}</Text>
                       <Text>{judgement.basis}</Text>
-                      <div style={{ marginTop: 8 }}>
-                        <Text type="secondary" style={{ fontSize: 12, marginBottom: 6, display: 'block' }}>{DASHBOARD.judgementRisk}</Text>
+                      <div style={{ marginTop: 'calc(8px * var(--density))' }}>
+                        <Text type="secondary" style={{ fontSize: 12, marginBottom: 'calc(6px * var(--density))', display: 'block' }}>{DASHBOARD.judgementRisk}</Text>
                         <Text>{judgement.risk}</Text>
                       </div>
                     </div>
@@ -432,7 +432,7 @@ export const DashboardView: React.FC = () => {
               return <Empty description={DASHBOARD.judgementNonTradingDay(new Date().toISOString().slice(0, 10), lastDataDate)} />;
             }
             return (
-              <Empty description={DASHBOARD.judgementNotGenerated} style={{ marginBottom: 12 }}>
+              <Empty description={DASHBOARD.judgementNotGenerated} style={{ marginBottom: 'calc(12px * var(--density))' }}>
                 <Button type="primary" loading={postcloseBusy} onClick={() => void runPostclose()}>
                   {DASHBOARD.runPostclose}
                 </Button>
@@ -442,7 +442,7 @@ export const DashboardView: React.FC = () => {
         </Card>
 
         {/* 实时消息流（消费 state.messages；无源空态禁 mock；色板入 5 色相内） */}
-        <Card title="实时消息" style={{ marginTop: 16 }}>
+        <Card title="实时消息" style={{ marginTop: 'calc(16px * var(--density))' }}>
           {state.messages.length > 0 ? (
             <List dataSource={state.messages} rowKey="id" size="small" renderItem={m => (
               <List.Item style={{ borderLeft: `3px solid ${m.level === 'red' ? 'var(--color-red)' : m.level === 'orange' ? 'var(--color-orange)' : m.level === 'yellow' ? 'var(--color-orange)' : 'var(--color-blue)'}` }}>
@@ -462,7 +462,7 @@ export const DashboardView: React.FC = () => {
         width={420}
       >
         {drill?.rows.map(([k, v]) => (
-          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
+          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(6px * var(--density)) 0', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
             <span style={{ color: 'var(--text-secondary)' }}>{k}</span>
             <span style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</span>
           </div>

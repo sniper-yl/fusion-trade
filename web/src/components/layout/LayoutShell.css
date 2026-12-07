@@ -43,25 +43,91 @@
   grid-row: 2;
 }
 
-/* 侧边栏折叠状态（DS-DEV-058 批C：折叠态宽度同走 token，CSS 覆盖内联 width） */
-/* 展开态：antd Sider 内联 width/max/min-width 三件套（默认 200px）压过 style prop，CSS !important 三属性同源接线 */
-.ant-layout-sider {
-  width: var(--sidebar-expanded) !important;
-  max-width: var(--sidebar-expanded) !important;
-  min-width: var(--sidebar-expanded) !important;
+/* 侧边栏（DS-DEV-072 #1/#4：改 as-is antd Sider 标的池 → to-be 6 模块业务导航 .side-modules）
+ * 展开 168px（--sidebar-expanded），折叠/窄窗 48px 图标轨（--sidebar-collapsed，裁定 #4）
+ * 状态驱动 + 1000px 断点驱动双轨（附件 §4.1/@media max-width:1000px，裁定 #3） */
+.side-modules {
+  width: var(--sidebar-expanded);
+  min-width: var(--sidebar-expanded);
+  max-width: var(--sidebar-expanded);
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--density));
+  padding: calc(8px * var(--density)) calc(6px * var(--density));
+  overflow-y: auto;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
 }
-.layout-shell.sidebar-collapsed .ant-layout-sider {
-  width: var(--sidebar-collapsed) !important;
-  max-width: var(--sidebar-collapsed) !important;
-  min-width: var(--sidebar-collapsed) !important;
+.side-module {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(2px * var(--density));
+  width: 100%;
+  padding: calc(8px * var(--density)) calc(10px * var(--density));
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--fs-12);
+  text-align: left;
+  cursor: pointer;
 }
-
-.layout-shell.sidebar-collapsed .sidebar .panel-title,
-.layout-shell.sidebar-collapsed .sidebar .stock-item .name,
-.layout-shell.sidebar-collapsed .sidebar .stock-item .code,
-.layout-shell.sidebar-collapsed .sidebar .caption,
-.layout-shell.sidebar-collapsed .sidebar .panel-title small {
+.side-module:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.side-module.active {
+  background: var(--color-blue-soft);
+  color: var(--text-primary);
+}
+.side-module-title {
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+.side-module-desc {
+  font-size: var(--fs-11);
+  color: var(--text-muted);
+}
+/* 折叠态（含 1000px 窄窗）：收为 48px 图标轨——名称/描述隐藏，保留首字图标 */
+.layout-shell.sidebar-collapsed .side-modules {
+  width: var(--sidebar-collapsed);
+  min-width: var(--sidebar-collapsed);
+  max-width: var(--sidebar-collapsed);
+  padding: calc(8px * var(--density)) calc(4px * var(--density));
+}
+.layout-shell.sidebar-collapsed .side-module {
+  padding: calc(8px * var(--density)) calc(4px * var(--density));
+  align-items: center;
+}
+.layout-shell.sidebar-collapsed .side-module-desc,
+.layout-shell.sidebar-collapsed .side-module-title {
+  overflow: hidden;
+  max-width: 100%;
+}
+.layout-shell.sidebar-collapsed .side-module-desc {
   display: none;
+}
+.layout-shell.sidebar-collapsed .side-module-title {
+  font-size: var(--fs-12);
+  writing-mode: horizontal-tb;
+}
+/* DS-DEV-072 #3 裁定：1000px 断点侧栏收图标轨（状态未折叠时同样生效） */
+@media (max-width: 1000px) {
+  .side-modules {
+    width: var(--sidebar-collapsed);
+    min-width: var(--sidebar-collapsed);
+    max-width: var(--sidebar-collapsed);
+    padding: calc(8px * var(--density)) calc(4px * var(--density));
+  }
+  .side-modules .side-module {
+    padding: calc(8px * var(--density)) calc(4px * var(--density));
+    align-items: center;
+  }
+  .side-modules .side-module-desc {
+    display: none;
+  }
 }
 
 .layout-shell.sidebar-collapsed .main-view {
@@ -123,9 +189,9 @@
   z-index: 95;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--density));
   height: 26px;
-  padding: 0 10px;
+  padding: 0 calc(10px * var(--density));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
