@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DEV-074",
+  "index_row": 588,
+  "role": "DEV",
+  "line": "DS",
+  "title": "子页内容区分返工",
+  "state": "done",
+  "created_at": "2026-12-07T05:37:48Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-07T05:37:48Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-07T06:52:13Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-07T06:56:08Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-07T06:56:08Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796626333.224273
+  }
+}

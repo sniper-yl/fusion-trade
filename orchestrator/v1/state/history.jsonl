@@ -366,3 +366,5 @@
 {"at": "2026-12-07T06:52:13Z", "task": "DS-DEV-074", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-07T06:52:13Z", "task": "DS-DEV-074", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-07T06:52:13Z", "task": "DS-DEV-075", "event": "create", "index_row": 589}
+{"at": "2026-12-07T06:55:35Z", "task": "DS-DEV-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 5（末判回合：回合 PM-1115 · 2026-12-07 · DS-DEV-074 结案（QA-234 PASS_WITH_CAVEAT 红线0约束0）"]}
+{"at": "2026-12-07T06:56:08Z", "task": "DS-DEV-074", "event": "sync_from_index[结案]", "to": "done"}
