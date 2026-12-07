@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="dsh-design" content="web 1280x800">
+<title>FusionTrader UI 原型 v8 · 导航整合与设置模块</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+:root{
+  --bg:#0b0f17; --card:#151d2c; --card2:#101826; --hover:#1d2a3f;
+  --border:#263450; --border2:#1c2840;
+  --t1:#ffffff; --t2:#b8c4d6; --t3:#7e8da3;
+  --red:#ff4d4f; --green:#2fdc8f; --amber:#ffb454; --blue:#4d9fff; --purple:#a08ff0;
+  --font:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"Cascadia Mono",Consolas,"JetBrains Mono",monospace;
+  /* —— 调节滑块：右侧工作台拖这几个变量，整套界面跟着变；默认值 = 现在的样子 —— */
+  --density:1;        /* 留白：卡片内边距、栅格间距、行距的倍数 */
+  --rowh:27px;        /* 表格行高 */
+  --r:6px;            /* 圆角基数：小控件按 5/6、2/3、1/2、1/3 缩 */
+  --accent:#4d9fff;   /* 主色：导航、页签、选中态、面板标题条 */
+  --num:1;            /* 数字大小：KPI / 指标大数字的倍数 */
+  /* —— 结构令牌：字号四档 / 侧栏宽度（#3 #4） —— */
+  --fs-body:13px;     /* 正文 13 */
+  --fs-aux:12px;      /* 辅助 12 */
+  --fs-label:11px;    /* 标签 11 */
+  --fs-num-s:calc(16px * var(--num));   /* 大数·小 16 */
+  --fs-num:calc(20px * var(--num));     /* 大数·KPI 20 */
+  --side-w:168px;     /* 侧栏宽度（>1000px） */
+  --rail-w:48px;      /* 图标轨（≤1000px） */
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--t1);font:var(--fs-body)/1.45 var(--font);overflow:hidden}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--red)} .dn{color:var(--green)} .flat{color:var(--t2)}
+.app{display:grid;grid-template-columns:var(--side-w) 1fr;grid-template-rows:minmax(40px,auto) 1fr 32px;height:100vh}
+/* ===== 左侧主菜单（一级） ===== */
+.side{grid-row:1/4;width:var(--side-w);min-width:var(--side-w);flex:none;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:auto}
+.brand{font:700 var(--fs-body) var(--font);padding:calc(12px * var(--density)) calc(14px * var(--density)) calc(10px * var(--density));display:flex;align-items:center;gap:calc(7px * var(--density));letter-spacing:.3px;border-bottom:1px solid var(--border2)}
+.brand::before{content:"";width:15px;height:15px;border-radius:5px;flex:none;background:linear-gradient(140deg,var(--accent),var(--purple));box-shadow:0 0 8px rgba(77,159,255,.35)}
+.nav{padding:calc(6px * var(--density)) calc(8px * var(--density))}
+/* 侧栏分组（#5） */
+.grp{padding:calc(1px * var(--density)) 0}
+.grp+.grp{border-top:1px solid var(--border2);margin-top:calc(2px * var(--density))}
+.grp .gl{font-size:var(--fs-aux);letter-spacing:.06em;color:var(--t3);padding:calc(8px * var(--density)) calc(9px * var(--density)) calc(3px * var(--density));white-space:nowrap}
+.nv{display:flex;align-items:flex-start;gap:calc(8px * var(--density));width:100%;padding:calc(7px * var(--density)) calc(9px * var(--density));border:none;background:none;color:var(--t2);border-radius:calc(var(--r) * 5 / 6);cursor:pointer;font:var(--fs-body) var(--font);text-align:left;margin-bottom:1px}
+.nv .ic{width:16px;display:inline-flex;justify-content:center;align-items:center;flex:none}
+.nv .ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nv .tx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.nv .sub-d{font-size:var(--fs-aux);color:var(--t3);font-weight:400;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv.on .sub-d{color:var(--accent)}
+.nv:hover{background:var(--hover);color:var(--t1)}
+.nv.on{background:var(--hover);color:var(--accent);font-weight:600}
+.side .foot{margin-top:auto;border-top:1px solid var(--border2);padding:calc(8px * var(--density)) calc(12px * var(--density));color:var(--t3);font-size:var(--fs-aux);display:flex;align-items:center;gap:calc(6px * var(--density))}
+/* ===== 顶栏（二级 Tab） ===== */
+.top{grid-column:2;display:flex;align-items:center;flex-wrap:wrap;gap:calc(4px * var(--density));row-gap:calc(2px * var(--density));padding:calc(2px * var(--density)) calc(12px * var(--density));min-height:40px;background:var(--card);border-bottom:1px solid var(--border);z-index:10}
+.top .vt{font:600 var(--fs-body) var(--font);margin-right:14px;white-space:nowrap}
+.tab{padding:calc(5px * var(--density)) calc(13px * var(--density));border-radius:calc(var(--r) * 2 / 3);color:var(--t2);cursor:pointer;font:600 var(--fs-body) var(--font);white-space:nowrap;border:1px solid transparent}
+.tab:hover{background:var(--hover);color:var(--t1)}
+.tab.on{color:var(--accent);background:var(--hover);border-color:var(--border)}
+.tab .cnt{font:var(--fs-label) var(--mono);color:var(--t3);margin-left:3px}
+.tab.on .cnt{color:var(--accent)}
+.sp{flex:1;min-width:0}
+#subtabs{display:flex;flex-wrap:wrap;gap:calc(2px * var(--density));min-width:0}
+.topr{display:flex;align-items:center;gap:calc(6px * var(--density));flex-wrap:wrap;justify-content:flex-end;margin-left:auto;padding:calc(2px * var(--density)) 0}
+.pill{display:inline-flex;align-items:center;gap:calc(5px * var(--density));background:var(--card2);border:1px solid var(--border);border-radius:calc(var(--r) * 2 / 3);padding:calc(2px * var(--density)) calc(8px * var(--density));color:var(--t2);white-space:nowrap;font-size:var(--fs-aux)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
+.tb{background:var(--card2);border:1px solid var(--border);color:var(--t2);border-radius:calc(var(--r) * 2 / 3);padding:calc(3px * var(--density)) calc(10px * var(--density));cursor:pointer;font:var(--fs-aux) var(--font)}
+.tb:hover{color:var(--t1);border-color:var(--accent)}
+.datechip{color:var(--t1);font:600 var(--fs-aux) var(--mono);background:var(--card2);border:1px solid var(--border);border-radius:calc(var(--r) * 2 / 3);padding:calc(3px * var(--density)) calc(9px * var(--density))}
+.nb{color:var(--amber);border:1px solid #6e5320;background:#33270f;border-radius:calc(var(--r) * 2 / 3);padding:calc(2px * var(--density)) calc(7px * var(--density));font-size:var(--fs-aux);white-space:nowrap}
+/* ===== 主区 ===== */
+.main{grid-column:2;overflow:auto;padding:calc(14px * var(--density))}
+.view{display:none}.view.on{display:block}
+.sub{display:none;position:relative}.sub.on{display:block}
+.grid{display:grid;gap:calc(10px * var(--density))}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:auto}
+.card h3{font:600 var(--fs-body) var(--font);color:var(--t1);padding:calc(7px * var(--density)) calc(10px * var(--density)) 0;display:flex;align-items:center;gap:calc(8px * var(--density))}
+.card h3::before{content:"";width:3px;height:12px;background:var(--accent);border-radius:calc(var(--r) / 3)}
+.card h3 .sp{flex:1}
+.card .bd{padding:calc(7px * var(--density)) calc(10px * var(--density)) calc(9px * var(--density))}
+.idxbar{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(8px * var(--density));margin-bottom:8px}
+.idx{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r);padding:calc(8px * var(--density)) calc(12px * var(--density));cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.idx:hover{background:var(--hover)}
+.idx .n{font-weight:600;font-size:var(--fs-body)}
+.idx .c{color:var(--t3);font:var(--fs-aux) var(--mono);margin-top:2px}
+.idx .p{font:700 var(--fs-num) var(--mono);font-size:var(--fs-num);text-align:right}
+.idx .v{font:var(--fs-aux) var(--mono);color:var(--t2);text-align:right;margin-top:2px}
+.kpirow{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(8px * var(--density));margin-bottom:8px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:calc(8px * var(--density)) calc(11px * var(--density));cursor:pointer}
+.kpi:hover{background:var(--hover)}
+.kpi .k{color:var(--t3);font-size:var(--fs-aux)}
+.kpi .m{font:700 var(--fs-num) var(--mono);font-size:var(--fs-num);margin:calc(2px * var(--density)) 0}
+.kpi .s{color:var(--t3);font-size:var(--fs-aux)}
+table{width:100%;border-collapse:collapse}
+th{font:600 var(--fs-aux) var(--font);color:var(--t2);text-align:right;padding:calc((var(--rowh) - 19px) / 2) calc(7px * var(--density));border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:calc((var(--rowh) - 19px) / 2) calc(7px * var(--density));border-bottom:1px solid var(--border2);text-align:right;white-space:nowrap;font-size:var(--fs-body)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--hover)}
+.code{color:var(--t3);font:var(--fs-aux) var(--mono)}
+.name{font-weight:600}
+.tag{display:inline-block;padding:0 calc(6px * var(--density));border-radius:calc(var(--r) / 2);font-size:var(--fs-aux);line-height:18px;border:1px solid;white-space:nowrap}
+.tag.red{color:var(--red);border-color:#6e2c30;background:#33161a}
+.tag.green{color:var(--green);border-color:#22604a;background:#0f2b1f}
+.tag.amber{color:var(--amber);border-color:#6e5320;background:#33270f}
+.tag.blue{color:var(--blue);border-color:#2c4c80;background:#14243d}
+.tag.gray{color:var(--t2);border-color:var(--border);background:var(--card2)}
+.chip{border:1px solid var(--border);background:var(--card2);color:var(--t2);border-radius:calc(var(--r) * 2 / 3);padding:calc(3px * var(--density)) calc(10px * var(--density));cursor:pointer;font-size:var(--fs-aux);display:inline-block}
+.chip.on{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb, var(--accent) 16%, var(--card2))}
+.dist{display:flex;align-items:flex-end;gap:calc(5px * var(--density));height:120px;padding:0 calc(2px * var(--density))}
+.dist .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:calc(3px * var(--density));cursor:pointer}
+.dist .b .v{font:var(--fs-aux) var(--mono);color:var(--t2)}
+.dist .b .bar{width:100%;border-radius:calc(var(--r) / 3) calc(var(--r) / 3) 0 0}
+.dist .b .lb{font-size:var(--fs-aux);color:var(--t3)}
+.dsplit{display:flex;height:9px;border-radius:calc(var(--r) / 2);overflow:hidden;margin:calc(8px * var(--density)) 0 calc(6px * var(--density))}
+.radarwrap{position:relative;flex:1;min-height:200px}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border2);border:1px solid var(--border2);border-radius:calc(var(--r) * 2 / 3);overflow:hidden}
+.sg .c{background:var(--card2);padding:calc(6px * var(--density)) calc(9px * var(--density));cursor:pointer}
+.sg .c:hover{background:var(--hover)}
+.sg .c .k{color:var(--t3);font-size:var(--fs-aux)}
+.sg .c .v{font:700 var(--fs-num-s) var(--mono);font-size:var(--fs-num-s);margin-top:1px}
+.lad .row{display:flex;align-items:center;gap:calc(8px * var(--density));padding:calc(6px * var(--density)) 0;border-bottom:1px solid var(--border2)}
+.lad .lv{width:34px;font:700 var(--fs-body) var(--mono);color:var(--red)}
+.lad .cnt{width:20px;color:var(--t2);font-size:var(--fs-aux)}
+.lad .chips{display:flex;gap:calc(4px * var(--density));flex-wrap:wrap;flex:1}
+.lad .chips .chip{padding:calc(1px * var(--density)) calc(7px * var(--density));font-size:var(--fs-aux)}
+.prog{height:8px;background:var(--border2);border-radius:calc(var(--r) * 2 / 3);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--red)}
+.fl{display:flex;justify-content:space-between;align-items:center;padding:calc(4.5px * var(--density)) calc(4px * var(--density));border-bottom:1px solid var(--border2);cursor:pointer}
+.fl:hover{background:var(--hover)}
+.fl .fn{font-size:var(--fs-body)}
+.fl .fb{flex:1;height:6px;margin:0 calc(10px * var(--density));background:var(--border2);border-radius:calc(var(--r) / 2);position:relative;overflow:hidden}
+.fl .fb i{position:absolute;top:0;height:100%;border-radius:calc(var(--r) / 2)}
+.fl .fv{font:600 var(--fs-body) var(--mono);width:64px;text-align:right}
+.acctbar{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(8px * var(--density));margin-bottom:8px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:var(--r);padding:calc(7px * var(--density)) calc(4px * var(--density))}
+.acctbar .a{padding:calc(2px * var(--density)) calc(12px * var(--density));cursor:pointer;border-right:1px solid var(--border2)}
+.acctbar .a:last-child{border-right:none}
+.acctbar .a:hover{background:var(--hover);border-radius:calc(var(--r) * 2 / 3)}
+.acctbar .k{color:var(--t3);font-size:var(--fs-aux)}
+.acctbar .v{font:700 var(--fs-num-s) var(--mono);font-size:var(--fs-num-s);margin-top:1px}
+.acctbar .v .txt{font:600 var(--fs-body)/1.2 var(--font);letter-spacing:0;vertical-align:1px}
+.acctbar .s{color:var(--t3);font-size:var(--fs-aux);margin-top:1px}
+.acctbar .a{min-width:0}
+.acctbar .k,.acctbar .v,.acctbar .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poscards{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(8px * var(--density));margin-bottom:8px}
+.pcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:calc(9px * var(--density)) calc(12px * var(--density));cursor:pointer}
+.pcard:hover{background:var(--hover)}
+.pcard .k{color:var(--t3);font-size:var(--fs-aux)}
+.pcard .v{font:700 var(--fs-num) var(--mono);font-size:var(--fs-num);margin-top:3px}
+.pcard .s{color:var(--t3);font-size:var(--fs-aux);margin-top:2px}
+.pcard.hot{border-color:#6e5320;background:#1c1710}
+.attr{display:flex;height:26px;border-radius:calc(var(--r) * 2 / 3);overflow:hidden;cursor:pointer}
+.attr div{display:flex;align-items:center;justify-content:center;font:600 var(--fs-aux) var(--font);color:#fff;white-space:nowrap}
+.bottom{grid-column:2;background:var(--card);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 calc(10px * var(--density));overflow:hidden;white-space:nowrap;font:var(--fs-body) var(--mono)}
+.bottom .lbl{color:var(--t2);margin-right:12px;font:var(--fs-aux) var(--font)}
+.bottom .q{margin-right:18px;color:var(--t2)}
+.bottom .q b{color:var(--t1);font-weight:400;margin-left:4px}
+.collapse{margin-left:auto;background:none;border:1px solid var(--border);color:var(--t2);border-radius:calc(var(--r) / 2);cursor:pointer;padding:calc(4px * var(--density)) calc(9px * var(--density));font:var(--fs-aux) var(--font)}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.15s;z-index:99}
+.drawer{position:fixed;top:0;right:calc(-1 * min(780px,92vw));width:min(780px,92vw);height:100vh;background:var(--card);border-left:1px solid var(--border);transition:.18s;z-index:100;display:flex;flex-direction:column}
+.app.open .mask{opacity:1;pointer-events:auto}
+.app.open .drawer{right:0}
+.drawer .hd{padding:calc(12px * var(--density)) calc(16px * var(--density));border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:calc(12px * var(--density))}
+.drawer .hd .px{font:700 var(--fs-num) var(--mono);font-size:var(--fs-num)}
+.drawer .hd .x{margin-left:auto;background:none;border:1px solid var(--border);color:var(--t2);border-radius:calc(var(--r) * 2 / 3);padding:calc(3px * var(--density)) calc(11px * var(--density));cursor:pointer}
+.drawer .tabs{display:flex;gap:calc(2px * var(--density));padding:calc(8px * var(--density)) calc(16px * var(--density)) 0;border-bottom:1px solid var(--border)}
+.drawer .tabs .t{padding:calc(5px * var(--density)) calc(14px * var(--density));color:var(--t2);cursor:pointer;border-bottom:2px solid transparent}
+.drawer .tabs .t.on{color:var(--accent);border-color:var(--accent)}
+.drawer .body{flex:1;overflow:auto;padding:calc(10px * var(--density)) calc(16px * var(--density))}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(5px * var(--density)) calc(18px * var(--density))}
+.kv .r{display:flex;justify-content:space-between;border-bottom:1px dashed var(--border2);padding:calc(3px * var(--density)) 0}
+.kv .r .k{color:var(--t3)}
+.warn{background:#33270f;border:1px solid #6e5320;color:var(--amber);border-radius:calc(var(--r) * 2 / 3);padding:calc(5px * var(--density)) calc(10px * var(--density));font-size:var(--fs-aux)}
+.ok{color:var(--green)}
+.note{color:var(--t3);font-size:var(--fs-aux);margin-left:6px}
+.srcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(8px * var(--density))}
+.src{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:calc(9px * var(--density)) calc(11px * var(--density));cursor:pointer}
+.src:hover{background:var(--hover)}
+.src .n{font-weight:600;font-size:var(--fs-body)}
+.src .meta{color:var(--t3);margin-top:3px;font-size:var(--fs-aux)}
+.src .st{margin-top:5px;font-size:var(--fs-aux)}
+.mhead{display:flex;align-items:center;gap:calc(10px * var(--density));margin-bottom:8px;flex-wrap:wrap}
+.stats8{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;background:var(--border2)}
+.stats8 .s{background:var(--card2);padding:calc(7px * var(--density)) calc(10px * var(--density));cursor:pointer}
+.stats8 .s:hover{background:var(--hover)}
+.stats8 .s .k{color:var(--t3);font-size:var(--fs-aux)}
+.stats8 .s .v{font:700 var(--fs-num-s) var(--mono);font-size:var(--fs-num-s);margin-top:1px}
+.dsum{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(8px * var(--density));margin-bottom:8px}
+.dcell{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:calc(9px * var(--density)) calc(12px * var(--density));cursor:pointer}
+.dcell:hover{background:var(--hover)}
+.dcell .k{color:var(--t3);font-size:var(--fs-aux)}
+.dcell .v{font:700 var(--fs-num) var(--mono);font-size:var(--fs-num);margin-top:3px}
+.dcell .s{color:var(--t3);font-size:var(--fs-aux);margin-top:2px}
+.fres{display:inline-flex;align-items:center;gap:calc(4px * var(--density));justify-content:flex-end}
+table.tasktbl th,table.tasktbl td{padding-left:calc(5px * var(--density));padding-right:calc(5px * var(--density))}
+table.tasktbl th:first-child,table.tasktbl td:first-child{padding-left:calc(9px * var(--density))}
+.succ{display:inline-flex;align-items:center;justify-content:flex-end;gap:calc(6px * var(--density));white-space:nowrap}
+.scale{display:inline-flex;gap:calc(2px * var(--density));height:14px;align-items:flex-end;vertical-align:middle;margin-left:calc(6px * var(--density))}
+.scale b{width:7px;border-radius:1px;display:block}
+.modal{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}
+.modal .mbg{position:absolute;inset:0;background:rgba(0,0,0,.65)}
+.modal .box{position:relative;width:min(760px,92vw);max-height:84vh;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.modal .mhd{display:flex;align-items:baseline;gap:calc(10px * var(--density));padding:calc(11px * var(--density)) calc(14px * var(--density));border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:1}
+.modal .mhd .mt{font:600 var(--fs-body) var(--font)}
+.modal .mhd .x{margin-left:auto;background:none;border:1px solid var(--border);color:var(--t2);border-radius:calc(var(--r) * 2 / 3);padding:calc(2px * var(--density)) calc(10px * var(--density));cursor:pointer}
+.modal .mbody{padding:calc(12px * var(--density)) calc(14px * var(--density))}
+table.fz th:first-child,table.fz td:first-child{position:sticky;left:0;background:var(--card);z-index:3;box-shadow:inset -1px 0 0 var(--border2)}
+table.fz tbody tr:hover td:first-child{background:var(--hover)}
+/* 选股 / 持仓：前两列冻结（#9） */
+#ktbl{--fz1:30px}
+#ktbl th:nth-child(1),#ktbl td:nth-child(1){width:30px;min-width:30px;max-width:30px;padding-left:0;padding-right:0;text-align:center}
+#postbl{--fz1:132px}
+#postbl th:nth-child(1),#postbl td:nth-child(1){width:132px;min-width:132px;max-width:132px;overflow:hidden;text-overflow:ellipsis}
+table.fzc th:nth-child(1),table.fzc td:nth-child(1){position:sticky;left:0;background:var(--card);z-index:3;box-shadow:inset -1px 0 0 var(--border2)}
+table.fzc th:nth-child(2),table.fzc td:nth-child(2){position:sticky;left:var(--fz1,0);background:var(--card);z-index:3;box-shadow:inset -1px 0 0 var(--border2)}
+table.fzc tbody tr:hover td:nth-child(1),table.fzc tbody tr:hover td:nth-child(2){background:var(--hover)}
+table.fzc tbody tr.warnrow{background:#1c1710}
+table.fzc tbody tr.warnrow td:nth-child(1),table.fzc tbody tr.warnrow td:nth-child(2){background:#1c1710}
+#ktbl .off,#postbl .off,.fz .off{display:none}
+.tbwrap{position:relative}
+.tbmenu{position:absolute;right:0;top:calc(100% + 4px);display:none;background:var(--card);border:1px solid var(--border);border-radius:calc(var(--r) * 2 / 3);padding:calc(4px * var(--density));min-width:132px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.tbwrap.open .tbmenu{display:block}
+.tbmenu .tb{width:100%;text-align:left;margin:0}
+#colbody .cb{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:0;flex:none;border:1px solid var(--border);border-radius:calc(var(--r) / 2);background:var(--card2);cursor:pointer;position:relative;padding:0}
+#colbody .cb.on{background:var(--accent);border-color:var(--accent)}
+#colbody .cb.on::after{content:"";position:absolute;left:8px;top:3px;width:6px;height:12px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* 中等窗口：48px 图标轨（#3） */
+@media (max-width:1000px){
+  .app{grid-template-columns:var(--rail-w) 1fr}
+  .side{width:var(--rail-w);min-width:var(--rail-w)}
+  .brand{justify-content:center;gap:0;padding:calc(12px * var(--density)) 0;font-size:0}
+  .nv{justify-content:center;padding:calc(9px * var(--density)) 0}
+  .nv .tx,.nv .sub-d,.grp .gl,.side .foot{display:none}
+  .grp+.grp{margin-top:calc(6px * var(--density))}
+}
+/* 小窗口：抽屉与弹窗整屏覆盖（#7） */
+@media (max-width:900px){
+  .drawer{width:100vw;right:-100vw}
+  .app.open .drawer{right:0}
+  .modal .box{width:96vw;max-height:92vh}
+}
+/* ===== 图表自适应高度（#2）：flex:1 + min-height，取代写死像素 ===== */
+.chartbox{flex:1;min-height:200px;width:100%}
+.card:has(> .bd > .chartbox),.card:has(> .bd > .radarwrap){display:flex;flex-direction:column;min-height:0}
+.card:has(> .bd > .chartbox)>.bd,.card:has(> .bd > .radarwrap)>.bd{flex:1;min-height:0;display:flex;flex-direction:column}
+.card:has(> .bd > .chartbox)>.bd>.chartbox{flex:1;min-height:200px}
+.card:has(> .bd > #fwdhist-wrap)>.bd>.chartbox{flex:1;min-height:200px}
+
+/* ===== 骨架屏（#10）：3 行占位 + shimmer ===== */
+.skel{position:absolute;inset:0;z-index:9;background:var(--bg);padding:calc(12px * var(--density));display:flex;flex-direction:column;gap:calc(10px * var(--density));pointer-events:none;transition:opacity .18s}
+.skel.off{opacity:0}
+.skel .sk{height:calc(46px * var(--density));border:1px solid var(--border);border-radius:var(--r);background:var(--card);position:relative;overflow:hidden}
+.skel .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(184,196,214,.10),transparent);transform:translateX(-100%);animation:shim 1.05s linear infinite}
+@keyframes shim{to{transform:translateX(100%)}}
+
+/* ===== 空态（#10） ===== */
+.empty{padding:calc(20px * var(--density)) 0 calc(14px * var(--density));text-align:center}
+.empty .eic{width:34px;height:34px;margin:0 auto calc(7px * var(--density));border:1px dashed var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--t3);font:var(--fs-aux) var(--mono)}
+.empty .et{font-size:var(--fs-body);font-weight:600;color:var(--t1)}
+.empty .ed{font-size:var(--fs-aux);color:var(--t3);margin:calc(3px * var(--density)) 0 calc(10px * var(--density))}
+
+/* ===== 列设置面板（#8） ===== */
+.ctabs{display:flex;gap:calc(4px * var(--density));border-bottom:1px solid var(--border);margin:calc(-2px * var(--density)) 0 calc(10px * var(--density))}
+.ctabs .ct{background:none;border:none;border-bottom:2px solid transparent;color:var(--t2);padding:calc(6px * var(--density)) calc(10px * var(--density));cursor:pointer;font:var(--fs-body) var(--font);display:flex;align-items:center;gap:calc(6px * var(--density))}
+.ctabs .ct b{font:var(--fs-aux) var(--mono);color:var(--t3);font-weight:400}
+.ctabs .ct.on{color:var(--accent);border-color:var(--accent)}
+.ctabs .ct.on b{color:var(--accent)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:calc(6px * var(--density))}
+.cl{display:flex;gap:calc(8px * var(--density));align-items:center;font:var(--fs-aux) var(--font);color:var(--t2);cursor:pointer;padding:calc(2px * var(--density)) 0;min-width:0}
+.cl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfoot{display:flex;align-items:center;gap:calc(6px * var(--density));flex-wrap:wrap;margin-top:calc(12px * var(--density));padding-top:calc(10px * var(--density));border-top:1px solid var(--border2);font-size:var(--fs-aux);color:var(--t3)}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="ic-tabler-layout-grid-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/><path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/><path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/><path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/></symbol>
+<symbol id="ic-tabler-filter-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227"/></symbol>
+<symbol id="ic-tabler-switch-horizontal-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4l-4 4"/><path d="M10 7l10 0"/><path d="M8 13l-4 4l4 4"/><path d="M4 17l9 0"/></symbol>
+<symbol id="ic-tabler-chart-line-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l16 0"/><path d="M4 15l4 -6l4 2l4 -5l4 4"/></symbol>
+<symbol id="ic-tabler-database-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/><path d="M4 6v6a8 3 0 0 0 16 0v-6"/><path d="M4 12v6a8 3 0 0 0 16 0v-6"/></symbol>
+<symbol id="ic-tabler-settings-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol></svg>
+<div class="app" id="app">
+  <!-- ===== 左侧：一级主菜单 ===== -->
+  <nav class="side">
+    <div class="brand">FusionTrader</div>
+    <div class="nav" id="mainnav">
+      <button class="nv on" data-v="dash" title="看板"><span class="ic"><svg class="icon"><use href="#ic-tabler-layout-grid-outline"></use></svg></span><span class="tx">看板<span class="sub-d">市场 · 情绪 · 梯队</span></span></button>
+      <button class="nv" data-v="watch" title="选股"><span class="ic"><svg class="icon"><use href="#ic-tabler-filter-outline"></use></svg></span><span class="tx">选股<span class="sub-d">Top20 · 批次 · 因子</span></span></button>
+      <button class="nv" data-v="live" title="实盘"><span class="ic"><svg class="icon"><use href="#ic-tabler-switch-horizontal-outline"></use></svg></span><span class="tx">实盘<span class="sub-d">持8 · 盈亏 · 监控</span></span></button>
+      <button class="nv" data-v="bt" title="验证"><span class="ic"><svg class="icon"><use href="#ic-tabler-chart-line-outline"></use></svg></span><span class="tx">验证<span class="sub-d">回测 · 信号 · 模拟</span></span></button>
+      <button class="nv" data-v="data" title="数据全景"><span class="ic"><svg class="icon"><use href="#ic-tabler-database-outline"></use></svg></span><span class="tx">数据全景<span class="sub-d">16 数据集 · 8 任务</span></span></button>
+      <button class="nv" data-v="set" title="设置"><span class="ic"><svg class="icon"><use href="#ic-tabler-settings-outline"></use></svg></span><span class="tx">设置<span class="sub-d">数据 · 交易 · 显示</span></span></button>
+    </div>
+    <div class="foot"><span style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block"></span>链路 28ms · 非实时</div>
+  </nav>
+
+  <!-- ===== 顶栏：二级 Tab ===== -->
+  <header class="top">
+    <span class="vt" id="vtitle">看板</span>
+    <nav id="subtabs"></nav>
+    <div class="sp"></div>
+    <div class="topr">
+      <span class="nb">盘后 · 数据已封口</span>
+      <span class="datechip">2026-12-05</span>
+      <span class="pill"><span class="dot"></span>东财·新浪·THS 正常</span>
+      <div class="tbwrap" id="tbwrap"><button class="tb" id="tbmore" style="min-width:34px" aria-label="更多">⋯</button>
+        <div class="tbmenu" id="tbmenu"><button class="tb" id="reloadbtn">↻ 重载</button><button class="tb" id="colbtn">⚙ 列设置</button></div></div>
+    </div>
+  </header>
+
+  <main class="main">
+  <!-- ================= 看板 ================= -->
+  <section class="view on" id="v-dash">
+    <div class="acctbar" id="acctbar"></div>
+
+    <div class="sub on" data-sub="mkt">
+      <div class="idxbar" id="idxbar"></div>
+      <div class="kpirow" id="kpirow"></div>
+      <div class="grid" style="grid-template-columns:1.35fr 1fr">
+        <div class="card"><h3>涨跌分布 / 广度<span class="sp"></span><span class="note">5,587 只 · 点柱看区间</span></h3>
+          <div class="bd">
+            <div class="dist" id="dist"></div>
+            <div class="dsplit" id="dsplit"></div>
+            <div style="display:flex;justify-content:space-between;font-size:var(--fs-aux)">
+              <span class="dn">跌 2,158</span><span style="color:var(--t3)">平 22</span><span class="up">涨 2,434</span>
+            </div>
+            <div style="display:flex;gap:16px;margin-top:7px">
+              <div class="sg" style="flex:1"><div class="c" data-m="平均涨跌|+0.41%|全A算术平均，剔除ST口径另计"><div class="k">平均涨跌</div><div class="v up">+0.41%</div></div><div class="c" data-m="中位数涨|+0.28%|半数个股强于该值"><div class="k">中位数涨</div><div class="v up">+0.28%</div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card"><h3>情绪雷达<span class="sp"></span><span class="note">评分 61 · 点击看六维</span></h3>
+          <div class="bd" data-key="dash:mkt"><div class="radarwrap"><div id="radar" style="width:100%;height:100%"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="ladder">
+      <div class="grid" style="grid-template-columns:1.1fr 1.1fr">
+        <div class="card"><h3>趋势强度<span class="sp"></span><span class="note">市场环境 · 点击看走势</span></h3>
+          <div class="bd"><div class="sg" id="trendsg"></div>
+          <div style="color:var(--t3);font-size:var(--fs-aux);margin:9px 0 5px">情绪周期定位</div>
+          <div class="sg" style="grid-template-columns:repeat(2,1fr)" id="cycsg"></div></div>
+        </div>
+        <div class="card"><h3>涨跌停细节<span class="sp"></span><span class="note">底表 limit_pool · 梯队明细见本页下方</span></h3>
+          <div class="bd"><div class="sg" style="grid-template-columns:repeat(3,1fr)" id="limsg"></div>
+          <div style="color:var(--t3);font-size:var(--fs-aux);margin:9px 0 5px">盘中触发计数（告警规则在「实盘 · 交易与监控」管理）</div>
+          <div class="sg" id="monsg"></div></div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1.3fr;margin:8px 0">
+        <div class="card"><h3>连板天梯<span class="sp"></span><span class="note">点击行看名单</span></h3>
+          <div class="bd lad" id="lad"></div>
+        </div>
+        <div class="card"><h3>晋级率与断层<span class="sp"></span><span class="note">1→2板为情绪核心指标</span></h3>
+          <div class="bd"><div class="sg" style="grid-template-columns:repeat(3,1fr)" id="promos"></div>
+          <div style="color:var(--t3);font-size:var(--fs-aux);margin:9px 0 5px">连板高度历史（近 40 交易日 · 空间板走势）</div>
+          <div id="lh"><svg width="100%" height="86" viewBox="0 0 680 86" preserveAspectRatio="none"></svg></div></div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="card"><h3>涨停池<span class="sp"></span><span class="note">按封单金额排序 · 行点击看详情</span></h3>
+          <div class="bd" style="padding:0;max-height:250px;overflow:auto"><table><thead><tr><th>代码/名称</th><th>连板</th><th>封单</th><th>炸板次数</th><th>首次封板</th><th>所属行业</th></tr></thead><tbody id="limpool"></tbody></table></div>
+        </div>
+        <div class="card"><h3>炸板池 / 昨涨停今表现<span class="sp"></span><span class="note">亏钱效应监控</span></h3>
+          <div class="bd" style="padding:0;max-height:250px;overflow:auto"><table><thead><tr><th>代码/名称</th><th>板型</th><th>尾盘状态</th><th>今日表现</th><th>隔日溢价</th></tr></thead><tbody id="zbpool"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="sec">
+      <div class="grid" style="grid-template-columns:1.6fr 1fr;margin-bottom:8px">
+        <div class="card"><h3>板块热力<span class="note">行业 · 面积=市值 · 颜色=涨跌幅 · 点击→成分股</span></h3>
+          <div class="bd" data-key="dash:sec"><div id="treemap" class="chartbox"></div></div>
+        </div>
+        <div class="card"><h3>板块资金流 TOP<span class="sp"></span><span class="note">主力净流入 · 亿</span></h3>
+          <div class="bd" style="padding:4px 10px 8px" id="flowlist"></div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="card"><h3>概念热度榜<span class="sp"></span><span class="note">388 概念 · 按 3 日强度 · 点击看成分</span></h3>
+          <div class="bd" style="padding:0;max-height:230px;overflow:auto"><table><thead><tr><th>概念</th><th>3日强度</th><th>涨停数</th><th>领涨</th></tr></thead><tbody id="cptbl"></tbody></table></div>
+        </div>
+        <div class="card"><h3>行业轮动象限<span class="sp"></span><span class="note">横=5日涨幅 纵=资金流 · 点击看行业</span></h3>
+          <div class="bd" data-key="dash:sec"><div id="quad" class="chartbox"></div></div>
+        </div>
+        <div class="card"><h3>板块 5 日动量<span class="sp"></span><span class="note">斜率=加速度 · 点击看走势</span></h3>
+          <div class="bd" style="padding:0;max-height:230px;overflow:auto"><table><thead><tr><th>行业</th><th>5日</th><th>趋势</th><th>相位</th></tr></thead><tbody id="semtbl"></tbody></table></div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.3fr 1fr;margin-top:8px">
+        <div class="card"><h3>自选盯盘<span class="sp"></span><span class="note">支持分组（全部/持仓/候选/观察）· 行点击→个股抽屉</span></h3>
+          <div class="bd" style="padding:0;max-height:250px;overflow:auto"><table id="wtbl"><thead><tr><th>代码/名称</th><th>信号</th><th>现价</th><th>涨跌</th><th>量比</th><th>换手</th><th>5日</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card"><h3>今日信号<span class="sp"></span><span class="tag red">买5 关6 持5 卖4</span></h3>
+          <div class="bd" style="padding:0;max-height:250px;overflow:auto"><table id="sigtbl"><tbody></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 选股 ================= -->
+  <section class="view" id="v-watch">
+    <div class="sub on" data-sub="top">
+      <div class="card" style="margin-bottom:8px"><div class="bd" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="chip on" data-f="all">全部</span><span class="chip" data-f="买入">买入</span><span class="chip" data-f="关注">关注</span><span class="chip" data-f="持有">持有</span><span class="chip" data-f="卖出">卖出</span>
+        <span style="width:1px;height:18px;background:var(--border)"></span>
+        <span class="chip on">批次 LGB-T5 · 12-05</span><span class="chip">批次 11-28</span>
+        <span style="width:1px;height:18px;background:var(--border)"></span>
+        <span class="chip">叠加：新闻催化</span><span class="chip">叠加：资金流</span><span class="chip">叠加：龙虎榜</span>
+        <span class="sp"></span>
+        <span class="pill">候选池 <b class="num" style="color:var(--t1)">500</b> → Top 20</span>
+      </div></div>
+      <div class="card">
+        <div class="bd" style="padding:0;overflow:auto">
+          <table id="ktbl"><thead><tr>
+            <th>#</th><th>代码/名称</th><th>信号</th><th>标签</th><th>现价</th><th>涨跌幅</th><th>模型分</th>
+            <th>20日K线</th><th>1日</th><th>3日</th><th>5日</th><th>10日</th><th>20日</th><th>量比</th><th>换手</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+        <div class="bd" style="color:var(--t3);font-size:var(--fs-aux);border-top:1px solid var(--border)">前向收益 = 信号发出后真实区间收益（缺失显示 —，不填 0）。叠加列 = 已入库的新闻/资金流/龙虎榜数据标注候选。</div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="cmp">
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">
+        <div class="card"><h3>批次对比<span class="sp"></span><span class="note">LGB-T5(12-05) vs 11-28</span></h3>
+          <div class="bd"><div class="sg" style="grid-template-columns:repeat(2,1fr)" id="cmpsg"></div></div>
+        </div>
+        <div class="card"><h3>新进 Top 榜（8 只）<span class="sp"></span><span class="note">点击行看个股</span></h3>
+          <div class="bd" style="padding:0;max-height:230px;overflow:auto"><table><thead><tr><th>代码/名称</th><th>本期分</th><th>上期排名</th><th>催化</th></tr></thead><tbody id="newtbl"></tbody></table></div>
+        </div>
+        <div class="card"><h3>跌出 Top 榜（8 只）<span class="sp"></span><span class="note">点击行看个股</span></h3>
+          <div class="bd" style="padding:0;max-height:230px;overflow:auto"><table><thead><tr><th>代码/名称</th><th>上期分</th><th>本期排名</th><th>主因</th></tr></thead><tbody id="droptbl"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card" style="margin:8px 0"><h3>排名迁移（上批 20 → 本批）<span class="sp"></span><span class="note">蓝线=留榜 · 绿线=跌出</span></h3>
+        <div class="bd"><svg id="slope" width="100%" height="230" viewBox="0 0 1240 230" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.5fr 1fr">
+        <div class="card"><h3>因子表现<span class="sp"></span><span class="note">滚动 60 日 · 候选池 500 口径 · 点击行看明细</span></h3>
+          <div class="bd" style="padding:0;overflow:auto"><table>
+            <thead><tr><th>因子</th><th>类别</th><th>IC均值</th><th>ICIR</th><th>IC&gt;0 占比</th><th>覆盖率</th><th>延迟</th><th>数据源</th></tr></thead>
+            <tbody id="fctbl"></tbody></table></div>
+        </div>
+        <div class="card"><h3>因子相关性 / 冗余<span class="sp"></span><span class="note">|ρ|>0.8 建议合并</span></h3>
+          <div class="bd" id="corrlist"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 实盘 ================= -->
+  <section class="view" id="v-live">
+    <div class="sub on" data-sub="pos">
+      <div class="mhead">
+        <span class="pill"><span class="dot"></span>账户同步 12-05 15:05 · 手工录入 + 成交核对</span>
+        <span class="pill">口径：浮动盈亏按收盘价</span>
+        <span class="sp"></span>
+        <button class="tb">＋ 录入成交</button><button class="tb">⇅ 与信号核对</button>
+      </div>
+      <div class="poscards" id="poscards"></div>
+      <div class="card"><h3>当前持仓<span class="sp"></span><span class="note">按浮动盈亏排序 · 行点击→个股抽屉</span></h3>
+        <div class="bd" style="padding:0;overflow:auto"><table>
+          <thead><tr><th>代码/名称</th><th>信号依据</th><th>买入日</th><th>成本</th><th>现价</th><th>涨跌</th><th>浮动盈亏</th><th>持有</th><th>仓位</th><th>止盈/止损</th><th>状态</th></tr></thead>
+          <tbody id="postbl"></tbody></table></div>
+        <div class="bd" style="color:var(--t3);font-size:var(--fs-aux);border-top:1px solid var(--border)">止盈/止损 = 信号给出的执行提示；触及止损未处置的行整行高亮，并同步进「实盘 · 监控告警」规则。</div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="attr">
+      <div class="grid" style="grid-template-columns:1.25fr 1fr;margin-bottom:8px">
+        <div class="card"><h3>累计净值 vs 沪深300<span class="sp"></span><span class="note">建仓以来 +12.4% · 超额 +6.6%</span></h3>
+          <div class="bd" data-key="live:attr"><div id="livenav" class="chartbox"></div></div>
+        </div>
+        <div class="card"><h3>收益归因拆解<span class="sp"></span><span class="note">点击查看口径</span></h3>
+          <div class="bd">
+            <div style="color:var(--t3);font-size:var(--fs-aux);margin-bottom:4px">按来源贡献</div>
+            <div class="attr" id="attrsrc"></div>
+            <div style="color:var(--t3);font-size:var(--fs-aux);margin:10px 0 4px">按持有天数分布（收益笔数加权）</div>
+            <div id="attrhold"></div>
+            <div style="color:var(--t3);font-size:var(--fs-aux);margin:10px 0 4px">盈亏 Top / Bottom（已平仓+浮动）</div>
+            <div id="attrtop"></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="card"><h3>仓位结构<span class="sp"></span><span class="note">行业集中度 · 悬停看占比</span></h3>
+          <div class="bd" data-key="live:attr"><div id="piebox" class="chartbox"></div></div>
+        </div>
+        <div class="card"><h3>风险敞口<span class="sp"></span><span class="note">点击看明细</span></h3>
+          <div class="bd"><div class="sg" style="grid-template-columns:repeat(3,1fr)" id="risksg"></div>
+          <div class="warn" style="margin-top:9px">⚠ 阳光电源触及止损线未处置 · 风险敞口 -2.3万 · 建议今日开盘确认处置</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="trade">
+      <div class="grid" style="grid-template-columns:1.45fr 1fr;margin-bottom:8px">
+        <div class="card"><h3>交易记录<span class="sp"></span><span class="note">开平仓全流水 · 点击行看结算</span></h3>
+          <div class="bd" style="padding:0;max-height:420px;overflow:auto"><table>
+            <thead><tr><th>时间</th><th>方向</th><th>代码/名称</th><th>价格</th><th>盈亏</th><th>执行状态</th></tr></thead>
+            <tbody id="trdtbl"></tbody></table></div>
+        </div>
+        <div class="card"><h3>信号 → 执行 → 结果 漏斗<span class="sp"></span><span class="note">闭环质量 · 点击看口径</span></h3>
+          <div class="bd chartbox" data-key="live:trade" id="funnelbox"></div>
+          <div class="bd" style="border-top:1px solid var(--border)">
+            <table class="mini"><tbody>
+              <tr data-m="按提示执行率|75.0%|信号价±0.3%内成交计为按提示|orders × fills 关联"><td>按提示执行率</td><td class="num ok">75.0%</td></tr>
+              <tr data-m="改价改量|16.4%|均价偏移 0.8% · 数量偏差中位 20%|多为追涨停"><td>改价改量</td><td class="num" style="color:var(--amber)">16.4%</td></tr>
+              <tr data-m="未执行|8.6%|其中 1 笔止损未执行 → 敞口 -2.3万|需二次提醒（规则见本页下方）"><td>未执行（含止损）</td><td class="num dn">8.6%</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.4fr 1fr">
+        <div class="card"><h3>告警规则<span class="sp"></span><span class="note">8 条 · 6 启用 · 点击行编辑</span></h3>
+          <div class="bd" style="padding:0"><table><thead><tr><th>规则</th><th>对象</th><th>条件</th><th>通道</th><th>今日触发</th><th>状态</th></tr></thead><tbody id="ruletbl"></tbody></table></div>
+        </div>
+        <div class="card"><h3>触发记录（今日）<span class="sp"></span><span class="note">点击行看详情</span></h3>
+          <div class="bd" style="padding:0;max-height:250px;overflow:auto"><table><thead><tr><th>时间</th><th>事件</th><th>对象</th><th>详情</th></tr></thead><tbody id="alrmtbl"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 回测 ================= -->
+  <section class="view" id="v-bt">
+    <div class="sub on" data-sub="perf">
+      <div class="card" style="margin-bottom:8px"><div class="bd" style="padding:0">
+        <div class="stats8">
+          <div class="s" data-m="年化收益|+13.2%|分年度、分月拆解，超额贡献归因"><div class="k">年化收益</div><div class="v up">+13.2%</div></div>
+          <div class="s" data-m="超额(中证1000)|+8.9%|减法超额口径，基准中证1000"><div class="k">超额(中证1000)</div><div class="v up">+8.9%</div></div>
+          <div class="s" data-m="最大回撤|-11.4%|回撤区间 2026-03~04，恢复 38 交易日"><div class="k">最大回撤</div><div class="v dn">-11.4%</div></div>
+          <div class="s" data-m="夏普|0.92|rf=2%，日频年化"><div class="k">夏普</div><div class="v">0.92</div></div>
+          <div class="s" data-m="胜率|47.3%|608/1284 笔盈利"><div class="k">胜率</div><div class="v">47.3%</div></div>
+          <div class="s" data-m="盈亏比|1.61|平均盈利/平均亏损"><div class="k">盈亏比</div><div class="v">1.61</div></div>
+          <div class="s" data-m="成交笔数|1,284|含部分成交，执行状态三值统计"><div class="k">成交笔数</div><div class="v">1,284</div></div>
+          <div class="s" data-m="费后占比|2.1%|佣金+印花税+滑点合计占初始资金"><div class="k">费后占比</div><div class="v">2.1%</div></div>
+        </div>
+      </div></div>
+      <div class="card"><h3>净值曲线<span class="sp"></span><span class="note">基准：中证1000（减法超额）· 下轴回撤</span></h3>
+        <div class="bd" data-key="bt:perf"><div id="curve" class="chartbox"></div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
+        <div class="card"><h3>月度收益热力图（%）<span class="sp"></span><span class="note">点击格看当月</span></h3><div class="bd" data-key="bt:perf"><div id="mheat" class="chartbox"></div></div></div>
+        <div class="card"><h3>分年度与基准对比<span class="sp"></span><span class="note">点击行看当年明细</span></h3>
+          <div class="bd" style="padding:0"><table><thead><tr><th>年度</th><th>策略</th><th>中证1000</th><th>超额</th><th>最大回撤</th><th>笔数</th></tr></thead><tbody id="yeartbl"></tbody></table>
+          <div style="padding:8px 10px"><div class="warn" style="display:inline-block">⚠ walk-forward：2026 参数在 3-4 月回撤段失效过，见归因</div></div></div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="card"><h3>参数敏感性<span class="sp"></span><span class="note">topN × 止损线 → 年化% · 点击查看切片</span></h3><div class="bd" data-key="bt:perf"><div id="pheat" class="chartbox"></div></div></div>
+        <div class="card"><h3>最近成交<span class="sp"></span><span class="note">行点击→个股抽屉</span></h3>
+          <div class="bd" style="padding:0;max-height:250px;overflow:auto"><table><thead><tr><th>日期</th><th>代码/名称</th><th>方向</th><th>价格</th><th>数量</th><th>盈亏</th><th>执行</th></tr></thead><tbody id="bttbl"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="siglib">
+      <div class="card" style="margin-bottom:8px"><div class="bd" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="pill">累计信号 1,284 条 · 近90天 128 条</span>
+        <span class="chip on">全部方向</span><span class="chip">买入</span><span class="chip">卖出</span>
+        <span class="chip">关联：龙虎榜 63 条</span><span class="chip">关联：新闻 41 条</span>
+        <span style="width:1px;height:18px;background:var(--border)"></span>
+        <span class="chip">批次 LGB-T5</span><span class="chip">批次 11-28 及更早</span>
+        <span class="sp"></span>
+        <button class="tb">⇩ 导出 CSV</button>
+      </div></div>
+      <div class="grid" style="grid-template-columns:1fr 1.6fr">
+        <div class="card"><h3>命中率统计<span class="sp"></span><span class="note">前向收益口径 · 点击查看定义</span></h3>
+          <div class="bd"><div class="sg" id="slsg"></div>
+          <div style="color:var(--t3);font-size:var(--fs-aux);margin:9px 0 4px">5日前向收益分布（近 90 天 128 条）</div>
+          <div id="fwdhist-wrap" data-key="bt:siglib" style="min-height:200px"><div id="fwdhist" class="chartbox"></div></div></div>
+        </div>
+        <div class="card"><h3>信号台账<span class="sp"></span><span class="note">按日期倒序 · 行点击→个股抽屉</span></h3>
+          <div class="bd" style="padding:0;max-height:392px;overflow:auto"><table>
+            <thead><tr><th>日期</th><th>代码/名称</th><th>方向</th><th>依据 / 批次</th><th>信号价</th><th>现价</th><th>5日收益</th><th>结果</th></tr></thead>
+            <tbody id="sltbl"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="paper">
+      <div class="mhead">
+        <span class="pill" style="border-color:#6e5320;color:var(--amber)">● 未启动 · Preflight 7/9 · 1 项阻断</span>
+        <span class="pill">策略绑定：LGB-T5 · 特征 v3.2</span>
+        <span class="pill">撮合规则：T+1 · 佣金万2.5 · 滑点千1</span>
+        <span class="sp"></span>
+        <button class="tb">▷ 重跑自检</button><button class="tb" style="opacity:.45">启动模拟盘（自检全绿后解锁）</button>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1.3fr">
+        <div class="card"><h3>启动自检 Preflight<span class="sp"></span><span class="note">9 项 · 全绿才允许启动</span></h3>
+          <div class="bd lad" style="padding:2px 10px 6px" id="prelist"></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:8px"><h3>模拟账户<span class="sp"></span><span class="note">上次试运行 11-14 ~ 11-28 · 正式运行后填充</span></h3>
+            <div class="bd"><div class="sg" id="ppsg"></div></div></div>
+          <div class="card"><h3>链路时延与对账<span class="sp"></span><span class="note">点击行看口径</span></h3>
+            <div class="bd" style="padding:0"><table><thead><tr><th>环节</th><th>时延 / 结果</th><th>说明</th></tr></thead><tbody id="pdlktbl"></tbody></table></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 数据全景 ================= -->
+  <section class="view" id="v-data">
+    <div class="sub on" data-sub="ov">
+      <div class="mhead">
+        <span class="pill"><span class="dot"></span>主源 东财datacenter 正常</span>
+        <span class="pill">备胎 新浪 正常</span>
+        <span class="pill">质检 THS iFinD MCP 正常</span>
+        <span class="pill"><span class="dot" style="background:var(--t3);box-shadow:none"></span>通达信 已归档</span>
+        <span class="sp"></span>
+        <span class="datechip">最后同步 12-05 18:30</span>
+        <button class="tb">▷ 立即全量核对</button>
+      </div>
+      <div class="dsum" id="dsum"></div>
+      <div class="srcgrid">
+        <div class="src" data-m="东财 datacenter|主源|日K/分钟K/实时/资金流；12-05 17:30 全市场 5,219 只，用时 4m12s；近 7 日成功率 100%"><div class="n">东财 datacenter <span class="tag red">主源</span></div><div class="meta">日K / 分钟K / 实时 / 资金流</div><div class="meta">12-05 17:30 · 5,219 只 · 4m12s</div><div class="st ok">● 正常</div></div>
+        <div class="src" data-m="新浪|备胎|日K 回补 CSV 通道；12-04 入库 26,095 行 source=sina，与 THS 去重并存"><div class="n">新浪 <span class="tag amber">备胎</span></div><div class="meta">日K 回补（CSV 通道）</div><div class="meta">12-05 17:00 · 26,095 行 source=sina</div><div class="st ok">● 正常</div></div>
+        <div class="src" data-m="THS iFinD|质检|MCP 交叉核对；12-05 抽样 200 条一致率 99.5%；财务/估值口径复核"><div class="n">THS iFinD <span class="tag blue">质检</span></div><div class="meta">MCP 交叉核对 · 财务/估值</div><div class="meta">12-05 抽样 200 条 · 一致率 99.5%</div><div class="st ok">● 正常</div></div>
+        <div class="src" data-m="通达信 pytdx|已结案|协议层拦截（PM-997 终止）；双出口 51 台全 Q_EMPTY；三件套留档不再重试"><div class="n">通达信 pytdx <span class="tag gray">已结案</span></div><div class="meta">协议层拦截（PM-997 终止）</div><div class="meta">三件套留档 · 不再重试</div><div class="st" style="color:var(--t2)">● 归档</div></div>
+      </div>
+      <div class="card" style="margin-top:8px"><h3>定时任务调度<span class="sp"></span><span class="note">8 条 · 近7日 99.4% 成功 · 点击行看执行历史</span></h3>
+        <div class="bd" style="padding:0;overflow-x:auto"><table class="tasktbl">
+          <thead><tr><th>任务</th><th>调度</th><th>最后运行</th><th>下次</th><th>结果</th><th>7日成功率</th></tr></thead>
+          <tbody id="tasktbl"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="sub" data-sub="qc">
+      <div class="card"><h3>质检与对拍<span class="sp"></span><span class="note">点击行看样本</span></h3>
+        <div class="bd" style="padding:0"><table>
+          <thead><tr><th>核对项</th><th>结果</th><th>口径</th><th>时间</th></tr></thead>
+          <tbody>
+            <tr data-qc="THS 抽样对拍|99.5%|200 条日线收盘 vs iFinD MCP，差异 1 条（停牌日）|12-05 18:30"><td>THS 抽样对拍</td><td class="num ok">99.5%</td><td>200 条 · 日线收盘</td><td class="num">12-05 18:30</td></tr>
+            <tr data-qc="东财 vs 新浪 符号对拍|99.1%|全市场涨跌幅符号一致性（11-27 E2 口径），量级差异走降级链|12-05 17:40"><td>东财 vs 新浪 符号对拍</td><td class="num ok">99.1%</td><td>符号一致性 · 全市场</td><td class="num">12-05 17:40</td></tr>
+            <tr data-qc="复权因子覆盖|95.2%|5,210/5,480 只；缺口 270 只从未有因子（历史遗留），清单见台账 DS-DE 系列|12-05 17:31"><td>复权因子覆盖</td><td class="num" style="color:var(--amber)">95.2%</td><td>缺口 270 只</td><td class="num">12-05 17:31</td></tr>
+            <tr data-qc="缺失值口径|不填 0|前端 fmtPct/fmtNum：null 显示 —，禁止填 0 参与统计|常量"><td>缺失值口径</td><td><span class="tag gray">不填 0，显示 —</span></td><td>前端硬口径</td><td class="num">常量</td></tr>
+            <tr data-qc="新鲜度阈值|3 天|dateAnchor 口径：行情类数据超过 3 天页面顶部黄条告警|常量"><td>新鲜度阈值</td><td class="num">≤ 3 天</td><td>dataStaleWarnDays</td><td class="num">常量</td></tr>
+          </tbody></table>
+          <div style="padding:8px 10px"><div class="warn">⚠ 融资余额为 T+1 披露（12-04），属口径内延迟，非故障</div></div></div>
+      </div>
+      <div class="card" style="margin-top:8px"><h3>数据集新鲜度矩阵<span class="sp"></span><span class="note">16 个数据集 · 距上次更新 vs 阈值 · 点击行看明细</span></h3>
+        <div class="bd" style="padding:0;overflow:auto"><table>
+          <thead><tr><th>数据集</th><th>覆盖 / 行数</th><th>最后更新</th><th>距今</th><th>阈值</th><th>近7日运行</th><th>新鲜度</th><th>主源</th></tr></thead>
+          <tbody id="dseltbl"></tbody></table></div>
+        <div class="bd" style="color:var(--t3);font-size:var(--fs-aux);border-top:1px solid var(--border)">绿=阈值内 · 黄=贴近阈值（&gt;70%）或口径性延迟 · 红=超阈值需人工介入。季度类数据（财务/股东）阈值按披露周期单独设定。</div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-set">
+    <div class="sub on" data-sub="dp">
+      <div class="card"><h3>数据源与质检参数<span class="sp"></span><span class="note">点击参数名查看说明</span></h3>
+        <div class="bd" style="padding:0"><table>
+          <thead><tr><th>参数</th><th>当前值</th><th>说明</th></tr></thead>
+          <tbody id="setdp"></tbody></table></div>
+      </div>
+    </div>
+    <div class="sub" data-sub="tp">
+      <div class="card"><h3>交易与风控参数<span class="sp"></span><span class="note">点击参数名查看说明</span></h3>
+        <div class="bd" style="padding:0"><table>
+          <thead><tr><th>参数</th><th>当前值</th><th>说明</th></tr></thead>
+          <tbody id="settp"></tbody></table></div>
+      </div>
+    </div>
+    <div class="sub" data-sub="ui">
+      <div class="card"><h3>显示与交互<span class="sp"></span><span class="note">点击参数名查看说明</span></h3>
+        <div class="bd" style="padding:0"><table>
+          <thead><tr><th>参数</th><th>当前值</th><th>说明</th></tr></thead>
+          <tbody id="setui"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <!-- ===== 底栏 ===== -->
+  <footer class="bottom" id="bottom">
+    <span class="lbl">实时行情</span>
+    <span class="q">沪指<b class="dn">3902.14 -0.39%</b></span>
+    <span class="q">深成<b class="dn">13620.55 -0.19%</b></span>
+    <span class="q">北向<b class="up">+42.1亿</b></span>
+    <span class="q">融资余额<b>14,208亿</b></span>
+    <span class="q">涨停<b class="up">48</b> 跌停<b class="dn">6</b></span>
+    <span class="q" id="rollq"></span>
+    <button class="collapse" id="cbtn">折叠 ▾</button>
+  </footer>
+
+  <!-- Drawer -->
+  <div class="mask" id="mask"></div>
+  <aside class="drawer">
+    <div class="hd"><span class="name" id="d-name" style="font-size:var(--fs-num-s)">—</span><span class="code" id="d-code"></span>
+      <span class="px num" id="d-px"></span><span id="d-chg"></span>
+      <button class="x" id="d-close">✕ 关闭 (Esc)</button></div>
+    <div class="tabs" id="dtabs"><span class="t on" data-t="0">K线 + 模型分</span><span class="t" data-t="1">概况</span><span class="t" data-t="2">财务</span><span class="t" data-t="3">资讯</span><span class="t" data-t="4">资金流</span></div>
+    <div class="body"><div id="dpane0"><div id="dk" style="height:min(430px,52vh)"></div><div style="margin-top:10px" class="kv" id="dkv"></div></div>
+    <div id="dpane1" style="display:none"></div><div id="dpane2" style="display:none"></div><div id="dpane3" style="display:none"></div><div id="dpane4" style="display:none"></div></div>
+  </aside>
+
+  <!-- Modal -->
+  <div class="modal" id="modal"><div class="mbg" id="mbg"></div>
+    <div class="box"><div class="mhd"><span class="mt" id="m-title"></span><span class="note" id="m-sub"></span><button class="x" id="m-close">✕</button></div>
+    <div class="mbody" id="m-body"></div></div>
+  </div>
+</div>
+
+<!-- 列设置弹窗 -->
+  <div class="modal" id="colmodal"><div class="mbg" id="colbg"></div>
+    <div class="box" style="width:min(440px,92vw)"><div class="mhd"><span class="mt">列设置</span><span class="note">选股 Top20 · 显示的列</span><button class="x" id="colx">✕</button></div>
+      <div class="mbody" id="colbody"></div></div>
+  </div>
+
+<script>
+/* ============ 工具与数据 ============ */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var R=mulberry32(20261205);
+var pct=function(v){return v==null?'—':(v>0?'+':'')+(v*100).toFixed(2)+'%'};
+var cls=function(v){return v==null?'flat':v>0?'up':v<0?'dn':'flat'};
+function kline(n,start,vol){var out=[],p=start;for(var i=0;i<n;i++){var o=p*(1+(R()-.5)*vol*.4);var c=o*(1+(R()-.48)*vol);var h=Math.max(o,c)*(1+R()*vol*.5);var l=Math.min(o,c)*(1-R()*vol*.5);out.push([o,c,l,h,Math.round(1e5*(0.5+R())*(1+Math.abs(c/o-1)*8))]);p=c}return out}
+function miniK(ks,w,h){w=w||118;h=h||32;var cs=ks.slice(-20);var lo=Math.min.apply(null,cs.map(function(k){return k[2]})),hi=Math.max.apply(null,cs.map(function(k){return k[3]}));var cw=w/cs.length;var s='<svg width="'+w+'" height="'+h+'" style="vertical-align:middle">';cs.forEach(function(k,i){var x=i*cw+cw/2;var up=k[1]>=k[0];var col=up?'#ff4d4f':'#2fdc8f';var Y=function(v){return h-2-(v-lo)/(hi-lo)*(h-4)};s+='<line x1="'+x.toFixed(1)+'" y1="'+Y(k[3]).toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+Y(k[2]).toFixed(1)+'" stroke="'+col+'" stroke-width="1"/>';var y1=Y(Math.max(k[0],k[1])),y2=Y(Math.min(k[0],k[1]));s+='<rect x="'+(x-cw*.32).toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+(cw*.64).toFixed(1)+'" height="'+Math.max(1,y2-y1).toFixed(1)+'" fill="'+col+'"/>'});return s+'</svg>'}
+function spark7(w){var rr=mulberry32(w*131+7);var s='<span class="scale">';for(var i=0;i<7;i++){var h=4+Math.round(rr()*10);var ok=rr()>0.06;s+='<b style="height:'+h+'px;background:'+(ok?'#2fdc8f':'#ffb454')+'"></b>'}return s+'</span>'}
+function stripTags(x){return x.replace(/<[^>]+>/g,'')}
+
+var STOCKS=[
+ ['603127','昭衍新药','买入','CRO'],['002049','紫光国微','买入','军工IC'],['300394','天孚通信','买入','CPO'],
+ ['002371','北方华创','关注','半导体设备'],['300750','宁德时代','关注','锂电'],['002415','海康威视','持有','安防'],
+ ['600893','航发动力','关注','航发'],['300059','东方财富','持有','券商'],['002230','科大讯飞','卖出','AI应用'],
+ ['300124','汇川技术','买入','工控'],['603259','药明康德','持有','CXO'],['002475','立讯精密','关注','果链'],
+ ['300274','阳光电源','买入','光伏'],['600460','士兰微','关注','功率半导体'],['002466','天齐锂业','卖出','锂'],
+ ['300661','圣邦股份','买入','模拟芯片'],['603501','韦尔股份','关注','CIS'],['002352','顺丰控股','持有','物流'],
+ ['300450','先导智能','卖出','锂电设备'],['600521','华海清科','买入','CMP']]
+ .map(function(s){return {code:s[0],name:s[1],signal:s[2],tag:s[3],price:+(10+R()*90).toFixed(2),chg:+((R()-.45)*.08).toFixed(4),score:+(R()*0.09).toFixed(4),
+   fr:[(R()-.42)*.05,(R()-.42)*.12,(R()-.42)*.16,(R()-.45)*.2,R()>.25?(R()-.45)*.28:null],
+   lb:+(0.5+R()*3).toFixed(2),to:+(R()*8).toFixed(2),k:kline(60,+(10+R()*90).toFixed(2),.035)}});
+var IDX=[['上证指数','sh000001',3902.14,-0.0124,5521],['深证成指','sz399001',13620.55,-0.0186,7842],['创业板指','sz399006',3368.20,-0.0245,3145],['中证1000','sh000852',6890.31,-0.0098,2260]];
+var SECT=[['半导体',9,3.2,28.4],['电池',7,-1.1,-12.6],['军工',6,1.8,9.3],['医药生物',6,-0.6,-4.2],['计算机',5,2.4,15.8],['机械设备',5,0.4,3.1],['汽车',4,-2.1,-9.8],['电力设备',4,1.2,6.4],['电子化学品',3,4.1,11.2],['传媒',3,0.9,2.7],['基础化工',3,-1.5,-6.3],['券商',2,2.9,18.6],['房地产',2,-3.2,-8.4],['白酒',2,-0.8,-5.1],['通信',4,1.6,7.9],['有色',3,-2.6,-10.2]];
+var LADDER=[['5板',1,['利通电子']],['3板',3,['华联控股','天音通信','模塑科技']],['2板',7,['江南化工','三未信安','东方盛虹','通润装备','金洲大业','恒银科技','威帝股份']],['首板',37,null]];
+var BUCKETS=[['<-5%',120,'dn'],['-5~-3%',280,'dn'],['-3~-1%',760,'dn'],['-1~0%',998,'dn'],['0~1%',1050,'up'],['1~3%',900,'up'],['3~5%',384,'up'],['>5%',100,'up']];
+
+var TASKS=[
+ ['日K 全市场快照','盘后 15:30','12-05 17:26','12-08 15:30','ok','100%','东财主源 5,219 只全量；失败自动降级新浪 CSV；单次 4m12s，入库后触发重算'],
+ ['分钟K 自选池流','盘中 1min','12-05 15:00','12-07 09:30','ok','100%','自选 14 只流式入库，与 WebSocket 推送同源；收盘封口校验'],
+ ['复权因子更新','盘后 17:30','12-05 17:31','12-08 17:30','warn','96%','5,210/5,480 只成功；270 只历史缺口（除权无记录），清单见台账 DS-DE 系列'],
+ ['财务三大表抓取','每周一 06:00','11-30 06:04','12-07 06:00','ok','100%','利润表/资产负债/现金流，季报窗口期加密到每日；THS 口径复核'],
+ ['资金流 + 北向','盘后 17:20','12-05 17:33','12-08 17:20','ok','100%','个股+板块主力净流入、北向汇总；供热力图与资金流卡消费'],
+ ['龙虎榜抓取','盘后 18:10','12-05 18:12','12-08 18:10','ok','100%','交易所披露后抓取，席位归一化；已接入「验证 · 信号库」可回溯'],
+ ['新闻/公告轮询','盘中 30min','12-05 17:00','12-07 09:00','ok','98.8%','财联社电报 + 巨潮公告；事件标签待接入；1 次超时已自动重试成功'],
+ ['三源对拍抽检','盘后 18:30','12-05 18:30','12-08 18:30','ok','100%','THS MCP 抽样 200 条对拍 + 东财/新浪符号一致性；异常进告警队列']];
+
+var DATASETS=[
+ ['日K 行情','quotes_daily','5,219 只 · 142万行','12-05 17:26',1,3,'东财','盘后全量快照，含开高低收/量/额/换手'],
+ ['分钟K 自选池','kline_min_watch','14 只 · 41,880 行','12-05 15:00',0,1,'东财流式','盘中 1min 写入，收盘封口'],
+ ['实时快照','tick_snapshot','盘中滚动','12-05 15:00',0,1,'东财','WebSocket 同源缓存，盘后归档'],
+ ['复权因子','adj_factor','5,210 只 · 缺口270','12-05 17:31',1,3,'东财+THS核对','⚠ 270 只历史缺口，见台账 DS-DE'],
+ ['实盘交易记录（导入）','trade_history_import','15 年 · 3,842 笔','12-04 20:10',2,7,'券商导出','2010-2025 全量成交明细，含盈亏归因与信号对照'],
+ ['财务三大表','fina_statement','5,480 只 · 21万行','11-30 06:04',5,10,'THS+东财','按披露周期设阈值（季报窗口每日抓）'],
+ ['估值指标','valuation_daily','5,480 只','12-05 17:30',1,3,'东财','PE(TTM)/PB/总市值/流通市值'],
+ ['个股资金流','moneyflow_stock','5,219 只','12-05 17:33',1,3,'东财','主力/超大单/大单净流入'],
+ ['板块资金流','moneyflow_sector','112 申万一级','12-05 17:33',1,3,'东财','供板块热力与资金流卡消费'],
+ ['北向资金','hk_connect','沪深港通汇总','12-05 17:20',1,3,'东财','个股北向持股已停披，仅汇总口径'],
+ ['融资融券','margin','3,986 只','12-04 09:10',2,3,'交易所','T+1 披露，属口径内延迟'],
+ ['龙虎榜','dragon_tiger','当日上榜 61 只','12-05 18:12',1,3,'交易所','席位归一化，供信号库回溯'],
+ ['涨停池/炸板池','limit_pool','涨停48 · 炸板11','12-05 15:05',1,3,'东财','看板「连板梯队」子页的底表'],
+ ['新闻/公告','news_notice','1,204 条/日','12-05 17:00',1,3,'财联社+巨潮','事件标签待接入'],
+ ['板块/概念成分','sector_members','112行业 · 388概念','11-28 08:00',7,14,'东财','周更，概念映射人工校订队列 12 条'],
+ ['指数成分权重','index_weight','8 个指数','11-30 08:00',5,14,'东财','中证1000 基准成分，回测对齐用']];
+function dsState(d){if(d[4]>d[5])return 'late';if(d[4]/d[5]>=0.7||/T\+1|口径内/.test(d[7]))return 'warn';return 'ok'}
+
+var POS=[
+ ['603127','昭衍新药','买入 12-01',28.40,null,11,1,'+32.6% / 成本-6%','按提示执行'],
+ ['300394','天孚通信','买入 12-02',142.60,null,6,0.5,'+18% / -8%','按提示执行'],
+ ['300124','汇川技术','买入 11-24',58.20,null,9,1.5,'+25% / -7%','改价改量'],
+ ['002049','紫光国微','买入 11-20',71.80,null,12,1.5,'+20% / -8%','按提示执行'],
+ ['300661','圣邦股份','买入 12-03',88.40,null,4,0.8,'+15% / -6%','按提示执行'],
+ ['300274','阳光电源','买入 11-18',92.10,null,13,1.2,'+22% / -8%','未执行止损(待处置)'],
+ ['600521','华海清科','买入 12-04',168.30,null,2,0.6,'+14% / -6%','按提示执行'],
+ ['002475','立讯精密','买入 11-27',34.90,null,7,1.4,'+18% / -6%','改价改量']];
+POS.forEach(function(p){var s=STOCKS.find(function(x){return x.code===p[0]});p[4]=s?s.price:+(p[3]*(1+(mulberry32(p[0].length*17)()-.45)*.12)).toFixed(2);p[8]=p[4]/p[3]-1});
+var CLOSES=[
+ ['12-04','卖出','300750 宁德时代','178.2→192.4',10,0.0797,'按提示执行','12-04 14:32'],
+ ['12-03','卖出','002230 科大讯飞','52.1→48.9',8,-0.0614,'止损离场','12-03 10:05'],
+ ['12-02','卖出','603501 韦尔股份','98.4→106.2',6,0.0793,'按提示执行','12-02 13:41'],
+ ['12-01','买入','002049 紫光国微','69.5',null,null,'按提示执行','12-01 09:47'],
+ ['12-01','卖出','002371 北方华创','289.0→268.5',12,-0.0709,'止损离场','12-01 10:20'],
+ ['11-28','卖出','300450 先导智能','21.4→24.8',7,0.1589,'改价改量','11-28 14:55'],
+ ['11-27','卖出','600893 航发动力','46.8→49.9',13,0.0662,'按提示执行','11-27 11:02'],
+ ['11-26','买入','300124 汇川技术','56.8',null,null,'改价改量','11-26 09:52'],
+ ['11-26','卖出','002466 天齐锂业','38.2→35.9',2,-0.0602,'止损离场','11-26 10:30'],
+ ['11-25','卖出','002415 海康威视','31.5→34.8',12,0.1048,'按提示执行','11-25 14:10']];
+
+/* ============ Modal ============ */
+var modal=document.getElementById('modal');
+function openModal(title,sub,html){document.getElementById('m-title').textContent=title;document.getElementById('m-sub').textContent=sub||'';document.getElementById('m-body').innerHTML=html;modal.classList.add('on')}
+function closeModal(){modal.classList.remove('on')}
+document.getElementById('m-close').onclick=closeModal;
+document.getElementById('mbg').onclick=closeModal;
+function mKv(rows){return '<div class="kv">'+rows.map(function(r){return '<div class="r"><span class="k">'+r[0]+'</span><span class="num">'+r[1]+'</span></div>'}).join('')+'</div>'}
+function mStockRows(list){return '<table class="mini" style="margin-top:6px"><tbody>'+list.map(function(s){return '<tr data-c="'+(s.code||'none')+'"><td><span class="name">'+s.name+'</span> <span class="code">'+(s.code||'')+'</span></td><td class="num">'+(s.price!=null?s.price.toFixed(2):'—')+'</td><td class="num '+cls(s.chg)+'">'+pct(s.chg)+'</td></tr>'}).join('')+'</tbody></table>'}
+var sigTag=function(s){return '<span class="tag '+(s==='买入'?'red':s==='关注'?'amber':s==='持有'?'blue':'green')+'">'+s+'</span>'};
+function sgHtml(arr){return arr.map(function(t,i){return '<div class="c" data-t="'+i+'"><div class="k">'+t[0]+'</div><div class="v num '+t[2]+'">'+t[1]+'</div></div>'}).join('')}
+
+/* ============ 通用：data-m 弹窗 / 个股抽屉 ============ */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-m]');if(!el)return;
+  var p=el.dataset.m.split('|');
+  openModal(p[0],p[1]||'',(p[2]?'<div style="color:var(--t2);margin-bottom:10px">'+p[2]+'</div>':'')+mKv([['状态','正常'],['最近运行','12-05 17:30'],['近7日成功率','100%'],['失败降级','自动切新浪'],['数据源类型','HTTP'],['口径版本','v3.2']]))});
+var app=document.getElementById('app');var dkChart=null;
+function openStock(code){var s=STOCKS.find(function(x){return x.code===code});if(!s)return;closeModal();
+  document.getElementById('d-name').textContent=s.name;document.getElementById('d-code').textContent=s.code+' · 沪深小盘';
+  var px=document.getElementById('d-px');px.textContent=s.price.toFixed(2);px.className='px num '+cls(s.chg);
+  document.getElementById('d-chg').innerHTML='<span class="num '+cls(s.chg)+'">'+pct(s.chg)+'</span> '+sigTag(s.signal)+' <span class="tag gray">'+s.tag+'</span>';
+  document.getElementById('dkv').innerHTML=[['模型分',s.score.toFixed(4)],['量比',s.lb],['换手',s.to+'%'],['1日收益',pct(s.fr[0])],['5日收益',pct(s.fr[2])],['20日收益',pct(s.fr[4])]]
+    .map(function(r){return '<div class="r"><span class="k">'+r[0]+'</span><span class="num">'+r[1]+'</span></div>'}).join('');
+  app.classList.add('open');
+  if(window.__fillPanes){window.__setCur(s.code);window.__fillPanes(s);
+    document.getElementById('dtabs').querySelectorAll('.t').forEach(function(x,i){x.classList.toggle('on',i===0)});
+    for(var _i=0;_i<5;_i++)document.getElementById('dpane'+_i).style.display=(_i===0)?'':'none';}
+  if(!dkChart)dkChart=echarts.init(document.getElementById('dk'));
+  var dates=s.k.map(function(_,i){return 'D'+(i-60)});
+  dkChart.setOption({animation:false,
+    grid:[{left:54,right:12,top:28,height:'46%'},{left:54,right:12,top:'74%',height:'12%'},{left:54,right:12,top:'88%',height:'11%'}],
+    tooltip:{trigger:'axis',axisPointer:{type:'cross'}},legend:{data:['K线','MA5','MA20','模型分'],textStyle:{color:'#b8c4d6',fontSize:11},top:0},
+    axisPointer:{link:[{xAxisIndex:'all'}]},
+    xAxis:[{type:'category',data:dates,axisLabel:{show:false},splitLine:{show:false}},{type:'category',data:dates,axisLabel:{show:false},gridIndex:1},{type:'category',data:dates,gridIndex:2,axisLabel:{color:'#7e8da3',fontSize:11}}],
+    yAxis:[{scale:true,splitLine:{lineStyle:{color:'#1c2840'}},axisLabel:{color:'#7e8da3',fontSize:11},gridIndex:0},{gridIndex:1,axisLabel:{show:false},splitLine:{show:false}},{gridIndex:2,axisLabel:{show:false},splitLine:{show:false}}],
+    series:[{name:'K线',type:'candlestick',data:s.k.map(function(k){return [k[0],k[1],k[2],k[3]]}),itemStyle:{color:'#ff4d4f',color0:'#2fdc8f',borderColor:'#ff4d4f',borderColor0:'#2fdc8f'}},
+      {name:'MA5',type:'line',data:s.k.map(function(_,i){return i<4?null:+(s.k.slice(i-4,i+1).reduce(function(x,y){return x+y[1]},0)/5).toFixed(2)}),showSymbol:false,lineStyle:{width:1,color:'#ffb454'}},
+      {name:'MA20',type:'line',data:s.k.map(function(_,i){return i<19?null:+(s.k.slice(i-19,i+1).reduce(function(x,y){return x+y[1]},0)/20).toFixed(2)}),showSymbol:false,lineStyle:{width:1,color:'#a08ff0'}},
+      {type:'bar',data:s.k.map(function(k){return {value:k[4],itemStyle:{color:k[1]>=k[0]?'rgba(255,77,79,.55)':'rgba(47,220,143,.55)'}}}),gridIndex:1},
+      {name:'模型分',type:'line',gridIndex:2,data:s.k.map(function(_,i){return i<30?null:+(R()*2-1).toFixed(2)}),showSymbol:false,lineStyle:{color:'#4d9fff',width:1.3},areaStyle:{color:'rgba(77,159,255,.12)'}}]},true);
+  dkChart.resize()}
+document.addEventListener('click',function(e){var tr=e.target.closest('tr[data-c]');if(tr&&tr.dataset.c!=='none')openStock(tr.dataset.c)});
+/* 抽屉四页签：概况 / 财务 / 资讯（已入库数据口径） */
+(function(){var cur=null;
+  function fillPanes(s){
+    document.getElementById('dpane1').innerHTML='<div class="kv">'+[['行业/标签',s.tag],['总市值',(s.price*4.2).toFixed(0)+'亿'],['流通市值',(s.price*3.1).toFixed(0)+'亿'],['PE(TTM)',(18+(s.code.charCodeAt(4)%40)).toFixed(1)],['PB',(1.8+(s.code.charCodeAt(5)%30)/10).toFixed(2)],['股东户数',(2+(s.code.charCodeAt(6)%8)).toFixed(1)+'万'],['北向持股','—（个股停披，仅汇总口径）'],['涨停基因(60日)',(s.tag==='CPO'||s.tag==='军工IC')?'3 次':'1 次'],['解禁提示','近 90 日无']].map(function(r){return '<div class="r"><span class="k">'+r[0]+'</span><span class="num">'+r[1]+'</span></div>'}).join('')+'</div><div style="color:var(--t3);font-size:var(--fs-aux);margin-top:10px">源：valuation_daily / fina_statement / sector_members。缺失显示 —，不填 0。</div>';
+    document.getElementById('dpane2').innerHTML='<table class="mini"><thead><tr><th>报告期</th><th>营收</th><th>同比</th><th>净利</th><th>同比</th><th>ROE</th></tr></thead><tbody>'+['2026Q3','2026H1','2025Q4','2025Q3'].map(function(q,i){var rr=mulberry32(s.code.charCodeAt(3)*7+i);var g=(rr()-.35)*.4;return '<tr><td class="num">'+q+'</td><td class="num">'+((8+i*2)*(.8+rr()*.5)).toFixed(1)+'亿</td><td class="num '+cls(g)+'">'+pct(g)+'</td><td class="num">'+((1.2+i*.3)*(.7+rr()*.6)).toFixed(2)+'亿</td><td class="num '+cls(g*.9)+'">'+pct(g*.9)+'</td><td class="num">'+(6+rr()*9).toFixed(1)+'%</td></tr>'}).join('')+'</tbody></table><div style="color:var(--t3);font-size:var(--fs-aux);margin-top:10px">源：fina_statement（THS 口径复核）。周更，季报窗口加密。</div>';
+    document.getElementById('dpane3').innerHTML='<table class="mini"><tbody>'+[['12-05 09:12','财联社','入选'+s.tag+'概念3日强度榜，资金关注度高'],['12-03 18:40','巨潮','三季报：净利同比 +'+(8+Math.round(R()*30))+'%'],['11-29 10:02','财联社','行业会议纪要：'+s.tag+'景气度上行'],['11-25 15:30','东财','龙虎榜：机构净买 +'+(1200+Math.round(R()*3000))+'万']].map(function(n){return '<tr><td class="num" style="color:var(--t3);white-space:nowrap">'+n[0]+'</td><td><span class="tag gray">'+n[1]+'</span></td><td style="text-align:left">'+n[2]+'</td></tr>'}).join('')+'</tbody></table><div style="color:var(--t3);font-size:var(--fs-aux);margin-top:10px">源：news_notice（财联社电报+巨潮公告，盘中 30min 轮询）。事件标签待接入。</div>';
+    document.getElementById('dpane4').innerHTML='<table class="mini"><thead><tr><th>日期</th><th>主力净流入</th><th>超大单</th><th>大单</th><th>中单</th><th>小单</th></tr></thead><tbody>'+['12-05','12-04','12-03','12-02','12-01'].map(function(d,i){var rr=mulberry32(s.code.charCodeAt(0)*13+i);var main=(rr()-.4)*8;return '<tr><td class="num">'+d+'</td><td class="num '+cls(main)+'">'+(main>0?'+':'')+main.toFixed(2)+'亿</td><td class="num '+cls(main*.4)+'">'+(main*.4>0?'+':'')+(main*.4).toFixed(2)+'亿</td><td class="num '+cls(main*.6)+'">'+(main*.6>0?'+':'')+(main*.6).toFixed(2)+'亿</td><td class="num '+(rr()>.5?'up':'down')+'">'+((rr()-.5)*3).toFixed(2)+'亿</td><td class="num '+(rr()>.5?'down':'up')+'">'+((rr()-.5)*2).toFixed(2)+'亿</td></tr>'}).join('')+'</tbody></table><div style="color:var(--t3);font-size:var(--fs-aux);margin-top:10px">源：moneyflow_stock（东财资金流，盘后入库）。主力=超大+大单；小单多为散户。</div>'
+  }
+  window.__setCur=function(c){cur=c};window.__fillPanes=fillPanes;
+  document.getElementById('dtabs').addEventListener('click',function(e){var t=e.target.closest('.t');if(!t||!cur)return;
+    this.querySelectorAll('.t').forEach(function(x){x.classList.toggle('on',x===t)});
+    for(var i=0;i<5;i++)document.getElementById('dpane'+i).style.display=(+t.dataset.t===i)?'':'none';
+    if(+t.dataset.t===0)requestAnimationFrame(function(){dkChart&&dkChart.resize()})});
+  document.addEventListener('click',function(e){var tr=e.target.closest('tr[data-c]');if(!tr||tr.dataset.c==='none')return;
+    var s=STOCKS.find(function(x){return x.code===tr.dataset.c});if(!s)return;cur=s.code;fillPanes(s);
+    document.getElementById('dtabs').querySelectorAll('.t').forEach(function(x,i){x.classList.toggle('on',i===0)});
+    for(var i=0;i<5;i++)document.getElementById('dpane'+i).style.display=(i===0)?'':'none'})})();
+document.getElementById('d-close').onclick=function(){app.classList.remove('open')};
+document.getElementById('mask').onclick=function(){app.classList.remove('open')};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(modal.classList.contains('on'))closeModal();else app.classList.remove('open')}});
+
+/* ============ 图表懒初始化：key = 模块:子页 ============ */
+var chartInit={};var initedSub={};
+function whenVisible(key,fn){(chartInit[key]=chartInit[key]||[]).push(fn)}
+function fireSub(key){
+  if(!initedSub[key]){initedSub[key]=true;(chartInit[key]||[]).forEach(function(fn){fn()})}
+  requestAnimationFrame(function(){document.querySelectorAll('[data-key="'+key+'"] [_echarts_instance_]').forEach(function(el){var c=echarts.getInstanceByDom(el);c&&c.resize()})})}
+
+/* ============ 看板 · 市场总览 ============ */
+document.getElementById('idxbar').innerHTML=IDX.map(function(x,i){return '<div class="idx" data-i="'+i+'" style="border-left-color:'+(x[3]>0?'#ff4d4f':'#2fdc8f')+'"><div><div class="n">'+x[0]+'</div><div class="c">'+x[1]+'</div></div><div><div class="p '+cls(x[3])+'">'+pct(x[3])+'</div><div class="v">↘ '+x[4]+'亿</div></div></div>'}).join('');
+document.getElementById('idxbar').addEventListener('click',function(e){var el=e.target.closest('.idx');if(!el)return;
+  var x=IDX[+el.dataset.i];var ks=kline(60,x[2],.012);var mv=[].concat(STOCKS).sort(function(a,b){return b.chg-a.chg});
+  openModal(x[0],'指数详情 · '+x[1],
+    '<div style="display:flex;gap:24px;align-items:baseline;margin-bottom:10px"><span class="num '+cls(x[3])+'" style="font-size:var(--fs-num);font-weight:700">'+x[2].toLocaleString('zh',{minimumFractionDigits:2})+'</span><span class="num '+cls(x[3])+'" style="font-size:var(--fs-num-s)">'+pct(x[3])+'</span><span style="color:var(--t3)">成交 <b class="num" style="color:var(--t1)">'+x[4]+'亿</b></span></div>'+
+    '<div style="margin-bottom:10px">'+miniK(ks,680,56)+'</div>'+
+    mKv([['52周最高',(x[2]*1.18).toFixed(2)],['52周最低',(x[2]*.82).toFixed(2)],['PE(TTM)',(12+x[2]%8).toFixed(1)],['20日均额',(x[4]*.9).toFixed(0)+'亿'],['成分股','2,000+'],['今日振幅',((R()*2+.5).toFixed(2)+'%')]])+
+    '<div style="margin-top:12px;color:var(--t3);font-size:var(--fs-aux)">成分股涨跌 Top（点击行进个股抽屉）</div>'+mStockRows(mv.slice(0,3).concat(mv.slice(-3).reverse())))});
+
+var KPIS=[
+ ['个股涨 / 平 / 跌','<span class="up">2,434</span><span style="color:var(--t3)"> / </span>22<span style="color:var(--t3)"> / </span><span class="dn">2,158</span>','上涨率 46.7%','个股涨/平/跌|上涨 2,434 · 平盘 22 · 下跌 2,158|全市场口径（含 ST），源 quotes_daily'],
+ ['强势 / 弱势','<span class="up">484</span><span style="color:var(--t3)"> / </span><span class="dn">302</span>','涨>3% / 跌>3%','强势/弱势|强势 484（涨>3%）· 弱势 302（跌>3%）|点击看强势股口径'],
+ ['涨停 / 跌停','<span class="up">48</span><span style="color:var(--t3)"> / </span><span class="dn">6</span>','连板率 31%','涨停/跌停|涨停 48（含 ST）· 跌停 6|晋级率 31%，底表=limit_pool'],
+ ['最高连板','<span class="up">5板</span>','利通电子','最高连板|5板：利通电子（603629）|连板高度决定情绪周期位置'],
+ ['成交额','9,842<span style="font-size:var(--fs-body)">亿</span>','较昨 -8.2%','成交额|两市 9,842 亿，较昨日缩量 8.2%|缩量上涨需警惕持续性'],
+ ['换手 / 量比','<span class="up">3.1%</span><span style="color:var(--t3)"> / </span>1.12','高换手>10%: 412 只','换手/量比|平均换手 3.1% · 平均量比 1.12|高换手 412 只，放量占比 27.3%']];
+document.getElementById('kpirow').innerHTML=KPIS.map(function(k,i){return '<div class="kpi" data-k="'+i+'"><div class="k">'+k[0]+'</div><div class="m num">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>'}).join('');
+document.getElementById('kpirow').addEventListener('click',function(e){var el=e.target.closest('.kpi');if(!el)return;
+  var k=KPIS[+el.dataset.k];var parts=k[3].split('|');
+  openModal(parts[0],parts[1]||'',
+    '<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:8px">'+k[1]+'</div>'+
+    '<div style="color:var(--t2);margin-bottom:12px">'+(parts[2]||'')+'</div>'+mKv([['较昨日',(R()>.5?'+':'-')+(R()*12).toFixed(1)+'%'],['数据源','quotes_daily / valuation_daily'],['口径','全A（沪深京）'],['数据日期','2026-12-05']]))});
+
+var maxB=Math.max.apply(null,BUCKETS.map(function(b){return b[1]}));
+document.getElementById('dist').innerHTML=BUCKETS.map(function(b,i){return '<div class="b" data-i="'+i+'"><div class="v">'+b[1]+'</div><div class="bar" style="height:'+(b[1]/maxB*82)+'px;background:'+(b[2]==='dn'?'#2fdc8f':'#ff4d4f')+';opacity:'+(0.55+0.45*(b[1]/maxB))+'"></div><div class="lb">'+b[0]+'</div></div>'}).join('');
+document.getElementById('dist').addEventListener('click',function(e){var el=e.target.closest('.b');if(!el)return;
+  var b=BUCKETS[+el.dataset.i];var rr=mulberry32(b[1]*7+3);
+  var sample=STOCKS.slice(0,6).map(function(s){return {code:s.code,name:s.name,price:s.price,chg:b[2]==='dn'?-Math.abs(rr()*0.05-0.01):rr()*0.05}});
+  openModal('涨跌分布 · '+b[0],'共 '+b[1]+' 只（占比 '+(b[1]/55.87).toFixed(1)+'%）· 样本示意',
+    '<div style="color:var(--t3);margin-bottom:6px">区间样本股（点击行进个股抽屉）</div>'+mStockRows(sample))});
+document.getElementById('dsplit').innerHTML='<div style="flex:2158;background:#2fdc8f"></div><div style="flex:22;background:#39455c"></div><div style="flex:2434;background:#ff4d4f"></div>';
+
+var rc=null;
+whenVisible('dash:mkt',function(){rc=echarts.init(document.getElementById('radar'));
+  rc.setOption({
+    title:{text:'61',left:'center',top:'44%',textStyle:{color:'#fff',fontSize:34,fontFamily:'Consolas'}},
+    radar:{indicator:[{name:'指数',max:100},{name:'趋势',max:100},{name:'主线',max:100},{name:'抗跌',max:100},{name:'投机',max:100},{name:'量能',max:100}],
+      radius:'62%',splitNumber:4,axisName:{color:'#b8c4d6',fontSize:12},
+      splitLine:{lineStyle:{color:'#263450'}},splitArea:{areaStyle:{color:['rgba(21,29,44,0)','rgba(29,42,63,.4)']}},axisLine:{lineStyle:{color:'#263450'}}},
+    series:[{type:'radar',data:[{value:[62,55,48,70,66,40],areaStyle:{color:'rgba(77,159,255,.25)'},lineStyle:{color:'#4d9fff',width:2},itemStyle:{color:'#4d9fff'}}]}]});
+  rc.on('click',function(){openModal('情绪雷达','六维评分 · 总分 61（0-100，>70 亢奋 <40 冰点）',
+    mKv([['指数','62'],['趋势','55'],['主线','48'],['抗跌','70'],['投机','66'],['量能','40']])+
+    '<div style="color:var(--t3);font-size:var(--fs-aux);margin-top:10px">评分口径：指数=三大指数加权；趋势=站上均线比例；主线=板块集中度；抗跌=跌停/涨停比；投机=连板高度与炸板率；量能=成交额环比。近 20 日走势：</div><div style="margin-top:6px">'+miniK(kline(20,60,.06),680,60)+'</div>')})});
+
+/* ============ 看板 · 情绪梯队 ============ */
+var TREND=[['站上MA5','41%','up'],['站上MA20','38%','up'],['站上MA60','31%','up'],['60日新高','86','up'],['60日新低','24','dn'],['高估比','22%','']];
+var MON=[['盘口异动','38',''],['炸板','11','amber'],['跌停打开','9',''],['高换手数','412',''],['放量占比','27.3%',''],['北向净买','+42亿','up']];
+var CYC=[['周期阶段','发酵期','amber'],['晋级率(1→2)','18.9%',''],['炸板率','22.9%',''],['昨涨停今表现','+1.8%','up']];
+var LIM=[['一字板','7',''],['T字板','4',''],['触板回落','11',''],['地板','6',''],['最高空间','5板','up'],['断板反包','3','']];
+document.getElementById('trendsg').innerHTML=sgHtml(TREND);
+document.getElementById('monsg').innerHTML=sgHtml(MON);
+document.getElementById('cycsg').innerHTML=sgHtml(CYC);
+document.getElementById('limsg').innerHTML=sgHtml(LIM);
+[['trendsg',TREND],['monsg',MON],['cycsg',CYC],['limsg',LIM]].forEach(function(pair){
+  document.getElementById(pair[0]).addEventListener('click',function(e){var el=e.target.closest('.c');if(!el)return;
+    var t=pair[1][+el.dataset.t];
+    openModal(t[0],'市场环境指标 · 12-05 收盘',
+      '<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:10px" class="'+(t[2]||'')+'">'+t[1]+'</div>'+
+      mKv([['昨日',((parseFloat(t[1])||10)+(R()*6-3)).toFixed(1).replace('%','')+(/%/.test(t[1])?'%':'')],['5日均',((parseFloat(t[1])||10)*0.95).toFixed(1)],['口径','全A剔除ST'],['更新','盘后 17:30']])+
+      '<div style="color:var(--t3);font-size:var(--fs-aux);margin-top:8px">该指标历史走势</div><div style="margin-top:4px">'+miniK(kline(20,parseFloat(t[1])||10,.08),680,60)+'</div>')})});
+
+(function(){var h='<div class="row" style="border:none"><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:var(--fs-aux);color:var(--t3);margin-bottom:3px"><span>封板率</span><span class="num" style="color:var(--t1)">76%</span></div><div class="prog"><i style="width:76%"></i></div></div></div>';
+  LADDER.forEach(function(l){
+    h+='<div class="row"><div class="lv">'+l[0]+'</div><div class="cnt num">'+l[1]+'</div><div class="chips">'+
+      (l[2]?l[2].map(function(n){return '<span class="chip ladn">'+n+'</span>'}).join(''):'<span class="note">'+l[1]+' 只（点击展开）</span>')+'</div></div>'});
+  document.getElementById('lad').innerHTML=h;
+  document.getElementById('lad').addEventListener('click',function(e){var el=e.target.closest('.row');if(!el)return;
+    var rows=document.getElementById('lad').children;var ri=0;
+    for(var i=0;i<rows.length;i++){if(rows[i]===el){ri=i;break}}
+    if(ri===0){openModal('封板率','76% · 涨停 48 只中封死 37 只',mKv([['封板','37'],['炸板','11'],['回封','6'],['口径','收盘时仍封住'],['底表','limit_pool']]));return}
+    var l=LADDER[ri-1];
+    openModal('涨停梯队 · '+l[0],l[1]+' 只 · 点击行进个股抽屉',
+      '<table class="mini"><tbody>'+(l[2]?l[2].map(function(n){var s=STOCKS.find(function(x){return x.name===n})||{code:'60'+Math.floor(Math.random()*90000+10000),name:n,price:+(5+Math.random()*40).toFixed(2),chg:0.0998};return '<tr data-c="none"><td><span class="name">'+s.name+'</span> <span class="code">'+s.code+'</span></td><td class="num">'+s.price+'</td><td class="num up">+9.98%</td></tr>'}).join(''):'<tr><td style="color:var(--t3)">首板 37 只，完整名单见涨停池（本页下方）</td></tr>')+'</tbody></table>')})})();
+
+/* ============ 看板 · 连板梯队 ============ */
+(function(){var PR=[['1→2板','18.9%',''],['2→3板','28.6%',''],['3→4板','33.3%','up'],['4→5板','0%','dn'],['断板反包','3 只',''],['空间板(≥4)','1 只','amber']];
+  document.getElementById('promos').innerHTML=sgHtml(PR);
+  document.getElementById('promos').addEventListener('click',function(e){var el=e.target.closest('.c');if(!el)return;var t=PR[+el.dataset.t];
+    openModal(t[0],'晋级率 · 昨日梯队今日晋级情况','<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:10px" class="'+(t[2]||'')+'">'+t[1]+'</div>'+mKv([['分子','今日延续涨停'],['分母','昨日该级总数'],['情绪线','1→2板 <15% 为退潮'],['底表','limit_pool'],['更新','盘后 15:05'],['联动','情绪分·投机维度']]))});
+  var rr=mulberry32(55);var hs=[];var cur=5;for(var i=0;i<40;i++){if(rr()<0.18)cur=Math.max(2,Math.min(7,cur+(rr()<.5?-1:1)));hs.push(cur)}
+  hs[34]=2;hs[35]=3;hs[39]=5;var mxh=Math.max.apply(null,hs);
+  var pts=hs.map(function(v,i){return (i/(hs.length-1)*676+2).toFixed(1)+','+(80-v/mxh*70).toFixed(1)}).join(' ');
+  document.querySelector('#lh svg').innerHTML='<polygon points="2,80 '+pts+' 678,80" fill="rgba(255,180,84,.10)"/><polyline points="'+pts+'" fill="none" stroke="#ffb454" stroke-width="1.6"/><text x="4" y="10" fill="#7e8da3" font-size="10">40日最高 '+mxh+'板</text><text x="612" y="76" fill="#b8c4d6" font-size="10">今日 5板</text>';
+  document.getElementById('lh').onclick=function(){openModal('连板高度历史','近 40 交易日 · 空间板走势','<div style="color:var(--t2);margin-bottom:8px">高度被压缩（<3）代表情绪冰点，打开（≥5）代表赚钱效应扩散。当前 5 板，处于中性偏强位置。</div>'+mKv([['当前高度','5板 · 利通电子'],['40日均值','4.1 板'],['冰点信号','连续 3 日 ≤2板'],['断板记录','11-20 断至 2板'],['底表','limit_pool'],['更新','盘后']]))};
+  var LP=[['603629','利通电子','5板',2.84,0,'09:32','消费电子'],['000417','华联控股','3板',1.96,1,'10:15','房地产'],['000829','天音通信','3板',1.42,0,'09:48','通信'],['000636','模塑科技','3板',1.18,2,'13:05','汽车零部件'],['002226','江南化工','2板',0.96,0,'09:35','化学制品'],['688455','三未信安','2板',0.87,1,'10:40','密码芯片'],['000301','东方盛虹','2板',0.81,0,'11:12','炼化'],['002870','润贝航科','2板',0.74,1,'13:47','航材'],['002537','恒银科技','2板',0.69,2,'14:02','金融设备'],['605208','永茂泰','2板',0.55,0,'09:55','铝合金']];
+  document.getElementById('limpool').innerHTML=LP.map(function(x){return '<tr data-c="none"><td><span class="name">'+x[1]+'</span> <span class="code">'+x[0]+'</span></td><td class="num up">'+x[2]+'</td><td class="num">'+x[3].toFixed(2)+'亿</td><td class="num" style="color:'+(x[4]?'var(--amber)':'var(--t3)')+'">'+x[4]+'</td><td class="num" style="color:var(--t3)">'+x[5]+'</td><td style="color:var(--t2)">'+x[6]+'</td></tr>'}).join('');
+  var ZB=[['002131','利欧股份','2板','14:55 炸板未回封','-4.2%','dn',-0.061],['600617','国新能源','首板','尾盘封回但弱','+1.8%','up',0.021],['002634','棒杰股份','3板','回封失败深水','-7.9%','dn',-0.103],['300333','兆日科技','首板','10:12 炸板','-2.4%','dn',-0.038],['603189','网达软件','2板','收盘封住·薄封单','+0.4%','up',0.005]];
+  document.getElementById('zbpool').innerHTML=ZB.map(function(x){return '<tr data-c="none"><td><span class="name">'+x[1]+'</span> <span class="code">'+x[0]+'</span></td><td>'+x[2]+'</td><td style="color:var(--t2);text-align:left">'+x[3]+'</td><td class="num '+x[4]+'" style="color:inherit">'+x[4]+'</td><td class="num '+cls(x[6])+'">'+pct(x[6])+'</td></tr>'}).join('');
+  document.getElementById('limpool').addEventListener('click',function(e){var tr=e.target.closest('tr');if(!tr)return;
+    var x=LP[[].slice.call(this.children).indexOf(tr)];if(!x)return;
+    openModal(x[1],'涨停池 · '+x[2]+' · '+x[0],'<div style="color:var(--t2);margin-bottom:8px">封单 '+x[3].toFixed(2)+'亿 · 炸板 '+x[4]+' 次 · 首次封板 '+x[5]+' · '+x[6]+'</div>'+mKv([['封单/流通比',(x[3]*4).toFixed(1)+'%'],['竞价抢筹','+1,842万'],['所属概念','见概念热度榜'],['晋级概率(模型)','52.3%'],['底表','limit_pool + tick_snapshot'],['次日策略','一进二打板 / 低吸分流']]))});
+  document.getElementById('zbpool').addEventListener('click',function(e){var tr=e.target.closest('tr');if(!tr)return;
+    var x=ZB[[].slice.call(this.children).indexOf(tr)];if(!x)return;
+    openModal(x[1],'炸板池 · '+x[2],'隔日溢价 '+pct(x[6])+'<div style="color:var(--t2);margin:6px 0 10px">'+x[3]+'</div>'+mKv([['炸板时刻',x[3]],['炸板原因','大盘跳水/封单衰减'],['亏钱效应','计入情绪分·抗跌维'],['回避信号','连续炸板个股 3 日不入池'],['底表','limit_pool'],['更新','盘后 15:05']]))})})();
+
+/* ============ 看板 · 板块与自选 ============ */
+var tm=null;
+whenVisible('dash:sec',function(){tm=echarts.init(document.getElementById('treemap'));
+  tm.setOption({series:{type:'treemap',roam:false,breadcrumb:{show:false},
+    label:{show:true,formatter:function(p){return p.name+'\n'+(p.value[1]>0?'+':'')+p.value[1].toFixed(1)+'%'},fontSize:12,color:'#fff',textShadowColor:'rgba(0,0,0,.5)'},
+    itemStyle:{borderColor:'#0b0f17',borderWidth:1,gapWidth:1},
+    visualDimension:1,visualMin:-4,visualMax:4,color:['#1d6b45','#2fdc8f','#39455c','#a03136','#ff4d4f'],
+    data:SECT.map(function(x){return {name:x[0],value:[x[1],x[2]]}})}});
+  tm.on('click',function(p){if(p.name)openSectorModal(p.name)})});
+function openSectorModal(name){var x=SECT.find(function(s){return s[0]===name});if(!x)return;
+  var rr=mulberry32(name.length*97+Math.round(x[2]*100));
+  var members=Array.from({length:8},function(_,i){var c='6'+Math.floor(rr()*4)+'0'+String(1000+Math.floor(rr()*8999));var chg=(rr()-.5)*.12;
+    return {code:c,name:['华','东','国','天','金','新','隆','达'][i]+['科','信','微','源','属','锐','际','峰'][i]+'技术',chg:chg,price:+(8+rr()*60).toFixed(2)}});
+  openModal(name,'板块详情 · 市值权重 '+x[1]+'% · 点击行进个股抽屉',
+    '<div style="display:flex;gap:24px;align-items:baseline;margin-bottom:10px"><span class="num '+cls(x[2]/100)+'" style="font-size:var(--fs-num);font-weight:700">'+(x[2]>0?'+':'')+x[2].toFixed(1)+'%</span><span style="color:var(--t3)">主力净流入 <b class="num '+cls(x[3])+'">'+(x[3]>0?'+':'')+x[3].toFixed(1)+'亿</b></span><span style="color:var(--t3)">成分 '+Math.round(x[1]*24)+' 只</span></div>'+
+    '<table class="mini"><thead><tr><th>成分股（样本）</th><th>现价</th><th>涨跌</th></tr></thead><tbody>'+members.map(function(m){return '<tr data-c="none"><td><span class="name">'+m.name+'</span> <span class="code">'+m.code+'</span></td><td class="num">'+m.price.toFixed(2)+'</td><td class="num '+cls(m.chg)+'">'+pct(m.chg)+'</td></tr>'}).join('')+'</tbody></table>')}
+(function(){var sorted=[].concat(SECT).sort(function(a,b){return b[3]-a[3]});
+  var top=sorted.slice(0,5),bot=sorted.slice(-5).reverse();var mx=Math.max.apply(null,sorted.map(function(x){return Math.abs(x[3])}));
+  function rows(arr){return arr.map(function(x){var w=Math.abs(x[3])/mx*100;return '<div class="fl" data-sec="'+x[0]+'"><span class="fn">'+x[0]+'</span><span class="fb"><i style="'+(x[3]>=0?'left:0':'right:0')+';width:'+w+'%;background:'+(x[3]>=0?'var(--red)':'var(--green)')+'"></i></span><span class="fv '+(x[3]>=0?'up':'dn')+'">'+(x[3]>0?'+':'')+x[3].toFixed(1)+'</span></div>'}).join('')}
+  document.getElementById('flowlist').innerHTML='<div style="color:var(--t3);font-size:var(--fs-aux);margin:2px 0 1px">净流入 TOP5</div>'+rows(top)+'<div style="color:var(--t3);font-size:var(--fs-aux);margin:6px 0 1px">净流出 TOP5</div>'+rows(bot)})();
+document.getElementById('flowlist').addEventListener('click',function(e){var el=e.target.closest('[data-sec]');if(el)openSectorModal(el.dataset.sec)});
+document.querySelector('#wtbl tbody').innerHTML=STOCKS.slice(0,16).map(function(s){return '<tr data-c="'+s.code+'"><td><span class="name">'+s.name+'</span> <span class="code">'+s.code+'</span></td><td>'+sigTag(s.signal)+'</td><td class="num">'+s.price.toFixed(2)+'</td><td class="num '+cls(s.chg)+'">'+pct(s.chg)+'</td><td class="num">'+s.lb+'</td><td class="num">'+s.to+'%</td><td class="num '+cls(s.fr[2])+'">'+pct(s.fr[2])+'</td></tr>'}).join('');
+document.querySelector('#sigtbl tbody').innerHTML=STOCKS.filter(function(s){return s.signal==='买入'}).concat(STOCKS.filter(function(s){return s.signal==='关注'})).slice(0,9).map(function(s){return '<tr data-c="'+s.code+'"><td><span class="name">'+s.name+'</span> <span class="code">'+s.code+'</span></td><td>'+sigTag(s.signal)+'</td><td class="num '+cls(s.chg)+'">'+pct(s.chg)+'</td></tr>'}).join('');
+
+/* 概念热度 / 轮动象限 / 板块动量 */
+(function(){var CP=[['AI算力',4.8,6,'天孚通信'],['固态电池',3.9,4,'先导智能'],['华为汽车',3.4,3,'模塑科技'],['低空经济',2.8,2,'万丰奥威'],['国企改革',2.1,3,'华联控股'],['光模块',1.9,2,'新易盛'],['重组蛋白',1.4,1,'昭衍新药'],['卫星互联网',0.9,1,'天音通信'],['并购重组',0.6,2,'—'],['CRO/CDMO',-0.8,0,'药明康德'],['锂矿',-1.6,0,'天齐锂业'],['地产链',-2.3,1,'东方盛虹']];
+  document.getElementById('cptbl').innerHTML=CP.map(function(c,i){return '<tr data-cp="'+i+'"><td><span class="name">'+c[0]+'</span></td><td class="num" style="color:'+(c[1]>=2?'var(--red)':c[1]<0?'var(--green)':'var(--t1)')+'">'+(c[1]>0?'+':'')+c[1].toFixed(1)+'</td><td class="num" style="color:'+(c[2]?'var(--red)':'var(--t3)')+'">'+c[2]+'</td><td style="color:var(--t2)">'+c[3]+'</td></tr>'}).join('');
+  document.getElementById('cptbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-cp]');if(!tr)return;var c=CP[+tr.dataset.cp];
+    openModal(c[0],'概念热度 · 3 日强度 '+(c[1]>0?'+':'')+c[1].toFixed(1)+' · 涨停 '+c[2]+' 只',
+      '<div style="color:var(--t2);margin-bottom:8px">领涨：'+c[3]+' · 成分约 '+(14+c[1]*9).toFixed(0)+' 只</div>'+
+      mKv([['强度算法','成分股涨幅×换手加权,3日'],['扩散度',(30+c[2]*12)+'% 成分上涨'],['持续性','连续在榜 '+(Math.abs(Math.round(c[1]))+1)+' 日'],['拥挤度',c[1]>4?'高（追高风险提示）':'中低'],['底表','sector_members + quotes_daily'],['人工校订','映射队列 12 条']])+
+      '<div style="margin-top:8px">'+miniK(kline(20,40+c[1]*8,.07),680,50)+'</div>')});
+  var quadR=null;
+  whenVisible('dash:sec',function(){quadR=echarts.init(document.getElementById('quad'));
+    quadR.setOption({grid:{left:40,right:16,top:14,bottom:26},
+      tooltip:{formatter:function(p){return p.data[2]+'<br>5日 '+(p.data[0]>0?'+':'')+p.data[0]+'% · 资金 '+(p.data[1]>0?'+':'')+p.data[1]+'亿'}},
+      xAxis:{name:'5日%',nameTextStyle:{color:'#7e8da3'},axisLabel:{color:'#7e8da3',fontSize:11},splitLine:{show:false},axisLine:{lineStyle:{color:'#263450'}}},
+      yAxis:{name:'资金流',nameTextStyle:{color:'#7e8da3'},axisLabel:{color:'#7e8da3',fontSize:11},splitLine:{show:false},axisLine:{lineStyle:{color:'#263450'}}},
+      series:[{type:'scatter',symbolSize:function(d){return 6+d[3]*1.6},
+        data:SECT.map(function(x){var rr=mulberry32(x[0].length*61);return [+(x[2]*1.8+(rr()-.5)*2.4).toFixed(1),+x[3].toFixed(1),x[0],x[1]]}),
+        itemStyle:{color:function(p){return p.data[0]>0&&p.data[1]>0?'#ff4d4f':(p.data[0]<0&&p.data[1]<0?'#2fdc8f':'#7e8da3')},opacity:.85},
+        markLine:{silent:true,symbol:'none',lineStyle:{color:'#263450',type:'dashed'},label:{show:false},data:[{xAxis:0},{yAxis:0}]}}]});
+    quadR.on('click',function(p){if(p.data)openSectorModal(p.data[2])})})})();
+(function(){var PH=[['半导体',6.8,'↗ 加速','主升'],['通信设备',5.2,'↗ 加速','主升'],['券商',4.6,'↗ 启动','发酵'],['军工',2.8,'→ 整理','中继'],['电力设备',1.4,'↗ 回暖','发酵'],['医药生物',-0.9,'↘ 减速','退潮'],['白酒',-2.4,'↘ 阴跌','退潮'],['房地产',-3.8,'↘ 加速下跌','冰点']];
+  document.getElementById('semtbl').innerHTML=PH.map(function(p,i){return '<tr data-sm="'+i+'"><td><span class="name">'+p[0]+'</span></td><td class="num '+(p[1]>0?'up':'dn')+'">'+(p[1]>0?'+':'')+p[1].toFixed(1)+'%</td><td style="color:'+(p[1]>0?'var(--red)':'var(--green)')+'">'+p[2]+'</td><td><span class="tag '+(p[3]==='主升'?'red':p[3]==='发酵'?'amber':p[3]==='中继'?'blue':p[3]==='退潮'?'gray':'green')+'">'+p[3]+'</span></td></tr>'}).join('');
+  document.getElementById('semtbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-sm]');if(!tr)return;var p=PH[+tr.dataset.sm];openSectorModal(p[0])})})();
+
+/* ============ 账户概览条（看板常驻） ============ */
+(function(){var cells=[
+    ['总市值','86.4<span style="font-size:var(--fs-body)">万</span>','持仓 8 只 · 仓位 72%'],
+    ['浮动盈亏','<span class="up">+4.1万</span>','较成本 +4.98%'],
+    ['当日盈亏','<span class="dn">-0.32万</span>','跟随大盘 -0.39%'],
+    ['建仓以来累计','<span class="up">+12.4%</span>','同期沪深300 +5.8% · 超额 +6.6%'],
+    ['已实现盈亏','<span class="up">+6.8万</span>','44 笔平仓 · 胜率 54.2%'],
+    ['最大单亏','<span class="dn">-7.1%</span>','北方华创 11-28 止损 · 符合纪律'],
+    ['执行偏差','<span class="txt">3 笔待办</span>','改价 2 · 未执行 1 · 敞口 -2.3万']];
+  document.getElementById('acctbar').innerHTML=cells.map(function(c,i){return '<div class="a" data-a="'+i+'" title="'+stripTags(c[0])+' · '+stripTags(c[2])+'"><div class="k">'+c[0]+'</div><div class="v num">'+c[1]+'</div><div class="s">'+c[2]+'</div></div>'}).join('');
+  document.getElementById('acctbar').addEventListener('click',function(e){var el=e.target.closest('.a');if(!el)return;
+    if(+el.dataset.a===0||+el.dataset.a===6){go('live','pos');return}
+    var c=cells[+el.dataset.a];
+    openModal(c[0],'账户概览 · 实盘',stripTags(c[1])+'<div style="color:var(--t2);margin-top:6px">'+c[2]+'</div>'+mKv([['账户','主账户(手工录入)'],['同步','12-05 15:05 收盘'],['口径','浮动盈亏按收盘价'],['已实现','含平仓费后'],['数据源','orders + fills 表'],['告警','未执行止损 1 笔 → 见「实盘 · 监控告警」']]))})})();
+
+/* ============ 选股 · Top20 ============ */
+function renderKtbl(filter){var list=filter==='all'?STOCKS:STOCKS.filter(function(s){return s.signal===filter});
+  document.querySelector('#ktbl tbody').innerHTML=list.map(function(s,i){return '<tr data-c="'+s.code+'">'+
+    '<td class="num" style="color:var(--t3)">'+(i+1)+'</td>'+
+    '<td><span class="name">'+s.name+'</span> <span class="code">'+s.code+'</span></td>'+
+    '<td>'+sigTag(s.signal)+'</td><td><span class="tag gray">'+s.tag+'</span></td>'+
+    '<td class="num">'+s.price.toFixed(2)+'</td><td class="num '+cls(s.chg)+'">'+pct(s.chg)+'</td>'+
+    '<td class="num" style="color:var(--blue)">'+s.score.toFixed(4)+'</td>'+
+    '<td>'+miniK(s.k,118,32)+'</td>'+
+    s.fr.map(function(v){return '<td class="num '+cls(v)+'">'+pct(v)+'</td>'}).join('')+
+    '<td class="num">'+s.lb+'</td><td class="num">'+s.to+'%</td></tr>'}).join('')}
+renderKtbl('all');
+document.querySelectorAll('#v-watch .chip[data-f]').forEach(function(c){c.onclick=function(){
+  document.querySelectorAll('#v-watch .chip[data-f]').forEach(function(x){x.classList.remove('on')});c.classList.add('on');renderKtbl(c.dataset.f)}});
+
+/* ============ 选股 · 批次对比 ============ */
+(function(){var cmp=[['重合','12 只','60% · 核心稳定'],['新进','8 只','换手率均值 +2.1pct'],['跌出','8 只','其中 3 只触发卖出'],['Rank IC(批间)','0.71','批次连续性达标'],['平均位移','3.4 位','上批Top5 留 4 只'],['推理时延','2.8s','500 只全池']];
+  document.getElementById('cmpsg').innerHTML=sgHtml(cmp);
+  document.getElementById('cmpsg').addEventListener('click',function(e){var el=e.target.closest('.c');if(!el)return;var t=cmp[+el.dataset.t];
+    openModal(t[0],'批次对比 · LGB-T5(12-05) vs 11-28','<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:6px">'+t[1]+'</div><div style="color:var(--t2)">'+t[2]+'</div>'+mKv([['口径','两批 Top20 集合运算'],['重合','两批都在 Top20'],['批间 IC','两批模型分的 Spearman'],['模型版本','LightGBM T5 · 特征 v3.2'],['数据','models 表批次快照'],['判定','Rank IC<0.5 提示批次不稳定']]))});
+  var rr=mulberry32(77);
+  var news=STOCKS.slice(0,8).map(function(s){return {s:s,sc:+(0.05+rr()*0.05).toFixed(4),rank:11+Math.floor(rr()*20),cat:['资金流','新闻','龙虎榜'][Math.floor(rr()*3)]}});
+  document.getElementById('newtbl').innerHTML=news.map(function(x){return '<tr data-c="'+x.s.code+'"><td><span class="name">'+x.s.name+'</span> <span class="code">'+x.s.code+'</span></td><td class="num" style="color:var(--blue)">'+x.sc.toFixed(4)+'</td><td class="num" style="color:var(--t3)">'+(x.rank>20?'榜外':'#'+x.rank)+'</td><td><span class="tag gray">'+x.cat+'</span></td></tr>'}).join('');
+  var downs=STOCKS.slice(10,18).map(function(s){return {s:s,sc:+(rr()*0.05).toFixed(4),rank:21+Math.floor(rr()*30),cat:['分数走弱','触发卖出','被新高分挤出'][Math.floor(rr()*3)]}});
+  document.getElementById('droptbl').innerHTML=downs.map(function(x){return '<tr data-c="'+x.s.code+'"><td><span class="name">'+x.s.name+'</span> <span class="code">'+x.s.code+'</span></td><td class="num" style="color:var(--t3)">'+x.sc.toFixed(4)+'</td><td class="num">'+(x.rank>20?'#'+x.rank:'Top内换位')+'</td><td><span class="tag gray">'+x.cat+'</span></td></tr>'}).join('');
+  /* 排名迁移斜率图：上批Top20 → 本批去向（12 留榜 + 8 跌出沉底） */
+  var svg=document.getElementById('slope');var h=180,y0=26,rowH=h/20;
+  var dest=[2,1,4,3,7,5,9,8,12,14,16,null,null,null,null,null,null,null,null,null];
+  var out='<text x="14" y="14" fill="#7e8da3" font-size="11.5">上批 #</text><text x="576" y="14" fill="#7e8da3" font-size="11.5">本批</text>';
+  for(var i=0;i<20;i++){var ly=y0+i*rowH;var kept=dest[i]!=null;
+    if(kept){var ry=y0+dest[i]*rowH;
+      out+='<path d="M40 '+ly.toFixed(1)+' C 250 '+ly.toFixed(1)+', 360 '+ry.toFixed(1)+', 560 '+ry.toFixed(1)+'" fill="none" stroke="#4d9fff" stroke-width="1.6" opacity=".85"/>';
+      out+='<text x="568" y="'+(ry+4).toFixed(1)+'" fill="#fff" font-size="11">'+STOCKS[i].name+' #'+(dest[i]+1)+'</text>'}
+    else{out+='<path d="M40 '+ly.toFixed(1)+' C 250 '+ly.toFixed(1)+', 380 '+(y0+h+30)+', 500 '+(y0+h+34)+'" fill="none" stroke="#2fdc8f" stroke-width="1.3" opacity=".45"/>';
+      out+='<text x="506" y="'+(y0+h+37)+'" fill="#2fdc8f" font-size="10.5">'+(i===12?STOCKS.slice(12,20).map(function(x){return x.name}).join(' · ')+' 跌出':'')+'</text>'}
+    out+='<text x="20" y="'+(ly+4).toFixed(1)+'" fill="#b8c4d6" font-size="11" font-family="Consolas">'+(i+1)+'</text>'}
+  svg.innerHTML=out})();
+
+/* ============ 选股 · 因子表现 ============ */
+(function(){var FCT=[
+  ['20日动量','技术',0.041,0.52,'58%','100%','T+0','quotes_daily'],
+  ['5日动量','技术',0.028,0.39,'55%','100%','T+0','quotes_daily'],
+  ['量比','量能',0.033,0.44,'56%','100%','T+0','quotes_daily'],
+  ['换手率变化','量能',0.019,0.28,'52%','100%','T+0','quotes_daily'],
+  ['主力净流入占比','资金',0.047,0.61,'63%','98%','T+0','moneyflow_stock'],
+  ['北向增仓','资金',0.012,0.18,'51%','91%','T+1','hk_connect'],
+  ['新闻催化分','事件',0.036,0.47,'59%','74%','30min','news_notice'],
+  ['龙虎榜净买','事件',0.044,0.55,'60%','46%','T+0','dragon_tiger'],
+  ['涨停梯队位置','情绪',0.052,0.68,'65%','8%','T+0','limit_pool'],
+  ['PE(TTM) 分位','估值',0.016,0.24,'53%','99%','T+0','valuation_daily'],
+  ['ROE(TTM)','基本面',0.009,0.14,'49%','99%','周','fina_statement']];
+  document.getElementById('fctbl').innerHTML=FCT.map(function(f,i){return '<tr data-f="'+i+'"><td><span class="name">'+f[0]+'</span></td><td><span class="tag gray">'+f[1]+'</span></td><td class="num" style="color:'+(f[2]>=0.04?'var(--red)':'var(--t1)')+'">'+f[2].toFixed(3)+'</td><td class="num">'+f[3].toFixed(2)+'</td><td class="num">'+f[4]+'</td><td class="num" style="color:'+(parseFloat(f[5])<50?'var(--amber)':'var(--t2)')+'">'+f[5]+'</td><td class="num" style="color:var(--t3)">'+f[6]+'</td><td class="code">'+f[7]+'</td></tr>'}).join('');
+  document.getElementById('fctbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-f]');if(!tr)return;var f=FCT[+tr.dataset.f];
+    openModal(f[0],'因子表现 · 滚动 60 日 · 候选池500口径',
+      '<div style="display:flex;gap:22px;margin-bottom:10px"><span><span style="color:var(--t3);font-size:var(--fs-aux)">IC均值</span><br><b class="num up" style="font-size:var(--fs-num)">'+f[2].toFixed(3)+'</b></span><span><span style="color:var(--t3);font-size:var(--fs-aux)">ICIR</span><br><b class="num" style="font-size:var(--fs-num)">'+f[3].toFixed(2)+'</b></span><span><span style="color:var(--t3);font-size:var(--fs-aux)">IC&gt;0</span><br><b class="num" style="font-size:var(--fs-num)">'+f[4]+'</b></span></div>'+
+      mKv([['类别',f[1]],['覆盖率',f[5]],['更新延迟',f[6]],['数据源',f[7]],['样本','500 只候选池'],['前向窗口','5 日收益'],['衰减检验','T+5 后 IC 减半'],['入库状态',f[7]==='limit_pool'?'底表已入库，梯队展示见 看板·连板梯队':'已入库']])+
+      '<div style="margin-top:8px">'+miniK(kline(60,40,.1),680,50)+'</div>')});
+  var CORR=[['5日动量 × 20日动量',0.83,'建议保留 20 日，5 日并入'],['量比 × 换手率变化',0.79,'观察，未达合并线'],['主力净流入 × 龙虎榜净买',0.66,'事件窗口互补，保留'],['北向增仓 × 主力净流入',0.41,'独立信息源，保留']];
+  document.getElementById('corrlist').innerHTML='<table class="mini"><tbody>'+CORR.map(function(c){return '<tr data-m="'+c[0]+'|ρ = '+c[1].toFixed(2)+'|'+c[2]+'|Spearman 秩相关 · 60 日 · 候选池500"><td>'+c[0]+'</td><td class="num" style="color:'+(c[1]>0.8?'var(--amber)':'var(--t2)')+'">'+c[1].toFixed(2)+'</td><td style="text-align:left;color:var(--t3);font-size:var(--fs-aux)">'+c[2]+'</td></tr>'}).join('')+'</tbody></table>'})();
+
+/* ============ 实盘 · 持仓 ============ */
+var pnlSum=POS.reduce(function(x,p){return x+p[8]},0)/POS.length;
+(function(){var cards=[
+  ['持仓市值','86.4万','占总资产 72%',null],
+  ['浮动盈亏','<span class="'+(pnlSum>0?'up':'dn')+'">'+(pnlSum>0?'+':'')+(pnlSum*100).toFixed(1)+'%</span>','按 12-05 收盘',null],
+  ['今日买卖','<span class="up">3 笔</span>','买1 · 卖2 · 均按提示',null],
+  ['最大敞口','立讯 12.1%','行业集中度：半导体 41%',null],
+  ['浮亏持仓','<span class="dn">2 只</span>','阳光电源触及止损线',1],
+  ['现金余额','33.6万','可再部署 3 个仓位',null]];
+  document.getElementById('poscards').innerHTML=cards.map(function(c,i){return '<div class="pcard'+(c[3]?' hot':'')+'" data-p="'+i+'"><div class="k">'+c[0]+'</div><div class="v num">'+c[1]+'</div><div class="s">'+c[2]+'</div></div>'}).join('');
+  document.getElementById('poscards').addEventListener('click',function(e){var el=e.target.closest('.pcard');if(!el)return;
+    var c=cards[+el.dataset.p];
+    openModal(c[0],'实盘 · 持仓概览','<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:6px">'+stripTags(c[1])+'</div><div style="color:var(--t2);margin-bottom:10px">'+c[2]+'</div>'+
+      mKv([['统计口径','收盘价 · 不含在途订单'],['持仓数',POS.length],['同步','12-05 15:05'],['集中度算法','单票市值/总资产'],['告警规则','触及止损线未处置→琥珀高亮'],['数据源','positions 表']]))})})();
+
+document.getElementById('postbl').innerHTML=POS.map(function(p,i){var s=STOCKS.find(function(x){return x.code===p[0]});
+  var warn=p[8]<-0.05;
+  return '<tr data-c="'+p[0]+'"'+(warn?' class="warnrow"':'')+'><td><span class="name">'+p[1]+'</span> <span class="code">'+p[0]+'</span></td>'+
+    '<td>'+sigTag('买入')+'</td>'+
+    '<td class="num">'+p[2].replace('买入 ','')+'</td><td class="num">'+p[3].toFixed(2)+'</td><td class="num">'+p[4].toFixed(2)+'</td>'+
+    '<td class="num '+cls(s?s.chg:0)+'">'+pct(s?s.chg:null)+'</td>'+
+    '<td class="num '+cls(p[8])+'" style="font-weight:700">'+pct(p[8])+'</td>'+
+    '<td class="num">'+p[5]+'d</td><td class="num">'+p[6].toFixed(1)+'%</td><td class="num" style="color:var(--t3)">'+p[7]+'</td>'+
+    '<td><span class="tag '+(warn?'amber':p[8]>0.15?'red':'green')+'">'+(warn?'⚠ 触及止损':'持有中')+'</span></td></tr>'}).join('');
+
+/* ============ 实盘 · 盈亏与风险 ============ */
+(function(){var seg=[['β 跟随大盘','4.2','#4d9fff'],['板块/概念选择','5.1','#a08ff0'],['个股 alpha','4.7','#ff4d4f'],['执行偏差','-1.6','#2fdc8f']];
+  var tot=seg.reduce(function(x,s){return x+parseFloat(s[1])},0);
+  document.getElementById('attrsrc').innerHTML=seg.map(function(s){return '<div data-at="'+s[0]+'|'+s[1]+'|'+s[2]+'" style="flex:'+Math.abs(s[1])+';background:'+s[2]+'">'+s[0]+' '+(s[1]>0?'+':'')+s[1]+'%</div>'}).join('');
+  document.getElementById('attrsrc').addEventListener('click',function(e){var el=e.target.closest('[data-at]');if(!el)return;
+    var p=el.dataset.at.split('|');
+    openModal(p[0],'收益归因 · 建仓以来累计 +'+tot.toFixed(1)+'%','<div style="font-size:var(--fs-num);font-weight:700;color:'+p[2]+'">'+(p[1]>0?'+':'')+p[1]+'%</div><div style="color:var(--t2);margin:6px 0 10px">占累计收益 '+(parseFloat(p[1])/tot*100).toFixed(0)+'%</div>'+
+      mKv([['拆解方法','Brinson 简化 · 周频'],['基准','沪深300'],['β','仓位×指数收益'],['板块','板块权重×板块超额'],['个股 alpha','选股相对板块超额'],['执行偏差','实际成交 vs 信号提示'],['更新','每周日跑批'],['数据源','nav + bench 序列']]))});
+  var hb=[['≤3天','2 笔','<span class="up">+1.2%</span>'],['4-7天','5 笔','<span class="up">+4.8%</span>'],['8-14天','12 笔','<span class="up">+3.9%</span>'],['>14天','4 笔','<span class="dn">-0.4%</span>']];
+  document.getElementById('attrhold').innerHTML='<table class="mini"><tbody>'+hb.map(function(h){return '<tr data-m="'+('持有 '+h[0])+'|'+h[1]+' 盈利贡献 '+stripTags(h[2])+'|短线甜区在 4-14 天，>14 天胜率明显走低"><td>'+h[0]+'</td><td class="num" style="color:var(--t3)">'+h[1]+'</td><td class="num">'+h[2]+'</td></tr>'}).join('')+'</tbody></table>';
+  var tb=[['天孚通信','<span class="up">+18.6%</span>'],['昭衍新药','<span class="up">+12.4%</span>'],['先导智能(平)','<span class="up">+15.9%</span>'],['北方华创(平)','<span class="dn">-7.1%</span>'],['科大讯飞(平)','<span class="dn">-6.1%</span>']];
+  document.getElementById('attrtop').innerHTML='<table class="mini"><tbody>'+tb.map(function(t){return '<tr data-m="'+t[0]+'|'+stripTags(t[1])+'|该票完整操作记录：信号→买入→持有→平仓"><td>'+t[0]+'</td><td class="num">'+t[1]+'</td></tr>'}).join('')+'</tbody></table>'})();
+
+whenVisible('live:attr',function(){
+  var nn=[],bb=[];var n=1,b=1;for(var i=0;i<120;i++){n*=1+(R()-.46)*.016;b*=1+(R()-.5)*.011;nn.push([i,+n.toFixed(4)]);bb.push([i,+b.toFixed(4)])}
+  echarts.init(document.getElementById('livenav')).setOption({
+    grid:{left:46,right:14,top:26,bottom:22},legend:{data:['账户净值','沪深300'],textStyle:{color:'#b8c4d6',fontSize:11},top:0},tooltip:{trigger:'axis'},
+    xAxis:{type:'value',show:false,max:119},
+    yAxis:{scale:true,splitLine:{lineStyle:{color:'#1c2840'}},axisLabel:{color:'#7e8da3',fontSize:11}},
+    series:[{name:'账户净值',type:'line',data:nn,showSymbol:false,lineStyle:{color:'#ff4d4f',width:2},areaStyle:{color:'rgba(255,77,79,.06)'}},
+            {name:'沪深300',type:'line',data:bb,showSymbol:false,lineStyle:{color:'#7e8da3',width:1.3}}]});
+  echarts.init(document.getElementById('piebox')).setOption({
+    tooltip:{trigger:'item'},
+    series:[{type:'pie',radius:['52%','78%'],center:['50%','52%'],
+      label:{color:'#b8c4d6',fontSize:11,formatter:'{b}\n{d}%'},
+      itemStyle:{borderColor:'#0b0f17',borderWidth:1},
+      data:[{name:'半导体',value:41},{name:'医药',value:18},{name:'工控/电力',value:16},{name:'果链',value:14},{name:'现金',value:28,itemStyle:{color:'#39455c'}}]}]});
+  var RISK=[['股票仓位','72%',''],['行业最大占比','半导体 41%','amber'],['单票最大','立讯 12.1%',''],['β 敞口','0.86',''],['距止损全部触发','-6.8万','dn'],['已实现锁定','+6.8万','up']];
+  document.getElementById('risksg').innerHTML=sgHtml(RISK);
+  document.getElementById('risksg').addEventListener('click',function(e){var el=e.target.closest('.c');if(!el)return;var t=RISK[+el.dataset.t];
+    openModal(t[0],'风险敞口 · 12-05 收盘','<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:8px" class="'+(t[2]==='dn'?'dn':t[2]==='amber'?'up':'')+'">'+t[1]+'</div>'+mKv([['口径','持仓市值/总资产'],['刷新','盘后随行情重算'],['规则','行业>40% 提示集中度'],['处置','建议换仓半导体外的候选'],['数据源','positions'],['联动','「实盘 · 监控告警」规则']]))})});
+
+/* ============ 实盘 · 交易记录 ============ */
+document.getElementById('trdtbl').innerHTML=CLOSES.map(function(c){var dir=c[1]==='买入';
+  return '<tr data-c="none" data-t="'+c.join('|')+'"><td class="num" style="color:var(--t3)">'+c[7]+'</td><td><span class="tag '+(dir?'red':'green')+'">'+c[1]+'</span></td><td><span class="name">'+c[2].split(' ')[1]+'</span> <span class="code">'+c[2].split(' ')[0]+'</span></td><td class="num">'+c[3]+'</td><td class="num '+(c[5]==null?'flat':cls(c[5]))+'">'+(c[5]==null?'—':pct(c[5]))+'</td><td><span class="tag '+(dir?'blue':(c[5]>0?'red':'green'))+'">'+c[6]+'</span></td></tr>'}).join('');
+document.getElementById('trdtbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-t]');if(!tr)return;var c=tr.dataset.t.split('|');
+  openModal(c[2].split(' ')[1],'成交结算 · '+c[7],(c[5]==='null'?'建仓中，未结算':pct(parseFloat(c[5])))+'<div style="color:var(--t2);margin:6px 0 10px">'+c[1]+' · 成交价 '+c[3]+' · 持有 '+(c[4]==='null'?'—':c[4]+' 天')+'</div>'+
+    mKv([['信号来源','LGB-T5 批次'],['执行状态',c[6]],['价格偏移','信号价 ±0.3% 内'],['费用','佣金 万2.5 + 印花税'],['关联信号','「验证 · 信号库」可回溯'],['台账','orders 表'],['核对','与当日信号自动对账'],['异常','未执行→监控告警二次提醒']]))});
+
+whenVisible('live:trade',function(){echarts.init(document.getElementById('funnelbox')).setOption({
+  tooltip:{trigger:'item',formatter:function(p){return p.name}},
+  series:[{type:'funnel',left:'8%',width:'76%',top:8,bottom:8,sort:'descending',gap:3,
+    label:{show:true,position:'inside',color:'#fff',fontSize:12,formatter:function(p){return p.name}},
+    itemStyle:{borderWidth:0},
+    data:[{name:'信号发出 128',value:100,itemStyle:{color:'#4d9fff'}},
+          {name:'按提示执行 96',value:75,itemStyle:{color:'#a08ff0'}},
+          {name:'改价改量 21',value:16,itemStyle:{color:'#ffb454'}},
+          {name:'未执行 11',value:9,itemStyle:{color:'#39455c'}},
+          {name:'执行后盈利 62',value:48,itemStyle:{color:'#ff4d4f'}}]}]});
+  document.getElementById('funnelbox').onclick=function(){
+    openModal('信号→执行→结果 漏斗','闭环质量 · 近 90 天 128 条信号',
+      mKv([['按提示执行率','75.0%'],['改价改量','16.4%（均价偏移 0.8%）'],['未执行','8.6%'],['未执行机会成本','+5.2%（若持有到期）'],['止损未执行','1 笔 · 敞口 -2.3万风险'],['口径','orders/fills 三值状态'],['改进','未执行→「实盘 · 监控告警」推送二次提醒'],['数据源','signals × fills 关联']]))}});
+
+/* ============ 回测 ============ */
+var nav=[],dd=[],base=[];var n0=1,b0=1,peak=0;
+for(var i=0;i<500;i++){n0*=1+(R()-.475)*.014;b0*=1+(R()-.5)*.016;nav.push([i,+n0.toFixed(4)]);base.push([i,+b0.toFixed(4)]);peak=Math.max(peak,n0);dd.push([i,+((n0/peak-1)*100).toFixed(2)])}
+whenVisible('bt:perf',function(){
+  echarts.init(document.getElementById('curve')).setOption({
+    grid:[{left:52,right:14,top:26,height:'56%'},{left:52,right:14,top:'76%',height:'15%'}],
+    legend:{data:['策略净值','中证1000'],textStyle:{color:'#b8c4d6',fontSize:12},top:0},tooltip:{trigger:'axis'},
+    xAxis:[{type:'value',show:false,max:499},{type:'value',axisLabel:{show:false},splitLine:{show:false},max:499}],
+    yAxis:[{type:'value',scale:true,splitLine:{lineStyle:{color:'#1c2840'}},axisLabel:{color:'#7e8da3',fontSize:11}},
+           {type:'value',splitLine:{show:false},axisLabel:{color:'#7e8da3',fontSize:11,formatter:'{value}%'}}],
+    series:[{name:'策略净值',type:'line',data:nav,showSymbol:false,lineStyle:{color:'#ff4d4f',width:1.8},xAxisIndex:0,yAxisIndex:0,areaStyle:{color:'rgba(255,77,79,.07)'}},
+            {name:'中证1000',type:'line',data:base,showSymbol:false,lineStyle:{color:'#7e8da3',width:1.2},xAxisIndex:0,yAxisIndex:0},
+            {type:'line',data:dd,showSymbol:false,lineStyle:{color:'#4d9fff',width:1.2},xAxisIndex:1,yAxisIndex:1,areaStyle:{color:'rgba(77,159,255,.14)'}}]});
+  document.getElementById('curve').onclick=function(){openModal('净值曲线','500 交易日 · 减法超额口径',mKv([['策略年化','+13.2%'],['基准年化','+4.3%'],['超额','+8.9%'],['回撤恢复','38 交易日'],['费后','佣金万2.5+印花千1+滑点千1'],['样本','2024-09 起'],['分位收益','P25 笔 -3.1% / P75 +5.4%'],['导出','支持 CSV']]))}});
+
+document.getElementById('yeartbl').innerHTML=[
+ ['2026 YTD','+9.8%','+3.1%','+6.7%','-11.4%','412'],
+ ['2025','+15.2%','+6.8%','+8.4%','-8.9%','518'],
+ ['2024 H2','+4.1%','+1.2%','+2.9%','-5.2%','354']].map(function(y,i){return '<tr data-y="'+i+'"><td>'+y[0]+'</td><td class="num up">'+y[1]+'</td><td class="num">'+y[2]+'</td><td class="num up">'+y[3]+'</td><td class="num dn">'+y[4]+'</td><td class="num">'+y[5]+'</td></tr>'}).join('');
+document.getElementById('yeartbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-y]');if(!tr)return;var y=['2026 YTD','2025','2024 H2'][+tr.dataset.y];
+  openModal('年度明细 · '+y,'点击曲线区可看逐月',mKv([['月度胜率','8 / 12'],['最大贡献月','3 月 +6.2%'],['最大拖累月','4 月 -5.1%'],['换手','年化 14x'],['费前→费后','+14.9% → +13.2%'],['walk-forward','2026 参数在 3-4 月失效过'],['调仓触发','周批 + 事件'],['导出','CSV / 台账']]))});
+
+whenVisible('bt:perf',function(){
+  var mh=[];var yrs=['2024','2025','2026'];
+  for(var y=0;y<3;y++)for(var m=0;m<12;m++){if(y===2&&m>10)continue;mh.push([m,y,+((R()-.42)*9).toFixed(1)])}
+  echarts.init(document.getElementById('mheat')).setOption({
+    grid:{left:50,right:14,top:8,bottom:28},tooltip:{formatter:function(p){return yrs[p.value[1]]+'-'+(p.value[0]+1)+'月: '+p.value[2]+'%'}},
+    xAxis:{type:'category',data:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],axisLabel:{color:'#7e8da3',fontSize:11,interval:0},splitLine:{show:false}},
+    yAxis:{type:'category',data:yrs,axisLabel:{color:'#7e8da3',fontSize:11}},
+    visualMap:{min:-6,max:6,show:false,inRange:{color:['#1d6b45','#39455c','#a03136']}},
+    series:{type:'heatmap',data:mh,label:{show:true,fontSize:11,color:'#fff',formatter:function(p){return p.value[2]},textShadowColor:'rgba(0,0,0,.6)'},itemStyle:{borderColor:'#0b0f17',borderWidth:1}}});
+  var ph=[];var topN=[5,8,10,15,20];var sl=['-4%','-5%','-6%','-8%'];
+  var rr=mulberry32(2026);
+  topN.forEach(function(t,y){sl.forEach(function(s,x){var v=13.2-Math.abs(Math.log(t/10))*6-Math.abs(parseFloat(s)+6)*0.4+(rr()-.5)*3;ph.push([x,y,+v.toFixed(1)])})});
+  echarts.init(document.getElementById('pheat')).setOption({
+    grid:{left:46,right:14,top:10,bottom:26},
+    tooltip:{formatter:function(p){return 'topN='+topN[p.value[1]]+' · 止损'+sl[p.value[0]]+': 年化 '+p.value[2]+'%'}},
+    xAxis:{type:'category',data:sl,axisLabel:{color:'#b8c4d6',fontSize:11},splitLine:{show:false}},
+    yAxis:{type:'category',data:topN.map(function(t){return 'top '+t}),axisLabel:{color:'#b8c4d6',fontSize:11}},
+    visualMap:{min:0,max:16,show:false,inRange:{color:['#101826','#1c3f6e','#a03136','#ff4d4f']}},
+    series:{type:'heatmap',data:ph,label:{show:true,fontSize:11,color:'#fff',formatter:function(p){return p.value[2]},textShadowColor:'rgba(0,0,0,.6)'},itemStyle:{borderColor:'#0b0f17',borderWidth:1}}});
+  document.getElementById('pheat').onclick=function(){openModal('参数敏感性','topN × 止损线 → 年化% · 样本外 2025-06 起',
+    mKv([['最优','topN=10 · 止损-6% → 14.1%'],['稳健区','topN 8-12（±1.2pct）'],['危险区','topN≤5 波动放大'],['止损敏感性','低（-4%~-8% 相差 <2pct）'],['样本外窗口','2025-06 ~ 2026-11'],['过拟合检验','参数±1档 收益保持 82%'],['跑批','每周日全矩阵重算'],['数据源','bt_matrix 表']]))}});
+var EXEC=['按提示执行','改价改量','未执行'];
+document.getElementById('bttbl').innerHTML=STOCKS.slice(0,10).map(function(s,i){var dir=i%3===2?'卖出':'买入';var pnl=i%3===2?null:(R()-.42)*.1;
+  return '<tr data-c="'+s.code+'"><td class="num">12-0'+(i%5+1)+'</td><td><span class="name">'+s.name+'</span> <span class="code">'+s.code+'</span></td><td><span class="tag '+(dir==='买入'?'red':'green')+'">'+dir+'</span></td><td class="num">'+s.price.toFixed(2)+'</td><td class="num">'+(100*(1+Math.floor(R()*8)))+'</td><td class="num '+cls(pnl)+'">'+pct(pnl)+'</td><td><span class="tag gray">'+EXEC[i%3]+'</span></td></tr>'}).join('');
+document.querySelectorAll('.stats8 .s').forEach(function(el){el.onclick=function(){var p=el.dataset.m.split('|');openModal(p[0],p[2]||'',
+  '<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:10px">'+p[1]+'</div><div style="color:var(--t2)">'+p[2]+'</div><div style="color:var(--t3);font-size:var(--fs-aux);margin-top:10px">指标口径由后端计算下发，缺失显示 —（不填 0）。</div>')}});
+
+/* ============ 实盘 · 监控告警 ============ */
+(function(){var RULES=[
+  ['止损线突破','持仓 8 只','现价 ≤ 止损价','弹条+底栏红标',1,'on'],
+  ['止盈提示','持仓 8 只','现价 ≥ 止盈价 90%','弹条',0,'on'],
+  ['信号未执行','当日买入信号','14:50 仍无成交记录','弹条+台账',1,'on'],
+  ['连板断板','自选梯队票','开板且 30min 未回封','弹条',2,'off'],
+  ['大盘急跌','沪指/创业板','5分钟跌>0.8%','横幅',0,'on'],
+  ['龙虎榜异动','持仓+候选','机构净卖出>3000万','弹条',1,'on'],
+  ['数据超期','15 数据集','新鲜度>阈值','顶栏黄条',0,'on'],
+  ['链路心跳','行情 WebSocket','>60s 无推送','弹条',0,'on']];
+  document.getElementById('ruletbl').innerHTML=RULES.map(function(r,i){return '<tr data-r="'+i+'"><td><span class="name">'+r[0]+'</span></td><td style="color:var(--t2)">'+r[1]+'</td><td style="color:var(--t2);text-align:left">'+r[2]+'</td><td style="color:var(--t3);text-align:left">'+r[3]+'</td><td class="num" style="color:'+(r[4]?'var(--amber)':'var(--t3)')+'">'+r[4]+'</td><td><span class="tag '+(r[5]==='on'?'green':'gray')+'">'+(r[5]==='on'?'启用':'停用')+'</span></td></tr>'}).join('');
+  document.getElementById('ruletbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-r]');if(!tr)return;var r=RULES[+tr.dataset.r];
+    openModal(r[0],'告警规则编辑（原型示意）',
+      '<div style="color:var(--t2);margin-bottom:10px">对象：'+r[1]+' · 条件：'+r[2]+'</div>'+
+      mKv([['通知通道',r[3]],['静默期','同标的 30min'],['今日触发',r[4]+' 次'],['数据依赖','tick_snapshot / orders / dragon_tiger'],['生产口径','仅推送已入库数据可核实的告警'],['状态',r[5]==='on'?'启用':'停用（连板断板规则待梯队实时化后启用）']]))});
+  var ALRM=[
+  ['09:47','止损未执行','300274 阳光电源','跌破 -8% 止损线已 2h13m，敞口 -2.3万'],
+  ['10:05','信号未执行','002466 天齐锂业','12-05 买入提示至 14:50 无成交'],
+  ['10:31','龙虎榜异动','603629 利通电子','机构席位净卖出 4,120万'],
+  ['11:02','连板断板','002131 利欧股份','2板炸板未回封（规则停用中，仅记录）'],
+  ['13:26','连板断板','300333 兆日科技','首板 10:12 炸板（仅记录）'],
+  ['15:05','数据提醒','margin 融资余额','T+1 披露属口径内延迟，不告警']];
+  document.getElementById('alrmtbl').innerHTML=ALRM.map(function(a){return '<tr data-c="none"><td class="num" style="color:var(--t3)">'+a[0]+'</td><td><span class="tag '+(a[1]==='止损未执行'?'red':a[1]==='信号未执行'||a[1]==='龙虎榜异动'?'amber':'gray')+'">'+a[1]+'</span></td><td>'+a[2]+'</td><td style="text-align:left;color:var(--t2);font-size:var(--fs-aux)">'+a[3]+'</td></tr>'}).join('')})();
+
+/* ============ 验证 · 信号库 ============ */
+(function(){var SL=[
+  ['12-05','603127 昭衍新药','买入','LGB-T5 · 资金流+新闻',27.9,31.2,0.083,'持有中'],
+  ['12-05','300394 天孚通信','买入','LGB-T5 · 龙虎榜净买',139.8,152.4,0.064,'持有中'],
+  ['12-05','600521 华海清科','买入','LGB-T5 · 涨停梯队',162.0,171.5,0.041,'持有中'],
+  ['12-04','300661 圣邦股份','买入','LGB-T5 · 20日动量',84.6,88.9,0.036,'持有中'],
+  ['12-03','002049 紫光国微','买入','LGB-T5 · 事件催化',70.2,74.8,0.052,'持有中'],
+  ['12-01','300274 阳光电源','买入','LGB-T4 · 北向增仓',88.4,84.1,-0.087,'⚠ 触及止损'],
+  ['12-01','002230 科大讯飞','卖出','LGB-T4 · 分数走弱',52.1,48.9,0.061,'已兑现'],
+  ['11-28','300450 先导智能','卖出','LGB-T4 · 止盈',21.4,24.8,-0.139,'卖飞(仍涨)'],
+  ['11-27','002371 北方华创','卖出','LGB-T4 · 止损',289.0,268.5,0.071,'对'],
+  ['11-26','002466 天齐锂业','卖出','LGB-T4 · 板块退潮',38.2,35.9,0.060,'对'],
+  ['11-25','002415 海康威视','买入→持有','LGB-T3 · 抗跌',31.5,34.8,0.105,'对'],
+  ['11-24','300124 汇川技术','买入','LGB-T3 · 资金流',56.8,59.4,0.046,'持有中']];
+  var ok=SL.filter(function(x){return /兑现|对|持有中/.test(x[7])}).length;
+  var SG2=[['累计信号','1,284','2024-09 起'],['5日命中率','54.2%','前向+3% 计命中'],['平均5日收益','+2.1%','中位 +1.4%'],['卖出正确率','61.3%','跌>3% 计正确'],['连板关联','63 条','dragon_tiger 可回溯'],['卖飞率','12.7%','卖出后 5 日仍涨']];
+  document.getElementById('slsg').innerHTML=sgHtml(SG2);
+  document.getElementById('slsg').addEventListener('click',function(e){var el=e.target.closest('.c');if(!el)return;var t=SG2[+el.dataset.t];
+    openModal(t[0],'信号库 · 统计口径','<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:8px">'+t[1]+'</div><div style="color:var(--t2)">'+t[2]+'</div>'+mKv([['样本','signals 表全量'],['前向窗口','发出后 5 交易日'],['收益基准','信号价 vs 第5日收盘'],['剔除','停牌/退市样本'],['复权','后复权口径'],['更新','每日盘后重算']]))});
+  var FB=[['<-5%',9,'dn'],['-5~-3%',14,'dn'],['-3~-1%',22,'dn'],['-1~0',17,''],['0~3%',28,'up'],['3~5%',21,'up'],['>5%',17,'up']];
+  whenVisible('bt:siglib',function(){var mx=Math.max.apply(null,FB.map(function(b){return b[1]}));
+    echarts.init(document.getElementById('fwdhist')).setOption({grid:{left:34,right:10,top:14,bottom:20},
+      tooltip:{},
+      xAxis:{type:'category',data:FB.map(function(b){return b[0]}),axisLabel:{color:'#7e8da3',fontSize:11},axisLine:{lineStyle:{color:'#263450'}},splitLine:{show:false}},
+      yAxis:{show:false},
+      series:[{type:'bar',barWidth:'58%',data:FB.map(function(b){return {value:b[1],itemStyle:{color:b[2]==='dn'?'#2fdc8f':b[2]==='up'?'#ff4d4f':'#39455c'}}}),label:{show:true,position:'top',color:'#b8c4d6',fontSize:11}}]})});
+  document.getElementById('sltbl').innerHTML=SL.map(function(x){return '<tr data-c="'+x[1].split(' ')[0]+'"><td class="num" style="color:var(--t3)">'+x[0]+'</td><td><span class="name">'+x[1].split(' ')[1]+'</span> <span class="code">'+x[1].split(' ')[0]+'</span></td><td><span class="tag '+(x[2].indexOf('卖')>=0?'green':'red')+'">'+x[2]+'</span></td><td style="text-align:left;color:var(--t2);font-size:var(--fs-aux)">'+x[3]+'</td><td class="num">'+x[4].toFixed(1)+'</td><td class="num">'+x[5].toFixed(1)+'</td><td class="num '+cls(x[6])+'">'+pct(x[6])+'</td><td style="text-align:left;color:'+(x[7].indexOf('⚠')>=0?'var(--red)':x[7].indexOf('卖飞')>=0?'var(--amber)':'var(--t2)')+';font-size:var(--fs-aux)">'+x[7]+'</td></tr>'}).join('')})();
+
+/* ============ 验证 · 模拟盘 ============ */
+(function(){var PF=[
+  ['模型版本冻结','LGB-T5 · 特征 v3.2 已固化哈希 a91f…','ok'],
+  ['数据链路','quotes_daily/adj_factor 新鲜度全部阈值内','ok'],
+  ['复权因子','缺口 270 只已剔除出模拟池','ok'],
+  ['撮合引擎','T+1/涨跌停不可成交约束 单测 32/32','ok'],
+  ['手续费口径','佣金万2.5+印花税+滑点千1 与回测一致','ok'],
+  ['基准对齐','中证1000 成分权重 11-30 已入库','ok'],
+  ['账户隔离','模拟库与实盘 orders 表物理分库','ok'],
+  ['行情时延','模拟撮合依赖 tick_snapshot，当前仅盘后归档','block'],
+  ['每日对账任务','模拟净值 vs 手工重算 对账脚本未挂调度','block']];
+  document.getElementById('prelist').innerHTML=PF.map(function(p){return '<div class="row" data-pf="'+p[0]+'|'+p[1]+'" style="gap:10px"><span class="tag '+(p[2]==='ok'?'green':'red')+'" style="width:52px;text-align:center">'+(p[2]==='ok'?'✓ 通过':'✗ 阻断')+'</span><span class="name" style="width:104px">'+p[0]+'</span><span style="flex:1;color:var(--t2);font-size:var(--fs-aux);text-align:left">'+p[1]+'</span></div>'}).join('');
+  document.getElementById('prelist').addEventListener('click',function(e){var el=e.target.closest('[data-pf]');if(!el)return;var p=el.dataset.pf.split('|');
+    openModal(p[0],'Preflight 自检项',p[1]+mKv([['校验时机','启动前 + 每日开盘前'],['失败动作','阻断启动并写台账'],['阻断项','2 / 9'],['预计解锁','行情归档改盘中滚动后'],['负责线','数据 + 工程'],['台账','模拟盘启动清单']]))});
+  var PP=[['试运行收益','+3.8%','11-14~11-28 · 29笔'],['模拟最大回撤','-4.1%','11-20 单日'],['与回测偏差','1.9pct/月','同参数对照'],['待启动资金','10万','虚拟'],['胜率(试运行)','51.7%','15/29'],['撮合失败','4 笔','一字板不可成交']];
+  document.getElementById('ppsg').innerHTML=sgHtml(PP);
+  document.getElementById('ppsg').addEventListener('click',function(e){var el=e.target.closest('.c');if(!el)return;var t=PP[+el.dataset.t];
+    openModal(t[0],'模拟盘 · '+t[0],'<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:6px">'+t[1]+'</div><div style="color:var(--t2)">'+t[2]+'</div>'+mKv([['撮合规则','T+1 · 涨停不追·跌停不卖'],['费率','与回测完全一致'],['对照','同参数回测差 <2pct/月 为合格'],['状态','正式运行未启动'],['数据源','bt_sim 表'],['启动条件','Preflight 9/9']]))});
+  var DL=[['信号生成 → 模拟下单','1.2s','选股批推理 2.8s 含内'],['模拟成交回执','即时','本地撮合引擎'],['净值落库 → 页面','≤60s','盘后批 + 增量'],['实盘对账(若并行)','每日 15:10','与券商流水比对'],['链路心跳','28ms','与底栏徽章同源']];
+  document.getElementById('pdlktbl').innerHTML=DL.map(function(d,i){return '<tr data-dl="'+i+'"><td>'+d[0]+'</td><td class="num up">'+d[1]+'</td><td style="text-align:left;color:var(--t3);font-size:var(--fs-aux)">'+d[2]+'</td></tr>'}).join('');
+  document.getElementById('pdlktbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-dl]');if(!tr)return;var d=DL[+tr.dataset.dl];
+    openModal(d[0],'链路时延口径',d[2]+'<div style="margin-top:8px">'+mKv([['测量方式','打点日志 P95'],['历史均值',d[1]],['SLO','< 60s'],['告警','超时→「数据超期」规则'],['数据源','orchestrator 日志'],['状态','正常']]))})})();
+
+/* ============ 数据全景 ============ */
+(function(){var st={ok:0,warn:0,late:0};DATASETS.forEach(function(d){st[dsState(d)]++});
+  var cells=[
+    ['定时任务','8 条','全部在跑 · 1 条带缺口'],
+    ['近7日任务成功率','99.4%','1 次新闻轮询超时自动重试'],
+    ['数据集合','16 个','行情/财务/资金/榜单/新闻/实盘全量入库'],
+    ['新鲜度',st.ok+' 正常 / '+st.warn+' 贴近','超阈值 '+st.late+' 个 · 子页看矩阵'],
+    ['最后同步','18:30','对拍完成 · 下次 12-07 09:30 开盘链路']];
+  document.getElementById('dsum').innerHTML=cells.map(function(c,i){return '<div class="dcell" data-s="'+i+'"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div><div class="s">'+(c[2]||'')+'</div></div>'}).join('');
+  document.getElementById('dsum').addEventListener('click',function(e){var el=e.target.closest('.dcell');if(!el)return;
+    var c=cells[+el.dataset.s];
+    if(+el.dataset.s===3){go('data','qc');return}
+    if(+el.dataset.s===0){go('data','ov');return}
+    openModal(c[0],'数据全景 · 汇总','<div style="color:var(--t2);font-size:var(--fs-body)">'+(c[2]||c[1])+'</div>')})})();
+
+document.getElementById('tasktbl').innerHTML=TASKS.map(function(t,i){return '<tr data-t="'+i+'"><td>'+t[0]+'</td><td style="color:var(--t2)">'+t[1]+'</td><td class="num">'+t[2]+'</td><td class="num" style="color:var(--t3)">'+t[3]+'</td><td>'+(t[4]==='ok'?'<span class="tag green">成功</span>':'<span class="tag amber">成功·有缺口</span>')+'</td><td><span class="succ"><span class="num">'+t[5]+'</span>'+spark7(i+1)+'</span></td></tr>'}).join('');
+document.getElementById('tasktbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-t]');if(!tr)return;
+  var t=TASKS[+tr.dataset.t];var rr=mulberry32(t[0].length*77);
+  var runs='<div style="display:flex;gap:3px;align-items:flex-end;height:46px;margin:8px 0">';for(var i=0;i<7;i++){var h=8+Math.round(rr()*34);runs+='<div title="近7日第'+(i+1)+'次" style="width:26px;height:'+h+'px;background:'+(i===3&&t[4]==='warn'?'#ffb454':'#4d9fff')+';opacity:.75;border-radius:2px 2px 0 0"></div>'}runs+='</div>';
+  openModal(t[0],'定时任务 · '+t[1],
+    '<div style="color:var(--t2);margin-bottom:8px">'+t[6]+'</div>'+runs+
+    mKv([['最后运行',t[2]],['下次运行',t[3]],['近7日成功率',t[5]],['失败降级','主源超时→新浪CSV→下轮补'],['重算触发','入库后自动触发因子/信号重算'],['台账','DS-DE 系列'],['手动触发','支持（需 PM 审批）'],['调度器','210 systemd timer + APScheduler']]))});
+
+document.getElementById('dseltbl').innerHTML=DATASETS.map(function(d,i){var s=dsState(d);
+  var col=s==='ok'?'var(--green)':s==='warn'?'var(--amber)':'var(--red)';
+  var ratio=Math.min(d[4]/d[5],1.4);
+  return '<tr data-d="'+i+'"><td><span class="name">'+d[0]+'</span> <span class="code">'+d[1]+'</span></td>'+
+    '<td class="num" style="text-align:left;color:var(--t2)">'+d[2]+'</td>'+
+    '<td class="num">'+d[3]+'</td>'+
+    '<td class="num" style="color:'+col+'">'+d[4]+' 天</td>'+
+    '<td class="num" style="color:var(--t3)">≤ '+d[5]+'</td>'+
+    '<td>'+spark7(i+3)+'</td>'+
+    '<td style="min-width:120px"><span class="fres"><span class="prog" style="flex:1;min-width:70px"><i style="width:'+(ratio*100/1.4).toFixed(0)+'%;background:'+col+'"></i></span><span class="tag '+(s==='ok'?'green':s==='warn'?'amber':'red')+'">'+(s==='ok'?'正常':s==='warn'?'关注':'超期')+'</span></span></td>'+
+    '<td style="color:var(--t2)">'+d[6]+'</td></tr>'}).join('');
+document.getElementById('dseltbl').addEventListener('click',function(e){var tr=e.target.closest('tr[data-d]');if(!tr)return;
+  var d=DATASETS[+tr.dataset.d];var s=dsState(d);
+  openModal(d[0],'数据集 · '+d[1]+' · '+(s==='ok'?'正常':s==='warn'?'关注':'超期'),
+    '<div style="color:var(--t2);margin-bottom:10px">'+d[7]+'</div>'+
+    mKv([['覆盖 / 行数',d[2]],['最后更新',d[3]],['距今',d[4]+' 天'],['阈值','≤ '+d[5]+' 天'],['主源',d[6]],['存储','80 PostgreSQL'],['消费方','看板/选股/实盘/质检'],['异常处理','超阈值→顶栏黄条+台账告警']])+
+    '<div style="margin-top:10px;color:var(--t3);font-size:var(--fs-aux)">近 30 天更新连续性：</div><div style="margin-top:6px">'+miniK(kline(30,50,.05),680,54)+'</div>')});
+document.querySelectorAll('#v-data tbody tr[data-qc]').forEach(function(tr){tr.onclick=function(){
+  var p=tr.dataset.qc.split('|');
+  openModal(p[0],'质检对拍 · 明细',
+    '<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:8px">'+p[1]+'</div>'+
+    '<div style="color:var(--t2);margin-bottom:10px">'+p[2]+'</div>'+
+    mKv([['核对时间',p[3]],['执行任务','三源对拍抽检'],['差异处理','进告警队列，人工复核'],['口径文档','纲领/03-数据口径'],['台账','E2 系列']]))}});
+var SETPARAMS={dp:[['freshnessWarnDays','3 天','行情类数据超期黄条阈值（dataStaleWarnDays）'],['qcSampleSize','200','THS 对拍抽样条数'],['qcConsistencyMin','99%','对拍一致率最低要求'],['factorCoverageMin','95%','复权因子覆盖最低要求'],['missingValuePolicy','—（不填0）','缺失值展示口径'],['taskSuccessMin','99%','定时任务近7日成功率下限']],
+  tp:[['maxPositionPct','20%','单只最大持仓占总资金比例'],['stopLossPct','-5%','单只止损线'],['takeProfitPct','+10%','单只止盈线'],['maxDailyTrades','8','每日最大交易笔数'],['riskBudgetDaily','2%','单日最大回撤预算'],['minLiquidity','1 亿元','最小日均成交额门槛']],
+  ui:[['defaultTheme','深色','界面主题'],['chartAnimation','开启','图表入场动画'],['density','紧凑','信息密度'],['autoRefresh','30s','数据自动刷新间隔'],['showPlanBadges','开启','显示规划模块角标'],['fontScale','1.0','字体缩放倍数']]};
+['dp','tp','ui'].forEach(function(k){var tb=document.getElementById('set'+k);if(!tb)return;
+  tb.innerHTML=SETPARAMS[k].map(function(r,i){return '<tr data-p="'+k+'|'+i+'"><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td style="color:var(--t2)">'+r[2]+'</td></tr>'}).join('');
+  tb.addEventListener('click',function(e){var tr=e.target.closest('tr[data-p]');if(!tr)return;var parts=tr.dataset.p.split('|');var r=SETPARAMS[parts[0]][+parts[1]];
+    openModal(r[0],'设置参数 · '+parts[0].toUpperCase(),'<div style="font-size:var(--fs-num);font-weight:700;margin-bottom:8px">'+r[1]+'</div><div style="color:var(--t2);margin-bottom:10px">'+r[2]+'</div>'+mKv([['参数名',r[0]],['当前值',r[1]],['修改方式','PM 审批后写入 config'],['影响范围','全局'],['台账','配置变更记录']]))})});
+
+/* ============ 两级导航状态机 ============ */
+var MODULES={
+  dash:{title:'看板',subs:[['mkt','市场总览'],['ladder','连板梯队'],['sec','板块与自选']]},
+  watch:{title:'选股',subs:[['top','模型批次'],['cmp','批次对比与因子']]},
+  live:{title:'实盘',subs:[['pos','持仓'],['attr','盈亏与风险'],['trade','交易与监控']]},
+  bt:{title:'验证',subs:[['perf','回测绩效与参数'],['siglib','信号库'],['paper','模拟盘']]},
+  data:{title:'数据全景',subs:[['ov','总览与调度'],['qc','质检与新鲜度']]},
+  set:{title:'设置',subs:[['dp','数据与质检'],['tp','交易与风控'],['ui','显示与交互']]}};
+var curMod='dash';var curSub={dash:'mkt',watch:'top',live:'pos',bt:'perf',data:'ov',set:'dp'};
+function renderTabs(){var m=MODULES[curMod];
+  document.getElementById('vtitle').textContent=m.title;
+  document.getElementById('subtabs').innerHTML=m.subs.map(function(s){return '<span class="tab'+(curSub[curMod]===s[0]?' on':'')+'" data-s="'+s[0]+'">'+s[1]+'</span>'}).join('');
+  document.querySelectorAll('#subtabs .tab').forEach(function(t){t.onclick=function(){go(curMod,t.dataset.s)}})}
+function go(mod,sub){curMod=mod;if(sub)curSub[mod]=sub;
+  document.querySelectorAll('.nv[data-v]').forEach(function(x){x.classList.toggle('on',x.dataset.v===mod)});
+  document.querySelectorAll('.view').forEach(function(x){x.classList.remove('on')});
+  document.getElementById('v-'+mod).classList.add('on');
+  document.querySelectorAll('#v-'+mod+' .sub').forEach(function(x){x.classList.toggle('on',x.dataset.sub===curSub[mod])});
+  renderTabs();fireSub(mod+':'+curSub[mod]);
+  if(mod==='dash'&&curSub[mod]==='mkt')requestAnimationFrame(function(){rc&&rc.resize()});
+  if(mod==='dash'&&curSub[mod]==='sec')requestAnimationFrame(function(){tm&&tm.resize()});
+  /* #10 切换子页先出骨架屏，数据就绪后换出；#8 只有带表格的模块显示「列设置」 */
+  flashSkeleton();
+  var _cb=document.getElementById('colbtn');if(_cb)_cb.style.display=(mod==='watch'||mod==='live')?'':'none';}
+document.querySelectorAll('.nv[data-v]').forEach(function(b){b.onclick=function(){go(b.dataset.v)}});
+/* 深链：?m=live&s=pos 可直接打开某个子页（设计验收 / 分享用），无参数时回落到看板 */
+(function(){var q;try{q=new URLSearchParams(location.search)}catch(e){q=null}
+  var m=q&&q.get('m'),sb=q&&q.get('s');
+  if(m&&MODULES[m]){go(m,(sb&&MODULES[m].subs.some(function(x){return x[0]===sb}))?sb:undefined)}
+  else{go('dash','mkt')}})();
+
+/* ============ 底栏 ============ */
+var bt=document.getElementById('bottom');var collapsed=false;
+document.getElementById('cbtn').onclick=function(){collapsed=!collapsed;bt.style.height=collapsed?'32px':'150px';
+  document.getElementById('cbtn').textContent=collapsed?'展开 ▴':'折叠 ▾'};
+var rollq=document.getElementById('rollq');var qi=0;
+setInterval(function(){var s=STOCKS[qi++%STOCKS.length];rollq.innerHTML='<span style="color:var(--t2)">'+s.name+'</span> <b class="'+cls(s.chg)+'">'+s.price.toFixed(2)+' '+pct((R()-.5)*.02)+'</b>'},2000);
+window.addEventListener('resize',function(){document.querySelectorAll('[_echarts_instance_]').forEach(function(el){var c=echarts.getInstanceByDom(el);c&&c.resize()})});
+/* ===== 顶栏 ⋯ 菜单 ===== */
+document.getElementById('tbmore').onclick=function(e){e.stopPropagation();document.getElementById('tbwrap').classList.toggle('open')};
+document.addEventListener('click',function(){document.getElementById('tbwrap').classList.remove('open')});
+document.getElementById('reloadbtn').onclick=function(){document.getElementById('tbwrap').classList.remove('open')};
+/* ===== 宽表冻结列（#9）：选股 / 持仓冻结前两列 ===== */
+document.querySelectorAll('.main table').forEach(function(t){
+  if(t.querySelectorAll('thead th').length>6)t.classList.add('fz');
+  if(t.id==='ktbl'||t.id==='postbl')t.classList.add('fzc');
+});
+
+/* ===== 骨架屏（#10） ===== */
+var _skelT=null;
+function flashSkeleton(){
+  var sub=document.querySelector('.view.on .sub.on');if(!sub)return;
+  var old=sub.querySelector('.skel');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var box=document.createElement('div');box.className='skel';
+  box.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+  sub.appendChild(box);
+  clearTimeout(_skelT);
+  _skelT=setTimeout(function(){box.classList.add('off');
+    setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box)},200)},240);
+}
+
+/* ===== 空态（#10） ===== */
+function emptyRow(colspan){
+  return '<tr><td colspan="'+colspan+'" style="border:none;padding:0">'+
+    '<div class="empty"><div class="eic">∅</div><div class="et">暂无数据</div>'+
+    '<div class="ed">当前口径下没有可展示的记录</div>'+
+    '<button class="tb" data-goto="data:ov">去配置数据源 ↗</button></div></td></tr>';
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-goto]');if(!b)return;
+  var p=b.dataset.goto.split(':');go(p[0],p[1]);
+});
+
+/* ===== 列设置（#8）：选股 15 列 / 持仓 11 列，勾选状态存 localStorage ===== */
+var COLSTORE='ft.cols.v1';
+var COLSTATE=(function(){try{return JSON.parse(localStorage.getItem(COLSTORE))||{}}catch(e){return {}}})();
+var COLTABS=[['ktbl','选股 Top20'],['postbl','当前持仓']];
+var colActive='ktbl';
+function colSave(){try{localStorage.setItem(COLSTORE,JSON.stringify(COLSTATE))}catch(e){}}
+function colHeads(tid){var out=[];document.querySelectorAll('#'+tid+' thead th').forEach(function(th){out.push(th.textContent.trim())});return out}
+function colHidden(tid){return COLSTATE[tid]||[]}
+function applyCols(tid){
+  if(!document.getElementById(tid))return;
+  var hid=colHidden(tid);
+  document.querySelectorAll('#'+tid+' thead th').forEach(function(th,i){th.classList.toggle('off',hid.indexOf(i)>=0)});
+  document.querySelectorAll('#'+tid+' tbody tr').forEach(function(tr){
+    Array.prototype.forEach.call(tr.children,function(td,i){td.classList.toggle('off',hid.indexOf(i)>=0)});
+  });
+}
+function renderColModal(){
+  var heads=colHeads(colActive),hid=colHidden(colActive);
+  var tabs=COLTABS.map(function(t){return '<button class="ct'+(t[0]===colActive?' on':'')+'" data-ct="'+t[0]+'">'+t[1]+'<b>'+colHeads(t[0]).length+'</b></button>'}).join('');
+  var grid=heads.map(function(h,i){var on=hid.indexOf(i)<0;
+    return '<label class="cl"><button type="button" class="cb'+(on?' on':'')+'" data-col="'+i+'" aria-pressed="'+on+'"></button><span>'+h+'</span></label>'}).join('');
+  document.getElementById('colbody').innerHTML=
+    '<div class="ctabs">'+tabs+'</div>'+
+    '<div class="cgrid">'+grid+'</div>'+
+    '<div class="cfoot"><span>共 '+heads.length+' 列 · 已隐藏 '+hid.length+' 列 · 记忆在本机</span><span class="sp"></span>'+
+    '<button class="tb" data-colall="1">全显示</button><button class="tb" data-colall="0">全隐藏</button>'+
+    '<button class="tb" data-coldone="1">完成</button></div>';
+}
+document.getElementById('colbody').addEventListener('click',function(e){
+  var ct=e.target.closest('[data-ct]');
+  if(ct){colActive=ct.dataset.ct;renderColModal();return}
+  var all=e.target.closest('[data-colall]');
+  if(all){var ids=[].map.call(document.querySelectorAll('#colbody .cb'),function(x){return +x.dataset.col});
+    COLSTATE[colActive]=all.dataset.colall==='1'?[]:ids;colSave();applyCols(colActive);renderColModal();return}
+  if(e.target.closest('[data-coldone]')){document.getElementById('colmodal').classList.remove('on');return}
+  var b=e.target.closest('.cb');if(!b)return;
+  var i=+b.dataset.col,hid=colHidden(colActive).slice(),at=hid.indexOf(i);
+  if(at>=0)hid.splice(at,1);else hid.push(i);
+  COLSTATE[colActive]=hid;colSave();applyCols(colActive);
+  var on=hid.indexOf(i)<0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+});
+document.getElementById('colx').onclick=function(){document.getElementById('colmodal').classList.remove('on')};
+document.getElementById('colbg').onclick=function(){document.getElementById('colmodal').classList.remove('on')};
+document.getElementById('colbtn').onclick=function(){
+  colActive=curMod==='live'?'postbl':'ktbl';
+  var note=document.querySelector('#colmodal .mhd .note');
+  if(note)note.textContent=(colActive==='postbl'?'持仓表':'选股表')+' · 勾选要显示的列';
+  renderColModal();document.getElementById('colmodal').classList.add('on');
+  document.getElementById('tbwrap').classList.remove('open');
+};
+['ktbl','postbl'].forEach(applyCols);
+
+/* ===== 选股表渲染：保留筛选 + 列记忆 + 空态（#8 #10） ===== */
+var _renderKtbl=renderKtbl;
+renderKtbl=function(filter){
+  var list=filter==='all'?STOCKS:STOCKS.filter(function(x){return x.signal===filter});
+  if(!list.length){document.querySelector('#ktbl tbody').innerHTML=emptyRow(colHeads('ktbl').length);return}
+  _renderKtbl(filter);
+  applyCols('ktbl');
+};
+renderKtbl('all');
+
+/* ===== 重载：重新走一次骨架屏（#1 #10） ===== */
+document.getElementById('reloadbtn').onclick=function(){
+  document.getElementById('tbwrap').classList.remove('open');
+  flashSkeleton();
+};
+
+/* ===== 本轮 10 项落点（便于回归定位） ===== */
+[1,2,3,4,5,6,7,8,9,10].forEach(function(n){console.log('[DSH-opt] #'+n+' done')});
+</script>
+</body>
+</html>
