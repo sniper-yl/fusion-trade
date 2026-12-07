@@ -26,4 +26,12 @@
 
 **PASS**：三类空态子页全接真实数据（siglib 30 条/sec 板块指数/ladder 涨停池 38+炸板池 19），R-C1 禁字段未露、console 0、端点只读、074 视图结构未动。sector total 数值差异（200→604）为库内数据增量，非接线缺陷、不阻断。按派单 §八 派 R11（DS-QA-235）：范围=子页渲染复验（siglib 台账/sec 热力/ladder 涨停炸板池）+ R-C1 禁字段未露 + 端点只读核验 + console 0 + build 复跑。
 
+> **R7 原型对照注记（2026-12-07，用户反馈「siglib 页与原型对不上」裁决）**：
+> 原型 `ui-prototype/advisor-20261206/fusiontrader-prototype-v8-advisor.html:561-583` 的 siglib 子页含①`bt:siglib` 图表（5日前向收益分布直方图，spec 第 192 行 6 图之一）②顶部 pill 筛选条③命中率统计（前向收益口径：5日命中率/平均5日收益/卖出正确率，第 1247 行 SG2）④信号台账 8 列（含 5日收益/结果/批次/现价）。
+> **两层分离裁决**：
+> - **A 层·UI 漏接**（bt:siglib 图 + pill 条）：075 派单 §一 A 类只要求「信号台账表 + 命中率统计区」，**未要求对照原型 bt:siglib 图表实例**，075 忠实执行派单、非 075 缺陷。
+> - **B 层·数据口径冲突（根源）**：原型前向收益口径依赖 signals 表回填 outcome+5日/10日前向收益+批次+信号价/现价；**当前 signals 表（storage.py:113）仅 8 列（id/ts/code/signal_type/confidence/trigger_factor/position_suggestion/source），无回填列**（315 行实测），命中率/前向分布全算不出——**属数据层缺口，UI 硬凑即触 R-C1（研究结论字段不上前台）+ 禁编造**。
+> - **用户裁决（2026-12-07）**：075 PASS 结案（按派单范围，不留尾巴）+ **另立数据层回填单**（signals 结果回填，补 outcome/前向收益/批次列 + 对存量回填 + UI 接 bt:siglib 图表/pill）。回填计算能力已存在（`src/trades/logger.py:136 _calc_subsequent_returns` 5/10日前复权口径 + `:161 _signal_price`），单范围=扩列+存量回填+UI 接线，非从零造。
+> - **结案前提**：075 结案仍须待 QA-235 独立复核报告（R11 唯一产出者，PM 不得代写）；本注记不替代复核。
+
 *PM 自查 · 非独立复核 · 2026-12-07 · PM-1116*
