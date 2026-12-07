@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DEV-074",
+  "index_row": 588,
+  "role": "DEV",
+  "line": "DS",
+  "title": "子页内容区分返工",
+  "state": "inbox",
+  "created_at": "2026-12-07T05:37:48Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-07T05:37:48Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
