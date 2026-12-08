@@ -5,8 +5,11 @@
 """
 from __future__ import annotations
 
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import safeio
 import state_map as sm
@@ -87,6 +90,17 @@ class TestAuthoritySelfCheck(unittest.TestCase):
 
 class TestSafeWriteGuard(unittest.TestCase):
     """C1：骨架写索引/台账/流水 → 拒 + 留痕。"""
+
+    def setUp(self):
+        # DS-DEV-080：违规留痕写入沙箱，不污染实盘 state/violations.jsonl
+        self._sandbox = Path(tempfile.mkdtemp(prefix="v1ut_sm_"))
+        (self._sandbox / "state").mkdir(parents=True, exist_ok=True)
+        self._patch = mock.patch.object(safeio, "V1_ROOT", self._sandbox)
+        self._patch.start()
+
+    def tearDown(self):
+        self._patch.stop()
+        shutil.rmtree(self._sandbox, ignore_errors=True)
 
     def test_authority_files_forbidden(self):
         for f in [REPO_ROOT / "虚拟团队/流转/00-任务闭环索引.md",

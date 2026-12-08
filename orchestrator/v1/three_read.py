@@ -2,9 +2,13 @@
 """orchestrator/v1 · three_read.py —— 三读一核（立项单 §一.3，每轮 advance 前置）
 
   读① 索引本线任务表状态列（受控六词，按单号线别定位表区；行号锚定 + 行内单号核对）
-  读② 台账该单回合（流式解析 4.4MB，不整文件入内存；派单口径=取**末回合结论**：
-      最后一条「标题/署名行显式含该单号」的可判级回合，非历史峰值；peak_level 仅随行登记）
-  读③ 交付件/复核报告 mtime（stat 实测；复核报告↔复核单/派单 QA 号配对查 R11.1 时序）
+  读② 台账该单回合（流式解析 4.4MB，不整文件入内存；DS-DEV-077 ②口径=取**最高结论级**：
+      「标题/署名行显式含该单号」的可判级回合中 level 最高者，同 level 取最晚一条——
+      防后续单顺带提及（如 DS-AR-070 被 DEV-068「交付」覆盖）把结案降级；peak_level 随行登记；
+      DS-DEV-078 再叠加**结论主语归属**：只有本单作为结论主语的回合才参与级别比较——
+      防他单结论（如 PM-998「DS-DE-267 结案 + DS-DE-270 受理」的 5 级）污染本单证据级）
+  读③ 交付件/复核报告 mtime（stat 实测；复核报告↔复核单/派单 QA 号配对查 R11.1 时序；
+      DS-DEV-077 ③=交付件三前缀并存读取 交付-/裁定-/架构判定-，命名口径归 DS-AR-071）
   核   三源一致 → 允许推进（对齐索引态）；任一不一致 → 停单 hold，禁自动推进
 
 判级口径（读②，确定性规则、非语义推理）：
@@ -37,6 +41,22 @@ AUTHORITY = {
 
 # DS-DEV-054 E7：既判豁免名单（PM 维护，骨架只读；名单内倒挂→警告，名单外→hold）
 EXCEPTIONS_PATH = Path(__file__).resolve().parent / "config" / "justified_exceptions.json"
+
+# ---------- DS-DEV-077 ①：05 §四 免复核口径（代码常量 + 单测清单，改口径必改此表） ----------
+# 索引行**备注列**命中下列任一关键词 → 该单不派 R11，复核报告要求降为二读（只读台账 + 交付件）。
+# 判据一律确定性文本命中，禁语义推理/外部服务（§三-B R2）。
+R11_EXEMPT_KEYWORDS: tuple[str, ...] = (
+    "不派 R11",       # 05 §四「纯文档/纯口径登记 → 不派」
+    "不派R11",        # 全角/无空格写法
+    "核对即闭环",     # 05 §四「PM 核对即闭环」
+    "核对闭环",       # 同上，简写（「结案·核对闭环」）
+    "纯文档",         # 05 §四「纯文档同步 / 纯 R7 加注记」
+    "取代",           # 被其他单取代（DS-DE-267 被 DS-DE-270 取代）
+    "裁定终止",       # 用户裁定终止（05 §四「用户裁定」类）
+    "裁定终结",       # 同上，历史写法
+)
+# DS-AR（架构裁定线）：05 §四归 PM 核对闭环；单号段即可判，无需索引备注（§一 改法 b）
+R11_EXEMPT_ID_PREFIX = "DS-AR-"
 
 
 def load_exceptions() -> set[str]:
@@ -103,15 +123,88 @@ def read_index(index_row: int, tid: str, override: str | Path | None = None) -> 
         "invalid_word": (not valid),
         "tid_in_row": bool(_tid_pat(tid).search(hit_line)),
         "row_head": hit_cells[1][:60] if len(hit_cells) > 1 else "",
+        "remark": hit_cells[3] if len(hit_cells) > 3 else "",  # DS-DEV-077 ①：免复核关键词命中区
         "source": str(path),
     }
 
 
 # ---------- 读② 台账 ----------
 
+# DS-DEV-078：结论主语归属（确定性文本规则，禁语义推理）
+# 标题/署名行先切子句，子句内的结论词只归**该子句主语单号**——防他单结论污染本单级别：
+#   PM-998「DS-DE-267 结案 + DS-DE-270 受理」→ 5 级主语是 267，270 只是受理。
+# 括号内是备注/引述：括号里的他单不算主语（结论词仍归子句主语）。
+#   DEV-068「DS-DEV-072 交付（…DS-AR-070 裁定落地）」→ 070 不是 2 级主语。
+_SUBJECT_BRACKETS = re.compile(r"（[^）]*）|\([^)]*\)")
+_TASK_ID_IN_TEXT = re.compile(r"(?:DS|SL)-(?:DE|DEV|QA|AR)-\d{2,4}")
+_ROUND_ID_RE = re.compile(r"^## 回合\s+((?:DS|SL)-)?(PM|DE|DEV|QA|AR)-(\d+)")
+
+
+def _round_id(line: str) -> str | None:
+    """回合号（如 QA-202 / DE-280 / PM-998）；非回合标题 → None。"""
+    m = _ROUND_ID_RE.match(line)
+    return f"{m.group(2)}-{m.group(3)}" if m else None
+
+
+def _split_clauses(line: str) -> list[str]:
+    """按子句分隔符切分，括号内的分隔符不切（如「（回补+对拍）」）。"""
+    out: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch in "（(":
+            depth += 1
+        elif ch in "）)" and depth:
+            depth -= 1
+        if depth == 0:
+            if line.startswith(" · ", i):
+                out.append("".join(buf))
+                buf = []
+                i += 3
+                continue
+            if ch in "+、；;|":
+                out.append("".join(buf))
+                buf = []
+                i += 1
+                continue
+        buf.append(ch)
+        i += 1
+    out.append("".join(buf))
+    return out
+
+
+def subject_level(line: str, tid: str, round_id: str | None = None) -> int | None:
+    """DS-DEV-078：本单作为**结论主语**的行内最高级；不是主语 → None。
+
+    a. 子句主语 = 去掉括号内容后子句内全部单号；
+    b. 本单是「本回合号」（回合 QA-202 ↔ 单号 DS-QA-202）且行内出现本单 → 也算主语；
+    c. 子句内按 LEVEL_PATTERNS 优先序取首个命中（受理/被取代/提及等无级别词天然不参与）；
+    d. 行内未出现本单 → 不判（防回合号复用把他单结论记到本单头上）。
+    """
+    if not line or not _tid_pat(tid).search(line):
+        return None
+    seg = tid.split("-", 1)[1] if tid.count("-") == 2 else None
+    own_round = bool(round_id and seg and round_id == seg)
+    best = None
+    for clause in _split_clauses(line):
+        subjects = set(_TASK_ID_IN_TEXT.findall(_SUBJECT_BRACKETS.sub(" ", clause)))
+        if own_round:
+            subjects.add(tid)
+        if tid not in subjects:
+            continue
+        for lv, pp in LEVEL_PATTERNS:
+            if pp.search(clause):
+                best = lv if best is None else max(best, lv)
+                break
+    return best
+
+
 def read_ledger(tid: str, override: str | Path | None = None) -> dict:
     pat = _tid_pat(tid)
     levels: list[tuple[str, int]] = []
+    owned: list[tuple[str, int]] = []
     cur: dict | None = None
     rounds_local: list = []
 
@@ -119,16 +212,24 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
         if block is None:
             return
         best = None
+        best_owned = None
+        rid = _round_id(block["header"])
         for line, kind in ((block["header"], "标题"), (block["sign"], "署名")):
             if line and pat.search(line):
                 for lv, pp in LEVEL_PATTERNS:
                     if pp.search(line):
                         best = lv if best is None else max(best, lv)
                         break
+            lv_own = subject_level(line, tid, rid)
+            if lv_own is not None:
+                best_owned = lv_own if best_owned is None else max(best_owned, lv_own)
         if block["mentions"]:
             rounds_local.append(None)
+        title = block["header"].lstrip("# ").strip()[:70]
         if best is not None:
-            levels.append((block["header"].lstrip("# ").strip()[:70], best))
+            levels.append((title, best))
+        if best_owned is not None:
+            owned.append((title, best_owned))
 
     src = Path(override) if override else AUTHORITY["ledger"]
     with src.open(encoding="utf-8") as fh:
@@ -145,16 +246,24 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
             if cur["sign"] is None and re.match(r"^\*[^*]+·\s*\d{4}-\d{2}-\d{2}\s*·", line):
                 cur["sign"] = line.rstrip()
     close(cur)
-    # 派单 §一.2 读②原文口径：取**末回合结论**（最后一条可判级的该单回合），非历史峰值
-    evidence_level = levels[-1][1] if levels else None
-    last_round = levels[-1] if levels else None
+    # DS-DEV-077 ②：证据级取可判级回合中 level **最高**者，同 level 取最晚一条。
+    # 旧口径 levels[-1]（最后一条提及）会被后续单顺带提及污染：
+    # DS-AR-070 结案(PM-1101,5) 被 DEV-068 交付(2) 覆盖 → 误判「台账证据级 2」。
+    # DS-DEV-078：叠加主语归属——只有本单作为结论主语的回合参与比较；
+    # 他单结论（PM-998 的 267 结案）不再把本单（270 受理）抬成 5。
+    best_round = None
+    for item in owned:
+        if best_round is None or item[1] >= best_round[1]:
+            best_round = item  # owned 按台账顺序追加，>= 保证同 level 取最晚
+    evidence_level = best_round[1] if best_round else None
     return {
         "tid": tid,
         "rounds_mentioning": len(rounds_local),
         "evidence_level": evidence_level,
         "judged_rounds": [{"round": h, "level": lv} for h, lv in levels],
+        "subject_rounds": [{"round": h, "level": lv} for h, lv in owned],
         "peak_level": max((lv for _, lv in levels), default=None),
-        "last_judged_round": last_round[0] if last_round else None,
+        "last_judged_round": best_round[0] if best_round else None,
         "source": str(src),
     }
 
@@ -166,10 +275,21 @@ def _entry(p: Path) -> dict:
             timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "epoch": p.stat().st_mtime}
 
 
+# DS-DEV-077 ③：交付件三前缀并存**读取**（照现状，不改命名口径——命名归 DS-AR-071）
+ARTIFACT_GLOBS: tuple[str, ...] = ("交付-*.md", "裁定-*.md", "架构判定-*.md")
+
+
 def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:
     flow = Path(flow_override) if flow_override else AUTHORITY["flow"]
     pat = _tid_pat(tid)
-    deliverables = [_entry(p) for p in sorted(flow.glob("交付-*.md")) if pat.search(p.name)]
+    deliverables: list[dict] = []
+    for g in ARTIFACT_GLOBS:
+        for p in sorted(flow.glob(g)):
+            if pat.search(p.name):
+                item = _entry(p)
+                item["prefix"] = g.replace("*.md", "")
+                deliverables.append(item)
+    deliverables.sort(key=lambda d: d["epoch"])
     reports = []
     for p in sorted(flow.glob("复核报告-*.md")):
         if not pat.search(p.name):
@@ -193,6 +313,20 @@ def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:
 
 
 # ---------- 一核 ----------
+
+def r11_exempt(idx: dict, tid: str) -> tuple[bool, str]:
+    """DS-DEV-077 ①：05 §四 免复核口径判定（确定性文本/单号段命中，禁语义推理）。
+
+    返回 (是否免复核报告要求, 命中依据)。判定范围 = 单号段 + 索引行**备注列**。
+    """
+    if tid.startswith(R11_EXEMPT_ID_PREFIX):
+        return True, f"单号段 {R11_EXEMPT_ID_PREFIX}（架构裁定线，05 §四 归 PM 核对闭环）"
+    remark = idx.get("remark") or ""
+    for kw in R11_EXEMPT_KEYWORDS:
+        if kw in remark:
+            return True, f"索引备注命中免复核关键词「{kw}」"
+    return False, ""
+
 
 def check(task: dict) -> dict:
     """返回 {ok, reasons[], warnings[], snapshot{}}；ok=False → 调用方必须 hold。"""
@@ -239,9 +373,17 @@ def check(task: dict) -> dict:
     ilv_now = sm.level(idx["status_word"]) if idx.get("status_word") else None
     if ilv_now is not None:
         if ilv_now >= 3 and not art["deliverables"]:
-            reasons.append(f"读③ 索引「{idx['status_word']}」但流转区无 交付-{tid}*.md")
+            reasons.append(f"读③ 索引「{idx['status_word']}」但流转区无 "
+                           f"交付-/裁定-/架构判定-{tid}*.md")
         if ilv_now >= 4 and not art["reports"]:
-            reasons.append(f"读③ 索引「{idx['status_word']}」但无 复核报告-*{tid}*")
+            exempt, why = r11_exempt(idx, tid)
+            if exempt:
+                warnings.append(
+                    f"读③ 索引「{idx['status_word']}」无 复核报告-*{tid}*，但{why}"
+                    " → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除")
+            else:
+                reasons.append(f"读③ 索引「{idx['status_word']}」但无 复核报告-*{tid}*"
+                               "（未命中 05 §四 免复核口径 → 停单 hold）")
     # DS-DEV-054 E7：R11.1 倒挂两向——名单内（PM 登记既判）→ 警告不 hold；名单外 → hold 停单
     exceptions = load_exceptions()
     for r in art["reports"]:
