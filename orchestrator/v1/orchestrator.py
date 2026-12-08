@@ -501,6 +501,20 @@ def cmd_sign(a) -> int:
 
     # ⑤ 派 R11：生成 R11 待办（骨架文件）+ 转 test（QA DONE → test-review，任务2 已实现）
     if step == "r11":
+        # DS-DEV-083：免复核单闭环通道（用户 2026-12-08 裁决）——入口复用 read③ 同一判定
+        # three_read.r11_exempt（单号段 DS-AR- 前缀 或 索引备注免复核关键词；不新造判据、
+        # 不新增关键词）。命中 → 直进 test-review，零 QA PENDING、零 R11 todo（05 §四 禁
+        # 免复核单出复核件，sign r11 老路会把它们堵死在 test 等一个永不到来的 QA DONE）；
+        # 未命中 → 下方现行为一字不改。
+        idx = three_read.read_index(task["index_row"], tid, task.get("index_override"))
+        exempt, basis = three_read.r11_exempt(idx, tid)
+        if exempt:
+            move_task(tid, "test-review", event="pm_r11_exempt",
+                      extra={**(hist_extra or {}), "exempt_basis": basis},
+                      set_fields={"pm_step": None})
+            print(f"  ✅ {tid}: 免复核命中（{basis}）→ test-review，可签 close"
+                  "（零 QA PENDING / 零 R11 todo，05 §四）")
+            return 0
         todo = V1_ROOT / "state" / "todo" / f"R11_{tid}.md"
         body = (f"# R11 待办：{tid}（索引 #{task['index_row']}）\n\n"
                 f"- 生成：{now_iso()}｜PM 五步之⑤（派单 DS-DEV-054 §一.2）\n"
