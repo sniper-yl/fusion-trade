@@ -1,0 +1,18 @@
+{
+  "task_id": "DS-DEV-077",
+  "index_row": 593,
+  "role": "DEV",
+  "line": "DS",
+  "title": "三读一核四项修正",
+  "state": "inbox",
+  "created_at": "2026-12-08T02:05:33Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T02:05:33Z"
+    }
+  ],
+  "last_check": null,
+  "pending_at": {}
+}
