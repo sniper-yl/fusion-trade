@@ -3,6 +3,8 @@
 
 覆盖（派单 §三-A / §三-B）：
   A. 本单作为结论对象：DS-DE-270 → 4（QA-202）、DS-DE-271 → 4（QA-203）、DS-AR-070 仍 5
+     ——DS-DEV-084：本组三测改读**冻结夹具台账**（fixtures/ledger_078_real_snapshot.md，
+       提取自实盘的历史判据回合），断言语义一字不改，不再随实盘补记回合漂移
   B. R1 反例：DS-DE-270 取样回合不得是 PM-998（该回合 5 级主语是 DS-DE-267）
   C. R2 反例：只有 4 级复核结论的单不得被「他单结案 + 本单受理」抬成 5
   D. 保留 DS-DEV-077 ②：后续单顺带提及不得把本单最高结论级拉低
@@ -27,6 +29,8 @@ FIX = Path(__file__).resolve().parent / "fixtures" / "dsdev078"
 IDX = FIX / "索引样例-078.md"
 LED = FIX / "台账样例-078.md"
 FLOW = FIX / "flow"
+# DS-DEV-084：实盘台账断言改读冻结夹具（提取时点与口径见文件头），不再耦合实盘台账
+LED_REAL = (Path(__file__).resolve().parent / "fixtures" / "ledger_078_real_snapshot.md")
 
 
 def _task(tid: str, row: int, role: str) -> dict:
@@ -35,11 +39,18 @@ def _task(tid: str, row: int, role: str) -> dict:
             "flow_override": str(FLOW)}
 
 
-class TestRealLedgerSubjectOwnership(unittest.TestCase):
-    """A / B：实盘三单（270 / 271 / 070）。"""
+class TestSubjectOwnershipSnapshot(unittest.TestCase):
+    """A / B：三单（270 / 271 / 070）判据回合。
+
+    DS-DEV-084（用户裁决：立小单修夹具）：原 `TestRealLedgerSubjectOwnership`
+    直读实盘台账做数据断言，PM-1158/1159 补结案回合（evidence 4→5）后翻红——
+    断言前提被合法台账写入改变。改读冻结夹具 `ledger_078_real_snapshot.md`
+    （提取自实盘台账的历史判据回合，逐字快照）；**测试方法名与断言语义一字未改**，
+    只换数据源（read_ledger override，照 TestFixtureSubjectOwnership 的 LED 模式）。
+    """
 
     def test_270_takes_qa202_level4_not_pm998(self):
-        led = three_read.read_ledger("DS-DE-270")
+        led = three_read.read_ledger("DS-DE-270", LED_REAL)
         self.assertEqual(led["evidence_level"], 4, led["subject_rounds"])
         self.assertIn("QA-202", led["last_judged_round"])
         # §三-B R1：污染回合（PM-998 的 5 级主语是 DS-DE-267）不得成为取样回合
@@ -48,19 +59,19 @@ class TestRealLedgerSubjectOwnership(unittest.TestCase):
         self.assertFalse(any("PM-998" in r for r in subject_rounds), subject_rounds)
 
     def test_271_takes_qa203_level4(self):
-        led = three_read.read_ledger("DS-DE-271")
+        led = three_read.read_ledger("DS-DE-271", LED_REAL)
         self.assertEqual(led["evidence_level"], 4, led["subject_rounds"])
         self.assertIn("QA-203", led["last_judged_round"])
 
     def test_271_never_5(self):
         """§三-B R2：271 台账最高只有 4，修复不得凭空给 5。"""
-        led = three_read.read_ledger("DS-DE-271")
+        led = three_read.read_ledger("DS-DE-271", LED_REAL)
         self.assertLessEqual(led["evidence_level"], 4)
         self.assertEqual(led["peak_level"], 4)
 
     def test_ar070_still_5_by_own_subject(self):
         """PM-1101「DS-AR-070 裁定核对通过 → 结案」主语是 070 本单，不许被打回。"""
-        led = three_read.read_ledger("DS-AR-070")
+        led = three_read.read_ledger("DS-AR-070", LED_REAL)
         self.assertEqual(led["evidence_level"], 5)
         self.assertIn("PM-1101", led["last_judged_round"])
 
