@@ -5,7 +5,7 @@
 DONE 权属 = 执行方会话落盘；本文件与 v1bridge **无任何写 DONE 路径**（safeio 对 DONE_* 一律拒写）。
 
 advance 每轮语义：
-  0) C3 防线：state_map vs 01 受控六词漂移 → 整体拒跑
+  0) C3 防线：state_map vs 01 受控六词漂移 → 整体拒跑（exit 2）
   1) 三读一核（前置门）：不一致 → hold(原因=drift) + 报警，禁自动推进
   2) 对齐索引：不兼容时仅允许**前进**同步（sync_from_index）；索引倒退视为漂移 → hold
   3) 阶段处理（dev/test）：v1bridge.collect——
@@ -13,6 +13,7 @@ advance 每轮语义：
        rejected → 保持当前态 + hold(receipt_rejected)，不补写
        none     → 无 PENDING 则投递（feed，记 pending_at）；已有 PENDING 无 DONE →
                   保持当前态 + hold(await_done)（§一.4 绝不伪造完成）
+  4) HOLD 可见（DS-DEV-077 ④）：本轮任一 hold → 末尾打 `HOLD n 张: 单号,...` 且 exit 3
 
 子命令：
   create    --index-row N --task-id DS-DE-256 --role DE [--title] [--index-override f] [--ledger-override f]
@@ -121,11 +122,26 @@ def move_task(task_id: str, to_state: str, event: str, extra: dict | None = None
 
 # ---------- hold（state/hold/，§一.3/§一.4） ----------
 
+def _hold_kind(p: Path) -> str | None:
+    """DS-DEV-081：读出现存 hold 件头部的类型（`- 时间：…｜类型：{kind}`）；读不出返回 None。"""
+    try:
+        for line in p.read_text(encoding="utf-8").splitlines()[:6]:
+            if "｜类型：" in line:
+                return line.split("｜类型：", 1)[1].strip()
+    except OSError:
+        pass
+    return None
+
+
 def write_hold(task: dict, kind: str, reasons: list[str], warnings: list[str] | None = None,
                snapshot: dict | None = None, idempotent: bool = False) -> Path | None:
     p = HOLD / f"{task['task_id']}.md"
     if idempotent and p.exists():
-        return None  # await_done 类保持单文件，不逐轮刷档
+        # DS-DEV-081：幂等 ≠ 永久冻结——同型保持不逐轮刷档（保 mtime 安静），
+        # 但等待原因的类型变了必须刷新（否则 board hold 列陈旧误导判读）。
+        if _hold_kind(p) == kind:
+            return None
+        # 类型不同 → 落入下方 rename 留档 + 重写路径
     if p.exists():  # 旧 hold 留档不覆盖
         (HOLD / "_resolved").mkdir(parents=True, exist_ok=True)
         p.rename(HOLD / "_resolved" / f"{task['task_id']}_{ts()}.md")
@@ -274,6 +290,7 @@ def cmd_advance(a) -> int:
         print(f"⛔ state_map 与 01 受控六词漂移，拒绝推进：{'；'.join(drift)}", file=sys.stderr)
         return 2
     n = 0
+    holds: list[tuple[str, str]] = []  # DS-DEV-077 ④：本轮 HOLD 清单（单号, 类型）
     for task in iter_tasks():
         if a.only and task["task_id"] != a.only:
             continue
@@ -294,6 +311,7 @@ def cmd_advance(a) -> int:
             alarm(tid, res["reasons"])
             log_event(task=tid, event="hold", kind="drift", reasons=res["reasons"])
             print(f"  ⛔ {tid}: 三源不一致 → 停单 hold（{len(res['reasons'])} 因，{hp.name if hp else '已存'}）")
+            holds.append((tid, "drift"))
             continue
 
         # 2) 对齐索引（仅前进；倒退=漂移）
@@ -313,6 +331,7 @@ def cmd_advance(a) -> int:
                 alarm(tid, r)
                 log_event(task=tid, event="hold", kind="index_regress", reasons=r)
                 print(f"  ⛔ {tid}: {'；'.join(r)}")
+                holds.append((tid, "index_regress"))
                 continue
 
         # 3) 阶段处理：DONE 只校验收取
@@ -335,6 +354,7 @@ def cmd_advance(a) -> int:
                 write_hold(task, "receipt_rejected", r)
                 log_event(task=tid, event="hold", kind="receipt_rejected", reasons=r)
                 print(f"  🚫 {tid}: DONE 校验不过 → 拒收 receipt_rejected，停在 {cur}（不补写）")
+                holds.append((tid, "receipt_rejected"))
             else:
                 if ensure_pending(task, cur):
                     print(f"  📨 {tid}: {cur} 无 DONE → 已投 PENDING（sessions/{v1bridge.expected_role(task, cur)}/），等执行方落盘")
@@ -342,6 +362,7 @@ def cmd_advance(a) -> int:
                     write_hold(task, "await_done", [f"PENDING 已投（{cur}），执行方 DONE 未落盘——停在 {cur}，绝不伪造"],
                                idempotent=True)
                     print(f"  ⏸ {tid}: {cur} 等执行方 DONE（hold=await_done，不推进不伪造）")
+                    holds.append((tid, "await_done"))
         elif cur in ("pm-review", "test-review"):
             # DS-DEV-054 E1：签字闸门——未 sign 推不过去（hold + 报警），骨架不代签
             step = sign_gate.expected_step(cur, task.get("pm_step")) or "-"
@@ -353,9 +374,22 @@ def cmd_advance(a) -> int:
             alarm(tid, [f"await_sign@{cur}/{step}"])
             log_event(task=tid, event="gate_hold", kind="await_sign", step=step)
             print(f"  🖊 {tid}: {cur}/{step} 未签字 → 拒绝推进（hold=await_sign + 报警；签者 {who}）")
+            holds.append((tid, "await_sign"))
     if n == 0:
         print("（骨架无任务，advance 空转）")
-    return 0
+    return report_holds(holds)
+
+
+def report_holds(holds: list[tuple[str, str]]) -> int:
+    """DS-DEV-077 ④：HOLD 必须可见——本轮有 HOLD → 末尾必打汇总行 + 退出码非 0。
+
+    修正前：单张 HOLD 只打一行然后 continue，最终 return 0，9 张停单被 exit=0 掩盖。
+    退出码 3（与 C3 拒跑 2、参数错/闸门拒 1 区分）；无 HOLD → 0。
+    """
+    if not holds:
+        return 0
+    print(f"HOLD {len(holds)} 张: " + ",".join(tid for tid, _ in holds))
+    return 3
 
 
 def _tid_pat(tid: str):
@@ -365,6 +399,21 @@ def _tid_pat(tid: str):
 def _flow_dir(task: dict) -> Path:
     fo = task.get("flow_override")
     return (Path(__file__).resolve().parent / fo) if fo else three_read.AUTHORITY["flow"]
+
+
+def accept_prefixes(role: str | None) -> tuple[str, ...]:
+    """受理交付件前缀白名单（DS-DEV-079）：AR **角色段** {裁定-,架构判定-,交付-}，其余只认 交付-*。
+
+    入参是 `state_map.role_segment(tid)`（DE/DEV/QA/AR），**不是线别** `line_section`（DS/SL）。
+    """
+    return ("裁定-", "架构判定-", "交付-") if role == "AR" else ("交付-",)
+
+
+def find_deliverable(task: dict, tid: str, role: str | None) -> Path | None:
+    """按前缀白名单逐类查找本单交付件（禁 *.md 全匹配，R1）。"""
+    cands = sorted(p for pre in accept_prefixes(role)
+                   for p in _flow_dir(task).glob(f"{pre}*.md"))
+    return next((p for p in cands if _tid_pat(tid).search(p.name)), None)
 
 
 def cmd_sign(a) -> int:
@@ -405,14 +454,20 @@ def cmd_sign(a) -> int:
         print(f"🔁 {tid}: 由 {a.who} 打回至 {a.back_to}，history 已记 who/reason/back_to")
         return 0
 
-    # ③ 受理检查（E5）：交付件齐全 + 首行 # 交付 + 三必答 → 不过打回 dev
+    # ③ 受理检查（E5）：交付件齐全 + 首行类型分流（AR 段裁定件 / 交付件三必答）→ 不过打回 dev
     if step == "accept":
-        d = next((p for p in sorted(_flow_dir(task).glob("交付-*.md"))
-                  if _tid_pat(tid).search(p.name)), None)
+        # DS-DEV-079（DS-AR-071 裁定 §二 Path A）：仅 **AR 角色段**识别 {裁定-,架构判定-,交付-}；
+        # 其他角色段仍只认 交付-*。禁 *.md 全匹配（R1：防 派单-/粗评- 误当交付件）。
+        # 判据取角色段 sm.role_segment(tid)（DE/DEV/QA/AR），**不是线别** line（DS/SL）——
+        # 粗评 FAIL 实证：拿线别判 AR 恒假，裁定分流在生产路径成死代码。
+        role = sm.role_segment(tid)
+        prefixes = accept_prefixes(role)
+        d = find_deliverable(task, tid, role)
         if d is None:
-            fails = [f"流转区无 交付-*{tid}*.md（交付件缺失）→ 打回 dev"]
+            fails = [f"流转区无 {'/'.join(prefixes)}*{tid}*.md（交付件缺失）→ 打回 dev"]
         else:
-            ok2, fails = sign_gate.validate_deliverable(d.read_text(encoding="utf-8"))
+            ok2, fails = sign_gate.validate_deliverable(d.read_text(encoding="utf-8"),
+                                                        role=role)
             if not ok2:
                 fails = [f"受理检查不过（{d.name}）：{f}" for f in fails] + \
                         ["→ 打回 dev（派单 §三 E5）"]
@@ -424,7 +479,7 @@ def cmd_sign(a) -> int:
             return 1
         move_task(tid, "pm-review", event="pm_accept", extra=hist_extra,
                   set_fields={"pm_step": "review"})  # 子步前进：accept→review
-        print(f"  ✅ {tid}: 受理检查通过（交付件齐全+三必答）→ pm-review，下一步子步 review")
+        print(f"  ✅ {tid}: 受理检查通过（交付件齐全+首行/必答校验）→ pm-review，下一步子步 review")
         return 0
 
     # ④ 粗评：PM 判定（--verdict fail → 打回 dev）

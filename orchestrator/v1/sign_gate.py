@@ -8,7 +8,7 @@
   - 闸门三拒判定：C1 无 who（由 orchestrator.py 的 argparse required=True 承担，argparse 拒）
     / C2 打回无 reason / C3 单不在闸门态（含已结案不可重复 sign）
   - PM 态五步子步序（pm-review 内 accept→review→r11；test-review 只许 close）
-  - 受理检查（交付件齐全 + 首行 # 交付： + 三必答）→ 不过则返回打回原因
+  - 受理检查（交付件按首行类型分流：`# 交付` 校验三必答；AR 段 `# 裁定`/`# 架构判定` 仅验首行）→ 不过则返回打回原因
   - 五步↔纲领01 §三流程链映射表（E4 selfcheck 对照源）
 
 五步语义（派单 §一.2，索引不落词、状态机内子步）：
@@ -37,6 +37,10 @@ SIGN_ROLE = {"DS": "pm", "SL": "gk"}
 
 # 受理检查三必答标记（开发/数据工程交付件必答字段，缺一即不过）
 ACCEPT_REQUIRED_MARKERS = ("数据口径声明", "指标来源声明", "未成交")
+
+# DS-DEV-079（DS-AR-071 裁定 §二 Path A）：架构裁定件首行白名单——仅 AR 段识别，
+# 只要求首行标记，不校验三必答（架构不写库、不做交易，无「未成交」语义）。
+RULING_FIRST_LINES = ("# 裁定", "# 架构判定")
 
 # E4：五步映射 ↔ 纲领01 §三 流程链（①派单→⑦结案；⑧ Git 提交不属骨架，不映射）
 # 键=纲领节点号，value=(v1 节点, 纲领节点标签, 说明)
@@ -101,16 +105,31 @@ def resolve_step(state: str, pm_step: str | None, step: str | None) -> tuple[boo
     return True, "", given
 
 
-def validate_deliverable(text: str) -> tuple[bool, list[str]]:
-    """受理检查（E5）：首行「# 交付」+ 三必答齐全；返回 (通过, 失败原因列表)。"""
+def validate_deliverable(text: str, *, role: str | None = None) -> tuple[bool, list[str]]:
+    """受理检查（E5）：按首行类型分流；返回 (通过, 失败原因列表)。
+
+    - 首行「# 交付」：开发/数据工程交付件 → 校验三必答齐全；
+    - 首行「# 裁定」/「# 架构判定」：**仅 AR 角色段**架构裁定件 → 只要求首行标记，不校验三必答
+      （DS-DEV-079 / DS-AR-071 裁定 §二 Path A；类型分流不得外溢到其他角色段）；
+    - 其他首行：不过（含非 AR 段误用裁定件首行——反例 R3）。
+
+    `role` = **角色段**（`state_map.role_segment`：DE/DEV/QA/AR），**不是线别**
+    （`state_map.line_section` 只产 DS/SL，拿它判 AR 恒假 → 裁定分流成死代码，
+    DS-DEV-079 粗评 FAIL 实证）。
+    """
     fails: list[str] = []
     lines = text.splitlines()
     first = lines[0].strip() if lines else ""
-    if not first.startswith("# 交付"):
-        fails.append(f"首行非「# 交付」（实际：{first[:40] or '(空)'}）")
-    for marker in ACCEPT_REQUIRED_MARKERS:
-        if marker not in text:
-            fails.append(f"缺三必答字段「{marker}」")
+    if first.startswith("# 交付"):
+        for marker in ACCEPT_REQUIRED_MARKERS:
+            if marker not in text:
+                fails.append(f"缺三必答字段「{marker}」")
+        return (not fails), fails
+    if any(first.startswith(p) for p in RULING_FIRST_LINES):
+        if role != "AR":
+            fails.append(f"首行「{first[:12]}」是架构裁定件专用，非 AR 角色段（role={role}）→ 不得走裁定分流")
+        return (not fails), fails
+    fails.append(f"首行非「# 交付」（实际：{first[:40] or '(空)'}）")
     return (not fails), fails
 
 
