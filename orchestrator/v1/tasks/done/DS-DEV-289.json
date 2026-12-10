@@ -1,0 +1,80 @@
+{
+  "task_id": "DS-DEV-289",
+  "index_row": 606,
+  "role": "DEV",
+  "line": "DS",
+  "title": "数据新鲜度图表仪表盘（DataView.tsx，前端）",
+  "state": "done",
+  "created_at": "2026-12-10T02:03:20Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:03:20Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:05:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T10:45:51Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T11:00:01Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T11:10:44Z",
+      "who": "pm",
+      "reason": "PM-1268 受理签核：交付件已落盘(25595B)、三必答齐全(数据口径:未动清洗/填充/派生;指标来源:未动指标计算/不走indicators/不新增第二套;未成交未执行:不涉及回测信号下单逐条为空)、E1~E6自查全PASS+R1~R5反例全过、取证7件非零(BUILD_EXIT=0/18pass0fail/console=0/pageerror=0)、落点已纠偏DataView.tsx(状态指示器+甘特+趋势+矩阵折叠,DashboardView已迁出注释)、可复跑脚本evidence_289_freshness.mjs在位;派单件未改",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T11:11:18Z",
+      "who": "pm",
+      "reason": "PM-1268 粗评PASS：PM只读抽查与交付件声明一致（落点DataView.tsx/E1~E6/R1~R5/三必答/取证7件非零/BUILD_EXIT=0/18pass0fail），粗评件已落盘，可派R11 DS-QA-254",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T11:11:32Z",
+      "who": "pm",
+      "reason": "PM-1268 派R11 DS-QA-254：判据取源派单§三E1~E6+§四R1~R5未改，粗评件已落盘，受理+粗评已过，进入test独立复核",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-10T11:21:07Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T11:21:31Z",
+      "who": "pm",
+      "reason": "PM-1269 结案评审：对照 R11 DS-QA-254 独立复核报告 PASS（QA-257，19:17:29晚于派单19:11:28满足R11.1）——E1~E6全过+R1~R5全拒+红线0约束0；QA独立实证build EXIT=0/交互18/18/API 27 items实值/E3折叠rows0→27/R1「—」不填0/R4断网空态不崩/零改动文件；粗评PM-1268 PASS；结案号PM-1208",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T11:21:50Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796899551.536102,
+    "test": 1796901092.984222
+  },
+  "pm_step": null
+}

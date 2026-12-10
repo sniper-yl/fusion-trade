@@ -5,15 +5,52 @@
  * 口径：缺数据一律「—」（DSH），禁 0/示意值；任务/新鲜度全取 /api/monitor/* 实值。
  */
 import React, { useEffect, useState } from 'react';
-import { Card, Table, Tag, Typography, Drawer } from 'antd';
+import { Card, Table, Tag, Typography, Drawer, Collapse } from 'antd';
 import { api, type MonitorTasksResp, type MonitorFreshnessResp } from '../api';
 import { UNVERIFIED } from '../copy';
 import { useApp } from '../context/AppContext';
 import { DSH, ProtoTag, ProtoPill, chgColor } from './common/Proto';
+import LazyChart, { tokenColor } from './common/LazyChart';
 import { taskLabel, datasetLabel } from '../labels';
 import { useRuntimeParams } from '../runtime-config';
 
 const { Text } = Typography;
+
+// DS-DEV-289：monitor level 实值 → 颜色/文案（缺失一律 DSH，禁填 0 / 禁示意值）
+const freshLevelColor = (level: string | null | undefined): string => {
+  if (!level) return 'var(--text-muted)';
+  const l = String(level).toLowerCase();
+  if (l.includes('critical') || l.includes('error')) return 'var(--color-red)';
+  if (l.includes('warn')) return 'var(--warn-orange)';
+  return 'var(--color-green)';
+};
+const freshLevelText = (level: string | null | undefined): string => {
+  if (!level) return DSH;
+  const l = String(level).toLowerCase();
+  if (l.includes('critical') || l.includes('error')) return '超期';
+  if (l.includes('warn')) return '警告';
+  if (l.includes('info') || l.includes('ok') || l.includes('pass')) return '达标';
+  return level;
+};
+// 图表用实色（echarts 不吃 CSS var()；取项目 token，缺失回落硬编码）
+const freshChartColor = (level: string | null | undefined): string => {
+  if (!level) return tokenColor('--text-muted', '#7f8a9a');
+  const l = String(level).toLowerCase();
+  if (l.includes('critical') || l.includes('error')) return tokenColor('--color-red', '#e5484d');
+  if (l.includes('warn')) return tokenColor('--warn-orange', '#e67e22');
+  return tokenColor('--color-green', '#18a058');
+};
+// 近 7 日趋势：与今日同一接口按日取实值；缺记录日不补值
+const trendDays = (n: number): string[] => {
+  const out: string[] = [];
+  const base = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(base);
+    d.setDate(d.getDate() - i);
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  }
+  return out;
+};
 
 export const DataView: React.FC = () => {
   const { state } = useApp();
@@ -23,6 +60,8 @@ export const DataView: React.FC = () => {
   const [monitorTasks, setMonitorTasks] = useState<MonitorTasksResp | null>(null);
   const [monitorFreshness, setMonitorFreshness] = useState<MonitorFreshnessResp | null>(null);
   const [loading, setLoading] = useState(false);
+  // DS-DEV-289：趋势图数据（近 7 日 · 同一接口按日实值；无记录日跳过，不补 0）
+  const [freshTrend, setFreshTrend] = useState<{ date: string; items: any[] }[]>([]);
   // DS-DEV-087：B 类行点击 → 明细弹窗（实值，缺项 —）
   const [detail, setDetail] = useState<null | { kind: 'task' | 'qc' | 'fresh'; title: string; row: any }>(null);
 
@@ -38,6 +77,16 @@ export const DataView: React.FC = () => {
       } finally { setLoading(false); }
     };
     void load();
+  }, []);
+
+  // DS-DEV-289：近 7 日落后交易日趋势（逐日调 /api/monitor/data-freshness 实值；失败/无记录日留空）
+  useEffect(() => {
+    void Promise.all(
+      trendDays(7).map(async (ds) => {
+        const r = await api.monitorDataFreshness(ds).catch(() => null);
+        return r?.items?.length ? { date: ds, items: r.items as any[] } : null;
+      }),
+    ).then((rows) => setFreshTrend(rows.filter(Boolean) as { date: string; items: any[] }[]));
   }, []);
 
   // ============ ov：总览与调度 ============
@@ -167,12 +216,148 @@ export const DataView: React.FC = () => {
           ) : null}
         </Card>
 
-        {/* 数据集新鲜度矩阵 8 列（列序：数据集/覆盖行数/最后更新/距今/阈值/近7日运行/新鲜度/主源） */}
+        {/* DS-DEV-289：数据新鲜度图表仪表盘（图表在上 · 明细矩阵折叠为补充面板） */}
+        <Card size="small" title="数据新鲜度图表仪表盘" extra={
+          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            {freshItems.length ? `${freshItems.length} 个数据集 · /api/monitor/data-freshness 实值` : DSH}
+          </span>
+        } style={{ marginBottom: 'calc(8px * var(--density))' }}>
+          {/* ① 状态仪表盘：每表一个三色圆形指示器（level/passed 实值，缺字段显 —） */}
+          <div data-testid="freshness-status-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: 'calc(6px * var(--density))' }}>
+            {freshItems.length ? freshItems.map((it: any) => (
+              <div
+                key={it.table || it.metric || DSH}
+                data-fresh-table={it.table || it.metric || DSH}
+                title={it.message ?? DSH}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', border: '1px solid var(--border-light)', borderRadius: 999, fontSize: 11 }}
+              >
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: freshLevelColor(it.level), flex: '0 0 auto' }} />
+                <span style={{ color: 'var(--text-primary)' }}>{it.table || it.metric || DSH}</span>
+                <span style={{ color: 'var(--text-muted)' }}>{it.workday_lag != null ? `${it.workday_lag} 工作日` : DSH}</span>
+                <span style={{ color: freshLevelColor(it.level) }}>{freshLevelText(it.level)}</span>
+              </div>
+            )) : (
+              <Text type="secondary" style={{ fontSize: 11 }}>{monitorFreshness?.reason || '暂无数据新鲜度记录（如实空态，禁 mock）'}</Text>
+            )}
+          </div>
+
+          {/* ② 甘特图/时间轴：各表落后交易日（workday_lag 实值；无该字段不画柱、不补 0） */}
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 'calc(8px * var(--density))' }}>
+            落后交易日甘特（横轴＝workday_lag 实值 · 无该字段的表不画柱）
+          </div>
+          <LazyChart
+            dataKey="data:qc:freshness-gantt"
+            height={Math.max(240, freshItems.filter((it: any) => it.workday_lag != null).length * 18)}
+            emptyText="暂无 workday_lag 字段（如实空态，禁 mock）"
+            buildOption={() => {
+              const rows = freshItems
+                .filter((it: any) => it.workday_lag != null)
+                .slice()
+                .sort((a: any, b: any) => b.workday_lag - a.workday_lag);
+              if (!rows.length) return null;
+              const maxLag = Math.max(...rows.map((r: any) => r.workday_lag));
+              const text = tokenColor('--echarts-text', '#d6dde6');
+              return {
+                grid: { left: 8, right: 24, top: 8, bottom: 24, containLabel: true },
+                tooltip: {
+                  trigger: 'axis',
+                  axisPointer: { type: 'shadow' },
+                  formatter: (ps: any) => {
+                    const p = ps?.[0];
+                    const row = rows[p?.dataIndex ?? 0];
+                    if (!row) return '';
+                    return `${row.table || row.metric || DSH}<br/>落后交易日：${row.workday_lag}<br/>${row.message ?? DSH}`;
+                  },
+                },
+                xAxis: {
+                  type: 'value', max: maxLag, name: '工作日', nameLocation: 'end',
+                  nameTextStyle: { color: text, fontSize: 10 },
+                  axisLabel: { color: text, fontSize: 10 },
+                  splitLine: { lineStyle: { color: tokenColor('--echarts-grid-line', 'rgba(37,45,56,0.6)') } },
+                },
+                yAxis: {
+                  type: 'category',
+                  data: rows.map((r: any) => r.table || r.metric || DSH),
+                  axisLabel: { color: text, fontSize: 10 },
+                  axisLine: { lineStyle: { color: tokenColor('--echarts-axis-line', '#252d38') } },
+                },
+                series: [{
+                  type: 'bar',
+                  barMaxWidth: 14,
+                  data: rows.map((r: any) => ({ value: r.workday_lag, itemStyle: { color: freshChartColor(r.level) } })),
+                }],
+              };
+            }}
+          />
+
+          {/* ③ 趋势图：近 7 日落后交易日变化（逐日实值 · 缺记录日留空不补 0） */}
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 'calc(8px * var(--density))' }}>
+            近 7 日落后交易日趋势（逐日实值 · 某表当日无记录则该点留空，不补 0）
+          </div>
+          <LazyChart
+            dataKey="data:qc:freshness-trend"
+            height={260}
+            emptyText="近 7 日无监控记录（如实空态，禁 mock）"
+            buildOption={() => {
+              if (!freshTrend.length) return null;
+              const names = freshItems
+                .filter((it: any) => it.level && String(it.level).toLowerCase() !== 'info')
+                .map((it: any) => it.table || it.metric)
+                .filter(Boolean)
+                .slice(0, 6);
+              const fallback = freshItems
+                .filter((it: any) => it.workday_lag != null)
+                .map((it: any) => it.table || it.metric)
+                .filter(Boolean)
+                .slice(0, 6);
+              const focus = names.length ? names : fallback;
+              if (!focus.length) return null;
+              const text = tokenColor('--echarts-text', '#d6dde6');
+              return {
+                grid: { left: 8, right: 24, top: 12, bottom: 8, containLabel: true },
+                tooltip: { trigger: 'axis' },
+                legend: { type: 'scroll', textStyle: { color: text, fontSize: 10 }, top: 0 },
+                xAxis: {
+                  type: 'category',
+                  data: freshTrend.map((t) => t.date),
+                  axisLabel: { color: text, fontSize: 10 },
+                  axisLine: { lineStyle: { color: tokenColor('--echarts-axis-line', '#252d38') } },
+                },
+                yAxis: {
+                  type: 'value', name: '工作日', nameTextStyle: { color: text, fontSize: 10 },
+                  axisLabel: { color: text, fontSize: 10 },
+                  splitLine: { lineStyle: { color: tokenColor('--echarts-grid-line', 'rgba(37,45,56,0.6)') } },
+                },
+                series: focus.map((name: string) => ({
+                  name,
+                  type: 'line',
+                  connectNulls: false,
+                  symbolSize: 5,
+                  lineStyle: { width: 2 },
+                  data: freshTrend.map((t) => {
+                    const hit = t.items.find((it: any) => (it.table || it.metric) === name);
+                    return hit && hit.workday_lag != null ? hit.workday_lag : null;
+                  }),
+                })),
+              };
+            }}
+          />
+        </Card>
+
+        {/* 数据集新鲜度矩阵 8 列（列序：数据集/覆盖行数/最后更新/距今/阈值/近7日运行/新鲜度/主源）——折叠补充面板 */}
         <Card size="small" title="数据集新鲜度矩阵" extra={
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {freshItems.length ? `${freshItems.length} 个数据集 · 距上次更新 vs 阈值 · 点击行看明细` : DSH}
           </span>
         }>
+          {/* DS-DEV-289 / E3：表格保留为补充 —— 折叠面板，点击展开看明细 */}
+          <div data-testid="freshness-matrix-panel">
+            <Collapse
+              ghost
+              items={[{
+                key: 'freshness-matrix',
+                label: `明细表（${freshItems.length ? `${freshItems.length} 个数据集` : DSH} · 点击展开）`,
+                children: (
           <Table
             rowKey={(r: any) => r.key} size="small" bordered pagination={false}
             scroll={{ x: 'max-content', y: 360 }}
@@ -190,10 +375,14 @@ export const DataView: React.FC = () => {
               { title: '距今', dataIndex: 'workday_lag', width: 80, render: (v: number | null) => v != null ? `${v} 工作日` : DSH },
               { title: '阈值', dataIndex: 'max_age_hours', width: 80, render: (v: number | null) => v != null ? `${v}h` : DSH },
               { title: '近7日运行', key: 'runs', width: 90, render: () => DSH },
-              { title: '新鲜度', dataIndex: 'passed', width: 90, render: (v: boolean | null, r: any) => v === null || v === undefined ? <Tag>无数据</Tag> : v ? <Tag color="green">达标</Tag> : <Tag color={r.level === 'warning' ? 'orange' : 'red'}>{r.level === 'warning' ? '警告' : '超期'}</Tag> },
+              { title: '新鲜度', dataIndex: 'passed', width: 90, render: (v: boolean | null, r: any) => v === null || v === undefined ? <Tag>{DSH}</Tag> : v ? <Tag color="green">达标</Tag> : <Tag color={r.level === 'warning' ? 'orange' : 'red'}>{r.level === 'warning' ? '警告' : '超期'}</Tag> },
               { title: '主源', key: 'src', width: 80, render: () => DSH },
             ]}
           />
+                ),
+              }]}
+            />
+          </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 'calc(6px * var(--density))' }}>
             绿=阈值内 · 黄=贴近阈值或口径性延迟 · 红=超阈值需人工介入（monitor level 实值映射）。
           </div>
@@ -262,7 +451,7 @@ export const DataView: React.FC = () => {
             <span style={{ color: 'var(--text-muted)' }}>最后更新</span><span>{detail.row?.latest ?? DSH}</span>
             <span style={{ color: 'var(--text-muted)' }}>距今</span><span>{detail.row?.workday_lag != null ? `${detail.row.workday_lag} 工作日` : DSH}</span>
             <span style={{ color: 'var(--text-muted)' }}>阈值</span><span>{detail.row?.max_age_hours != null ? `${detail.row.max_age_hours}h` : DSH}</span>
-            <span style={{ color: 'var(--text-muted)' }}>新鲜度</span><span>{detail.row?.passed == null ? '无数据' : detail.row.passed ? '达标' : (detail.row.level === 'warning' ? '警告' : '超期')}</span>
+            <span style={{ color: 'var(--text-muted)' }}>新鲜度</span><span>{detail.row?.passed == null ? DSH : detail.row.passed ? '达标' : (detail.row.level === 'warning' ? '警告' : '超期')}</span>
             <span style={{ color: 'var(--text-muted)' }}>口径</span><span style={{ color: 'var(--text-secondary)' }}>monitor data-freshness 逐表核对；距今按工作日计</span>
           </div>
         )}

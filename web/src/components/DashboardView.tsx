@@ -30,22 +30,8 @@ const INDEX_NAMES: Record<string, string> = {
 // 涨跌分布 8 档（原型 BUCKETS 标签，顺序一致）
 const DIST_LABELS = ['<-5%', '-5~-3%', '-3~-1%', '-1~0%', '0~1%', '1~3%', '3~5%', '>5%'];
 
-// DS-DEV-289：数据新鲜度 helper
-const freshnessLevelColor = (level: string | null) => {
-  if (!level) return 'gray';
-  if (/critical|red|error/i.test(level)) return 'red';
-  if (/warning|yellow|warn/i.test(level)) return 'orange';
-  if (/fresh|pass|ok|green/i.test(level)) return 'green';
-  return 'gray';
-};
-
-const freshnessLevelText = (level: string | null) => {
-  if (!level) return '无数据';
-  if (/critical|red|error/i.test(level)) return 'Critical';
-  if (/warning|yellow|warn/i.test(level)) return 'Warning';
-  if (/fresh|pass|ok|green/i.test(level)) return 'Fresh';
-  return level;
-};
+// DS-DEV-289：数据新鲜度仪表盘已迁至 DataView.tsx（数据全景 → 质检与新鲜度），
+// 依派单 §一/§二（数据集新鲜度矩阵所在页面）唯一落点；DashboardView 不再重复实现。
 
 export const DashboardView: React.FC = () => {
   const { state, dispatch } = useApp();
@@ -61,10 +47,7 @@ export const DashboardView: React.FC = () => {
   const [indexK, setIndexK] = useState<any>(null);
   const [indexKLoading, setIndexKLoading] = useState(false);
   const [indexKRow, setIndexKRow] = useState<any>(null);
-  // DS-DEV-289：数据新鲜度仪表盘（来自 /api/monitor/data-freshness）
-  const [dataFreshness, setDataFreshness] = useState<any>(null);
-  const [freshnessLoading, setFreshnessLoading] = useState(false);
-  const [freshnessError, setFreshnessError] = useState<string | null>(null);
+  // DS-DEV-289：数据新鲜度仪表盘迁出本视图 → DataView.tsx（数据全景·质检与新鲜度）
   const [sectorK, setSectorK] = useState<any>(null);
   const [sectorKLoading, setSectorKLoading] = useState(false);
   const openStock = (code?: string | null) => {
@@ -94,21 +77,6 @@ export const DashboardView: React.FC = () => {
     catch { setSectorK(null); }
     finally { setSectorKLoading(false); }
   };
-
-  // DS-DEV-289：数据新鲜度仪表盘——从 /api/monitor/data-freshness 拉取实值
-  useEffect(() => {
-    let cancelled = false;
-    setFreshnessLoading(true);
-    setFreshnessError(null);
-    api.monitorDataFreshness()
-      .then((r) => {
-        if (!cancelled) { setDataFreshness(r); }
-      })
-      .catch((e) => {
-        if (!cancelled) { setFreshnessError(e.message || 'unknown error'); }
-      });
-    return () => { cancelled = true; };
-  }, []);
 
   const [breadth, setBreadth] = useState<any>(null);
   const [indices, setIndices] = useState<any>(null);
@@ -358,52 +326,6 @@ export const DashboardView: React.FC = () => {
               <Text type="secondary" style={{ fontSize: 11 }}>连板高度历史序列无数据源——如实空态（禁 mock）</Text>
             </div>
           </Card>
-
-          {/* DS-DEV-289：数据新鲜度仪表盘 */}
-          {freshnessLoading && <Card size="small" title="数据新鲜度" extra={<span>加载中...</span>} />}
-          {!freshnessLoading && dataFreshness && !freshnessError && (
-            <Card size="small" title="数据新鲜度">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {/* 状态仪表盘：每个表一个圆形指示器 */}
-                <div style={{ display: 'flex', gap: 12 }}>
-                  {dataFreshness.items && dataFreshness.items.map((item: any, i: number) => {
-                    const level = item.level || 'null';
-                    const color = freshnessLevelColor(level);
-                    const text = freshnessLevelText(level);
-                    return (
-                      <span key={item.table} style={{ flex: 1, minWidth: 80 }}>
-                        <Tag color={color}>{text}</Tag>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                          {item.table || '未知表'}
-                        </div>
-                      </span>
-                    );
-                  })} 
-                </div>
-                {/* 趋势图：最近时间趋势 */}
-                {dataFreshness.items && dataFreshness.items.length > 0 && (
-                  <div style={{ marginTop: 6, display: 'flex', gap: 12, alignItems: 'flex-end', height: '60px' }}>
-                    {dataFreshness.items.slice(0, 5).map((item: any, i: number) => {
-                      const age = item.age_hours ?? 0;
-                      return (
-                        // @ts-ignore
-                        <div key={item.table} style={{ flex: 1, minWidth: 30, height: '20px', minHeight: '20px', background: freshnessLevelColor(item.level), borderRadius: [3, 3, 0, 0] }} />
-                      );
-                    })}
-                  </div>
-                )}
-                {/* 折叠表格：查看完整矩阵 */}
-                <Tag onClick={() => setDataFreshness((prev: any) => prev && prev.items ? null : dataFreshness as any)} style={{ marginTop: 6, cursor: 'pointer', fontSize: 12, color: 'var(--primary)' }} >
-                  {dataFreshness.items && dataFreshness.items.length > 0 ? '▼ 查看完整矩阵' : '▲ 收起矩阵'}
-                </Tag>
-              </div>
-            </Card>
-          )}
-          {!dataFreshness && !freshnessLoading && !freshnessError && (
-            <Tag onClick={() => { setFreshnessLoading(true); setDataFreshness(null); }} style={{ cursor: 'pointer', fontSize: 12, color: 'var(--primary)' }}>
-              点击加载数据新鲜度
-            </Tag>
-          )}
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'calc(8px * var(--density))' }}>

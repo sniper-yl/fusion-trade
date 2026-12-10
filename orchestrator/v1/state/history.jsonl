@@ -1780,3 +1780,27 @@
 {"at": "2026-12-10T10:40:42Z", "task": "DS-DE-293", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-10T10:40:47Z", "task": "DS-DE-293", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1266 结案评审：对照 R11 DS-QA-264 独立复核报告 PASS（QA-256，18:33，晚于派单18:16满足R11.1）——E1~E6全过、9表行数131543/4234/231083/8736/545/66/20/43/43逐表吻合、既有58表逐行sha256差异0、quick_check=ok、缺口kth/message_holders_ticker按派单§三标注+优雅降级非造数不判FAIL、web/server.py零改动、483点重算逐点一致、红线0约束0；粗评PM-1263 PASS；结案号PM-1245", "back_to": null}
 {"at": "2026-12-10T10:40:47Z", "task": "DS-DE-293", "event": "hold_resolved"}
+{"at": "2026-12-10T10:45:02Z", "task": "SL-DEV-054", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 SL-QA-122 · 2026-12-10 · SL-DEV-054（Deflated Sharpe 多试验过拟合校正）R11 独立）"]}
+{"at": "2026-12-10T10:45:32Z", "task": "SL-DEV-054", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-10T10:45:32Z", "task": "SL-DEV-054", "event": "hold_resolved"}
+{"at": "2026-12-10T10:45:32Z", "task": "SL-DEV-054", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-10T10:45:41Z", "task": "SL-DEV-054", "event": "close_review_passed", "to": "done", "who": "gk", "reason": "守门人 gate 复裁通过（结案）：对照 SL-QA-122 R11 独立复核报告 PASS（红线0/约束0）。判据——① ①DSCR 量纲+论文对拍：QA 自写 Bailey & López de Prado (2014) 参考实现对 4 组用例逐项一致（E[max]/dscr/PSR 容差1e-9），E[max]=2.634443719668993@N=135/σ=1.0；dscr 夏普点 vs psr 0~1 概率字段分离；T=2 行 psr=0.002551 significant=false 未夸大、T=0 行退化为阶跃判定如实；②admission opt-in：顶层零 import/惰性导入/run_admission 无 dscr 参数/validation 零引用/入参不变/is_admission_basis=False/no_sharpe 不造数，新增算子 AST 零写违规；③N=135 台账机械读取，缺台账/无N/CLI 全拒（exit3+「试验次数未登记」+不落盘）；④σ=1.0 缺省+ICIR代理：顶层 sr_std=1.0/sharpe_source=icir/note 明示，CLI help+交付遗留标注成立；⑤口径指纹 c5c494d1 四重一致，两份 JSON 除 generated_at 外逐字复现，PROD md5 2bfe5705 复核前后未变；⑥R1~R3 自构全拒。登记项（转后续不阻断）：规范单点台账 data/trials_ledger.json 未固化——本单 N 取 SL-253 口径机械读取已认可，后续固化时 resolver 落位即生效；σ 逐行 notes 可强化（不影响正确性）；首屏「非编排子代理」偏宽但 QA 不凭声明采信全部独立重跑；admission.py L28-29 既有写路径属本单前代码、本单仅 97 行 opt-in 增量，零写库断言针对新增代码成立。代码结案批次由守门人按显式文件名统一 commit（待 owner 授权 + 串行纪律）。#409 OOS 一次性行使权完整保留 12-18 窗口，本单未触碰。", "back_to": null}
+{"at": "2026-12-10T10:45:41Z", "task": "SL-DEV-054", "event": "hold_resolved"}
+{"at": "2026-12-10T10:45:51Z", "task": "DS-DEV-289", "event": "sync_from_index[执行中]", "to": "dev"}
+{"at": "2026-12-10T10:45:51Z", "task": "DS-DEV-289", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-10T11:00:01Z", "task": "DS-DEV-289", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-10T11:00:01Z", "task": "DS-DEV-289", "event": "hold_resolved"}
+{"at": "2026-12-10T11:05:02Z", "task": "DS-DEV-289", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-10T11:10:01Z", "task": "DS-DEV-289", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-10T11:10:44Z", "task": "DS-DEV-289", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1268 受理签核：交付件已落盘(25595B)、三必答齐全(数据口径:未动清洗/填充/派生;指标来源:未动指标计算/不走indicators/不新增第二套;未成交未执行:不涉及回测信号下单逐条为空)、E1~E6自查全PASS+R1~R5反例全过、取证7件非零(BUILD_EXIT=0/18pass0fail/console=0/pageerror=0)、落点已纠偏DataView.tsx(状态指示器+甘特+趋势+矩阵折叠,DashboardView已迁出注释)、可复跑脚本evidence_289_freshness.mjs在位;派单件未改", "back_to": null}
+{"at": "2026-12-10T11:10:44Z", "task": "DS-DEV-289", "event": "hold_resolved"}
+{"at": "2026-12-10T11:11:18Z", "task": "DS-DEV-289", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1268 粗评PASS：PM只读抽查与交付件声明一致（落点DataView.tsx/E1~E6/R1~R5/三必答/取证7件非零/BUILD_EXIT=0/18pass0fail），粗评件已落盘，可派R11 DS-QA-254", "back_to": null}
+{"at": "2026-12-10T11:11:32Z", "task": "DS-DEV-289", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "PM-1268 派R11 DS-QA-254：判据取源派单§三E1~E6+§四R1~R5未改，粗评件已落盘，受理+粗评已过，进入test独立复核", "back_to": null}
+{"at": "2026-12-10T11:11:32Z", "task": "DS-DEV-289", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-10T11:20:02Z", "task": "DS-DEV-289", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-257 · 2026-12-10 · DS-QA-254 DS-DEV-289（数据新鲜度图表仪表盘）R11 独立复核 PASS）"]}
+{"at": "2026-12-10T11:20:52Z", "task": "DS-DEV-289", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-257 · 2026-12-10 · DS-QA-254 DS-DEV-289（数据新鲜度图表仪表盘）R11 独立复核 PASS）"]}
+{"at": "2026-12-10T11:21:07Z", "task": "DS-DEV-289", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-10T11:21:07Z", "task": "DS-DEV-289", "event": "hold_resolved"}
+{"at": "2026-12-10T11:21:07Z", "task": "DS-DEV-289", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-10T11:21:31Z", "task": "DS-DEV-289", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1269 结案评审：对照 R11 DS-QA-254 独立复核报告 PASS（QA-257，19:17:29晚于派单19:11:28满足R11.1）——E1~E6全过+R1~R5全拒+红线0约束0；QA独立实证build EXIT=0/交互18/18/API 27 items实值/E3折叠rows0→27/R1「—」不填0/R4断网空态不崩/零改动文件；粗评PM-1268 PASS；结案号PM-1208", "back_to": null}
+{"at": "2026-12-10T11:21:31Z", "task": "DS-DEV-289", "event": "hold_resolved"}
