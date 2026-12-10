@@ -229,7 +229,15 @@ def read_table_freshness(cfg: dict, table: str, expected: str, cal: list[str],
                     "message": (f"表 {table} 不存在（{db.name}；detect_only 设计口径，非故障）"
                                 if detect_only else f"表 {table} 不存在")}
         latest = con.execute(f"SELECT MAX({date_col}) FROM {table}").fetchone()[0]
-        rows_total = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        if detect_only:
+            # DS-DE-288 PM-1215：detect_only 大表（如 min_bar 在 12GB store_sys_realtime.db）
+            # 全表 COUNT(*) 会 I/O 挂死（>90s 不返回，S4 health 因此卡死）。改用最新日有界计数
+            # （走 idx_min_bar_trade_date，实测 2.5s 级）——rows_total 仅信息性，判定用 latest_date/lag，口径不变。
+            rows_total = con.execute(
+                f"SELECT COUNT(*) FROM {table} WHERE {date_col} = (SELECT MAX({date_col}) FROM {table})"
+            ).fetchone()[0]
+        else:
+            rows_total = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     finally:
         con.close()
     lag = lag_trading_days(latest, expected, cal)
@@ -278,8 +286,11 @@ def run_step_command(step: dict, target: str, chain_cfg: dict, backfill=None) ->
     cmd = _exec_cmd(cmd)
     t0 = time.time()
     try:
+        # DS-DE-288：`--trade-date` 透传给需要目标日的 scheduled steps（默认 scheduled target=today）。
+        env = os.environ.copy()
+        env["DS_DE_TRADE_DATE"] = str(target)
         proc = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True,
-                              text=True, timeout=3600 * 3)
+                              text=True, timeout=3600 * 3, env=env)
         return {"step_id": step["id"], "status": "ok" if proc.returncode == 0 else "failed",
                 "returncode": proc.returncode, "elapsed_s": round(time.time() - t0, 1),
                 "cmd": cmd, "tail": (proc.stdout or "")[-400:] + (proc.stderr or "")[-400:]}
@@ -296,12 +307,23 @@ def run_step_minute(step: dict, target: str, chain_cfg: dict, backfill=None) -> 
         return {"step_id": step["id"], "status": "skipped", "reason": "no minute_cmd"}
     cmd = _exec_cmd(cmd)
     t0 = time.time()
+    log_dir = Path(ROOT) / "data" / "daily_chain"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    # DS-DE-288 PM-1215: persist child stdout/stderr so the next F2 run retains the
+    # root cause (previous run discarded them, leaving S3 failure unattributed).
+    # Log-only addition: no judgment change, same returncode-based status.
+    stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_path = log_dir / f"S3_minute_detect_{target}_{stamp}.log"
     try:
-        proc = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True,
-                              text=True, timeout=1800)
+        with open(log_path, "w", encoding="utf-8") as lf:
+            proc = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True,
+                                  text=True, timeout=1800)
+            lf.write(f"cmd: {cmd}\nreturncode: {proc.returncode}\n")
+            lf.write(f"--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}\n")
         return {"step_id": step["id"], "status": "ok" if proc.returncode == 0 else "failed",
                 "returncode": proc.returncode, "elapsed_s": round(time.time() - t0, 1),
-                "cmd": cmd, "note": "detect_only：min_bar=0 是设计口径，不自动入库"}
+                "cmd": cmd, "log_path": str(log_path),
+                "note": "detect_only：min_bar=0 是设计口径，不自动入库"}
     except subprocess.TimeoutExpired:
         return {"step_id": step["id"], "status": "failed",
                 "elapsed_s": round(time.time() - t0, 1),
@@ -449,7 +471,11 @@ def health_step(cfg: dict, target: str, steps: list[dict], status: dict,
     # data_freshness（读 freshness 声明）
     for s in steps:
         for f in s.get("freshness", []) or []:
-            fr = read_table_freshness(cfg, f["table"], expected, cal, th,
+            check_th = dict(th)
+            for key in ("warning_lag", "critical_lag"):
+                if key in f:
+                    check_th[key] = f[key]
+            fr = read_table_freshness(cfg, f["table"], expected, cal, check_th,
                                       db_override=f.get("db"),
                                       detect_only=f.get("detect_only", False),
                                       date_col=f.get("date_col", "trade_date"))
@@ -591,6 +617,20 @@ def cmd_run(cfg: dict, args) -> int:
     (out / f"run_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.json").write_text(
         json.dumps(run_log, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(run_log, ensure_ascii=False, indent=2))
+    if only_steps:
+        return 0
+    # DS-DE-288：核心链失败必须让 systemd `Restart=on-failure` 可见/可重试；
+    # optional must_run=false 任务失败仍不拖垮无关同级。内部已完整落 run log + alert。
+    required_step_ids = (
+        "S0b_postclose_ready", "S1_daily_increment", "S2_derived_tables", "S2b_market_snapshot",
+    )
+    required_failed = [
+        sid for sid in required_step_ids
+        if run_log.get("steps", {}).get(sid, {}).get("status") in ("failed", "skipped", "blocked")
+    ]
+    if required_failed:
+        print(f"[daily_chain] required steps not ok: {required_failed}", file=sys.stderr)
+        return 1
     return 0
 
 

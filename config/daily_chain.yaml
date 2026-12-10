@@ -71,10 +71,12 @@ steps:
   - id: "S2_derived_tables"
     desc: "派生表刷新（涨停/连板/炸板/市值/ST，DS-DE-227 编排 de080/slde108）"
     type: "command"
+    # DS-DE-288：run_daily_chain 已设 env[DS_DE_TRADE_DATE]=target；dsde227 L77 读 env，L96 透传到子脚本
     cmd: "python scripts/dsde227_derived_refresh.py --once"
     depends_on: ["S1_daily_increment"]
     freshness:
       - {table: "stock_limit_up", check_type: "data_freshness"}
+      - {table: "stock_lianban", check_type: "data_freshness", warning_lag: 1, critical_lag: 1}
       - {table: "stock_zhaaban", check_type: "data_freshness"}
       - {table: "daily_market_cap", check_type: "data_freshness"}
       - {table: "stock_st_history", check_type: "data_freshness"}
@@ -176,11 +178,49 @@ steps:
       - {table: "stock_st_period", check_type: "data_freshness", date_col: "ann_date"}
       - {table: "universe_snapshot", check_type: "data_freshness", date_col: "rebalance_date"}
       - {table: "share_capital", check_type: "data_freshness", date_col: "change_date"}
+      - {table: "position_snapshot", check_type: "data_freshness", date_col: "snapshot_date", warning_lag: 1, critical_lag: 2}
+
+  # ------------------------------------------------------------------
+  # DS-DE-287 · 信号结果回填（signals 扩列后每日对全表幂等回填；派单 §一.3
+  # 裁定挂 daily-chain：依赖 S1（stock_daily 当日就绪，回填基准日=MAX(trade_date)）；
+  # must_run=false（外部/数据不足不阻塞主链）；幂等（等值 UPDATE 零落盘）
+  # ------------------------------------------------------------------
+  - id: "S_backfill_signal_outcomes"
+    desc: "信号结果回填（signals outcome/fwd_ret/signal_price/cur_price，复用 logger.py 前复权口径）"
+    type: "command"
+    cmd: "python scripts/dsde287/backfill_signal_outcomes.py"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+
+  # ------------------------------------------------------------------
+  # DS-DE-288 · 持仓快照 conservative refresh + account snapshot scheduling
+  # refresh 默认 fail closed；只有 authoritative caller 显式 external_changes_verified
+  # 且无新增交易事件、真实收盘价齐全、无目标快照时，才保留已知持仓并重估；不造持仓。
+  # scheduled DS-DE-288 无 authoritative current-holdings source → 不落快照。
+  # account_snapshot 复用 scripts/dsdev034 现有双闸门 + 幂等计算。
+  # ------------------------------------------------------------------
+  - id: "S_refresh_position_snapshot"
+    desc: "持仓快照推进（仅 external_changes_verified + 无新增交易事件 + 真实收盘价时推进；否则 fail closed）"
+    type: "command"
+    cmd: "python scripts/dsde288/refresh_position_snapshot.py"
+    depends_on: ["S1_daily_increment"]
+    must_run: false
+    freshness:
+      - {table: "position_snapshot", check_type: "data_freshness", db: "data/fusiontrader_sim.db", date_col: "snapshot_date", warning_lag: 1, critical_lag: 2}
+
+  - id: "S_sync_account_snapshot"
+    desc: "账户每日快照（position_snapshot 当日 + account_snapshot 双闸门 + INSERT OR REPLACE 幂等）"
+    type: "command"
+    cmd: "python scripts/dsdev034/account_snapshot.py"
+    depends_on: ["S_refresh_position_snapshot"]
+    must_run: false
+    freshness:
+      - {table: "account_equity_daily", check_type: "data_freshness", db: "data/fusiontrader_sim.db", warning_lag: 1, critical_lag: 3}
 
   - id: "S4_health_report"
     desc: "体检单（读各表最新日/行数/滞后 → 红黄绿汇总表，失败也执行）"
     type: "builtin_health"
-    depends_on: ["S2b_market_snapshot", "S3_minute_detect", "S7_market_judgement"]
+    depends_on: ["S2b_market_snapshot", "S3_minute_detect", "S7_market_judgement", "S_sync_account_snapshot"]
     must_run: true
 
   - id: "S5_failure_alert"
