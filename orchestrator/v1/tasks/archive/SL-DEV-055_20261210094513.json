@@ -1,0 +1,42 @@
+{
+  "task_id": "SL-DEV-055",
+  "index_row": 5020,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-DEV-055 因子衰减持续监控+池内替换建议(仅建议)",
+  "state": "pm-review",
+  "created_at": "2026-12-10T08:05:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T08:05:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T08:10:03Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T08:11:54Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T09:37:46Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T09:45:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796890314.4283144
+  },
+  "pm_step": "accept"
+}

@@ -1,0 +1,80 @@
+{
+  "task_id": "SL-DEV-053",
+  "index_row": 5018,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-DEV-053 参数漂移检测→再校准闭环(仅提示不自动改参)",
+  "state": "done",
+  "created_at": "2026-12-10T08:05:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T08:05:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T08:10:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T08:11:53Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T09:06:16Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T09:37:45Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T09:37:45Z",
+      "who": "gk",
+      "reason": "粗评 PASS 档①（守门人自查·非独立复核）：E-1~E-5 全过、反例 R1~R3 全过、11 项独立抽查全吻合、29 项单测本轮实跑 29 passed、只读 URI + ASOF_MAX=2026-11-06 未越 OOS 线、src/factors 零改动、仅提示边界守住（9 行提示 applied 全 False）、开发未自判 gate",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T09:37:50Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-10T10:08:11Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T10:08:31Z",
+      "who": "gk",
+      "reason": "守门人 gate 复裁通过（结案）：对照 SL-QA-120 R11 独立复核报告 PASS（红线0/约束0）。判据——① 再校准闭环达标：E1~E5 全过、反例 R1~R3 全拒（自构探针非自报）；② 仅提示边界守住：三写参入口+apply/auto_apply 全 raise AutoApplyForbiddenError、24 禁用名+QA 自写 AST/SQL 零违规、9 行提示 applied/auto_apply 全 false；③ 8 条真实提示放行（advisory 不自动应用，权重映射归既有链路，admission 归人工/gate）；④ 46 条 OOS 拦截如实、无 54 表述为通过路径；⑤ 两枚指纹三重吻合、walk-forward 确定性+embargo=H(5 由 H 推导)。登记项（已转后续，不阻断结案）：阈值/OOS 门限为交付内置默认值非预注册口径，待回预注册锚定；禁写扫描规则集理论未穷尽 DDL 形态但本单实际零写调用；3 件代码未提交，结案批次由守门人按显式文件名统一 commit。#409 OOS 一次性行使权完整保留 12-18 窗口，本单未触碰。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T13:10:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796890313.9517484,
+    "test": 1796895470.506465
+  },
+  "pm_step": null
+}

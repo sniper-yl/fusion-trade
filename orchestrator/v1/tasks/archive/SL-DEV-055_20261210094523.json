@@ -1,0 +1,50 @@
+{
+  "task_id": "SL-DEV-055",
+  "index_row": 5020,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-DEV-055 因子衰减持续监控+池内替换建议(仅建议)",
+  "state": "pm-review",
+  "created_at": "2026-12-10T08:05:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T08:05:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T08:10:03Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T08:11:54Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T09:37:46Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T09:45:13Z",
+      "who": "gk",
+      "reason": "粗评受理检查通过（交付件齐全+首行/必答校验）：交付-SL-DEV-055-因子衰减持续监控-替换建议-开发.md 首行「# 交付：SL-DEV-055 · …」非拷贝，三必答齐全（数据口径声明只读 URI mode=ro&query_only=1、指标来源声明复用 src.factors.validation.icir + validate_factor_cross_sectional、未成交·未执行记录不产生交易信号）；DONE_SL-DEV-055 消费归档；取证 data/sldev055/ 10 件非空；独立核验 verify_counterexamples.py SUMMARY 10/10 PASS（E1-E4 + R1-R3 全过）；202 条告警 + 202 组 advisory 替换建议；阈值 0.5 / 窗口 60 / 最小截面 30 / horizon 5 锁定指纹 c3806e4a79a0b3ff6639c67612e8068edc82d4b014aeb55a0eba47ef5c563099；零自动动池、零判 gate/admission、零触 OOS、零 PROD 写库。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T09:45:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796890314.4283144
+  },
+  "pm_step": "review"
+}

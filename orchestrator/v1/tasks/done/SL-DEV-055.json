@@ -1,0 +1,80 @@
+{
+  "task_id": "SL-DEV-055",
+  "index_row": 5020,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-DEV-055 因子衰减持续监控+池内替换建议(仅建议)",
+  "state": "done",
+  "created_at": "2026-12-10T08:05:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T08:05:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T08:10:03Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T08:11:54Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T09:37:46Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T09:45:13Z",
+      "who": "gk",
+      "reason": "粗评受理检查通过（交付件齐全+首行/必答校验）：交付-SL-DEV-055-因子衰减持续监控-替换建议-开发.md 首行「# 交付：SL-DEV-055 · …」非拷贝，三必答齐全（数据口径声明只读 URI mode=ro&query_only=1、指标来源声明复用 src.factors.validation.icir + validate_factor_cross_sectional、未成交·未执行记录不产生交易信号）；DONE_SL-DEV-055 消费归档；取证 data/sldev055/ 10 件非空；独立核验 verify_counterexamples.py SUMMARY 10/10 PASS（E1-E4 + R1-R3 全过）；202 条告警 + 202 组 advisory 替换建议；阈值 0.5 / 窗口 60 / 最小截面 30 / horizon 5 锁定指纹 c3806e4a79a0b3ff6639c67612e8068edc82d4b014aeb55a0eba47ef5c563099；零自动动池、零判 gate/admission、零触 OOS、零 PROD 写库。",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T09:45:23Z",
+      "who": "gk",
+      "reason": "粗评 PASS 档①（守门人自查·非独立复核）：E-1~E-4 全过、反例 R1~R3 全过（10/10 PASS），8 条 advisory 替换建议全标注 advisory:true、阈值 0.5 / 窗口 60+126 / 最小截面 30 / horizon 5 锁定指纹 c3806e4a79a0b3ff6639c67612e8068edc82d4b014aeb55a0eba47ef5c563099；零自动动池、零判 gate/admission、零触 OOS、零 PROD 写库。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T09:45:45Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-10T10:18:10Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T10:18:24Z",
+      "who": "gk",
+      "reason": "守门人 gate 复裁通过（结案）：对照 SL-QA-121 R11 独立复核报告 PASS（红线0/约束0）。判据——① 持续监控+告警达标：454 因子独立复算 decayed202/stable80/healthy158/pending14，decayed 集合==告警集合 202==202 漏报多报0、pending 不进告警、字段齐全、触发期止 2026-09-30 未越封存线；② 仅建议边界守住：202 组替换建议全 advisory:true、零自动动池、零写路径（只读URI+query_only、PROD md5 未变）；③ 口径锁定：指纹 c3806e4a 三重一致、命令行覆盖/指纹偏离均 raise；④ alpha158 分歧定性（本单登记项④ gate 复裁结论）：35 diverged 全为带空洞 alpha158_rolling 7×5、g6_bad 5 项全为 diverged 子集、gate1 快照 11-23 早于 cube/fwd5 重建 11-27——分歧根因经 QA 从 1.67GB cube 全量复算独立核验成立，判定为数据快照时点差异（监控以 cube 现口径为准、gate1 旧快照已过时），不构成监控逻辑实质缺陷、不阻断结案；登记为后续观察项（监控运行与 gate 快照版本对齐）。⑤ 8/46 类边界同 053：advisory 放行、替换决策走 gate/人工。登记项转后续：阈值 0.5/60/126/30/5 沿用 G6 口径非本单新设、待回预注册锚定；监控代码未提交，结案批次由守门人按显式文件名统一 commit。#409 OOS 一次性行使权完整保留 12-18 窗口，本单未触碰。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T13:10:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796890314.4283144,
+    "test": 1796895945.4109702
+  },
+  "pm_step": null
+}

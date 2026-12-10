@@ -1,0 +1,50 @@
+{
+  "task_id": "SL-DEV-054",
+  "index_row": 5019,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-DEV-054 Deflated Sharpe 多试验过拟合校正",
+  "state": "pm-review",
+  "created_at": "2026-12-10T08:05:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T08:05:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T08:10:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T08:11:54Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T10:26:08Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T10:29:40Z",
+      "who": "gk",
+      "reason": "守门人受理+粗评 PASS 档①+派 R11：独立实测 40 单测/36 回归/5 组论文对拍全过、指纹 c5c494d1 重算一致、N=135 台账机械读取+缺台账 exit3、R1~R3 反例 PASS、opt-in 默认关+六门槛零改、只读 URI+零写路径、两份 JSON 重跑逐字复现。粗评文件+复核单 SL-QA-122 派测试/质量独立复核，gate 复裁待报告。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:26:08Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796890314.2161858
+  },
+  "pm_step": "review"
+}
