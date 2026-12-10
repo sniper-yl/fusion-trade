@@ -40,9 +40,9 @@ npm run build
 | `console.log` | 1287 | 主流程 `console_error_count=0` / `pageerror_count=0`；R4 主动断网场景另列，不混淆 |
 | `interaction.log` | 2266 | `A* / E* / R*` 逐条结果；`SUMMARY total=18 pass=18 fail=0` |
 | `interaction.json` | 4067 | 机器可读逐条结果、计数、API 实况、降级结果 |
-| `E1-dashboard.png` | 183092 | 状态仪表盘 + 甘特/时间轴 + 趋势 + 折叠矩阵截图；1600×1100 PNG |
+| `E1-dashboard.png` | 183072 | 状态仪表盘 + 甘特/时间轴 + 趋势 + 折叠矩阵截图；1600×1100 PNG |
 | `E3-matrix-expanded.png` | 172998 | 点击明细表展开后的 8 列矩阵截图；1600×1100 PNG |
-| `R4-degrade.png` | 119903 | `**/api/monitor/data-freshness**` 断网后的如实空态 / 降级截图；1600×1100 PNG |
+| `R4-degrade.png` | 119894 | `**/api/monitor/data-freshness**` 断网后的如实空态 / 降级截图；1600×1100 PNG |
 
 **非零检查实际命令与输出**：
 
@@ -173,7 +173,7 @@ find data/dsdev289 -type f -size 0
 
 | 判据 | 验证方法 + 原始输出 | 结果 |
 |---|---|---|
-| **R1 造数禁令；缺数据 `—`；不填 0** | `A3 null_count=4`；`R1a cell="—"`；`R1b cell="—"`；`E2b mismatch=[]`；`workday_lag` 用 `!= null` 而非 `?? 0`；trend `hit... ? value : null`；Gantt `filter(workday_lag != null)`；matrix `v != null ? ... : DSH`；status `workday_lag != null ? ... : DSH`；`DSH='—'` | **PASS**。真实 `0` 不被误判为缺失；`null` / `undefined` 不补 0；无 `workday_lag ?? 0`；无 `age_hours ?? 0`；无示意值；趋势 `connectNulls=false`；无点不补 0；全表无记录日省略；未返回字段 `—` / 不造数。 |
+| **R1 造数禁令；缺数据 `—`；不填 0** | `A3 null_count=4`；`R1a cell="—"`；`R1b cell="—"`；`E2b mismatch=[]`；`workday_lag` 用 `!= null` 而非 `?? 0`；trend `hit.workday_lag != null ? hit.workday_lag : null`；Gantt `filter(it.workday_lag != null)`；matrix `v != null ? ... : DSH`；status `workday_lag != null ? ... : DSH`；`DSH='—'` | **PASS**。真实 `0` 不被误判为缺失；`null` / `undefined` 不补 0；无 `workday_lag ?? 0`；无 `age_hours ?? 0`；无示意值；趋势 `connectNulls=false`；无点不补 0；全表无记录日省略；未返回字段 `—` / 不造数。 |
 | **R2 过度实现** | `git diff` 仅 DS-DEV-289；新增三种已要求图表 + 状态 + 折叠表；无 ML / 预测 / 新 API / 新清洗 / 新自动更新 / 新组件 | **PASS**。不新增未规定功能；不用 ML 预测新鲜度；不改 `DashboardView` 其他内容；不把“近30天每日一格”擅自扩成未验收的新数据模型。 |
 | **R3 API 一致性；字段与真实返回匹配；禁假设字段** | `A2` `level ∈ info/warning/critical`；`A4` 按日；`E2a` / `E2b`；对照 `web/server.py` `/api/monitor/data-freshness` 输出；对照 `web/src/api.ts` `MonitorFreshnessItem` | **PASS**。实际字段 `table / metric / latest / age_hours / workday_lag / max_age_hours / passed / level / message / timestamp`；本组件只读取存在字段；`lag_days` 不存在不用；`workday_lag=null`；`items=null`；`reason`；`age_hours` 不冒充 `workday_lag`；`max_age_hours` 与 `workday_lag` 单位不混淆。 |
 | **R4 失败降级；API 不可用 / 缺数据；禁崩溃；禁假数据** | `R4a gantt_empty=true trend_empty=true`；`R4b indicators=0 ...禁 mock`；`R4c page_errors=0 body_alive=true`；R4 screenshot；`.catch(()=>null)`；`freshTrend` 失败空；`freshItems=[]`；`items=null`；`reason`；`LazyChart` `option=null→Empty` | **PASS**。API 断网 / 无记录时不抛到页面、不崩溃、不展示假数、不保留旧 API 值为新值；空态 `data-empty="1"`；主动断网产生的 Chromium failed-resource console 噪声与应用 `pageerror` 分开记录。 |
@@ -231,11 +231,20 @@ find data/dsdev289 -type f -size 0
 > fusiontrader-mvp@0.1.0 build
 > tsc --noEmit && vite build
 
+vite v5.4.21 building for production...
+transforming...
 ✓ 3574 modules transformed.
-dist/index.html                     0.41 kB │ gzip:   0.32 kB
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.41 kB │ gzip:   0.31 kB
 dist/assets/index-zyhyE8xQ.css     18.57 kB │ gzip:   4.47 kB
-dist/assets/index-BIRgkN7I.js   2,309.52 kB │ gzip: 744.07 kB
-✓ built in 20.17s
+dist/assets/index-BiuhtU_g.js   2,309.53 kB │ gzip: 744.07 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 20.39s
 BUILD_EXIT=0
 ```
 
@@ -286,10 +295,10 @@ find data/dsdev289 -maxdepth 1 -type f -exec wc -c {} + | sort -n
 #   1287 data/dsdev289/console.log
 #   2266 data/dsdev289/interaction.log
 #   4067 data/dsdev289/interaction.json
-# 119903 data/dsdev289/R4-degrade.png
+# 119894 data/dsdev289/R4-degrade.png
 # 172998 data/dsdev289/E3-matrix-expanded.png
-# 183092 data/dsdev289/E1-dashboard.png
-# 484412 总计
+# 183072 data/dsdev289/E1-dashboard.png
+# 484383 总计
 
 grep 'BUILD_EXIT=0' data/dsdev289/build.log
 BUILD_EXIT=0
@@ -301,3 +310,27 @@ SUMMARY total=18 pass=18 fail=0
 开始自检文档维护 `python3 scripts/doc_maintenance_check.py`：纲领版本 **OK**；但流转索引 registration / uncommitted changes **WARN**（本单不改索引、不 rebuild；已有工作区状态）。`python scripts/doc_maintenance_check.py` 在本机不可用（无 `python` 命令），因此使用 `python3`。
 
 **开发不 commit / push。**
+
+---
+
+## 九、交付后补记（2026-12-10 19:30 之后只读观察 · 仅记录，不代替 PM / QA 判定）
+
+本节是**交付后**补记，不改写上文正文；上文 §一 A 与 §七 第 7 条中的流程状态为**交付时点快照**，以本节为准。
+
+### 9.1 流程现状（只读仓库所得）
+
+- 索引 `虚拟团队/流转/00-任务闭环索引.md` #606 `DS-DEV-289` 状态列 = **结案**。
+- 台账回合：`PM-1268`（受理 + 粗评 PASS → 待复核，派 R11 `DS-QA-254`）、`QA-257`（测试/质量 R11 独立复核 PASS）、`PM-1269`（R11 复核通过 → 结案，结案号 PM-1208 兑现）。
+- 任务卡已转 `orchestrator/v1/tasks/done/DS-DEV-289.json`；DONE 回执 `orchestrator/v1/state/receipts/DONE_DS-DEV-289.md`。
+- PM 已选择性入库 `commit edf9ab6`（协调线，含 `web/src/components/DataView.tsx`、`web/src/components/DashboardView.tsx`、本交付件、粗评件、复核报告 `DS-QA-254`、派单 `DS-QA-254`、索引 / 流水 / 台账、orchestrator 回执）。
+- **开发侧全程未 commit / push、未 `git add`（含未用 `add .` / `add -A`）、未改台账 / 索引 / 流水 / 派单 / 纲领**；本单文件归属仅以上述 hunk 为准。
+- 独立 R11 由测试/质量（QA-257）出具，**本单不自行主张 R11 结论**。
+
+### 9.2 仍待 PM 选择性入库的两处开发侧未提交差异
+
+| # | 差异 | 事实 | 说明 |
+|---|---|---|---|
+| 1 | `web/evidence_289_freshness.mjs` | `git status --short` = `?? web/evidence_289_freshness.mjs`；`git ls-tree -r HEAD` 未收录 | 可复跑取证脚本**未进入 PM 的 `edf9ab6`**。若要求「复跑脚本入库可核」，需 PM 后续选择性补提；开发不自行 commit。`data/dsdev289/` 由 `.gitignore` 的 `/data/` 排除（取证文件本身不要求入库）。 |
+| 2 | 本交付件 §八「Build」块 + PNG 字节数 | 工作区版本与 `edf9ab6` 已入库版本有 2 个 hunk 差异 | 工作区版本与磁盘现存取证**逐字一致**（`build_log_verbatim_match=True`、`interaction_log_verbatim_match=True`；`build.log` 产物 `index-BiuhtU_g.js` / `2,309.53 kB` / `built in 20.39s`；`E1-dashboard.png` 183072 B、`E3-matrix-expanded.png` 172998 B、`R4-degrade.png` 119894 B、合计 484383 B）。已入库版本为**更早一次**实跑输出（`index-BIRgkN7I.js` / 183092 B / 119903 B / 484412 B）。两者都是真实实跑输出，差异仅来自重新实跑时产物哈希与 PNG 字节数不同。 |
+
+> 两处差异均为**开发侧未提交**，等 PM 按选择性 hunk 口径处理；开发不 commit / push、不 `git add`。
