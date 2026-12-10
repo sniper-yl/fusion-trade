@@ -1,0 +1,77 @@
+{
+  "task_id": "DS-DE-291",
+  "index_row": 609,
+  "role": "DE",
+  "line": "DS",
+  "title": "adj_factor口径污染码补真实复权因子（154码，routeA，R3守）",
+  "state": "done",
+  "created_at": "2026-12-10T02:16:11Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:16:11Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:16:39Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T02:45:41Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T03:50:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T04:32:23Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T04:38:05Z",
+      "who": "pm",
+      "reason": "BM签review: 154-code JSON full+ruleA idempotent zero plus fingerprint zero diff; R11 carry by QA-256",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T04:38:05Z",
+      "who": "pm",
+      "reason": "sign r11 starting QA-256 review: all gates via authoritative code JSON+QC-files+compliance=zero deviation",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-10T13:15:01Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-10T13:20:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T13:25:08Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796870741.6992493,
+    "test": 1796877485.197293
+  },
+  "pm_step": null
+}

@@ -1804,3 +1804,7 @@
 {"at": "2026-12-10T11:21:07Z", "task": "DS-DEV-289", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-10T11:21:31Z", "task": "DS-DEV-289", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1269 结案评审：对照 R11 DS-QA-254 独立复核报告 PASS（QA-257，19:17:29晚于派单19:11:28满足R11.1）——E1~E6全过+R1~R5全拒+红线0约束0；QA独立实证build EXIT=0/交互18/18/API 27 items实值/E3折叠rows0→27/R1「—」不填0/R4断网空态不崩/零改动文件；粗评PM-1268 PASS；结案号PM-1208", "back_to": null}
 {"at": "2026-12-10T11:21:31Z", "task": "DS-DEV-289", "event": "hold_resolved"}
+{"at": "2026-12-10T13:15:01Z", "task": "DS-DE-291", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-10T13:15:01Z", "task": "DS-DE-291", "event": "hold_resolved"}
+{"at": "2026-12-10T13:20:02Z", "task": "DS-DE-291", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-10T13:20:07Z", "task": "DS-DE-291", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
