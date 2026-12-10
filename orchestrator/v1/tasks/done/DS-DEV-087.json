@@ -1,0 +1,53 @@
+{
+  "task_id": "DS-DEV-087",
+  "index_row": 604,
+  "role": "DEV",
+  "line": "DS",
+  "title": "UI交互对齐原型",
+  "state": "done",
+  "created_at": "2026-12-09T04:29:41Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-09T04:29:41Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-09T04:36:23Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-09T05:32:46Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-09T05:35:53Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-09T05:53:43Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-09T09:30:53Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:25:14Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796794367.000942,
+    "test": 1796795623.3488626
+  },
+  "pm_step": "accept"
+}

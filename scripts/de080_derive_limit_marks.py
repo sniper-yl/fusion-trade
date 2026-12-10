@@ -57,7 +57,10 @@ def main():
     # 1. 读取 stock_daily
     print("  读取 stock_daily（1400 万行）...")
     df = pd.read_sql(
-        "SELECT code, trade_date, open, high, low, close, volume, amount, source FROM stock_daily WHERE trade_date >= '2026-12-01'",
+        # DS-DE-288：不硬编码 2026-12-01；取近 45 自然日真实行情。
+        # 多取的前置行用于计算窗口首日 prev_close；入库层只补缺失键，不改既有行。
+        "SELECT code, trade_date, open, high, low, close, volume, amount, source "
+        "FROM stock_daily WHERE trade_date >= date((SELECT MAX(trade_date) FROM stock_daily), '-45 days')",
         conn
     )
     print(f"  行数: {df.shape[0]}, 耗时 {time.time()-t0:.1f}s", flush=True)

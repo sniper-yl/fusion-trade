@@ -118,7 +118,15 @@ def init_schema(db_path=DB_PATH):
         confidence REAL,
         trigger_factor TEXT,
         position_suggestion REAL,
-        source TEXT NOT NULL DEFAULT 'post_close'
+        source TEXT NOT NULL DEFAULT 'post_close',
+        -- DS-DE-287：信号结果回填列（仅扩列，不改既有 8 列；前复权口径 R5 同基准）
+        outcome TEXT,                -- 命中/未命中/未定（前向收益 vs ±3% 口径，原型 SG2）；数据不足 NULL
+        fwd_ret_5d REAL,            -- 5 日前向收益（前复权；NULL=数据不足，R1 不造数）
+        fwd_ret_10d REAL,           -- 10 日前向收益（前复权）
+        signal_price REAL,          -- 信号日收盘前复权价
+        cur_price REAL,             -- 回填基准日现价（前复权）
+        batch TEXT,                 -- 批次（LGB-T5；库内无批次表，留 NULL 如实，不硬凑）
+        data_date TEXT              -- 回填基准日
     );
     CREATE TABLE IF NOT EXISTS backtest_results (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -325,6 +333,19 @@ def migrate_schema(db_path=DB_PATH):
     }.items():
         if name not in acols:
             cur.execute(f"ALTER TABLE trade_abandoned ADD COLUMN {name} {ddl}")
+    # DS-DE-287: signals 扩列（信号结果回填；仅扩列不动既有 8 列，幂等）
+    scols = [r[1] for r in cur.execute("PRAGMA table_info(signals)").fetchall()]
+    for name, ddl in {
+        "outcome": "TEXT",
+        "fwd_ret_5d": "REAL",
+        "fwd_ret_10d": "REAL",
+        "signal_price": "REAL",
+        "cur_price": "REAL",
+        "batch": "TEXT",
+        "data_date": "TEXT",
+    }.items():
+        if name not in scols:
+            cur.execute(f"ALTER TABLE signals ADD COLUMN {name} {ddl}")
     conn.commit()
     conn.close()
 

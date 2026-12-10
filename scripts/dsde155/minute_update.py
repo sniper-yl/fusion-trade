@@ -41,8 +41,13 @@ def check_minute_status(cfg: dict, out_dir: Path, ts: str) -> dict:
     print(f"=== DS-DE-155 R-2 分钟线现状核实 ({ts}) ===")
 
     # 实时库（写方 RealtimePoll 瞬时锁，busy_timeout=10 自动重试）
+    # DS-DE-288 PM-1215 修复：全表 COUNT(*) 在 12GB 实时库上 I/O 挂死（>90s 不返回，
+    # 导致 S3_minute_detect 超时失败）。改用 idx_min_bar_trade_date 有界计数
+    # （最新交易日行数，实测 2.5s 级）——「min_bar 是否存在数据」的判定口径不变。
     rconn = sqlite3.connect(f"file:{db_path}?mode=ro&query_only=1", uri=True, timeout=10)
-    min_bar_rows = rconn.execute("SELECT COUNT(*) FROM min_bar").fetchone()[0]
+    min_bar_rows = rconn.execute(
+        "SELECT COUNT(*) FROM min_bar WHERE trade_date = (SELECT MAX(trade_date) FROM min_bar)"
+    ).fetchone()[0]
     sync_state = rconn.execute("SELECT * FROM sync_state").fetchall()
     rts_rows = rconn.execute("SELECT COUNT(*) FROM realtime_minute_snapshot").fetchone()[0]
     rts_max_ts = rconn.execute("SELECT MAX(ts) FROM realtime_minute_snapshot").fetchone()[0]
@@ -99,7 +104,8 @@ def check_minute_status(cfg: dict, out_dir: Path, ts: str) -> dict:
     elif min_bar_rows > 0:
         conclusion = "B_incremental_import"
         conclusion_text = (
-            f"min_bar 已有 {min_bar_rows} 行（DS-DE-026 全量灌入成功），"
+            f"min_bar 最新交易日已有 {min_bar_rows} 行（DS-DE-026 全量灌入成功；"
+            "DS-DE-288 PM-1215 起为 idx_min_bar_trade_date 有界计数口径，全表 COUNT(*) 在 12GB 实时库会挂死），"
             "本机制按本地文件 mtime 或记录日期增量灌入（INSERT OR REPLACE）。"
         )
     else:
@@ -111,6 +117,7 @@ def check_minute_status(cfg: dict, out_dir: Path, ts: str) -> dict:
         "ts": ts,
         "realtime_db": {
             "min_bar_rows": min_bar_rows,
+            "min_bar_rows_scope": "latest_trade_day_indexed_count (DS-DE-288 PM-1215: 全表 COUNT(*) 在 12GB 实时库 I/O 挂死，改有界计数；判定口径 min_bar 是否存在数据不变)",
             "sync_state": [dict(zip(
                 ["freq","last_synced_date","rows","note","updated_at","vendor","source","level_tag"], r[:8])) for r in sync_state],
             "realtime_minute_snapshot_rows": rts_rows,

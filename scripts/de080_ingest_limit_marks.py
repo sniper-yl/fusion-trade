@@ -128,10 +128,11 @@ def main():
             prod_conn.execute("PRAGMA busy_timeout=30000")
             prod_conn.execute("PRAGMA journal_mode=WAL")
             prod_conn.execute("BEGIN IMMEDIATE")
+            cover_end = prod_conn.execute("SELECT MAX(trade_date) FROM stock_limit_up").fetchone()[0]
             prod_conn.execute(
                 "UPDATE data_source_registry SET cover_end=?, status='active', "
                 "updated_at=datetime('now','localtime') WHERE name='DA-CMN-19-exhibit'",
-                (str(pkl_path.stat().st_mtime)))
+                (cover_end,))
             prod_conn.commit()
             prod_conn.close()
             print("  registry cover_end 已刷新（仅注册表）。")

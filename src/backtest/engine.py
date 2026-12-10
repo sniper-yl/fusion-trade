@@ -163,8 +163,13 @@ def _signals_ma_cross(date, codes, factors, holdings, fast="ma_5", slow="ma_20")
 
 def run_backtest(codes, strategy="s3_threshold", params=None, start=None, end=None,
                  slippage=None, commission=DEFAULT_COMMISSION, initial_capital=100000.0,
-                 max_positions=None, db_path=DEFAULT_DB, persist=True):
-    """单策略回测 (BT-001)。slippage 必须显式给定, 否则抛 SlippageNotSpecified。"""
+                 max_positions=None, db_path=DEFAULT_DB, persist=True, stop_loss=None):
+    """单策略回测 (BT-001)。slippage 必须显式给定, 否则抛 SlippageNotSpecified。
+
+    DS-DE-288 optional `stop_loss`: negative fraction (e.g. -0.04); daily-close stop.
+    `stop_loss=None` preserves original behavior. Stops are checked at daily close,
+    not intraday touch; execution is close * (1 - slippage), exit_reason=stop_loss_daily_close.
+    """
     if slippage is None:
         raise SlippageNotSpecified(
             "slippage is required explicitly (R2). e.g. --slippage 0.0002; "
@@ -172,6 +177,10 @@ def run_backtest(codes, strategy="s3_threshold", params=None, start=None, end=No
         )
     slippage = float(slippage)
     commission = float(commission)
+    if stop_loss is not None:
+        stop_loss = float(stop_loss)
+        if not (-1.0 < stop_loss < 0.0):
+            raise ValueError("stop_loss must be a negative fraction > -1, e.g. -0.04")
     load_st_history(db_path)
     if not (0.0 < slippage <= 0.05):
         raise ValueError("slippage must be > 0 and <= 0.05")
@@ -331,6 +340,44 @@ def run_backtest(codes, strategy="s3_threshold", params=None, start=None, end=No
                 h["min_low"] = min(h["min_low"], bar.low)
             if np.isfinite(bar.close):
                 last_close[code] = bar.close
+        # 3b. DS-DE-288 optional daily-close stop-loss（默认 None 不改变原口径）
+        if stop_loss is not None:
+            for code in list(holdings.keys()):
+                bar = bars.get(code, {}).get(date)
+                if bar is None or not np.isfinite(bar.close):
+                    continue
+                h = holdings[code]
+                stop_trigger = h["entry_price"] * (1.0 + stop_loss)
+                if bar.close > stop_trigger:
+                    continue
+                raw = float(bar.close)
+                px = raw * (1.0 - slippage)
+                gross = h["shares"] * px
+                fee = gross * commission
+                proceeds = gross - fee
+                cash += proceeds
+                total_cost = (h["entry_fee"] + fee + h["entry_slip"]
+                              + h["shares"] * (raw - px))
+                pnl = proceeds - h["entry_total"]
+                trades.append({
+                    "code": code,
+                    "direction": "long",
+                    "signal_date": h["signal_date"],
+                    "entry_date": h["entry_date"],
+                    "exit_date": date,
+                    "entry_price": h["entry_price"],
+                    "exit_price": px,
+                    "shares": h["shares"],
+                    "cost": total_cost,
+                    "pnl": pnl,
+                    "return": pnl / h["entry_total"] if h["entry_total"] else 0.0,
+                    "mae": (h["min_low"] - h["entry_raw"]) / h["entry_raw"] if h["entry_raw"] else 0.0,
+                    "mfe": (h["max_high"] - h["entry_raw"]) / h["entry_raw"] if h["entry_raw"] else 0.0,
+                    "holding_days": idx - h["entry_idx"],
+                    "exit_reason": "stop_loss_daily_close",
+                })
+                del holdings[code]
+
         equity_dates.append(date)
         equity_values.append(mark_value())
 

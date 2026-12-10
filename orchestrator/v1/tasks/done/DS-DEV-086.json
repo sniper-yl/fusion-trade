@@ -1,0 +1,90 @@
+{
+  "task_id": "DS-DEV-086",
+  "index_row": 602,
+  "role": "DEV",
+  "line": "DS",
+  "title": "UI全量返工原型一致",
+  "state": "done",
+  "created_at": "2026-12-08T12:45:15Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T12:45:15Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T12:46:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T14:24:51Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T14:28:35Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T14:29:20Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-08T14:30:08Z",
+      "who": "pm",
+      "reason": "J1~J7 独立复核全过：build EXIT=0+8788=200+API 七字段亲测、9 图表实例（4渲染5空态带标识）、必改三项落实、16 页对照表 ✅、数值如实禁示意值；R11 适用派 QA-247，结案须待用户视觉确认",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-08T14:30:08Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-08T14:53:00Z"
+    },
+    {
+      "event": "rework_from_test_review",
+      "to": "dev",
+      "at": "2026-12-08T17:10:54Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-09T04:33:57Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T02:46:21Z",
+      "who": "pm",
+      "reason": "PM-1186 结案评审：R11 DS-QA-248 PASS；前置#603 DS-DE-288已闭环；用户12-10豁免逐页视觉确认门（同087先例）；签字close",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:25:14Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796739891.4149435,
+    "test": 1796740208.6049714
+  },
+  "pm_step": null
+}

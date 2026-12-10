@@ -1,0 +1,104 @@
+{
+  "task_id": "DS-DE-292",
+  "index_row": 610,
+  "role": "DE",
+  "line": "DS",
+  "title": "",
+  "state": "done",
+  "created_at": "2026-12-10T02:55:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:55:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:58:21Z",
+      "who": "pm",
+      "reason": "PM-1240 立派发"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:01Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发·三读通过·task card sync"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:18Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发确认·三读证据匹配(level1=已派发)·task card sync"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T05:44:47Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T06:15:03Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T06:15:50Z",
+      "who": "pm",
+      "reason": "PM-1246 粗评 PASS：纯文档只读交付，七表核实+四接口契约+10只unmatched口径+6条红线caption齐全，PM 核对闭环",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T06:15:50Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "r11_dispatch_retracted",
+      "to": "pm-review",
+      "at": "2026-12-10T06:20:22Z",
+      "who": "pm",
+      "reason": "索引#610备注含半角竖线致解析截断、免复核关键词未命中而误派R11；根因已修（trades|positions→顿号），本单R11不适用（纯文档只读·PM核对闭环），撤回R11待办回到r11子步重走豁免通道"
+    },
+    {
+      "event": "pm_r11_exempt",
+      "to": "test-review",
+      "at": "2026-12-10T06:20:22Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null,
+      "exempt_basis": "索引备注命中免复核关键词「核对闭环」"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T06:20:28Z",
+      "who": "pm",
+      "reason": "PM-1248 结案评审：纯文档只读、R11 不适用（索引备注命中免复核关键词）、PM 核对闭环，判据齐备",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:25:08Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [
+      "读③ 索引「结案」无 复核报告-*DS-DE-292*，但索引备注命中免复核关键词「核对闭环」 → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除"
+    ],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796880775.9078243,
+    "test": 1796883350.7852423
+  },
+  "pm_step": null
+}

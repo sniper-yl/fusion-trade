@@ -1,6 +1,12 @@
 [Unit]
 Description=FusionTrader 每日数据链编排器 run_daily_chain（20:40，S0~S7，对齐 dsde155 20:00 到达戳）
 Documentation=file:///home/super/workbuddy/fusion-trade/scripts/run_daily_chain.py
+# DS-DE-288：adjfactor 是 S0b 前置；timer 已触发时不重复启动，未触发时由 Wants 兜底。
+After=fusiontrader-dsde155.service
+After=fusiontrader-dsde242-adjfactor.service
+Wants=fusiontrader-dsde242-adjfactor.service
+StartLimitIntervalSec=86400
+StartLimitBurst=3
 
 [Service]
 Type=oneshot
@@ -11,8 +17,6 @@ ExecStart=/home/super/workbuddy/fusion-trade/.venv/bin/python /home/super/workbu
 # 失败重试：RestartSec=1800(30min) + StartLimitBurst=3 + 窗口24h → 首次+2次重试
 Restart=on-failure
 RestartSec=1800
-StartLimitIntervalSec=86400
-StartLimitBurst=3
 StandardOutput=append:/home/super/workbuddy/fusion-trade/data/dsde241/service.log
 StandardError=append:/home/super/workbuddy/fusion-trade/data/dsde241/service.log
 Nice=10

@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -72,7 +73,8 @@ def is_trading_day_with_data(conn_path: Path, td: str) -> tuple[bool, str]:
 
 def main() -> int:
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    td = today_str()
+    # DS-DE-288：daily-chain `--trade-date` 显式目标日透传；scheduled 默认今天。
+    td = (os.environ.get("DS_DE_TRADE_DATE") or today_str()).strip()
     log(f"=== DS-DE-227 派生表日更编排 start td={td} ts={ts} ===")
 
     import sqlite3  # 延迟 import，让 --help 也能跑
@@ -88,10 +90,12 @@ def main() -> int:
 
     results = []
     overall_ok = True
+    # DS-DE-288：透传 DS_DE_TRADE_DATE 到子脚本（de080/slde108），避免子脚本默认今天
+    sub_env = {**os.environ, "DS_DE_TRADE_DATE": td}
     for name, cmd in CHAIN:
         log(f"[chain] {name} start")
         t0 = time.time()
-        r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT), env=sub_env)
         el = time.time() - t0
         ok_one = r.returncode == 0
         results.append({"step": name, "rc": r.returncode, "elapsed_s": round(el, 1),

@@ -39,6 +39,10 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 # DS-DE-242 市场级成熟度门槛：目标日 adj_factor 非空数 < 5000 视为「未就绪」，
 # 禁止以 0 只/1 只结果冒充成功（DS-DE-249 R-2，不得调低/绕过）。
 ADJ_READY_MIN = 5000
+# DS-DE-288：daily-chain 20:40 触发时，adjfactor 可能仍在补当日因子。
+# 只延长等待，不降低 ADJ_READY_MIN、不跳过就绪门；轮询等待而不是一次性睡到失败。
+ADJ_READY_WAIT_SECONDS = 1200
+ADJ_READY_POLL_SECONDS = 30
 
 logging.basicConfig(
     level=logging.INFO,
@@ -140,13 +144,18 @@ def main(check_only: bool = False, trade_date: str = None) -> int:
 
     # 【DS-DE-249 R-2】adj 就绪门：数据不就绪不跑，不得以 0 只/1 只冒充成功。
     # 韧性修复：adjfactor timer 完成时间可能晚于 daily-chain 启动（时序竞争），
-    #   未就绪时等 600s 重查一次，仍不就绪才判 NOT_READY。
+    #   DS-DE-288：轮询等待最多 ADJ_READY_WAIT_SECONDS，仍不就绪才判 NOT_READY。
     ready, total_rows, filled_rows = adj_ready(td)
     if not ready:
         log.warning(f"[WAIT] {td} adj 未就绪（总数={total_rows}，非空={filled_rows} < {ADJ_READY_MIN}），"
-                    f"等待 600s 后重查一次（时序竞争韧性）")
-        time.sleep(600)
-        ready, total_rows, filled_rows = adj_ready(td)
+                    f"最多等待 {ADJ_READY_WAIT_SECONDS}s，每 {ADJ_READY_POLL_SECONDS}s 重查（时序竞争韧性）")
+        deadline = time.monotonic() + max(0, ADJ_READY_WAIT_SECONDS)
+        while not ready:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            time.sleep(min(ADJ_READY_POLL_SECONDS, remaining))
+            ready, total_rows, filled_rows = adj_ready(td)
     if not ready:
         ts = datetime.now().strftime('%Y%m%d_%H%M%S')
         log.error(f"[NOT_READY] {td} adj 未就绪（重查后）：stock_daily 总数={total_rows}，"
@@ -154,7 +163,7 @@ def main(check_only: bool = False, trade_date: str = None) -> int:
         (LOG_DIR / f"not_ready_{ts}.json").write_text(
             json.dumps({"td": td, "result": "not_ready", "total_rows": total_rows,
                         "filled_rows": filled_rows, "threshold": ADJ_READY_MIN,
-                        "note": "DS-DE-249 R-2 数据不就绪不跑，禁以 0/1 只冒充成功；已重试一次"},
+                        "note": "DS-DE-249 R-2 数据不就绪不跑，禁以 0/1 只冒充成功；已在有限窗口内重试"},
                        ensure_ascii=False, indent=2),
             encoding="utf-8",
         )

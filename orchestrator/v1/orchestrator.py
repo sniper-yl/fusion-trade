@@ -117,6 +117,19 @@ def move_task(task_id: str, to_state: str, event: str, extra: dict | None = None
     if src != dst:
         src.unlink()
     log_event(task=task_id, event=event, to=to_state, **(extra or {}))
+    # 2026-12-10 统一收口：任何推进都视为离开旧态，旧 hold（await_sign/await_done/drift/
+    # receipt_rejected）立即失效。此前 pm-review→test（R11 派发）等路径漏调 resolve_hold，
+    # 残留僵尸 hold 被唤醒器反复催（用户投诉"重复多次唤醒"的第二个根因）。
+    resolve_hold(task_id)
+    # 2026-12-10：清理该单遗留 PENDING。此前只有 ensure_pending 无清理，任务推进/结案后
+    # PENDING_<tid>.md 永久残留，累积 31 张僵尸（dev13/qa14/de4）→ bot 误判待办规模、
+    # 反复读已完成单。新态所需 PENDING 由 advance 的 ensure_pending 重新投递。
+    for _p in SESSIONS.glob("*/PENDING_" + task_id + ".md"):
+        try:
+            _p.unlink()
+        except OSError:
+            pass
+    task.pop("pending_at", None)
     return dst
 
 
@@ -307,7 +320,7 @@ def cmd_advance(a) -> int:
         for w in res["warnings"]:
             print(f"  ⚠️ {tid}: {w}")
         if not res["ok"]:
-            hp = write_hold(task, "drift", res["reasons"], res["warnings"], res["snapshot"])
+            hp = write_hold(task, "drift", res["reasons"], res["warnings"], res["snapshot"], idempotent=True)
             alarm(tid, res["reasons"])
             log_event(task=tid, event="hold", kind="drift", reasons=res["reasons"])
             print(f"  ⛔ {tid}: 三源不一致 → 停单 hold（{len(res['reasons'])} 因，{hp.name if hp else '已存'}）")
@@ -327,7 +340,7 @@ def cmd_advance(a) -> int:
                 cur = tgt  # 同位替换（如 dev↔pm-review 归一），不动目录序
             else:
                 r = [f"索引态倒退：当前 {cur}（{sm.STATE_TO_WORD.get(cur)}）vs 索引「{word}」——视为漂移，停单"]
-                write_hold(task, "drift", r, res["warnings"], res["snapshot"])
+                write_hold(task, "drift", r, res["warnings"], res["snapshot"], idempotent=True)
                 alarm(tid, r)
                 log_event(task=tid, event="hold", kind="index_regress", reasons=r)
                 print(f"  ⛔ {tid}: {'；'.join(r)}")
@@ -356,6 +369,13 @@ def cmd_advance(a) -> int:
                 print(f"  🚫 {tid}: DONE 校验不过 → 拒收 receipt_rejected，停在 {cur}（不补写）")
                 holds.append((tid, "receipt_rejected"))
             else:
+                # Fix ②: PENDING file exists but pending_at not registered → register first
+                exp_role = v1bridge.expected_role(task, cur)
+                pend_file = SESSIONS / exp_role / f"PENDING_{tid}.md"
+                if pend_file.exists() and cur not in (task.get("pending_at") or {}):
+                    task.setdefault("pending_at", {})[cur] = time.time()
+                    save_task(task, cur, in_place=True)
+                    print(f"  🔧 {tid}: PENDING 文件存在但 pending_at 缺登记 → 已补登记")
                 if ensure_pending(task, cur):
                     print(f"  📨 {tid}: {cur} 无 DONE → 已投 PENDING（sessions/{v1bridge.expected_role(task, cur)}/），等执行方落盘")
                 else:

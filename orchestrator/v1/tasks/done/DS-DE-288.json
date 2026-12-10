@@ -1,0 +1,109 @@
+{
+  "task_id": "DS-DE-288",
+  "index_row": 603,
+  "role": "DE",
+  "line": "DS",
+  "title": "UI数据源补充与定时任务新鲜度修补",
+  "state": "done",
+  "created_at": "2026-12-08T17:09:44Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T17:09:44Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T17:09:58Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-09T04:32:15Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-09T08:01:08Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-09T14:39:13Z",
+      "who": "pm",
+      "reason": "PM-1229 PM亲测PASS：PROD position_snapshot MAX=2026-12-08真实close重算、F2重跑19ok/0fail/0skip全绿、F1~F6终态satisfied（SIM推进授权裁定接受/F3-④口径如实结项用户已裁定）",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-09T14:45:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-09T14:48:07Z",
+      "who": "pm",
+      "reason": "PM-1229/PM-1230 PM亲测PASS：PROD position_snapshot MAX=2026-12-08真实close重算/F2重跑19ok全绿/F1~F6终态satisfied/交付件三必答齐全（指标来源声明由PM按数据工程师自述誊入原始件）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-09T14:48:17Z",
+      "who": "pm",
+      "reason": "PM-1229 粗评/评审：PM亲测验证通过（PROD position_snapshot MAX=2026-12-08真实close重算 quantity/cost保留/F2重跑19ok全绿 S3有界索引计数判定口径不变 S_backfill routeA补真实adj_factor零默认值/F1~F6终态satisfied F3-④按用户裁定口径如实结项/SIM推进授权裁定接受/pytest全量失败经导入分析无一涉本单改动文件）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-09T14:48:21Z",
+      "who": "pm",
+      "reason": "PM-1230 派R11 DS-QA-252：PM粗评通过+交付核收完成，按05§四派测试质量独立复核",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-09T15:05:56Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T02:08:28Z",
+      "who": "pm",
+      "reason": "PM-1233 尝试结案评估：结案门未满足（用户未逐页视觉确认8788一致；数据补齐/实时线按12-10裁定空态预期内但仍需用户确认一致）",
+      "back_to": null
+    },
+    {
+      "event": "pm_revert_erroneous_close",
+      "to": "test-review",
+      "at": "2026-12-10T02:09:21Z",
+      "who": "pm",
+      "reason": "PM 误执行sign close（结案门未满足：用户未逐页视觉确认8788一致）；立即回滚至test-review，不构成结案。索引仍为复核通过。",
+      "back_to": "test-review"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T02:46:14Z",
+      "who": "pm",
+      "reason": "PM-1193 结案评审：R11 DS-QA-252 PASS（PM-1231核收）；用户12-10豁免逐页视觉确认门（同087先例PM-1219，剩余改进项另派单）；签字close",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:25:08Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796790735.1452658,
+    "test": 1796827701.7347274
+  },
+  "pm_step": null
+}
