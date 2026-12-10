@@ -1808,3 +1808,45 @@
 {"at": "2026-12-10T13:15:01Z", "task": "DS-DE-291", "event": "hold_resolved"}
 {"at": "2026-12-10T13:20:02Z", "task": "DS-DE-291", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-10T13:20:07Z", "task": "DS-DE-291", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"}
+{"at": "2026-12-10T13:28:19Z", "task": "DS-DE-294", "event": "create", "index_row": 615}
+{"at": "2026-12-10T13:28:42Z", "task": "DS-DE-294", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T13:29:19Z", "task": "DS-DE-294", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-10T13:29:19Z", "task": "DS-DE-294", "event": "hold_resolved"}
+{"at": "2026-12-10T13:29:31Z", "task": "DS-DE-294", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1272 · 2026-12-10 · DS-DE-294（#482 P-10 门①④）已派发：fzline体积测算+逐笔源能力）"]}
+{"at": "2026-12-10T13:29:46Z", "task": "DS-DE-294", "event": "sync_from_index[执行中]", "to": "dev"}
+{"at": "2026-12-10T13:29:46Z", "task": "DS-DE-294", "event": "hold_resolved"}
+{"at": "2026-12-10T13:29:46Z", "task": "DS-DE-294", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-10T13:35:02Z", "task": "DS-AR-070", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-070*.md"]}
+{"at": "2026-12-10T13:35:02Z", "task": "DS-AR-071", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-071*.md"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-AR-072", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-072*.md"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-244", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-244*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-244*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-256", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-256*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-256*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-267", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-267*.md"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-268", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-268*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-268*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-269", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-269*.md"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-270", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-270*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-270*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-271", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-271*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-271*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-272", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-272*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-272*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-273", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-273*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-273*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-274", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-274*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-274*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-275", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-275*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-275*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-277", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-277*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-277*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-278", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-278*.md"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-279", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-279*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-279*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-280", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-280*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-280*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-281", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-281*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-281*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-282", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-282*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-282*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-283", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-283*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-283*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-284", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-284*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-284*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-285", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-285*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-285*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:07Z", "task": "DS-DE-286", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-286*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-286*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:07Z", "task": "DS-DE-287", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-287*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-287*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:07Z", "task": "DS-DE-288", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-288*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-288*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T14:00:45Z", "task": "DS-DE-294", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-10T14:00:45Z", "task": "DS-DE-294", "event": "hold_resolved"}
+{"at": "2026-12-10T14:02:02Z", "task": "DS-DE-294", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM核对闭环受理：交付件11,530B首行真写、data/dsde294/7件全非零、raw实测9,651文件/6.426GB/200.8M行与交付逐位一致、分钟线库只读URI+query_only未全表扫", "back_to": null}
+{"at": "2026-12-10T14:02:12Z", "task": "DS-DE-294", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM粗评PASS（E1体积测算四节齐全可复算：raw 9,651文件/6.426GB/200.8M行PM亲测逐位一致；E2逐笔源能力盘点：5m-K判定+AR-014独立复核确认+本机无真逐笔/五档源；E3只读约束实证；E4交付件落盘）；R11不适用纯文档只读PM核对闭环", "back_to": null}
+{"at": "2026-12-10T14:02:27Z", "task": "DS-DE-294", "event": "sign_rejected", "exit": 2, "detail": "⛔ 五步不可压缩/跳步：当前态 pm-review 应签子步「r11」，收到「close」（子步序 accept→review→r11→test→close）"}
+{"at": "2026-12-10T14:02:44Z", "task": "DS-DE-294", "event": "pm_r11_exempt", "to": "test-review", "who": "pm", "reason": "R11不适用（纯文档只读，05§四 PM核对闭环，同DS-DE-292 #610先例——索引备注命中免复核关键词），免复核通道直进待结案", "back_to": null, "exempt_basis": "索引备注命中免复核关键词「核对闭环」"}
+{"at": "2026-12-10T14:02:51Z", "task": "DS-DE-294", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM结案评审通过（对照E1~E4：raw 9,651文件/6.426GB/200.8M行PM亲测逐位一致、5m-K判定+AR-014复核确认、本机无真逐笔/五档源、只读约束实证）；R11不适用PM核对闭环", "back_to": null}
+{"at": "2026-12-10T14:02:52Z", "task": "DS-DE-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「执行中」——视为漂移，停单"]}

@@ -1,0 +1,77 @@
+{
+  "task_id": "DS-DE-294",
+  "index_row": 615,
+  "role": "DE",
+  "line": "DS",
+  "title": "fzline体积测算报告+逐笔源能力只读核实→#482 P-10门①④",
+  "state": "done",
+  "created_at": "2026-12-10T13:28:19Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T13:28:19Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T13:29:19Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T13:29:46Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T14:00:45Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T14:02:02Z",
+      "who": "pm",
+      "reason": "PM核对闭环受理：交付件11,530B首行真写、data/dsde294/7件全非零、raw实测9,651文件/6.426GB/200.8M行与交付逐位一致、分钟线库只读URI+query_only未全表扫",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T14:02:12Z",
+      "who": "pm",
+      "reason": "PM粗评PASS（E1体积测算四节齐全可复算：raw 9,651文件/6.426GB/200.8M行PM亲测逐位一致；E2逐笔源能力盘点：5m-K判定+AR-014独立复核确认+本机无真逐笔/五档源；E3只读约束实证；E4交付件落盘）；R11不适用纯文档只读PM核对闭环",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_exempt",
+      "to": "test-review",
+      "at": "2026-12-10T14:02:44Z",
+      "who": "pm",
+      "reason": "R11不适用（纯文档只读，05§四 PM核对闭环，同DS-DE-292 #610先例——索引备注命中免复核关键词），免复核通道直进待结案",
+      "back_to": null,
+      "exempt_basis": "索引备注命中免复核关键词「核对闭环」"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T14:02:51Z",
+      "who": "pm",
+      "reason": "PM结案评审通过（对照E1~E4：raw 9,651文件/6.426GB/200.8M行PM亲测逐位一致、5m-K判定+AR-014复核确认、本机无真逐笔/五档源、只读约束实证）；R11不适用PM核对闭环",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T14:05:09Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [
+      "读③ 索引「结案」无 复核报告-*DS-DE-294*，但索引备注命中免复核关键词「核对闭环」 → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除"
+    ],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796909386.7118738
+  },
+  "pm_step": null
+}
