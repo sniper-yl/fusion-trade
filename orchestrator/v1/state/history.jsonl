@@ -1768,3 +1768,15 @@
 {"at": "2026-12-10T10:18:24Z", "task": "SL-DEV-055", "event": "hold_resolved"}
 {"at": "2026-12-10T10:26:08Z", "task": "SL-DEV-054", "event": "stage_done[dev]", "to": "pm-review"}
 {"at": "2026-12-10T10:26:08Z", "task": "SL-DEV-054", "event": "hold_resolved"}
+{"at": "2026-12-10T10:29:40Z", "task": "SL-DEV-054", "event": "pm_accept", "to": "pm-review", "who": "gk", "reason": "守门人受理+粗评 PASS 档①+派 R11：独立实测 40 单测/36 回归/5 组论文对拍全过、指纹 c5c494d1 重算一致、N=135 台账机械读取+缺台账 exit3、R1~R3 反例 PASS、opt-in 默认关+六门槛零改、只读 URI+零写路径、两份 JSON 重跑逐字复现。粗评文件+复核单 SL-QA-122 派测试/质量独立复核，gate 复裁待报告。", "back_to": null}
+{"at": "2026-12-10T10:29:40Z", "task": "SL-DEV-054", "event": "pm_reviewed", "to": "pm-review", "who": "gk", "reason": "守门人受理+粗评 PASS 档①+派 R11：独立实测 40 单测/36 回归/5 组论文对拍全过、指纹 c5c494d1 重算一致、N=135 台账机械读取+缺台账 exit3、R1~R3 反例 PASS、opt-in 默认关+六门槛零改、只读 URI+零写路径、两份 JSON 重跑逐字复现。粗评文件+复核单 SL-QA-122 派测试/质量独立复核，gate 复裁待报告。", "back_to": null}
+{"at": "2026-12-10T10:29:40Z", "task": "SL-DEV-054", "event": "pm_r11_dispatched", "to": "test", "who": "gk", "reason": "守门人受理+粗评 PASS 档①+派 R11：独立实测 40 单测/36 回归/5 组论文对拍全过、指纹 c5c494d1 重算一致、N=135 台账机械读取+缺台账 exit3、R1~R3 反例 PASS、opt-in 默认关+六门槛零改、只读 URI+零写路径、两份 JSON 重跑逐字复现。粗评文件+复核单 SL-QA-122 派测试/质量独立复核，gate 复裁待报告。", "back_to": null}
+{"at": "2026-12-10T10:29:40Z", "task": "SL-DEV-054", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-10T10:30:03Z", "task": "SL-DEV-054", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 SL-312 · 2026-12-10 · SL-DEV-054 粗评 PASS 档①、派 R11 SL-QA-122（守门人））"]}
+{"at": "2026-12-10T10:35:02Z", "task": "DS-DE-293", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-256 · 2026-12-10 · DS-QA-264 DS-DE-293（六大数据源补齐）R11 独立复核 PASS（测试/）"]}
+{"at": "2026-12-10T10:40:02Z", "task": "DS-DE-293", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-256 · 2026-12-10 · DS-QA-264 DS-DE-293（六大数据源补齐）R11 独立复核 PASS（测试/）"]}
+{"at": "2026-12-10T10:40:42Z", "task": "DS-DE-293", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-10T10:40:42Z", "task": "DS-DE-293", "event": "hold_resolved"}
+{"at": "2026-12-10T10:40:42Z", "task": "DS-DE-293", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-10T10:40:47Z", "task": "DS-DE-293", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1266 结案评审：对照 R11 DS-QA-264 独立复核报告 PASS（QA-256，18:33，晚于派单18:16满足R11.1）——E1~E6全过、9表行数131543/4234/231083/8736/545/66/20/43/43逐表吻合、既有58表逐行sha256差异0、quick_check=ok、缺口kth/message_holders_ticker按派单§三标注+优雅降级非造数不判FAIL、web/server.py零改动、483点重算逐点一致、红线0约束0；粗评PM-1263 PASS；结案号PM-1245", "back_to": null}
+{"at": "2026-12-10T10:40:47Z", "task": "DS-DE-293", "event": "hold_resolved"}

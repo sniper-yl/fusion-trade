@@ -1,0 +1,84 @@
+{
+  "task_id": "DS-DE-293",
+  "index_row": 614,
+  "role": "DE",
+  "line": "DS",
+  "title": "",
+  "state": "done",
+  "created_at": "2026-12-10T02:55:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:55:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:58:21Z",
+      "who": "pm",
+      "reason": "PM-1240 立派发"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:18Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发确认·三读证据匹配(level1=已派发)·task card sync"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T09:28:30Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T10:11:30Z",
+      "who": "pm",
+      "reason": "PM-1263 受理检查通过：交付件 首行为「# 交付：<单号> · 六大数据源补齐」非拷贝，§三必答齐（数据口径声明 L18 / 指标来源声明 L28 / 未成交·未执行记录 L32，param_scan_results 的 n_unfilled 原样留档）；E5 六张件（变更清单+魔改补偿+审计留痕+日志规范+布防方案+数据源补齐）逐件在位；取证 data/dsde293/ 11 件零空 + 写前快照 4.4GB 备份在位；流程合规：DONE 由执行方自落盘、卡片 dev→pm-review/accept，PM 未代写。流程合规性通过，交粗评。",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T10:14:37Z",
+      "who": "pm",
+      "reason": "PM-1263 粗评 PASS（自查·非独立复核）：粗评件 虚拟团队/流转/粗评-<单号>-六大数据源补齐-PM.md 已落盘。E1~E6 全过：PM 亲核只读复算 9 张新表行数与交付件声明逐项吻合（131543/4234/231083/8736/545/66/20/43/43）、既有 58 表写前写后逐表逐行 sha256 差异=0、quick_check=ok、reconciliation verdict=PASS 且 existing_tables_changed=[]、取证 11 件零空、血缘列 source_tag/caliber_note/ingested_at 在位、web/server.py 0 行改动；缺口 2 项（kth 点位、message_holders_ticker）按 §三 E1「缺失→标注/优雅降级、非造数」处置，判通过不判不通过。遗留挂账：新契约 7 端点待接入（不在本单范围）、param_scan_results 的 n_unfilled 原样留档。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T10:14:41Z",
+      "who": "pm",
+      "reason": "PM-1263 派 R11：R11 适用（写库建表，05 §四；派单 §四 预取 DS-QA-264），判据取本单 §三 E1~E6 + 粗评件口径（未改判据）；QA 须独立实证（库内只读复算行数、58 表零改动对账、端点契约核对），PASS/FAIL 必附命令与输出；E1 缺口 2 项（kth 点位、message_holders_ticker）按「标注+优雅降级、非造数」判，不因缺口本身判 FAIL，但发现造数/静默填 0/改动既有表即判 FAIL",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-10T10:40:42Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T10:40:47Z",
+      "who": "pm",
+      "reason": "PM-1266 结案评审：对照 R11 DS-QA-264 独立复核报告 PASS（QA-256，18:33，晚于派单18:16满足R11.1）——E1~E6全过、9表行数131543/4234/231083/8736/545/66/20/43/43逐表吻合、既有58表逐行sha256差异0、quick_check=ok、缺口kth/message_holders_ticker按派单§三标注+优雅降级非造数不判FAIL、web/server.py零改动、483点重算逐点一致、红线0约束0；粗评PM-1263 PASS；结案号PM-1245",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:41:05Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796880776.160367,
+    "test": 1796897681.9858072
+  },
+  "pm_step": null
+}
