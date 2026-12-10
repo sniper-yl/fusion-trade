@@ -72,7 +72,7 @@ export interface AppState {
 // ============ Action 类型 ============
 
 export type AppAction =
-  | { type: 'SELECT_STOCK'; code: string; source?: 'sidebar' | 'chart' | 'trade' | 'search' }
+  | { type: 'SELECT_STOCK'; code: string; source?: 'sidebar' | 'chart' | 'trade' | 'search' | 'table' }
   | { type: 'SET_DRAWER_OPEN'; open: boolean }
   | { type: 'SET_DRAWER_TAB'; tab: DrawerTab }
   | { type: 'SET_ACTIVE_TAB'; tab: MainTab }

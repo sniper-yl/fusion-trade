@@ -199,26 +199,6 @@ export const TopBar: React.FC = () => {
           </Dropdown>
         </div>
 
-        {/* DS-DEV-039 X-2：全局数据新鲜度状态条（四时间；陈旧按 ui-config dataStaleWarnDays 标黄） */}
-        <div className="freshness-bar" role="status" aria-label="数据新鲜度状态">
-          <span className="freshness-item">
-            数据截止 <b>{freshness?.dataThrough ?? '—'}</b>
-          </span>
-          <span className="freshness-item">
-            派生表 <b className={staleFlag ? 'stale' : ''}>{freshness?.derivedLimitThrough ?? '—'}</b>
-            {/* DS-DEV-061 病灶②：staleFlag 真但日期为 null 时禁「未更新至 —」悬空——整行隐藏 */}
-            {staleFlag && freshness?.derivedLimitThrough
-              ? <i className="stale-note">未更新至 {freshness.derivedLimitThrough}</i>
-              : null}
-          </span>
-          <span className="freshness-item">
-            上次同步 <b>{lastSync ?? '—'}</b>
-          </span>
-          <span className="freshness-item">
-            上次入库 <b>{lastIngest ?? '—'}</b>
-          </span>
-        </div>
-
         {/* DS-DEV-042 GL-5：全局日期锚点（原型 .date-anchor：所有页签共享「查看哪一天」；点击切换日期；UI_CONFIG.dateAnchor='latest' 时不消费） */}
         {UI_CONFIG.dateAnchor !== 'latest' && (
           <div className="date-anchor-wrapper" aria-label="全局日期锚点">
@@ -242,6 +222,26 @@ export const TopBar: React.FC = () => {
             </button>
           </Dropdown>
         </div>
+      </div>
+
+      {/* DS-DEV-086R：数据新鲜度状态条改为顶栏独立一行（不再与二级 Tab 争宽，修「二级菜单错行」） */}
+      <div className="freshness-bar" role="status" aria-label="数据新鲜度状态">
+        <span className="freshness-item">
+          数据截止 <b>{freshness?.dataThrough ?? '—'}</b>
+        </span>
+        <span className="freshness-item">
+          派生表 <b className={staleFlag ? 'stale' : ''}>{freshness?.derivedLimitThrough ?? '—'}</b>
+          {/* DS-DEV-061 病灶②：staleFlag 真但日期为 null 时禁「未更新至 —」悬空——整行隐藏 */}
+          {staleFlag && freshness?.derivedLimitThrough
+            ? <i className="stale-note">未更新至 {freshness.derivedLimitThrough}</i>
+            : null}
+        </span>
+        <span className="freshness-item">
+          上次同步 <b>{lastSync ?? '—'}</b>
+        </span>
+        <span className="freshness-item">
+          上次入库 <b>{lastIngest ?? '—'}</b>
+        </span>
       </div>
 
       {/* 全局股票搜索弹窗 */}

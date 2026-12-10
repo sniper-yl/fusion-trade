@@ -787,7 +787,8 @@ def signals_api(date: str = ""):
         if target:
             rows = conn.execute(
                 """SELECT id, ts, code, signal_type, confidence, trigger_factor,
-                          position_suggestion, source
+                          position_suggestion, source,
+                          outcome, fwd_ret_5d, fwd_ret_10d, signal_price, cur_price, batch
                    FROM signals
                    WHERE date(ts) = ?
                    ORDER BY id ASC""",
@@ -804,7 +805,43 @@ def signals_api(date: str = ""):
             "trigger_factor": r[5],
             "position_suggestion": None if r[6] is None else round(float(r[6]), 6),
             "source": r[7],
+            # DS-DE-287：信号结果回填字段（事实字段；NULL=数据不足，如实不填 0）
+            "outcome": r[8],
+            "fwd_ret_5d": None if r[9] is None else round(float(r[9]), 6),
+            "fwd_ret_10d": None if r[10] is None else round(float(r[10]), 6),
+            "signal_price": None if r[11] is None else round(float(r[11]), 4),
+            "cur_price": None if r[12] is None else round(float(r[12]), 4),
+            "batch": r[13],
         } for r in rows]
+
+        # DS-DE-287：命中率 KPI（全表累计口径，NULL 不参统计；原型 SG2 口径：
+        # 命中=前向+3%、卖出正确=跌>3%、卖飞=卖出后 5 日仍涨）
+        kpi = conn.execute(
+            """SELECT
+                 COUNT(*) AS n_total,
+                 SUM(outcome IS NOT NULL) AS n_judged,
+                 SUM(fwd_ret_5d IS NOT NULL) AS n_fwd5,
+                 SUM(outcome = '命中') AS n_hit,
+                 AVG(CASE WHEN fwd_ret_5d IS NOT NULL THEN fwd_ret_5d END) AS avg_fwd5,
+                 SUM(signal_type = 'sell' AND outcome IS NOT NULL) AS n_sell_judged,
+                 SUM(signal_type = 'sell' AND outcome = '命中') AS n_sell_correct,
+                 SUM(signal_type = 'sell' AND fwd_ret_5d IS NOT NULL AND fwd_ret_5d > 0) AS n_sell_fly
+               FROM signals"""
+        ).fetchone()
+
+        def _rate(num, den):
+            return round(num / den, 4) if den else None
+
+        n_total, n_judged, n_fwd5, n_hit, avg_fwd5, n_sell_j, n_sell_ok, n_sell_fly = kpi
+
+        # DS-DEV-086：5 日前向收益分布（fwdhist 实例）取数——与 summary 同口径（全表已回填行，
+        # 按 id 倒序近 500 条；当前批次多数未到期，单取当日 items 会恒为空）
+        fwd_rows = conn.execute(
+            """SELECT fwd_ret_5d FROM signals
+               WHERE fwd_ret_5d IS NOT NULL
+               ORDER BY id DESC LIMIT 500"""
+        ).fetchall()
+        fwd_items = [{"fwd_ret_5d": round(float(r[0]), 6)} for r in fwd_rows]
 
         return {
             "data_date": data_date,
@@ -813,6 +850,18 @@ def signals_api(date: str = ""):
             "data_date_lag": _trade_days_between(conn, data_date, last_trade) if data_date else None,
             "count": len(items),
             "items": items,
+            # DS-DEV-086：fwdhist 分布取数（全表已回填 fwd_ret_5d，仅供 5 日收益分布图）
+            "fwd_items": fwd_items,
+            # DS-DE-287 命中率统计（NULL 不参统计；n_judged=0 时比率 None → UI 如实空态）
+            "summary": {
+                "n_total": n_total,
+                "n_judged": n_judged or 0,
+                "n_fwd5": n_fwd5 or 0,
+                "hit_rate_5d": _rate(n_hit or 0, n_judged or 0),
+                "avg_fwd_ret_5d": None if avg_fwd5 is None else round(float(avg_fwd5), 6),
+                "sell_correct_rate": _rate(n_sell_ok or 0, n_sell_j or 0),
+                "sell_fly_rate": _rate(n_sell_fly or 0, n_sell_j or 0),
+            },
             "verification_status": UNVERIFIED,
         }
     finally:
@@ -1623,30 +1672,30 @@ def nav_modules():
     结构 {modules: [{key, title, desc, subs: [{key, label}]}]}；6 模块 16 子页。
     """
     modules = [
-        {"key": "dash", "title": "看板", "desc": "情绪与梯队概览", "subs": [
+        {"key": "dash", "title": "看板", "desc": "市场 · 情绪 · 梯队", "subs": [
             {"key": "mkt", "label": "市场总览"},
             {"key": "ladder", "label": "连板梯队"},
             {"key": "sec", "label": "板块与自选"},
         ]},
-        {"key": "watch", "title": "选股", "desc": "模型批次与因子", "subs": [
+        {"key": "watch", "title": "选股", "desc": "Top20 · 批次 · 因子", "subs": [
             {"key": "top", "label": "模型批次"},
             {"key": "cmp", "label": "批次对比与因子"},
         ]},
-        {"key": "live", "title": "实盘", "desc": "持仓与交易监控", "subs": [
+        {"key": "live", "title": "实盘", "desc": "持8 · 盈亏 · 监控", "subs": [
             {"key": "pos", "label": "持仓"},
             {"key": "attr", "label": "盈亏与风险"},
             {"key": "trade", "label": "交易与监控"},
         ]},
-        {"key": "bt", "title": "验证", "desc": "回测与信号", "subs": [
+        {"key": "bt", "title": "回测验证", "desc": "回测 · 信号 · 模拟", "subs": [
             {"key": "perf", "label": "回测绩效与参数"},
             {"key": "siglib", "label": "信号库"},
             {"key": "paper", "label": "模拟盘"},
         ]},
-        {"key": "data", "title": "数据全景", "desc": "总览与质检", "subs": [
+        {"key": "data", "title": "数据全景", "desc": "16 数据集 · 8 任务", "subs": [
             {"key": "ov", "label": "总览与调度"},
             {"key": "qc", "label": "质检与新鲜度"},
         ]},
-        {"key": "set", "title": "设置", "desc": "参数与显示", "subs": [
+        {"key": "set", "title": "设置", "desc": "数据 · 交易 · 显示", "subs": [
             {"key": "dp", "label": "数据与质检"},
             {"key": "tp", "label": "交易与风控"},
             {"key": "ui", "label": "显示与交互"},
@@ -1735,6 +1784,488 @@ def zhaban_pool(date: str = ""):
         target, items = (date or "").strip(), []
     conn.close()
     return {"trade_date": target, "count": len(items), "items": items, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/names")
+def name_map(codes: str = ""):
+    """DS-DEV-086 代码→名称/所属行业映射（只读）：stock_meta.name + stock_industry.sw_l1。
+
+    codes=逗号分隔代码列表（上限 300，超出截断如实标注）；无命中的代码不进返回体
+    （前端按「—」口径兜底）。mode=ro 零写；无 code 参数返回空映射不报错。
+    """
+    raw = [c.strip() for c in (codes or "").split(",") if c.strip()]
+    truncated = len(raw) > 300
+    raw = raw[:300]
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    items: dict = {}
+    try:
+        if raw:
+            qs = ",".join("?" for _ in raw)
+            rows = conn.execute(
+                f"""SELECT m.code, m.name, i.sw_l1
+                    FROM stock_meta m LEFT JOIN stock_industry i ON i.code = m.code
+                    WHERE m.code IN ({qs})""",
+                tuple(raw),
+            ).fetchall()
+            items = {r["code"]: {"name": r["name"], "industry": r["sw_l1"]} for r in rows}
+    except Exception:
+        items = {}
+    finally:
+        conn.close()
+    return {"count": len(items), "items": items, "truncated": truncated, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/market/dist")
+def market_dist():
+    """DS-DEV-086 全A涨跌幅分布（只读）：最新两交易日 stock_daily 收盘价实算 pct_chg。
+
+    8 档分桶（<-5/-5~-3/-3~-1/-1~0/0~1/1~3/3~5/>5%）+ 涨/平/跌家数 + 平均涨跌/中位数（涨/跌）。
+    prev_close 缺失的个股如实剔除（不计入任何桶，禁填 0）；asof=最新交易日如实标注。
+    mode=ro 零写。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        asof = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()[0]
+        prev = conn.execute(
+            "SELECT MAX(trade_date) FROM stock_daily WHERE trade_date < ?", (asof,)
+        ).fetchone()[0] if asof else None
+        if not asof or not prev:
+            return {"asof": asof, "count": 0, "buckets": [], "up": None, "flat": None, "down": None,
+                    "avg_chg": None, "median_up": None, "median_down": None, "verification_status": UNVERIFIED}
+        rows = conn.execute(
+            """SELECT c.code, c.close AS cur, p.close AS prev
+               FROM stock_daily c JOIN stock_daily p ON p.code = c.code AND p.trade_date = ?
+               WHERE c.trade_date = ? AND p.close > 0""",
+            (prev, asof),
+        ).fetchall()
+    except Exception:
+        return {"asof": None, "count": 0, "buckets": [], "up": None, "flat": None, "down": None,
+                "avg_chg": None, "median_up": None, "median_down": None, "verification_status": UNVERIFIED}
+    finally:
+        conn.close()
+    edges = [(-0.05, None), (-0.03, -0.05), (-0.01, -0.03), (0.0, -0.01),
+             (0.01, 0.0), (0.03, 0.01), (0.05, 0.03), (None, 0.05)]
+    labels = ["<-5%", "-5~-3%", "-3~-1%", "-1~0%", "0~1%", "1~3%", "3~5%", ">5%"]
+    chgs = [(r["cur"] / r["prev"] - 1) for r in rows]
+    buckets = []
+    for (hi, lo), lb in zip(edges, labels):
+        n = sum(1 for v in chgs if (lo is None or v >= lo) and (hi is None or v < hi))
+        buckets.append({"label": lb, "count": n})
+    ups = [v for v in chgs if v > 0]
+    downs = [v for v in chgs if v < 0]
+    flats = [v for v in chgs if v == 0]
+    med = lambda xs: (sorted(xs)[len(xs) // 2] if xs else None)  # noqa: E731
+    return {
+        "asof": asof, "prev_date": prev, "count": len(chgs),
+        "buckets": buckets,
+        "up": len(ups), "flat": len(flats), "down": len(downs),
+        "avg_chg": (sum(chgs) / len(chgs)) if chgs else None,
+        "median_up": med(ups), "median_down": med(downs),
+        "verification_status": UNVERIFIED,
+    }
+
+
+# ----------------------------------------------------------------------------
+# DS-DEV-293：KPI/分布下钻个股列表（只读 stock_daily + stock_meta；分页限流）
+# ----------------------------------------------------------------------------
+DIST_EDGES = [(-0.05, None), (-0.03, -0.05), (-0.01, -0.03), (0.0, -0.01),
+              (0.01, 0.0), (0.03, 0.01), (0.05, 0.03), (None, 0.05)]
+DIST_LABELS = ["<-5%", "-5~-3%", "-3~-1%", "-1~0%", "0~1%", "1~3%", "3~5%", ">5%"]
+
+
+@app.get("/api/market/stocks")
+def market_stocks(group: str = "all", label: str = "", limit: int = 100,
+                  offset: int = 0, sample: int = 0, date: str = ""):
+    """按 KPI 组/涨跌档返回个股（排名+价格+重要性=成交额），分页 ≤200/次。
+
+    group: all|up|down|flat|amount；label: 8 档之一（与 /api/market/dist 同口径）。
+    sample=1：空集合降级用均匀抽样（隔 N 取 1），仅供用户体验，标注「样本不足仅供参考」。
+    缺失 prev_close 的个股剔除（禁填 0）；只读 mode=ro。
+    """
+    n = max(1, min(int(limit or 100), 200))
+    off = max(0, int(offset or 0))
+    conn = prod_ro()
+    try:
+        asof = date or conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()[0]
+        prev = conn.execute("SELECT MAX(trade_date) FROM stock_daily WHERE trade_date < ?", (asof,)).fetchone()[0] if asof else None
+        if not asof or not prev:
+            return {"asof": asof, "prev_date": prev, "total": 0, "items": [],
+                    "group": group, "label": label, "verification_status": UNVERIFIED}
+        rows = conn.execute(
+            """SELECT c.code, c.close AS cur, p.close AS prev, c.amount, c.volume,
+                      m.name AS name
+               FROM stock_daily c
+               JOIN stock_daily p ON p.code = c.code AND p.trade_date = ?
+               LEFT JOIN stock_meta m ON m.code = c.code
+               WHERE c.trade_date = ? AND p.close > 0""",
+            (prev, asof)).fetchall()
+    finally:
+        conn.close()
+    items = []
+    for r in rows:
+        pct = r["cur"] / r["prev"] - 1
+        items.append({"code": r["code"], "name": r["name"], "close": round(r["cur"], 4),
+                      "pct": round(pct, 6), "amount": r["amount"], "volume": r["volume"]})
+    if label:
+        try:
+            i = DIST_LABELS.index(label)
+            hi, lo = DIST_EDGES[i]
+            items = [x for x in items if (lo is None or x["pct"] >= lo) and (hi is None or x["pct"] < hi)]
+        except ValueError:
+            items = []
+    elif group == "up":
+        items = [x for x in items if x["pct"] > 0]
+    elif group == "down":
+        items = [x for x in items if x["pct"] < 0]
+    elif group == "flat":
+        items = [x for x in items if x["pct"] == 0]
+    elif group == "limit_up":
+        items = [x for x in items if x["pct"] >= 0.098]
+    elif group == "limit_down":
+        items = [x for x in items if x["pct"] <= -0.098]
+    if group == "amount" or (not label and group == "all"):
+        items.sort(key=lambda x: (x["amount"] or 0), reverse=True)
+    else:
+        items.sort(key=lambda x: x["pct"], reverse=True)
+    total = len(items)
+    avg_pct = (sum(x["pct"] for x in items) / total) if total else None
+    sum_amount = sum((x["amount"] or 0) for x in items) if total else None
+    if sample:
+        step = max(1, total // n) if total else 1
+        items = items[::step]
+        off = 0
+    page = items[off:off + n]
+    out = []
+    for i, x in enumerate(page):
+        out.append({**x, "rank": off + i + 1})
+    return {"asof": asof, "prev_date": prev, "total": total, "offset": off, "limit": n,
+            "avg_pct": avg_pct, "sum_amount": sum_amount,
+            "group": group, "label": label, "sampled": bool(sample), "items": out,
+            "caption": "个股=stock_daily 最新两日收盘实算；重要性=成交额；缺失 prev 已剔除（禁填 0）",
+            "verification_status": UNVERIFIED}
+
+
+# ----------------------------------------------------------------------------
+# DS-DEV-292：指数/板块 K 线（只读本地库；板块点位未采集 → 显式状态不画假线）
+# ----------------------------------------------------------------------------
+INDEX_K_MAP = {
+    "000001.SH": "sh000001", "399001.SZ": "sz399001", "899050.BJ": "bj899050",
+    "000300.SH": "sh000300", "000905.SH": "sh000905", "000852.SH": "sh000852",
+    "csi932000": "csi932000",
+}
+
+
+def _index_k_code(code: str) -> str | None:
+    c = (code or "").strip()
+    if c in INDEX_K_MAP:
+        return INDEX_K_MAP[c]
+    if c.startswith(("sh", "sz", "bj", "csi")):
+        return c
+    return None
+
+
+@app.get("/api/indicator/index_K")
+def indicator_index_k(code: str, limit: int = 180):
+    """指数日 K（点/开/高/低/收/量），只读 store_sys_benchmark.index_benchmark。
+
+    code 支持 000001.SH 等展示码或 sh000001 等库内码；未知/无数据：200 + items=[]（不造数）。
+    """
+    idx_code = _index_k_code(code)
+    n = max(1, min(int(limit or 180), 1000))
+    if not idx_code:
+        return {"code": code, "index_code": None, "name": None, "items": [],
+                "reason": "未知指数代码（支持 000001.SH/399001.SZ/899050.BJ/000300.SH/000905.SH/000852.SH/csi932000）",
+                "verification_status": UNVERIFIED}
+    conn = sqlite3.connect("file:data/store_sys_benchmark.db?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only=ON")
+    try:
+        rows = [dict(r) for r in conn.execute("""
+            SELECT * FROM (
+              SELECT trade_date, open, high, low, close, volume, index_name, vendor, as_of
+              FROM index_benchmark WHERE index_code=? ORDER BY trade_date DESC LIMIT ?
+            ) ORDER BY trade_date ASC
+        """, (idx_code, n)).fetchall()]
+    except Exception:
+        rows = []
+    conn.close()
+    items = [{
+        "trade_date": r["trade_date"],
+        "open": r["open"], "high": r["high"], "low": r["low"], "close": r["close"],
+        "volume": r["volume"],
+    } for r in rows]
+    name = rows[-1]["index_name"] if rows else None
+    as_of = rows[-1]["as_of"] if rows else None
+    vendor = rows[-1]["vendor"] if rows else None
+    return {"code": code, "index_code": idx_code, "name": name, "items": items,
+            "count": len(items), "as_of": as_of, "vendor": vendor,
+            "caption": "数据源：本地指数基准库 store_sys_benchmark.index_benchmark（只读）· 换手率无字段显 —",
+            "verification_status": UNVERIFIED}
+
+
+@app.get("/api/sector/K")
+def sector_k(code: str = "", name: str = "", limit: int = 180):
+    """板块 K 线：zs_index 仅块元数据，点位序列尚未采集 → 返回空 + 显式状态。
+
+    不画假线、不填空；UI 用「本周数据非空心 / 尚未开始采集」模板指明缺口去向。
+    """
+    if not (code or name):
+        raise HTTPException(status_code=400, detail="code 或 name 至少一项")
+    conn = prod_ro()
+    row = None
+    try:
+        if code:
+            row = conn.execute(
+                "SELECT block_code, block_name, source_tag, snapshot_date FROM zs_index WHERE block_code=? LIMIT 1",
+                (code,)).fetchone()
+        if row is None and name:
+            row = conn.execute(
+                "SELECT block_code, block_name, source_tag, snapshot_date FROM zs_index WHERE block_name=? LIMIT 1",
+                (name,)).fetchone()
+    except Exception:
+        row = None
+    conn.close()
+    meta = dict(row) if row else None
+    return {"code": code or (meta or {}).get("block_code"),
+            "name": name or (meta or {}).get("block_name"),
+            "items": [], "count": 0, "status": "not_collected",
+            "message": "板块点位序列尚未开始采集（本周数据非空心占位）——缺口去向：数据工程补齐后本接口直接升级，不填空、不画假线",
+            "meta": meta, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/sector/heat")
+def sector_heat():
+    """DS-DEV-086 板块热力（只读）：daily_market_cap 最新日流通市值 × stock_industry.sw_l1 聚合。
+
+    面积=行业流通市值合计（真实数据）；涨跌幅维度库内无板块点位，前端以中性色如实呈现（禁造涨跌色）。
+    asof=daily_market_cap 最新交易日如实标注；无数据空数组。mode=ro 零写。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        asof = conn.execute("SELECT MAX(trade_date) FROM daily_market_cap").fetchone()[0]
+        rows = conn.execute(
+            """SELECT COALESCE(i.sw_l1, '未分类') AS industry,
+                      SUM(m.circulating_mv) AS total_mv, COUNT(*) AS n
+               FROM daily_market_cap m LEFT JOIN stock_industry i ON i.code = m.code
+               WHERE m.trade_date = ?
+               GROUP BY industry ORDER BY total_mv DESC""",
+            (asof,),
+        ).fetchall() if asof else []
+        items = [{"industry": r["industry"], "total_mv": r["total_mv"], "n": r["n"]} for r in rows]
+    except Exception:
+        asof, items = None, []
+    finally:
+        conn.close()
+    return {"asof": asof, "count": len(items), "items": items, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/sector/quad")
+def sector_quad():
+    """DS-DE-288 `dash:sec:quad`：行业 5 日涨幅 × 主力资金流（只读真实源）。
+
+    - ret_5d：个股近 5 个开市日涨幅（D vs D-5 close）按行业做等权平均；
+      行业=stock_industry.sw_l1；无法同时取到 D/D-5 正收盘的个股剔除，不补数。
+    - fund_flow：同一 industry 在 `fund_flow_asof` 的 stock_l4_fund_flow_eastmoney.main_net_inflow 合计；
+      `fund_flow_asof`=不晚于 stock_daily 最新日的最新资金流日；无资金流返回 null，不填 0。
+    - `x`=ret_5d，`y`=fund_flow；另给 `x_pct`=ret_5d*100、`fund_flow_yi`=fund_flow/1e8 便于前端。
+    mode=ro 零写；空源返回 items=[]。
+    """
+    conn = prod_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        asof = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()[0]
+        if not asof:
+            return {"asof": None, "base_date": None, "fund_flow_asof": None, "count": 0, "items": [],
+                    "source": "stock_daily + stock_l4_fund_flow_eastmoney + stock_industry",
+                    "verification_status": UNVERIFIED}
+
+        calendar = [r[0] for r in conn.execute(
+            "SELECT trade_date FROM trade_calendar WHERE is_open=1 AND trade_date <= ? "
+            "ORDER BY trade_date DESC LIMIT 6", (asof,)
+        ).fetchall()]
+        if len(calendar) < 6:
+            calendar = [r[0] for r in conn.execute(
+                "SELECT DISTINCT trade_date FROM stock_daily WHERE trade_date <= ? "
+                "ORDER BY trade_date DESC LIMIT 6", (asof,)
+            ).fetchall()]
+        base_date = calendar[5] if len(calendar) >= 6 else None
+
+        cur_rows = conn.execute(
+            "SELECT code, close FROM stock_daily WHERE trade_date=? AND close IS NOT NULL AND close > 0",
+            (asof,),
+        ).fetchall() if base_date else []
+        base_rows = conn.execute(
+            "SELECT code, close FROM stock_daily WHERE trade_date=? AND close IS NOT NULL AND close > 0",
+            (base_date,),
+        ).fetchall() if base_date else []
+        cur = {r["code"]: float(r["close"]) for r in cur_rows}
+        base = {r["code"]: float(r["close"]) for r in base_rows}
+
+        industry = {r["code"]: r["industry"] for r in conn.execute(
+            "SELECT code, COALESCE(sw_l1, '未分类') AS industry FROM stock_industry"
+        ).fetchall()}
+
+        fund_flow_asof = conn.execute(
+            "SELECT MAX(trade_date) FROM stock_l4_fund_flow_eastmoney WHERE trade_date <= ?", (asof,)
+        ).fetchone()[0]
+        flow_by_code: dict[str, float] = {}
+        if fund_flow_asof:
+            for r in conn.execute(
+                "SELECT code, main_net_inflow FROM stock_l4_fund_flow_eastmoney WHERE trade_date=?",
+                (fund_flow_asof,),
+            ).fetchall():
+                if r["main_net_inflow"] is not None:
+                    flow_by_code[r["code"]] = float(r["main_net_inflow"])
+
+        returns_by_industry: dict[str, list[float]] = {}
+        for code, cur_close in cur.items():
+            base_close = base.get(code)
+            if not base_close:
+                continue
+            ret_5d = cur_close / base_close - 1.0
+            returns_by_industry.setdefault(industry.get(code, "未分类"), []).append(ret_5d)
+
+        flow_by_industry: dict[str, float] = {}
+        flow_count_by_industry: dict[str, int] = {}
+        for code, flow in flow_by_code.items():
+            name = industry.get(code, "未分类")
+            flow_by_industry[name] = flow_by_industry.get(name, 0.0) + flow
+            flow_count_by_industry[name] = flow_count_by_industry.get(name, 0) + 1
+
+        items = []
+        for name, rets in returns_by_industry.items():
+            ret_5d = sum(rets) / len(rets)
+            fund_flow = flow_by_industry.get(name) if name in flow_by_industry else None
+            fund_flow_yi = None if fund_flow is None else fund_flow / 100000000.0
+            x_pct = ret_5d * 100.0
+            items.append({
+                "industry": name, "name": name,
+                "ret_5d": ret_5d, "x": x_pct, "x_pct": x_pct,
+                "fund_flow": fund_flow, "y": fund_flow_yi, "fund_flow_yi": fund_flow_yi,
+                "n": len(rets), "n_fund_flow": flow_count_by_industry.get(name, 0),
+                "fund_flow_unit": "CNY", "x_unit": "percent_5d", "y_unit": "CNY_100m",
+                "ret_5d_weighting": "equal_weight_by_stock",
+            })
+        items.sort(key=lambda r: abs(r["fund_flow"] or 0.0), reverse=True)
+        return {
+            "asof": asof, "base_date": base_date, "fund_flow_asof": fund_flow_asof,
+            "count": len(items), "items": items,
+            "source": "stock_daily close D/D-5 + stock_industry.sw_l1 + stock_l4_fund_flow_eastmoney.main_net_inflow",
+            "verification_status": UNVERIFIED,
+        }
+    except Exception as e:  # noqa: BLE001
+        return {"asof": None, "base_date": None, "fund_flow_asof": None, "count": 0, "items": [],
+                "reason": str(e), "source": "stock_daily + stock_l4_fund_flow_eastmoney + stock_industry",
+                "verification_status": UNVERIFIED}
+    finally:
+        conn.close()
+
+
+@app.get("/api/attr/piebox")
+def attr_piebox():
+    """DS-DE-288 `live:attr:piebox`：持仓行业结构（SIM position_snapshot + PROD stock_industry）。
+
+    取每 code 最新一条 position_snapshot；金额=quantity * snapshot.close_price；
+    行业=stock_industry.sw_l1（无匹配=未分类，不猜）。返回 industry items 与 positions；
+    asof=快照日；空/过期均如实标注，不补数。mode=ro 零写。
+    """
+    sim = sqlite3.connect("file:" + SIM_DB.replace("\\", "/") + "?mode=ro", uri=True, timeout=30)
+    sim.row_factory = sqlite3.Row
+    prod = None
+    try:
+        asof = sim.execute("SELECT MAX(snapshot_date) FROM position_snapshot").fetchone()[0]
+        if not asof:
+            return {"asof": None, "count": 0, "items": [], "positions": [],
+                    "source": "position_snapshot + stock_industry.sw_l1", "verification_status": UNVERIFIED}
+        pos_rows = sim.execute(
+            """SELECT p.code, p.quantity, p.cost_price, p.close_price, p.snapshot_date
+               FROM position_snapshot p
+               JOIN (SELECT code, MAX(id) AS mid FROM position_snapshot
+                     WHERE snapshot_date=? GROUP BY code) x ON p.id=x.mid
+               ORDER BY p.code""", (asof,)
+        ).fetchall()
+        codes = [r["code"] for r in pos_rows]
+        industry: dict[str, str] = {}
+        names: dict[str, str] = {}
+        if codes:
+            prod = prod_ro()
+            prod.row_factory = sqlite3.Row
+            qs = ",".join("?" for _ in codes)
+            for r in prod.execute(
+                f"SELECT code, COALESCE(sw_l1, '未分类') AS industry FROM stock_industry WHERE code IN ({qs})",
+                tuple(codes),
+            ).fetchall():
+                industry[r["code"]] = r["industry"]
+            for r in prod.execute(
+                f"SELECT code, name FROM stock_meta WHERE code IN ({qs})", tuple(codes)
+            ).fetchall():
+                names[r["code"]] = r["name"]
+
+        positions = []
+        by_industry: dict[str, float] = {}
+        by_industry_codes: dict[str, set[str]] = {}
+        total_value = 0.0
+        for r in pos_rows:
+            quantity = float(r["quantity"] or 0)
+            close_price = float(r["close_price"]) if r["close_price"] not in (None, 0) else None
+            value = quantity * close_price if close_price is not None else None
+            if value is not None:
+                total_value += value
+            name = industry.get(r["code"], "未分类")
+            if value is not None:
+                by_industry[name] = by_industry.get(name, 0.0) + value
+                by_industry_codes.setdefault(name, set()).add(r["code"])
+            positions.append({
+                "code": r["code"], "name": names.get(r["code"]), "industry": name,
+                "quantity": quantity, "cost_price": r["cost_price"], "close_price": r["close_price"],
+                "value": value, "snapshot_date": r["snapshot_date"],
+            })
+        items = [{"industry": name, "name": name, "value": value,
+                  "n": len(by_industry_codes.get(name, set())),
+                  "pct": (value / total_value if total_value else None)}
+                 for name, value in by_industry.items()]
+        items.sort(key=lambda r: r["value"], reverse=True)
+        return {
+            "asof": asof, "count": len(items), "items": items, "positions": positions,
+            "total_value": total_value, "source": "position_snapshot + stock_industry.sw_l1",
+            "value_basis": "quantity * position_snapshot.close_price at snapshot_date; value=null when close_price missing/0; no current-price claim",
+            "verification_status": UNVERIFIED,
+        }
+    except Exception as e:  # noqa: BLE001
+        return {"asof": None, "count": 0, "items": [], "positions": [], "reason": str(e),
+                "source": "position_snapshot + stock_industry.sw_l1", "verification_status": UNVERIFIED}
+    finally:
+        sim.close()
+        if prod is not None:
+            prod.close()
+
+
+@app.get("/api/backtest/parameter-grid")
+def backtest_parameter_grid():
+    """DS-DE-288 `bt:perf:pheat`：真实参数网格输出（topN × stop-loss → annual return）。
+
+    数据源 `data/dsde288/parameter_grid.json`；仅返回已真实跑完的回测矩阵；
+    无文件/空矩阵返回 available=false + reason，不补 mock，不复制原型示意值。
+    """
+    path = os.path.join("data", "dsde288", "parameter_grid.json")
+    if not os.path.exists(path):
+        return {"available": False, "count": 0, "items": [], "reason": "parameter_grid.json not generated",
+                "source": path, "verification_status": UNVERIFIED}
+    try:
+        with open(path, encoding="utf-8") as f:
+            payload = json.load(f)
+    except Exception as e:  # noqa: BLE001
+        return {"available": False, "count": 0, "items": [], "reason": str(e),
+                "source": path, "verification_status": UNVERIFIED}
+    items = payload.get("items") or []
+    return {
+        **payload,
+        "available": bool(items), "count": len(items), "items": items,
+        "source": payload.get("source", path), "verification_status": UNVERIFIED,
+    }
 
 
 @app.get("/api/sector")
@@ -2090,22 +2621,115 @@ def backtest_config(run_id: str | None = None):
     }
 
 
+def _reconstruct_realized_equity(conn, run_id: str):
+    """DS-DE-288 fallback：用 backtest_results + 已平仓 backtest_trades 重建真实已实现净值。
+
+    仅当 backtest_equity 与 DS-DE-288 full-curve artifact 均无数据时使用；
+    返回 `partial=true`，不冒充原始逐日 mark-to-market 曲线。无真实成交返回 None。
+    """
+    result_id = None
+    if run_id.isdigit():
+        result_id = int(run_id)
+    else:
+        for r in conn.execute(
+            "SELECT id FROM backtest_results WHERE strategy=? ORDER BY id DESC", (run_id,)
+        ).fetchall():
+            if conn.execute("SELECT 1 FROM backtest_trades WHERE run_id=? LIMIT 1", (r[0],)).fetchone():
+                result_id = int(r[0])
+                break
+    if result_id is None:
+        return None
+
+    result = conn.execute(
+        "SELECT initial_capital, start_date FROM backtest_results WHERE id=?", (result_id,)
+    ).fetchone()
+    if not result:
+        return None
+    initial_capital = float(result[0] or 0.0)
+    start_date = result[1]
+    trades = conn.execute(
+        """SELECT entry_date, exit_date, pnl FROM backtest_trades
+           WHERE run_id=? AND exit_date IS NOT NULL AND pnl IS NOT NULL
+           ORDER BY exit_date, id""", (result_id,)
+    ).fetchall()
+    if not trades:
+        return None
+
+    first_entry = conn.execute(
+        "SELECT MIN(entry_date) FROM backtest_trades WHERE run_id=? AND entry_date IS NOT NULL", (result_id,)
+    ).fetchone()[0]
+    start = start_date or first_entry or trades[0][1]
+    pnl_by_date: dict[str, float] = {}
+    for _entry_date, exit_date, pnl in trades:
+        pnl_by_date[str(exit_date)] = pnl_by_date.get(str(exit_date), 0.0) + float(pnl)
+    equity = initial_capital
+    curve = [{"d": str(start), "equity": round(initial_capital, 4)}] if start else []
+    for d, pnl in sorted(pnl_by_date.items()):
+        equity += pnl
+        curve.append({"d": d, "equity": round(equity, 4)})
+    return {
+        "equity_curve": curve,
+        "source": "reconstructed_closed_trade_realized_equity_from_backtest_trades",
+        "partial": True,
+        "reconstruction": "closed_trades_realized_only",
+        "original_backtest_equity": False,
+        "matching_backtest_results_id": result_id,
+        "note": "真实已平仓交易重建已实现净值；不是原始逐日 mark-to-market backtest_equity；未平仓与日内波动未纳入",
+    }
+
+
 @app.get("/api/backtest/equity")
 def backtest_equity(run_id: str):
-    """净值曲线"""
+    """净值曲线：原始 backtest_equity → DS-DE-288 真实 full-curve artifact → 已实现重建。"""
     conn = prod_ro()
     try:
         rows = conn.execute(
             "SELECT d, equity FROM backtest_equity WHERE run_id=? ORDER BY d", (run_id,)
         ).fetchall()
-    except:
+    except sqlite3.Error:
         rows = []
+    if rows:
+        conn.close()
+        return {
+            "run_id": run_id,
+            "equity_curve": [{"d": r[0], "equity": round(float(r[1]), 4)} for r in rows],
+            "source": "backtest_equity", "partial": False, "original_backtest_equity": True,
+            "verification_status": UNVERIFIED,
+        }
+
+    # DS-DE-288：真实回测输出 artifact；不写 production backtest_equity，但 API 可提供完整逐日曲线。
+    artifact = os.path.join("data", "dsde288", f"{run_id}_equity.json")
+    if os.path.exists(artifact):
+        try:
+            with open(artifact, encoding="utf-8") as f:
+                payload = json.load(f)
+            curve = payload.get("equity_curve") or []
+            if curve:
+                conn.close()
+                return {
+                    "run_id": run_id, "equity_curve": curve,
+                    "source": payload.get("source", f"data/dsde288/{run_id}_equity.json"),
+                    "partial": bool(payload.get("partial", False)),
+                    "original_backtest_equity": bool(payload.get("original_backtest_equity", False)),
+                    "reconstruction": payload.get("reconstruction"),
+                    "matching_backtest_results_id": payload.get("matching_backtest_results_id"),
+                    "note": payload.get("note"),
+                    "verification_status": UNVERIFIED,
+                }
+        except Exception:
+            pass
+
+    try:
+        reconstructed = _reconstruct_realized_equity(conn, run_id)
+    except sqlite3.Error:
+        reconstructed = None
     conn.close()
-    
+    if reconstructed:
+        return {"run_id": run_id, **reconstructed, "verification_status": UNVERIFIED}
+
     return {
-        "run_id": run_id,
-        "equity_curve": [{"d": r[0], "equity": round(float(r[1]), 4)} for r in rows],
-        "verification_status": UNVERIFIED,
+        "run_id": run_id, "equity_curve": [], "source": "backtest_equity",
+        "partial": True, "original_backtest_equity": False, "verification_status": UNVERIFIED,
     }
 
 
@@ -2221,6 +2845,114 @@ def add_trade(req: TradeRequest):
     conn.close()
     return {"id": new_id, "record": dict(row) if row else None,
             "store": SIM_DB, "source": "simulated",
+            "verification_status": UNVERIFIED}
+
+
+# ----------------------------------------------------------------------------
+# live 实盘（DS-DEV-291）：data/fusiontrader_live.db 全程只读，禁写
+# 契约来源：DS-DE-292 派单 §二（trades/positions/equity/cash-flow）
+# ----------------------------------------------------------------------------
+LIVE_DB = "data/fusiontrader_live.db"
+LIVE_CAPTION = "数据源：用户实盘记录（live 库只读）· 复权对齐见 live_trade.align_status · SIM 模拟数据不混入"
+
+
+def live_ro():
+    """live 实盘库只读连接（URI mode=ro + query_only 双保险）。"""
+    conn = sqlite3.connect("file:" + LIVE_DB.replace("\\", "/") + "?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only=ON")
+    return conn
+
+
+@app.get("/api/live/trades")
+def live_trades():
+    """live_trade 全字段（433 笔），按 trade_date/trade_time/id 升序。"""
+    conn = live_ro()
+    rows = [dict(r) for r in conn.execute(
+        "SELECT * FROM live_trade ORDER BY trade_date, trade_time, id"
+    ).fetchall()]
+    conn.close()
+    return {"count": len(rows), "items": rows, "store": LIVE_DB,
+            "caption": LIVE_CAPTION, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/live/positions")
+def live_positions():
+    """未平仓聚合：该 code（无 code 用名称）买入累计−卖出累计>0。
+
+    单票市值/浮动盈亏无现价源 → null（UI 显「—」，禁填 0）；
+    账户级权益见 /api/live/equity（live_equity_snapshot）。
+    """
+    conn = live_ro()
+    rows = [dict(r) for r in conn.execute("""
+        SELECT COALESCE(stock_code, stock_name) AS pos_key,
+               MAX(stock_name) AS stock_name,
+               MAX(stock_code) AS stock_code,
+               SUM(CASE WHEN direction='买入' THEN quantity ELSE -quantity END) AS quantity,
+               SUM(CASE WHEN direction='买入' THEN quantity ELSE 0 END) AS buy_qty,
+               SUM(CASE WHEN direction='买入' THEN -amount ELSE 0 END) AS buy_amount,
+               MIN(CASE WHEN direction='买入' THEN trade_date END) AS first_buy_date,
+               MAX(trade_date) AS last_trade_date
+        FROM live_trade
+        GROUP BY pos_key
+        HAVING SUM(CASE WHEN direction='买入' THEN quantity ELSE -quantity END) > 0
+        ORDER BY quantity DESC
+    """).fetchall()]
+    map_rows = {r["stock_name"]: r["match_status"] for r in conn.execute(
+        "SELECT stock_name, match_status FROM live_stock_map").fetchall()}
+    conn.close()
+    items = []
+    for r in rows:
+        buy_qty = float(r["buy_qty"] or 0)
+        cost = (float(r["buy_amount"] or 0) / buy_qty) if buy_qty > 0 else None
+        stat = map_rows.get(r["stock_name"])
+        items.append({
+            "pos_key": r["pos_key"],
+            "stock_name": r["stock_name"],
+            "stock_code": r["stock_code"],
+            "quantity": r["quantity"],
+            "avg_cost": round(cost, 4) if cost is not None else None,
+            "market_value": None,
+            "unrealized_pnl": None,
+            "match_status": stat or ("unmatched" if not r["stock_code"] else "matched"),
+            "first_buy_date": r["first_buy_date"],
+            "last_trade_date": r["last_trade_date"],
+            "note": None if r["stock_code"] else "代码待核（live_stock_map unmatched，禁猜 code）",
+        })
+    return {"count": len(items), "items": items, "caption": LIVE_CAPTION,
+            "verification_status": UNVERIFIED}
+
+
+@app.get("/api/live/equity")
+def live_equity():
+    """live_equity_snapshot 最新快照（账户级；当前库内 1 行）。"""
+    conn = live_ro()
+    row = conn.execute(
+        "SELECT * FROM live_equity_snapshot ORDER BY snapshot_date DESC LIMIT 1"
+    ).fetchone()
+    count = conn.execute("SELECT COUNT(*) FROM live_equity_snapshot").fetchone()[0]
+    conn.close()
+    return {"count": count, "item": dict(row) if row else None,
+            "caption": LIVE_CAPTION, "verification_status": UNVERIFIED}
+
+
+@app.get("/api/live/cash-flow")
+def live_cash_flow():
+    """live_cash_event + live_transfer 合并视图（按日期/时间排序）。"""
+    conn = live_ro()
+    rows = [dict(r) for r in conn.execute("""
+        SELECT 'cash' AS kind, event_date AS date, event_time AS time,
+               event_type AS type, item AS item, stock_code AS stock_code,
+               amount AS amount, note AS note
+        FROM live_cash_event
+        UNION ALL
+        SELECT 'transfer', transfer_date, transfer_time, transfer_type,
+               NULL, NULL, amount, note
+        FROM live_transfer
+        ORDER BY date, time
+    """).fetchall()]
+    conn.close()
+    return {"count": len(rows), "items": rows, "caption": LIVE_CAPTION,
             "verification_status": UNVERIFIED}
 
 

@@ -113,6 +113,21 @@ export const api = {
   trades: () => get<{ count: number; items: Record<string, unknown>[]; verification_status: string }>('/api/sim/trades'),
   addTrade: (p: TradePayload) => post<{ id: number; record: Record<string, unknown> }>('/api/sim/trades', p),
   review: () => get<ReviewResp>('/api/review'),
+  // ===== DS-DEV-291 live 实盘（live 库只读；SIM 模拟数据不混入） =====
+  liveTrades: () => get<LiveTradesResp>('/api/live/trades'),
+  livePositions: () => get<LivePositionsResp>('/api/live/positions'),
+  liveEquity: () => get<LiveEquityResp>('/api/live/equity'),
+  liveCashFlow: () => get<LiveCashFlowResp>('/api/live/cash-flow'),
+  // ===== DS-DEV-292 指数/板块 K 线（只读本地库；板块未采集返回显式状态） =====
+  indexKline: (code: string, limit = 180) =>
+    get<{ code: string; index_code: string | null; name: string | null; items: { trade_date: string; open: number; high: number; low: number; close: number; volume: number | null }[]; count?: number; as_of?: string | null; vendor?: string | null; reason?: string; caption?: string; verification_status: string }>(
+      `/api/indicator/index_K?code=${encodeURIComponent(code)}&limit=${limit}`),
+  marketStocks: (p: { group?: string; label?: string; limit?: number; offset?: number; sample?: number }) =>
+    get<{ asof: string | null; prev_date: string | null; total: number; offset?: number; limit?: number; avg_pct?: number | null; sum_amount?: number | null; group: string; label: string; sampled: boolean; items: { rank: number; code: string; name: string | null; close: number; pct: number; amount: number | null; volume: number | null }[]; caption?: string; verification_status: string }>(
+      `/api/market/stocks?group=${encodeURIComponent(p.group ?? 'all')}&label=${encodeURIComponent(p.label ?? '')}&limit=${p.limit ?? 100}&offset=${p.offset ?? 0}&sample=${p.sample ?? 0}`),
+  sectorKline: (p: { code?: string; name?: string; limit?: number }) =>
+    get<{ code: string | null; name: string | null; items: unknown[]; count: number; status: string; message: string; meta: Record<string, unknown> | null; verification_status: string }>(
+      `/api/sector/K?code=${encodeURIComponent(p.code ?? '')}&name=${encodeURIComponent(p.name ?? '')}&limit=${p.limit ?? 180}`),
   runs: () => get<{ count: number; items: Record<string, unknown>[] }>('/api/sim/runs'),
   s14AutoRun: (nCodes: number, reb: string) =>
     post<S14Resp>('/api/s14/auto-run', { n_codes: nCodes, rebalance_date: reb }),
@@ -125,6 +140,30 @@ export const api = {
       : Promise.resolve(null),
   marketBreadth: () => get<MarketBreadthResp>('/api/market/breadth'),
   marketIndices: () => get<MarketIndicesResp>('/api/market/indices'),
+  // DS-DEV-086：全A涨跌幅 8 档分布（最新两交易日实算；prev 缺失如实剔除）
+  marketDist: () =>
+    get<{
+      asof: string | null; prev_date?: string | null; count: number;
+      buckets: { label: string; count: number }[];
+      up: number | null; flat: number | null; down: number | null;
+      avg_chg: number | null; median_up: number | null; median_down: number | null;
+      verification_status: string;
+    }>('/api/market/dist'),
+  // DS-DEV-086：板块热力（流通市值×行业聚合；无板块涨跌点位，中性色如实）
+  sectorHeat: () =>
+    get<{ asof: string | null; count: number; items: { industry: string; total_mv: number; n: number }[]; verification_status: string }>(
+      '/api/sector/heat'),
+  // DS-DEV-086：账户权益（双闸门 A-1/A-2；闸门未过时 total_asset=null + reason，禁填 0）
+  accountEquity: (date = '') =>
+    get<{
+      trade_date: string | null; total_asset: number | null; cash: number | null; market_value: number | null;
+      reason?: string; gate?: string; position_snapshot_date?: string | null; snapshot_lag_days?: number | null;
+      verification_status: string;
+    }>(`/api/account/equity?date=${encodeURIComponent(date)}`),
+  // DS-DEV-086：代码→名称/所属行业映射（代码/名称、所属行业列真值；未命中前端按 — 兜底）
+  names: (codes: string[]) =>
+    get<{ count: number; items: Record<string, { name: string | null; industry: string | null }>; truncated: boolean }>(
+      `/api/names?codes=${encodeURIComponent(codes.join(','))}`),
   // DS-DEV-062：指数 K 线（index_daily 只读；volume 视图未含，如实不返）
   marketIndexKline: (code: string) =>
     get<{ kline: { trade_date: string; open: number; high: number; low: number; close: number }[]; verification_status: string }>(
@@ -490,3 +529,39 @@ export type SearchResp = {
   items: { code: string; name: string; status: string }[];
   verification_status: string;
 };
+
+// ===== DS-DEV-291 live 实盘类型（契约：DS-DE-292 派单 §二）=====
+export type LiveTrade = {
+  id: number; trade_seq: number | null; src_row: number | null;
+  trade_date: string | null; trade_time: string | null;
+  direction: string | null; stock_name: string | null; stock_code: string | null;
+  price: number | null; quantity: number | null; amount: number | null; fee: number | null;
+  close: number | null; adj_factor: number | null; align_status: string | null;
+  calendar_is_open: number | null; bar_exists: number | null; note: string | null;
+};
+
+export type LivePosition = {
+  pos_key: string; stock_name: string | null; stock_code: string | null;
+  quantity: number | null; avg_cost: number | null;
+  market_value: number | null; unrealized_pnl: number | null;
+  match_status: string | null; note: string | null;
+  first_buy_date?: string | null; last_trade_date?: string | null;
+};
+
+export type LiveEquity = {
+  snapshot_date: string | null; total_asset: number | null; market_value: number | null;
+  available_cash: number | null; withdrawable_cash: number | null; tplus0_cash: number | null;
+  position_name: string | null; position_qty: number | null; position_cost: number | null;
+  unrealized_pnl: number | null; initial_capital: number | null; source_note: string | null;
+};
+
+export type LiveCashFlowItem = {
+  kind: 'cash' | 'transfer'; date: string | null; time: string | null;
+  type: string | null; item: string | null; stock_code: string | null;
+  amount: number | null; note: string | null;
+};
+
+export type LiveTradesResp = { count: number; items: LiveTrade[]; caption: string; verification_status: string };
+export type LivePositionsResp = { count: number; items: LivePosition[]; caption: string; verification_status: string };
+export type LiveEquityResp = { count: number; item: LiveEquity | null; caption: string; verification_status: string };
+export type LiveCashFlowResp = { count: number; items: LiveCashFlowItem[]; caption: string; verification_status: string };

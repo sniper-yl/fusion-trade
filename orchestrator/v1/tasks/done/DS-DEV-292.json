@@ -1,0 +1,97 @@
+{
+  "task_id": "DS-DEV-292",
+  "index_row": 612,
+  "role": "DEV",
+  "line": "DS",
+  "title": "",
+  "state": "done",
+  "created_at": "2026-12-10T02:55:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:55:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:58:21Z",
+      "who": "pm",
+      "reason": "PM-1240 立派发"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:18Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发确认·三读证据匹配(level1=已派发)·task card sync"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T04:00:02Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-10T05:58:40Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T06:14:15Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T07:57:47Z",
+      "who": "pm",
+      "reason": "三必答补全（数据口径声明/指标来源声明/未成交记录）已按 PM-1247 后交；E1/E2/E4/E5 证据均通过，accept 进入 close 闸",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T08:06:46Z",
+      "who": "pm",
+      "reason": "PM 粗评通过：交付件三必答齐全（数据口径/指标来源/未成交未执行），受理证据 E1/E2/E4/E5 通过，按 PM-1247 补件后重交口径 review pass，进入 R11 闸",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T08:06:58Z",
+      "who": "pm",
+      "reason": "R11 适用（05 §四），派独立复核 DS-QA-262；受理+粗评已过，进入 test 独立复核",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-10T10:07:19Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T10:07:40Z",
+      "who": "pm",
+      "reason": "PM-1262 结案评审通过：对照 R11 QA DS-QA-262 独立复核报告 PASS（台账 QA-255，报告 17:53:14 晚于复核单 17:28:52，满足 R11.1 时序）：E1 指数 K 线真实数据源 4109 行+行点击一次打开抽屉/E2 板块缺数据以「本周数据非空心/尚未开始采集」显式空态模板呈现、不画假线不整页空（与 §三 E2 口径一致）/E3 复用既有 TradingChart 与 StockDetailDrawer 无新增独立实现、API 契约一致/E4 缺失不填空显「—」/E5 交付件+取证全过，红线 0 触碰、约束 0 违反；遗留挂账不判 FAIL（板块点位序列无表待数据工程、按名匹配落空显「—」、换手率/主力资金无字段显「—」）；结案号 PM-1243",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:25:15Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796874928.9086382,
+    "test": 1796890018.8350246
+  },
+  "pm_step": null
+}

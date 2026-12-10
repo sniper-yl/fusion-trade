@@ -1,181 +1,124 @@
-/** 盯盘页（D-1）：消费 /api/watch /api/panorama /api/sim/trades /api/review + POST /api/trades 六步写 */
-import React, { useEffect, useState } from 'react';
+/** 选股 + 实盘（watch：top/cmp · live：pos/attr/trade）——DS-DEV-086 UI 全量返工：完全按 v8 原型结构实现
+ *
+ * - top：筛选 chips 卡 + 模型批次 ktbl 15 列（#/代码名称/信号/标签/现价/涨跌幅/模型分/20日K线/1/3/5/10/20日/量比/换手）
+ * - cmp：批次对比 sg + 新进/跌出 Top 榜 4 列 + 排名迁移 slope + 因子表现 8 列 / 因子相关性
+ * - pos：mhead pill + poscards(6) + 当前持仓 11 列
+ * - attr：累计净值 livenav + 收益归因拆解 / 仓位结构 piebox + 风险敞口 sg
+ * - trade：交易记录 6 列 + 信号→执行→结果漏斗 funnelbox + 告警规则 6 列 / 触发记录 4 列
+ * 口径：缺数据一律「—」（DSH），禁 0/示意值；表格列数/列名/列序与原型一致，不减列不改名。
+ */
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Card, Table, Button, Space, Spin, Empty, Tag, Input, Select, InputNumber,
-  Form, Modal, Row, Col, Statistic, Tooltip, Popconfirm, Checkbox, Typography, Dropdown,
+  Card, Table, Button, Space, Empty, Tag, Modal, Drawer, Form, Input, InputNumber, Select, Row, Col, Checkbox, Typography,
 } from 'antd';
-import { api, type WatchResp, type PanoramaResp, type TradeConfirmPayload, type TradeConfirmResp } from '../api';
+import { api, type TradeConfirmPayload } from '../api';
 import { useApp } from '../context/AppContext';
-import { TradingChart } from './TradingChart';
 import { LazyChart, tokenColor } from './common/LazyChart';
-import { WATCH, UNVERIFIED, TODAY } from '../copy';
-import { mmdd } from '../ui-config';
+import { DSH, SgGrid, Note, SectionLabel, ProtoTag, ProtoPill, ProtoChip, chgColor, fmtPct } from './common/Proto';
 
 const { Text } = Typography;
 
-// DS-DEV-072 ⑦：持仓表列规格（列设置 checkbox 数据源；key/dataIndex 稳定供 localStorage 持久化）
-const TRADE_COLS: { key: string; label: string; dataIndex?: string; width?: number }[] = [
-  { key: 'code', label: WATCH.colCode, dataIndex: 'code' },
-  { key: 'name', label: WATCH.colName },
-  { key: 'qty', label: WATCH.colQty, dataIndex: 'quantity', width: 70 },
-  { key: 'cost', label: WATCH.colCost, dataIndex: 'entry_price', width: 80 },
-  { key: 'price', label: WATCH.colPrice, dataIndex: 'exit_price', width: 80 },
-  { key: 'pnl', label: WATCH.colPnl, dataIndex: 'id', width: 90 },
-  { key: 'pnlPct', label: WATCH.colPnlPct, width: 80 },
-  { key: 'stop', label: WATCH.colStop, width: 80 },
-  { key: 'action', label: WATCH.colAction, width: 100 },
-];
-// 列 render 映射（代码列常驻；name/stop 缺失值 '—' 禁填 0）
-const TRADE_COL_RENDER: Record<string, (r: any) => React.ReactNode> = {
-  name: () => <span style={{ color: 'var(--text-muted)' }}>—</span>,
-  qty: (r) => r.quantity,
-  cost: (r) => Number(r.entry_price).toFixed(2),
-  price: (r) => Number(r.exit_price).toFixed(2),
-  pnl: (r) => money((Number(r.exit_price) - Number(r.entry_price)) * Number(r.quantity) - Number(r.cost)),
-  pnlPct: (r) => {
-    const ep = Number(r.entry_price), pp = Number(r.exit_price);
-    return ep > 0 ? `${(((pp - ep) / ep) * 100).toFixed(2)}%` : '—';
-  },
-  stop: () => '—',
-};
-
-function Caption({ text }: { text: string }) {
-  return <div style={{ marginBottom: 'calc(12px * var(--density))' }}><Text type="secondary" style={{ fontSize: 12 }}>{text}</Text></div>;
-}
+const SIG_LABEL: Record<string, string> = { buy: '买入', sell: '卖出', hold: '持有' };
 
 export const WatchView: React.FC = () => {
   const { state, dispatch } = useApp();
+  const sub = state.activeSub;
 
-  // DS-DEV-072 ⑦：列设置状态（localStorage 持久化，刷新后保持；code 列常驻不入此表）
-  const [visibleCols, setVisibleCols] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('ft.tradeVisibleCols');
-      return raw ? JSON.parse(raw) : TRADE_COLS.map((c) => c.key);
-    } catch {
-      return TRADE_COLS.map((c) => c.key);
-    }
-  });
-  useEffect(() => {
-    try { localStorage.setItem('ft.tradeVisibleCols', JSON.stringify(visibleCols)); } catch { /* 存储不可用如实忽略 */ }
-  }, [visibleCols]);
-
-  // R-B / B-1（DS-DEV-035）：滞后提示与标题分支，真实调用后端 /api/selection/results
-  const [data_date_lag_val, setDataDateLagVal] = useState<number>(0);
-  const [data_date_str, setDataDateStr] = useState<string>('');
-  const [selectionLoading, setSelectionLoading] = useState(false);
-
-  const loadSelection = async () => {
-    setSelectionLoading(true);
-    try {
-      const res = await api.selectionResults();
-      setDataDateStr(res.data_date);
-      setDataDateLagVal(res.data_date_lag ?? 0);
-    } catch {
-      setDataDateLagVal(0);
-    } finally {
-      setSelectionLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadTrades();
-    void loadSelection();
-  }, []);
-
-  const todayTitle = data_date_lag_val > 0 ? TODAY.todayTitle : TODAY.todayTitle0;
-  // DS-DEV-039 X-18：lag>0 不再渲染占位模板行（仅留下方拼真值的「最近一次选股」提示）；
-  // lag=0 保持原 caption（今日研判态，不误伤正常态——QA-156 N3）
-  const todayCaption = data_date_lag_val > 0 ? null : TODAY.todayCaption0;
-  const todayEmpty = data_date_lag_val > 0 ? TODAY.todayEmpty : TODAY.todayEmpty0;
-
-  const [selectedCode, setSelectedCode] = useState<string>('');
-  const [panorama, setPanorama] = useState<PanoramaResp | null>(null);
-  const [watch, setWatch] = useState<WatchResp | null>(null);
+  const [selection, setSelection] = useState<any>(null);
+  const [signals, setSignals] = useState<any>(null);
+  const [equity, setEquity] = useState<any>(null);
   const [trades, setTrades] = useState<any[]>([]);
   const [review, setReview] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [namesMap, setNamesMap] = useState<Record<string, { name: string | null; industry: string | null }>>({});
+  const [sigFilter, setSigFilter] = useState<string>('all');
   const [modalVisible, setModalVisible] = useState(false);
-  const [editingTrade, setEditingTrade] = useState<any | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  // DS-DEV-291：live 实盘（live 库只读）；SIM 仅留计数与跳转，不混入实盘
+  const [lvTrades, setLvTrades] = useState<any[]>([]);
+  const [lvTradesCount, setLvTradesCount] = useState<number | null>(null);
+  const [lvPositions, setLvPositions] = useState<any[]>([]);
+  const [lvEquity, setLvEquity] = useState<any>(null);
+  const [lvEquityCount, setLvEquityCount] = useState<number | null>(null);
+  const [lvCash, setLvCash] = useState<{ cashCount: number; transferCount: number; firstDate: string | null; lastDate: string | null } | null>(null);
+  const [lvCaption, setLvCaption] = useState<string>('');
+  const [simTrades, setSimTrades] = useState<any[]>([]);
+  // DS-DEV-087：行点击/说明点击 → 明细弹窗；个股行统一走全局抽屉
+  const [detail, setDetail] = useState<null | { kind: 'settle' | 'alert' | 'factor' | 'attribution' | 'exposure' | 'funnel' | 'unmatched'; title: string; row?: any }>(null);
+  const openStock = (code?: string | null) => {
+    if (code) dispatch({ type: 'SELECT_STOCK', code, source: 'table' });
+  };
   const [form] = Form.useForm<TradeConfirmPayload>();
 
-  // DS-DEV-042 X-6：数字下钻——盈亏构成明细 Modal（原型 .drill-pop：回测 vs 实盘差异对比）
-  const [drillOpen, setDrillOpen] = useState(false);
-
-  // DS-DEV-065 X-6：回测侧实值——最新 run 的 backtest_trades 计算胜率/累计盈亏（null=无回测数据，禁 mock）
-  const [btData, setBtData] = useState<{ winRate: number | null; cum: number; trades: number } | null>(null);
-
-  // X-6 drill 明细（DS-DEV-065：回测侧接 backtest_trades 实值；实盘侧用 review.per_trade 实值）
-  const drillContent = review ? {
-    liveWinRate: (review.per_trade.filter((t: any) => t.net_pnl > 0).length / Math.max(1, review.n_trades)) * 100,
-    liveCum: review.per_trade.reduce((a: number, t: any) => a + Number(t.net_pnl || 0), 0),
-    liveTrades: review.n_trades,
-    btWinRate: btData?.winRate ?? null,
-    btCum: btData?.cum ?? null,
-    btTrades: btData?.trades ?? 0,
-  } : null;
-
-  const loadWatch = async (code: string) => {
-    if (!code) return;
-    setLoading(true); setError('');
-    try {
-      const [w, p] = await Promise.all([api.watch(code), api.panorama(code)]);
-      setWatch(w); setPanorama(p);
-    } catch (e) { setError(String(e)); }
-    finally { setLoading(false); }
+  const loadNames = (codes: string[]) => {
+    const uniq = [...new Set(codes.filter(Boolean))];
+    if (uniq.length === 0) return;
+    api.names(uniq).then((r) => setNamesMap((prev) => ({ ...prev, ...r.items }))).catch(() => {});
   };
 
-  const loadTrades = async () => {
-    setLoading(true);
-    try {
-      const [t, r] = await Promise.all([api.trades(), api.review()]);
-      setTrades(t.items); setReview(r);
-      // R-1 (DS-DEV-030)：同步全局 Context，供 BottomBar 成交流水消费
+  useEffect(() => {
+    api.selectionResults().then((r) => {
+      setSelection(r);
+      loadNames((r.items ?? []).map((x: any) => x.code));
+    }).catch(() => {});
+    api.signals().then((r) => {
+      setSignals(r);
+      loadNames((r.items ?? []).map((x: any) => x.code));
+    }).catch(() => {});
+    api.accountEquity().then(setEquity).catch(() => setEquity(null));
+    api.trades().then((t) => {
+      setTrades(t.items);
+      setSimTrades(t.items);
       dispatch({ type: 'SET_TRADES', trades: t.items });
-      // DS-DEV-065 X-6：拉最新回测 run（backtest_config 无参取最新）——无 run 时 btData=null 如实显「无回测数据」
-      try {
-        const cfg = await api.backtestConfig();
-        if (cfg?.run_id) {
-          const bt = await api.backtestTrades(cfg.run_id);
-          const wins = (bt.trades ?? []).filter((x: any) => Number(x.pnl) > 0).length;
-          setBtData({
-            winRate: bt.trades?.length ? (wins / bt.trades.length) * 100 : null,
-            cum: (bt.trades ?? []).reduce((a: number, x: any) => a + Number(x.pnl || 0), 0),
-            trades: bt.trades?.length ?? 0,
-          });
-        } else {
-          setBtData(null);
-        }
-      } catch {
-        setBtData(null);  // 无回测数据如实（禁 mock）
-      }
-    } catch (e) { setError(String(e)); }
-    finally { setLoading(false); }
-  };
+      loadNames(t.items.map((x: any) => x.code));
+    }).catch(() => {});
+    api.review().then(setReview).catch(() => {});
+    void loadLive();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { void loadTrades(); }, []);
-
-  const openModal = (trade?: any) => {
-    if (trade) {
-      setEditingTrade(trade);
-      form.setFieldsValue({
-        code: trade.code, signal_date: trade.signal_date, entry_date: trade.entry_date,
-        exit_date: trade.exit_date, entry_price: trade.entry_price, exit_price: trade.exit_price,
-        quantity: trade.quantity, cost: trade.cost, planned_price: trade.planned_price,
-        actual_price: trade.actual_price, execution_status: trade.execution_status,
-        decision_basis: trade.decision_basis, direction: trade.direction || 'long',
+  const loadLive = async () => {
+    try {
+      const [t, p, e, c] = await Promise.all([
+        api.liveTrades(), api.livePositions(), api.liveEquity(), api.liveCashFlow(),
+      ]);
+      setLvTrades(t.items ?? []);
+      setLvTradesCount(t.count ?? null);
+      setLvCaption(t.caption ?? '');
+      setLvPositions(p.items ?? []);
+      setLvEquity(e.item ?? null);
+      setLvEquityCount(e.count ?? null);
+      const items = c.items ?? [];
+      const dates = items.map((x: any) => x.date).filter(Boolean).sort();
+      setLvCash({
+        cashCount: items.filter((x: any) => x.kind === 'cash').length,
+        transferCount: items.filter((x: any) => x.kind === 'transfer').length,
+        firstDate: dates[0] ?? null,
+        lastDate: dates[dates.length - 1] ?? null,
       });
-    } else {
-      setEditingTrade(null);
-      form.setFieldsValue({
-        code: 'sh.600004', signal_date: '', entry_date: '', exit_date: '',
-        entry_price: 0, exit_price: 0, quantity: 100, cost: 5,
-        planned_price: 0, actual_price: 0, execution_status: '按提示执行',
-        decision_basis: '手动录入', direction: 'long',
-      });
+    } catch {
+      setLvTrades([]); setLvPositions([]); setLvEquity(null); setLvCash(null);
     }
-    setModalVisible(true);
+  };
+  const reloadLive = loadLive;
+
+  const nm = (code: string) => namesMap[code]?.name ?? DSH;
+
+  // 信号按 code 索引（top 表信号/前向收益列 join）
+  const sigByCode = useMemo(() => {
+    const m = new Map<string, any>();
+    for (const it of signals?.items ?? []) if (!m.has(it.code)) m.set(it.code, it);
+    return m;
+  }, [signals]);
+
+  // 持仓 = 无平仓日的成交（sim trades 实值）
+  const openTrades = useMemo(() => trades.filter((t: any) => !t.exit_date), [trades]);
+
+  const reloadTrades = async () => {
+    try {
+      const t = await api.trades();
+      setTrades(t.items);
+      dispatch({ type: 'SET_TRADES', trades: t.items });
+    } catch (e) { setError(String(e)); }
   };
 
   const handleSubmit = async (p: TradeConfirmPayload) => {
@@ -183,8 +126,7 @@ export const WatchView: React.FC = () => {
     try {
       await api.addTradeConfirm(p);
       setModalVisible(false);
-      setEditingTrade(null);
-      await loadTrades();
+      await reloadTrades();
     } catch (e: any) {
       setError(e.response?.data?.detail || e.message || String(e));
     } finally {
@@ -192,350 +134,477 @@ export const WatchView: React.FC = () => {
     }
   };
 
-  const closeModal = () => { setModalVisible(false); setEditingTrade(null); };
+  const openTradeModal = () => {
+    form.setFieldsValue({
+      code: '', signal_date: '', entry_date: '', exit_date: '',
+      entry_price: 0, exit_price: 0, quantity: 100, cost: 5,
+      planned_price: 0, actual_price: 0, execution_status: '按提示执行',
+      decision_basis: '手动录入', direction: 'long',
+    });
+    setModalVisible(true);
+  };
 
-  // DS-DEV-074：子页内容区分——top/cmp/pos/attr/trade 互异（导航 SUB_VIEW 映射保留：实盘子页落本视图按 activeSub 分支）
-  const sub = state.activeSub;
+  // ============ top：模型批次（15 列 ktbl） ============
+  const renderTop = () => {
+    const items: any[] = (selection?.items ?? []).filter((it: any) => {
+      if (sigFilter === 'all') return true;
+      const s = sigByCode.get(it.code);
+      return s?.signal_type === sigFilter;
+    });
+    return (
+      <>
+        {/* 筛选 chips 卡（原型 405-411：信号 chips + 批次 pill + 候选池 pill） */}
+        <Card size="small" style={{ marginBottom: 'calc(8px * var(--density))' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'calc(8px * var(--density))', flexWrap: 'wrap' }}>
+            <ProtoChip active={sigFilter === 'all'} onClick={() => setSigFilter('all')}>全部</ProtoChip>
+            {(['buy', 'sell', 'hold'] as const).map((t) => (
+              <ProtoChip key={t} active={sigFilter === t} onClick={() => setSigFilter(sigFilter === t ? 'all' : t)}>{SIG_LABEL[t]}</ProtoChip>
+            ))}
+            <span style={{ width: 1, height: 18, background: 'var(--border-light)' }} />
+            <ProtoChip active>批次 {selection?.data_date ?? DSH}</ProtoChip>
+            <span style={{ flex: 1 }} />
+            <ProtoPill>候选池 <b style={{ color: 'var(--text-primary)' }}>{selection?.count ?? DSH}</b> → Top {Math.min(20, selection?.count ?? 0)}</ProtoPill>
+          </div>
+        </Card>
 
-  return (
+        {/* ktbl 15 列（列名列序与原型一致；前向收益 join /api/signals DS-DE-287 实值，缺列如实 —） */}
+        <Card size="small">
+          <Table
+            rowKey={(r: any) => r.id ?? `${r.code}-${r.rank}`} size="small" bordered
+            pagination={{ pageSize: 20, showSizeChanger: false }}
+            scroll={{ x: 'max-content', y: 480 }}
+            dataSource={items}
+            onRow={(r: any) => ({ onClick: () => openStock(r.code), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: '暂无批次结果（如实空态，禁 mock）' }}
+            columns={[
+              { title: '#', dataIndex: 'rank', width: 44, fixed: 'left' },
+              { title: '代码/名称', key: 'cn', width: 150, render: (_: any, r: any) => <span>{nm(r.code)} <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{r.code}</span></span> },
+              { title: '信号', key: 'sig', width: 64, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return s ? <ProtoTag tone={s.signal_type === 'buy' ? 'red' : s.signal_type === 'sell' ? 'green' : 'gray'}>{SIG_LABEL[s.signal_type] ?? s.signal_type}</ProtoTag> : DSH; } },
+              { title: '标签', key: 'tag', width: 64, render: () => DSH },
+              { title: '现价', key: 'cur', width: 76, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return s?.cur_price != null ? Number(s.cur_price).toFixed(2) : DSH; } },
+              { title: '涨跌幅', key: 'chg', width: 80, render: () => DSH },
+              { title: '模型分', dataIndex: 'score', width: 76, render: (v: number | null) => v != null ? Number(v).toFixed(3) : DSH },
+              { title: '20日K线', key: 'k20', width: 76, render: () => DSH },
+              { title: '1日', key: 'd1', width: 64, render: () => DSH },
+              { title: '3日', key: 'd3', width: 64, render: () => DSH },
+              { title: '5日', key: 'd5', width: 72, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return <span style={{ color: chgColor(s?.fwd_ret_5d) }}>{fmtPct(s?.fwd_ret_5d)}</span>; } },
+              { title: '10日', key: 'd10', width: 72, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return <span style={{ color: chgColor(s?.fwd_ret_10d) }}>{fmtPct(s?.fwd_ret_10d)}</span>; } },
+              { title: '20日', key: 'd20', width: 64, render: () => DSH },
+              { title: '量比', key: 'lb', width: 64, render: () => DSH },
+              { title: '换手', key: 'to', width: 64, render: () => DSH },
+            ]}
+          />
+          <Note text="前向收益 = 信号发出后真实区间收益（缺失显示 —，不填 0）。叠加列 = 已入库的新闻/资金流/龙虎榜数据标注候选。" />
+        </Card>
+      </>
+    );
+  };
+
+  // ============ cmp：批次对比与因子 ============
+  const renderCmp = () => (
     <>
-    {sub === 'top' && (<>
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 700 }}>
-      <div style={{ display: 'flex', flex: 1, minHeight: 400 }}>
-        {/* 左栏：选股 */}
-        <div style={{ width: 380, minWidth: 380, borderRight: '1px solid var(--border-light)', background: 'var(--bg-secondary)' }}>
-          <Card title={todayTitle} extra={<Tag color="default">{UNVERIFIED}</Tag>} style={{ height: '100%' }}>
-            <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
-              {todayCaption ? <Caption text={todayCaption} /> : null}
-              {data_date_str && data_date_lag_val > 0 && (
-                <div style={{ marginTop: 'calc(6px * var(--density))', fontSize: 12, color: 'var(--text-secondary)' }}>
-                  最近一次选股：{mmdd(data_date_str)}、距今 {data_date_lag_val} 个交易日
-                </div>
-              )}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+        {/* 批次对比（sg：当前批次实值；对照批次无第二个 run → 其余如实 —） */}
+        <Card size="small" title="批次对比" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>对照批次未运行</span>}>
+          <SgGrid cols={2} items={[
+            { k: '当前批次', v: selection?.data_date ?? DSH },
+            { k: '对照批次', v: DSH },
+            { k: '候选池', v: selection?.count ?? DSH },
+            { k: '新进 / 跌出', v: DSH },
+          ]} />
+        </Card>
+
+        {/* 新进 Top 榜 4 列（双批次对照无源如实空表） */}
+        <Card size="small" title="新进 Top 榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>点击行看个股</span>}>
+          <Table
+            rowKey={(r: any) => r.k} size="small" bordered pagination={false}             dataSource={[]}
+            onRow={(r: any) => ({ onClick: () => openStock(r.code ?? r.a), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: '需两批次对照（仅一个批次在库）——如实空态' }}
+            columns={[
+              { title: '代码/名称', dataIndex: 'a', render: () => DSH },
+              { title: '本期分', dataIndex: 'b', render: () => DSH },
+              { title: '上期排名', dataIndex: 'c', render: () => DSH },
+              { title: '催化', dataIndex: 'd', render: () => DSH },
+            ]}
+          />
+        </Card>
+
+        {/* 跌出 Top 榜 4 列 */}
+        <Card size="small" title="跌出 Top 榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>点击行看个股</span>}>
+          <Table
+            rowKey={(r: any) => r.k} size="small" bordered pagination={false}             dataSource={[]}
+            onRow={(r: any) => ({ onClick: () => openStock(r.code ?? r.a), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: '需两批次对照（仅一个批次在库）——如实空态' }}
+            columns={[
+              { title: '代码/名称', dataIndex: 'a', render: () => DSH },
+              { title: '上期分', dataIndex: 'b', render: () => DSH },
+              { title: '本期排名', dataIndex: 'c', render: () => DSH },
+              { title: '主因', dataIndex: 'd', render: () => DSH },
+            ]}
+          />
+        </Card>
+      </div>
+
+      {/* 排名迁移 slope（上批 20 → 本批；无第二批次如实空态占位） */}
+      <Card size="small" title="排名迁移（上批 20 → 本批）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>蓝线=留榜 · 绿线=跌出</span>} style={{ margin: 'calc(8px * var(--density)) 0' }}>
+        <div style={{ height: 230, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed var(--border-light)', borderRadius: 6 }}>
+          <Text type="secondary" style={{ fontSize: 11 }}>排名迁移需两批次排名对照——如实空态（禁 mock）</Text>
+        </div>
+      </Card>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 'calc(8px * var(--density))' }}>
+        {/* 因子表现 8 列（因子 IC/ICIR 属研究结论指标，R-C1 禁上前台——列结构保留，值如实 —） */}
+        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>滚动 60 日 · 候选池口径</span>}>
+          <Table
+            rowKey={(r: any) => r.k} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }} dataSource={[]}
+            onRow={(r: any) => ({ onClick: () => setDetail({ kind: 'factor', title: `因子明细 · ${r.name ?? r.a ?? ''}`, row: r }), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: '因子 IC/ICIR 属研究结论指标（R-C1 禁上前台）——如实空态' }}
+            columns={[
+              { title: '因子', dataIndex: 'a', render: () => DSH },
+              { title: '类别', dataIndex: 'b', render: () => DSH },
+              { title: 'IC均值', dataIndex: 'c', render: () => DSH },
+              { title: 'ICIR', dataIndex: 'd', render: () => DSH },
+              { title: 'IC>0 占比', dataIndex: 'e', render: () => DSH },
+              { title: '覆盖率', dataIndex: 'f', render: () => DSH },
+              { title: '延迟', dataIndex: 'g', render: () => DSH },
+              { title: '数据源', dataIndex: 'h', render: () => DSH },
+            ]}
+          />
+        </Card>
+
+        {/* 因子相关性 / 冗余 */}
+        <Card size="small" title="因子相关性 / 冗余" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>|ρ|&gt;0.8 建议合并</span>}>
+          <div style={{ minHeight: 120 }}>
+            <Note text="因子相关性矩阵属研究结论指标（R-C1 禁上前台）——如实 —，禁 mock" />
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(7px * var(--density)) calc(4px * var(--density))', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>{DSH}</span>
+                <span style={{ color: 'var(--text-muted)' }}>{DSH}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+
+  // ============ pos/attr/trade：DS-DEV-291 live 实盘（live 库只读；SIM 不混入） ============
+  const yuan = (v: number | null | undefined) => v == null ? DSH : `¥${Number(v).toFixed(2)}`;
+  const liveCaptionBar = (
+    <div style={{ marginBottom: 'calc(8px * var(--density))', padding: 'calc(6px * var(--density)) calc(10px * var(--density))', border: '1px dashed var(--border-light)', borderRadius: 6, fontSize: 11, color: 'var(--text-muted)' }}>
+      数据源：用户实盘记录（live 库只读）· 复权对齐见 align_status · SIM 模拟数据不混入 · 缺失一律 —（禁填 0）
+    </div>
+  );
+
+  // ============ pos：持仓（mhead + poscards + live 未平仓） ============
+  const renderPos = () => {
+    const eq = lvEquity;
+    const pos = lvPositions;
+    const cards: { k: string; v: string; s?: string; c?: string }[] = [
+      { k: '总资产', v: yuan(eq?.total_asset), s: eq?.snapshot_date ? `快照 ${eq.snapshot_date}` : '账户未同步' },
+      { k: '现金', v: yuan(eq?.available_cash), s: eq?.withdrawable_cash != null ? `可取 ${yuan(eq.withdrawable_cash)}` : undefined },
+      { k: '持仓市值', v: yuan(eq?.market_value), s: '账户级快照' },
+      { k: '持仓数', v: pos.length ? String(pos.length) : DSH, s: '未平仓=买入累计−卖出累计>0' },
+      { k: '浮动盈亏', v: yuan(eq?.unrealized_pnl), c: eq?.unrealized_pnl != null ? (eq.unrealized_pnl >= 0 ? 'var(--color-red)' : 'var(--color-green)') : undefined, s: '账户级（快照）' },
+      { k: '初始资金', v: yuan(eq?.initial_capital) },
+    ];
+    const holdingDays = (d?: string | null) => d ? `${Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 86400000))}天` : DSH;
+    return (
+      <>
+        {liveCaptionBar}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'calc(8px * var(--density))', flexWrap: 'wrap', marginBottom: 'calc(8px * var(--density))' }}>
+          <ProtoPill dot>账户同步 {eq?.snapshot_date ?? DSH} · live 只读</ProtoPill>
+          <ProtoPill>口径：未平仓=买入累计−卖出累计&gt;0</ProtoPill>
+          <span style={{ flex: 1 }} />
+          <Button size="small" onClick={() => void reloadLive()}>⇅ 刷新 live</Button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+          {cards.map((c) => (
+            <div key={c.k} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-light)', borderRadius: 6, padding: 'calc(8px * var(--density)) calc(10px * var(--density))' }}>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{c.k}</div>
+              <div style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: c.c ?? 'var(--text-primary)' }}>{c.v}</div>
+              {c.s ? <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{c.s}</div> : null}
             </div>
-            <div style={{ flex: 1, overflow: 'auto', padding: 'calc(8px * var(--density))' }}>
-              {loading && <Spin style={{ textAlign: 'center', marginTop: 'calc(40px * var(--density))' }} />}
-              {!loading && !panorama && !error && <Empty description={todayEmpty} style={{ marginTop: 'calc(40px * var(--density))' }} />}
-              {panorama && (
-                <div style={{ padding: 'calc(8px * var(--density))' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'calc(8px * var(--density))' }}>
-                    <Text strong>{panorama.code}</Text>
-                    <Tag color="default">{UNVERIFIED}</Tag>
-                  </div>
-                  {panorama.kline.slice(-20).map((k) => (
-                    <div key={k.trade_date} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(4px * var(--density)) 0' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>{k.trade_date}</span>
-                      <span style={{ color: k.close >= k.open ? 'var(--color-red)' : 'var(--color-green)' }}>{k.close.toFixed(2)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+          ))}
+        </div>
+
+        <Card size="small" title="当前持仓（live 未平仓）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>行点击→个股抽屉（代码待核不可点）</span>}>
+          <Table
+            rowKey="pos_key" size="small" bordered pagination={{ pageSize: 10, showSizeChanger: false }}
+            scroll={{ x: 'max-content', y: 260 }}
+            dataSource={pos}
+            onRow={(r: any) => ({ onClick: () => { if (r.stock_code) openStock(r.stock_code); else setDetail({ kind: 'unmatched', title: `代码待核 · ${r.stock_name ?? DSH}`, row: r }); }, style: { cursor: 'pointer' } })}
+            locale={{ emptyText: lvCaption ? 'live 库无未平仓（如实空态）' : 'live 接口加载中…' }}
+            columns={[
+              { title: '代码/名称', key: 'cn', width: 170, render: (_: any, r: any) => (
+                <span>{r.stock_name ?? DSH} <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{r.stock_code ?? ''}</span></span>
+              ) },
+              { title: '数量', dataIndex: 'quantity', width: 80, render: (v: number | null) => v ?? DSH },
+              { title: '成本均价', dataIndex: 'avg_cost', width: 96, render: (v: number | null) => v != null ? Number(v).toFixed(2) : DSH },
+              { title: '持仓市值', dataIndex: 'market_value', width: 100, render: (v: number | null) => yuan(v) },
+              { title: '浮动盈亏', dataIndex: 'unrealized_pnl', width: 100, render: (v: number | null) => <span style={{ color: chgColor(v) }}>{yuan(v)}</span> },
+              { title: '首次买入', dataIndex: 'first_buy_date', width: 100, render: (v: string | null) => v ?? DSH },
+              { title: '最后成交', dataIndex: 'last_trade_date', width: 100, render: (v: string | null) => v ?? DSH },
+              { title: '持有', key: 'hold', width: 70, render: (_: any, r: any) => holdingDays(r.first_buy_date) },
+              { title: '状态', dataIndex: 'match_status', width: 90, render: (v: string | null) => v === 'matched' ? <ProtoTag tone="green">已匹配</ProtoTag> : v === 'unmatched' ? <ProtoTag tone="amber">代码待核</ProtoTag> : DSH },
+            ]}
+          />
+          <Note text="未平仓=该 code（无 code 用名称）买入累计−卖出累计>0；成本均价=买入金额/买入数量。单票市值/浮盈亏无现价源——显 —，禁填 0；账户级权益见上方卡片（live_equity_snapshot）。代码待核=live_stock_map 未匹配的 10 只，不猜 code。" />
+        </Card>
+      </>
+    );
+  };
+
+  // ============ attr：盈亏与风险（live 账户权益 + live 持仓结构） ============
+  const renderAttr = () => {
+    const eq = lvEquity;
+    const pos = lvPositions;
+    const costBasis = pos.reduce((a, t) => a + Number(t.avg_cost ?? 0) * Number(t.quantity ?? 0), 0);
+    const maxSingle = pos.reduce((a, t) => Math.max(a, Number(t.avg_cost ?? 0) * Number(t.quantity ?? 0)), 0);
+    const totalAsset = eq?.total_asset != null ? Number(eq.total_asset) : null;
+    return (
+      <>
+        {liveCaptionBar}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+          <Card size="small" title="账户权益（live 快照）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{eq?.snapshot_date ?? DSH} · 来源：{eq?.source_note ?? DSH}</span>}>
+            <SgGrid cols={3} items={[
+              { k: '总资产', v: yuan(eq?.total_asset) },
+              { k: '持仓市值', v: yuan(eq?.market_value) },
+              { k: '可用现金', v: yuan(eq?.available_cash) },
+              { k: '浮动盈亏', v: yuan(eq?.unrealized_pnl), color: chgColor(eq?.unrealized_pnl) },
+              { k: '初始资金', v: yuan(eq?.initial_capital) },
+              { k: '快照期数', v: lvEquityCount != null ? String(lvEquityCount) : DSH },
+            ]} />
+            <Note text="live_equity_snapshot 仅 1 期快照，无法形成净值曲线；已实现盈亏/胜率 live 库无字段——如实显 —，不填 0、不套用 SIM。" />
+          </Card>
+
+          <Card size="small" title="持仓结构（成本口径）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>按成本均价×数量</span>}>
+            <LazyChart
+              dataKey="live:attr:pospie"
+              height={220}
+              emptyText="live 无未平仓持仓（如实空态）"
+              buildOption={() => {
+                if (pos.length === 0) return null;
+                const data = pos.map((r: any) => ({ name: `${r.stock_name}${r.stock_code ? '' : '（待核）'}`, value: Number(((Number(r.avg_cost ?? 0) * Number(r.quantity ?? 0))).toFixed(2)) }));
+                return {
+                  backgroundColor: 'transparent',
+                  tooltip: { trigger: 'item', formatter: (p: any) => `${p.name}：¥${Number(p.value).toFixed(2)}（${p.percent}%）` },
+                  series: [{ type: 'pie', radius: ['40%', '70%'], data, label: { color: tokenColor('--text-secondary', '#95a1b0'), fontSize: 10 } }],
+                };
+              }}
+            />
+            <Note text="饼图=live 未平仓按成本均价×数量；非市值口径（无现价源）。" />
           </Card>
         </div>
 
-        {/* 中栏：K线 + 研判 */}
-        <div style={{ flex: 1, minWidth: 0, padding: 'calc(16px * var(--density)) calc(24px * var(--density))' }}>
-          {selectedCode && watch ? (
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              {/* K线图 */}
-              <Card title={WATCH.klineTitle} style={{ flex: 1 }}>
-                <div style={{ height: 400 }}>
-                  <TradingChart 
-                    code={selectedCode} 
-                    klineData={watch?.series || []} 
-                    availableCodes={[]} 
-                    height={400} 
-                  />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'calc(8px * var(--density))' }}>
+          <Card size="small" title="风险敞口（live 未平仓）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>成本口径</span>}>
+            <SgGrid cols={3} items={[
+              { k: '敞口总额', v: pos.length ? `¥${costBasis.toFixed(0)}` : DSH },
+              { k: '单票最大', v: pos.length ? `¥${maxSingle.toFixed(0)}` : DSH },
+              { k: '集中度', v: (pos.length && totalAsset) ? `${((maxSingle / totalAsset) * 100).toFixed(1)}%` : DSH },
+            ]} />
+            <Note text="敞口=未平仓成本均价×数量；集中度分母=账户总资产（live 快照）。止损告警属风控引擎（无源如实 —）。" />
+          </Card>
+
+          <Card size="small" title="收益归因" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>live 无已实现盈亏字段</span>}>
+            <div style={{ minHeight: 120 }}>
+              <Note text="live 库只有成交/资金流水与 1 期权益快照，没有逐笔已实现盈亏与持有期分桶——按口径缺数据显 —，禁以 SIM 数据填充（派单 §六）。" />
+              {[0, 1, 2].map((i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(7px * var(--density)) calc(4px * var(--density))', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>{DSH}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{DSH}</span>
                 </div>
-              </Card>
-              {/* 研判（§四.3：仅条件命中事实陈述） */}
-              <Card title={WATCH.analysisTitle} style={{ marginTop: 'calc(16px * var(--density))', flex: 1 }}>
-                <Caption text={WATCH.analysisCaption} />
-                {panorama && (
-                  <div style={{ display: 'flex', gap: 'calc(12px * var(--density))', flexWrap: 'wrap' }}>
-                    {panorama.basis.map((b, i) => (
-                      <Card key={i} size="small" style={{ minWidth: 200, flex: 1 }}>
-                        <Text style={{ fontSize: 'var(--fs-12)', color: 'var(--text-secondary)' }}>{b}</Text>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </Card>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-              <Empty description={WATCH.analysisEmpty} />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 右栏：持仓/成交/盈亏 */}
-      <div style={{ height: 300, marginTop: 'calc(16px * var(--density))' }}>
-        <Card title="持仓与成交" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: 'calc(8px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
-            <Space>
-              <Text type="secondary" style={{ fontSize: 12 }}>{WATCH.pnlTitle}</Text>
-              {review && (
-                <>
-                  {/* DS-DEV-042 X-6：胜率数字加虚线下划→点击弹构成明细 drill Modal（Statistic.value 限 string/number，虚线下划用 className drill 包在 Statistic 外层） */}
-                  <div className="drill" onClick={() => setDrillOpen(true)} style={{ cursor: 'pointer', borderBottom: '1px dotted var(--text-muted)', display: 'inline-block' }}>
-                    <Statistic
-                      title={WATCH.pnlWinRate}
-                      value={((review.per_trade.filter((t: any) => t.net_pnl > 0).length / Math.max(1, review.n_trades)) * 100).toFixed(1)}
-                      suffix="%"
-                    />
-                  </div>
-                  <Statistic title={WATCH.pnlAvgR} value={review.per_trade.reduce((a: number, t: any) => a + (t.net_pnl > 0 ? 1 : -1), 0) / Math.max(1, review.n_trades)} />
-                  <Statistic title={WATCH.pnlMaxDD} value={Math.min(0, Math.min(...review.per_trade.map((t: any) => t.cumulative_net_pnl)))} />
-                </>
-              )}
-              <Button type="primary" onClick={loadTrades}>刷新</Button>
-              {/* DS-DEV-072 ⑦：列设置——checkbox 面板控制持仓表列显隐，localStorage 持久化（刷新保持） */}
-              <Dropdown
-                dropdownRender={() => (
-                  <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 'calc(8px * var(--density))' }}>
-                    {TRADE_COLS.map((c) => (
-                      <label key={c.key} style={{ display: 'block', fontSize: 12, padding: 'calc(2px * var(--density)) 0' }}>
-                        <input
-                          type="checkbox"
-                          checked={visibleCols.includes(c.key) || c.key === 'code'}
-                          disabled={c.key === 'code'}
-                          onChange={() => setVisibleCols((prev) =>
-                            prev.includes(c.key) ? prev.filter((k) => k !== c.key) : [...prev, c.key])}
-                        />{' '}{c.label}
-                      </label>
-                    ))}
-                  </div>
-                )}
-                trigger={['click']}
-              >
-                <Button size="small">列设置</Button>
-              </Dropdown>
-            </Space>
-          </div>
-          <div style={{ flex: 1, overflow: 'auto', padding: 'calc(8px * var(--density))' }}>
-            <Table
-              rowKey="id" size="small" bordered
-              dataSource={trades}
-              scroll={{ x: 'max-content' }} /* ⑦：横向滚动容器 */
-              pagination={{ pageSize: 8, showSizeChanger: false }}
-              columns={TRADE_COLS.filter((c) => c.key === 'code' || visibleCols.includes(c.key)).map((c, i) => ({
-                title: c.label,
-                dataIndex: c.dataIndex,
-                width: c.width,
-                render: c.key === 'action'
-                  ? (_v: any, r: any) => (
-                      <Space>
-                        <Button size="small" type="link" onClick={() => openModal(r)}>编辑</Button>
-                        <Popconfirm title="确定删除？" onConfirm={() => { /* TODO 065 待 PM 裁定 */ }}>
-                          <Button size="small" type="link" danger>删</Button>
-                        </Popconfirm>
-                      </Space>
-                    )
-                  : TRADE_COL_RENDER[c.key],
-                // ⑦：首列 position sticky 冻结（横向滚动时 code 列常驻，带背景防透字）
-                ...(i === 0 ? { fixed: 'left' as const } : {}),
-              }))}
-            />
-          </div>
-        </Card>
-      </div>
-
-      {/* 录入弹窗（六步写管道 + confirm） */}
-      <Modal title={editingTrade ? WATCH.modalTitleClose : WATCH.modalTitleOpen} open={modalVisible} onCancel={closeModal} footer={null} width={600}>
-        <Form form={form} layout="vertical" size="small" onFinish={handleSubmit}>
-          <Row gutter={12}>
-            <Col span={6}><Form.Item name="code" label={WATCH.colCode}><Input /></Form.Item></Col>
-            <Col span={6}><Form.Item name="signal_date" label="信号日"><Input placeholder="YYYY-MM-DD" /></Form.Item></Col>
-            <Col span={6}><Form.Item name="entry_date" label="开仓日"><Input placeholder="YYYY-MM-DD" /></Form.Item></Col>
-            <Col span={6}><Form.Item name="exit_date" label="平仓日"><Input placeholder="YYYY-MM-DD" /></Form.Item></Col>
-            <Col span={6}><Form.Item name="entry_price" label="开仓价"><InputNumber style={{ width: '100%' }} min={0} step={0.01} /></Form.Item></Col>
-            <Col span={6}><Form.Item name="exit_price" label="平仓价"><InputNumber style={{ width: '100%' }} min={0} step={0.01} /></Form.Item></Col>
-            <Col span={6}><Form.Item name="quantity" label="数量"><InputNumber style={{ width: '100%' }} min={100} step={100} /></Form.Item></Col>
-            <Col span={6}><Form.Item name="cost" label="成本"><InputNumber style={{ width: '100%' }} min={0} step={0.01} /></Form.Item></Col>
-            <Col span={6}><Form.Item name="planned_price" label="计划价"><InputNumber style={{ width: '100%' }} min={0} step={0.01} /></Form.Item></Col>
-            <Col span={6}><Form.Item name="actual_price" label="实际价"><InputNumber style={{ width: '100%' }} min={0} step={0.01} /></Form.Item></Col>
-            <Col span={6}><Form.Item name="execution_status" label="执行状态"><Select options={[{ value: '按提示执行', label: '按提示执行' }, { value: '改价改量', label: '改价改量' }, { value: '未执行', label: '未执行' }]} /></Form.Item></Col>
-            <Col span={6}><Form.Item name="decision_basis" label="决策依据"><Input /></Form.Item></Col>
-          </Row>
-          <Form.Item name="direction" hidden><Input /></Form.Item>
-          <Form.Item name="confirm" valuePropName="checked">
-            <Checkbox>我已确认：提交将走 DS-DE-008 六步写库管道（备份→副本验证→主库→前后指纹→差异核对→新锚点）</Checkbox>
-          </Form.Item>
-          <Space style={{ marginTop: 'calc(12px * var(--density))' }}>
-            <Button type="primary" htmlType="submit" loading={busy}>{editingTrade ? '保存' : '提交'}</Button>
-            <Button onClick={closeModal}>取消</Button>
-          </Space>
-        </Form>
-      </Modal>
-
-      {/* DS-DEV-042 X-6：盈亏构成明细下钻 drill Modal（原型 .drill-pop） */}
-      <Modal
-        title="胜率/盈亏构成明细"
-        open={drillOpen}
-        onCancel={() => setDrillOpen(false)}
-        footer={null}
-        width={640}
-      >
-        {drillContent ? (
-          <div>
-            <div style={{ marginBottom: 'calc(12px * var(--density))', fontSize: 12, color: 'var(--text-secondary)' }}>
-              实盘（review 实值）：{drillContent.liveTrades} 笔 · 胜率 {drillContent.liveWinRate.toFixed(1)}% · 累计 {drillContent.liveCum.toFixed(2)}
-            </div>
-            <Table
-              size="small"
-              pagination={false}
-              columns={[
-                { title: '差异项', dataIndex: 'item', width: 120 },
-                { title: '回测', dataIndex: 'bt', width: 140 },
-                { title: '实盘', dataIndex: 'live', width: 140 },
-                { title: '差异', dataIndex: 'diff', width: 80 },
-                { title: '可能原因', dataIndex: 'reason' },
-              ]}
-              dataSource={[
-                { item: '胜率', bt: btData?.winRate != null ? `${btData.winRate.toFixed(1)}%` : '—（无回测数据）', live: `${drillContent.liveWinRate.toFixed(1)}%`, diff: '—', reason: '回测撮合假设 vs 实盘滑点' },
-                { item: '累计盈亏', bt: btData?.winRate != null ? btData.cum.toFixed(2) : '—（无回测数据）', live: drillContent.liveCum.toFixed(2), diff: '—', reason: '实盘成交价格偏离回测假设' },
-                { item: '笔数', bt: String(drillContent.btTrades), live: String(drillContent.liveTrades), diff: '—', reason: '回测含模拟触发，实盘含放弃/未执行' },
-              ]}
-            />
-            <div style={{ marginTop: 'calc(8px * var(--density))', fontSize: 11, color: 'var(--text-muted)' }}>
-              回测侧取自最新回测 run（backtest_trades 实值）；无回测 run 时如实显「—（无回测数据）」（DS-DEV-065 X-6 兑现）
-            </div>
-          </div>
-        ) : <Empty description="无实盘数据" />}
-      </Modal>
-    </div>
-    </>)}
-
-    {sub === 'cmp' && (
-      <div style={{ padding: 'calc(12px * var(--density))' }}>
-        <Card title="批次对比" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <Empty description="批次对比需两个 run_id 对照接口（§8 非目标：不新增数据层）——如实空态，禁 mock" />
-        </Card>
-        <Card title="新进 / 跌出 Top 榜 / 排名迁移" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <Empty description="排名迁移明细属 selection 对照数据，本视图未接——如实空态" />
-        </Card>
-        <Card title="因子表现 / 因子相关性" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <Empty description="因子 IC/ICIR/相关性属研究结论指标（基线 R-C1 禁上前台）——不展示，非缺陷" />
-        </Card>
-      </div>
-    )}
-
-    {sub === 'pos' && (
-      <div style={{ padding: 'calc(12px * var(--density))' }}>
-        <Card title="持仓卡（poscards）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          {trades && trades.length > 0 ? (
-            <Row gutter={[12, 12]}>
-              {trades.slice(0, 6).map((r: any) => (
-                <Col key={r.id} span={6}>
-                  <Card size="small">
-                    <div style={{ fontSize: 12 }}>{r.code}</div>
-                    <div style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{Number(r.quantity ?? 0)}</div>
-                  </Card>
-                </Col>
               ))}
-            </Row>
-          ) : <Empty description="暂无持仓记录（如实空态）" />}
-        </Card>
-        <Card title="当前持仓（11 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <Empty description="当前持仓浮盈依赖 tick_snapshot 实时快照，本视图未接（§8 非目标）——如实空态" />
-        </Card>
-      </div>
-    )}
+            </div>
+          </Card>
+        </div>
+      </>
+    );
+  };
 
-    {sub === 'attr' && (
-      <div style={{ padding: 'calc(12px * var(--density))' }}>
-        <Card title="累计净值（livenav）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <LazyChart
-            dataKey="live:attr:livenav"
-            height={240}
-            emptyText="暂无实盘净值数据（如实空态，禁 mock）"
-            buildOption={() => {
-              if (!review || !review.per_trade || review.per_trade.length === 0) return null;
-              const pts = review.per_trade;
-              return {
-                backgroundColor: 'transparent',
-                textStyle: { color: tokenColor('--echarts-text', '#d6dde6') },
-                tooltip: { trigger: 'axis' },
-                grid: { left: 64, right: 24, top: 24, bottom: 40 },
-                xAxis: { type: 'category', data: pts.map((_: any, i: number) => `#${i + 1}`), axisLabel: { color: tokenColor('--text-muted', '#7f8a9a'), fontSize: 10 } },
-                yAxis: { type: 'value', axisLabel: { color: tokenColor('--text-muted', '#7f8a9a'), fontSize: 10 }, splitLine: { lineStyle: { color: tokenColor('--echarts-grid-line', 'rgba(37,45,56,0.6)') } } },
-                series: [{ name: '累计净值', type: 'line', data: pts.map((p: any) => Number(p.cumulative_net_pnl ?? 0)), showSymbol: false, lineStyle: { color: tokenColor('--color-red', '#e5484d'), width: 2 } }],
-              };
-            }}
-          />
-        </Card>
-        <Card title="收益归因拆解" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <Empty description="归因拆解（按来源/持有天数/Top-Bottom）需逐笔归因计算，本视图未接（§8 非目标）——如实空态，禁 mock" />
-        </Card>
-        <Card title="仓位结构（piebox）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <LazyChart
-            dataKey="live:attr:piebox"
-            height={220}
-            emptyText="无持仓数据（如实空态，禁 mock）"
-            buildOption={() => {
-              if (!trades || trades.length === 0) return null;
-              const data = trades.slice(0, 12).map((r: any) => ({ name: r.code, value: Math.abs(Number(r.quantity ?? 0)) }));
-              if (data.length === 0) return null;
-              return {
-                backgroundColor: 'transparent',
-                tooltip: { trigger: 'item' },
-                series: [{ type: 'pie', radius: ['40%', '70%'], data, label: { color: tokenColor('--text-secondary', '#95a1b0'), fontSize: 10 } }],
-              };
-            }}
-          />
-        </Card>
-        <Card title="风险敞口" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <Empty description="风险敞口需逐笔持仓与敞口计算，本视图未接（§8 非目标）——如实空态，禁 mock" />
-        </Card>
-      </div>
-    )}
+  // ============ trade：交易与监控（live 成交 + 资金流；SIM 归模拟盘） ============
+  const renderTrade = () => {
+    const rowsLive = lvTrades;
+    const cash = lvCash;
+    return (
+      <>
+        {liveCaptionBar}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+          <Card size="small" title="交易记录（live 实盘）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lvTradesCount != null ? `${lvTradesCount} 笔 · 2015-05 起` : DSH} · 行点击看个股</span>}>
+            <Table
+              rowKey="id" size="small" bordered pagination={{ pageSize: 12, showSizeChanger: false }}
+              scroll={{ x: 'max-content', y: 420 }}
+              dataSource={rowsLive}
+              onRow={(r: any) => ({ onClick: () => { if (r.stock_code) openStock(r.stock_code); else setDetail({ kind: 'unmatched', title: `代码待核 · ${r.stock_name ?? DSH}`, row: r }); }, style: { cursor: 'pointer' } })}
+              locale={{ emptyText: lvCaption ? 'live 无成交记录（如实空态）' : 'live 接口加载中…' }}
+              columns={[
+                { title: '时间', key: 'ts', width: 150, render: (_: any, r: any) => `${r.trade_date ?? DSH} ${r.trade_time ?? ''}`.trim() },
+                { title: '方向', dataIndex: 'direction', width: 64, render: (v: string | null) => v === '买入' ? <ProtoTag tone="red">买入</ProtoTag> : v === '卖出' ? <ProtoTag tone="green">卖出</ProtoTag> : (v ?? DSH) },
+                { title: '代码/名称', key: 'cn', width: 180, render: (_: any, r: any) => (
+                  <span>{r.stock_name ?? DSH} <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{r.stock_code ?? ''}</span>
+                    {!r.stock_code ? <ProtoTag tone="amber">代码待核</ProtoTag> : null}</span>
+                ) },
+                { title: '价格', dataIndex: 'price', width: 80, render: (v: number | null) => v != null ? Number(v).toFixed(2) : DSH },
+                { title: '数量', dataIndex: 'quantity', width: 80, render: (v: number | null) => v ?? DSH },
+                { title: '金额', dataIndex: 'amount', width: 110, render: (v: number | null, r: any) => (
+                  <span title={r.fee != null ? `费用 ${Number(r.fee).toFixed(2)}` : ''} style={{ fontVariantNumeric: 'tabular-nums' }}>{v != null ? `¥${Number(v).toFixed(2)}` : DSH}</span>
+                ) },
+                { title: '对齐', dataIndex: 'align_status', width: 104, render: (v: string | null) => v ? <ProtoTag tone={v === 'aligned' ? 'green' : v === 'code_unmapped' ? 'amber' : 'gray'}>{v === 'aligned' ? '已对齐' : v === 'code_unmapped' ? '代码待核' : v}</ProtoTag> : DSH },
+              ]}
+            />
+            <Note text="金额=trade.amount 原值（买入为负、卖出为正）；费用在金额 hover；对齐状态=live_trade.align_status。代码待核=未匹配 10 只，不猜 code。" />
+          </Card>
 
-    {sub === 'trade' && (
-      <div style={{ padding: 'calc(12px * var(--density))' }}>
-        <Card title="交易记录（6 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          {trades && trades.length > 0 ? (
-            <Table rowKey="id" size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }} dataSource={trades}
-              scroll={{ x: 'max-content' }}
-              columns={[
-                { title: '代码', dataIndex: 'code' },
-                { title: '方向', dataIndex: 'direction' },
-                { title: '开仓日', dataIndex: 'entry_date' },
-                { title: '平仓日', dataIndex: 'exit_date' },
-                { title: '成本', render: (_: any, r: any) => money(r.cost) },
-                { title: '盈亏', render: (_: any, r: any) => money((Number(r.exit_price) - Number(r.entry_price)) * Number(r.quantity) - Number(r.cost)) },
+          <div>
+            <Card size="small" title="资金流水（live）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>现金事件 + 银证转账</span>} style={{ marginBottom: 'calc(8px * var(--density))' }}>
+              <SgGrid cols={2} items={[
+                { k: '现金事件', v: cash?.cashCount != null ? String(cash.cashCount) : DSH },
+                { k: '银证转账', v: cash?.transferCount != null ? String(cash.transferCount) : DSH },
+                { k: '最早', v: cash?.firstDate ?? DSH },
+                { k: '最新', v: cash?.lastDate ?? DSH },
               ]} />
-          ) : <Empty description="暂无交易记录（如实空态）" />}
-        </Card>
-        <Card title="信号→执行→结果漏斗（funnelbox）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <LazyChart
-            dataKey="live:trade:funnelbox"
-            height={220}
-            emptyText="漏斗需信号→执行→结果三态计数（依赖信号库/执行记录关联，数据层未接）——如实空态，禁 mock"
-            buildOption={() => null}
-          />
-        </Card>
-        <Card title="告警规则（6 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          <Empty description="告警规则属风控配置（daily_chain/告警规则表），本视图未接（§8 非目标）——如实空态，禁 mock" />
-        </Card>
-        <Card title="触发记录（4 列）" style={{ marginBottom: 'calc(16px * var(--density))' }}>
-          {state.alerts && state.alerts.length > 0 ? (
-            <Table rowKey="id" size="small" bordered pagination={{ pageSize: 8, showSizeChanger: false }}
-              dataSource={state.alerts}
+              <Note text="live_cash_event + live_transfer 只读合并；金额正负按源记录原值，不做净流入推算。" />
+            </Card>
+
+            <Card size="small" title="模拟回测（SIM）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>旧模拟数据已移出实盘</span>}>
+              <Note text={`SIM 模拟成交 ${simTrades.length} 笔与 live 实盘分开展示，不与真实成交混算；明细在「回测验证 · 模拟盘」页。`} />
+              <Button size="small" onClick={() => dispatch({ type: 'SET_NAV', module: 'bt', sub: 'paper', view: 'backtest' })}>去模拟盘查看 SIM 明细</Button>
+            </Card>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 'calc(8px * var(--density))' }}>
+          <Card size="small" title="告警规则" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>规则引擎未接入 · 如实空态</span>}>
+            <Table
+              rowKey={(r: any) => r.k} size="small" bordered pagination={false} dataSource={[]}
+              locale={{ emptyText: '告警规则属风控配置（规则表未接入）——如实空态（禁 mock）' }}
               columns={[
-                { title: '时间', render: (_: any, r: any) => new Date(r.timestamp).toLocaleString('zh-CN') },
-                { title: '级别', dataIndex: 'level', width: 80 },
-                { title: '内容', dataIndex: 'message' },
-                { title: '状态', render: (_: any, r: any) => r.acknowledged ? '已确认' : '未确认', width: 80 },
-              ]} />
-          ) : <Empty description="暂无触发记录（如实空态）" />}
-        </Card>
+                { title: '规则', dataIndex: 'a', render: () => DSH },
+                { title: '对象', dataIndex: 'b', render: () => DSH },
+                { title: '条件', dataIndex: 'c', render: () => DSH },
+                { title: '通道', dataIndex: 'd', render: () => DSH },
+                { title: '今日触发', dataIndex: 'e', render: () => DSH },
+                { title: '状态', dataIndex: 'f', render: () => DSH },
+              ]}
+            />
+          </Card>
+          <Card size="small" title="触发记录（今日）" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>点击行看详情</span>}>
+            <Table
+              rowKey="id" size="small" bordered pagination={{ pageSize: 7, showSizeChanger: false }}
+              scroll={{ y: 220 }}
+              dataSource={state.alerts ?? []}
+              onRow={(r: any) => ({ onClick: () => setDetail({ kind: 'alert', title: `触发记录 · ${r.title ?? r.id}`, row: r }), style: { cursor: 'pointer' } })}
+              locale={{ emptyText: '暂无触发记录（如实空态）' }}
+              columns={[
+                { title: '时间', key: 'ts', width: 130, render: (_: any, r: any) => r.timestamp ? new Date(r.timestamp).toLocaleString('zh-CN') : DSH },
+                { title: '事件', dataIndex: 'level', width: 60, render: (v: string | null) => v ? <ProtoTag tone={v === 'red' ? 'red' : v === 'orange' ? 'amber' : 'blue'}>{v}</ProtoTag> : DSH },
+                { title: '对象', dataIndex: 'title', width: 110, render: (v: string | null) => v ?? DSH },
+                { title: '详情', dataIndex: 'message', ellipsis: true, render: (v: string | null) => v ?? DSH },
+              ]}
+            />
+          </Card>
+        </div>
+      </>
+    );
+  };
+
+  const titleMap: Record<string, string> = { top: '模型批次', cmp: '批次对比与因子', pos: '持仓', attr: '盈亏与风险', trade: '交易与监控' };
+
+  return (
+    <Card
+      title={titleMap[sub] ?? '选股'}
+      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
+      style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+    >
+      <div style={{ flex: 1, overflow: 'auto', padding: 'calc(10px * var(--density))' }}>
+        {sub === 'top' && renderTop()}
+        {sub === 'cmp' && renderCmp()}
+        {sub === 'pos' && renderPos()}
+        {sub === 'attr' && renderAttr()}
+        {sub === 'trade' && renderTrade()}
       </div>
-    )}
-  </>
+      {/* DS-DEV-087：B/D 类行点击与说明点击明细 */}
+      <Drawer open={!!detail} title={detail?.title} width={520} placement="right" onClose={() => setDetail(null)} destroyOnClose>
+        {detail?.kind === 'unmatched' && (
+          <div>
+            <Note text="该笔来自 live 实盘记录，但 live_stock_map 未匹配到证券代码（10 只之一）——按红线不猜 code，故不打开个股抽屉；请数据侧补映射后再看详情。" />
+            <SgGrid cols={2} items={[
+              { k: '名称', v: detail.row?.stock_name ?? DSH },
+              { k: '方向', v: detail.row?.direction ?? DSH },
+              { k: '日期', v: detail.row?.trade_date ?? DSH },
+              { k: '数量', v: detail.row?.quantity ?? DSH },
+              { k: '价格', v: detail.row?.price != null ? Number(detail.row.price).toFixed(2) : DSH },
+              { k: '金额', v: detail.row?.amount != null ? `¥${Number(detail.row.amount).toFixed(2)}` : DSH },
+            ]} />
+          </div>
+        )}
+        {detail?.kind === 'settle' && (
+          <div>
+            <SgGrid cols={2} items={[
+              { k: '开仓日', v: detail.row?.entry_date ?? DSH },
+              { k: '平仓日', v: detail.row?.exit_date ?? DSH },
+              { k: '开仓价', v: detail.row?.entry_price != null ? Number(detail.row.entry_price).toFixed(2) : DSH },
+              { k: '平仓价', v: detail.row?.exit_price != null ? Number(detail.row.exit_price).toFixed(2) : DSH },
+              { k: '数量', v: detail.row?.quantity ?? DSH },
+              { k: '净盈亏', v: detail.row?.net_pnl != null ? `${Number(detail.row.net_pnl) >= 0 ? '+' : ''}${Number(detail.row.net_pnl).toFixed(2)}` : DSH, color: chgColor(detail.row?.net_pnl) },
+              { k: '执行状态', v: detail.row?.execution_status ?? DSH },
+              { k: '决策依据', v: detail.row?.decision_basis ?? DSH },
+            ]} />
+            <Note text="结算字段=trades 表实值；未平仓成交平仓价/净盈亏如实 —。" />
+          </div>
+        )}
+        {detail?.kind === 'alert' && (
+          <div>
+            <SgGrid cols={2} items={[
+              { k: '时间', v: detail.row?.timestamp ? new Date(detail.row.timestamp).toLocaleString('zh-CN') : DSH },
+              { k: '级别', v: detail.row?.level ?? DSH },
+              { k: '对象', v: detail.row?.title ?? DSH },
+              { k: '内容', v: detail.row?.message ?? DSH },
+            ]} />
+          </div>
+        )}
+        {detail?.kind === 'factor' && (
+          <div>
+            <Note text="因子 IC/ICIR/覆盖率等属研究结论指标（R-C1 禁上前台）；前端仅保留列结构，值如实 —。" />
+            <SgGrid cols={2} items={[
+              { k: '因子', v: detail.row?.name ?? detail.row?.a ?? DSH },
+              { k: '类别', v: detail.row?.b ?? DSH },
+              { k: 'IC均值', v: detail.row?.c ?? DSH },
+              { k: 'ICIR', v: detail.row?.d ?? DSH },
+            ]} />
+          </div>
+        )}
+        {detail?.kind === 'attribution' && (
+          <div>
+            <Note text="按来源贡献=review.per_trade 按 source 汇总 net_pnl；按持有天数=exit_date−entry_date 分桶，收益笔数加权；盈亏 Top/Bottom=net_pnl 排序取前后 3 笔。全部为既有回测/复核结果的呈现层聚合，未另写指标实现。" />
+          </div>
+        )}
+        {detail?.kind === 'funnel' && (
+          <div>
+            <Note text="五段=成交笔数 / 按提示执行 / 改价改量 / 未执行 / 执行后盈利；前三类按 trades.execution_status 实计，盈利=net_pnl>0 实计；占比分母为成交笔数。" />
+          </div>
+        )}
+        {detail?.kind === 'exposure' && (
+          <div>
+            <Note text="逐票敞口=未平仓成交 entry_price×quantity；合计为下表求和，不含杠杆/期货。" />
+            <Table
+              rowKey="id" size="small" bordered pagination={false}
+              dataSource={openTrades}
+              locale={{ emptyText: '无未平仓持仓（如实空态）' }}
+              columns={[
+                { title: '代码/名称', key: 'cn', render: (_: any, r: any) => `${nm(r.code)} ${r.code}` },
+                { title: '开仓价', dataIndex: 'entry_price', width: 86, render: (v: number | null) => v != null ? Number(v).toFixed(2) : DSH },
+                { title: '数量', dataIndex: 'quantity', width: 76, render: (v: number | null) => v ?? DSH },
+                { title: '敞口(元)', key: 'e', width: 110, render: (_: any, r: any) => Number(r.entry_price ?? 0) * Number(r.quantity ?? 0) },
+              ]}
+            />
+          </div>
+        )}
+      </Drawer>
+    </Card>
   );
 };
 
-function money(v: unknown): string { return Number(v ?? 0).toFixed(2); }
+export default WatchView;

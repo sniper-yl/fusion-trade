@@ -22,9 +22,11 @@ type Props = {
   // buildOption 返回 null = 无数据 → 空态；返回 option = 渲染
   buildOption: () => Record<string, unknown> | null;
   emptyText?: string;
+  // DS-DEV-087：图表交互（如热力图点格）——实例就绪/复用时回调，调用方可绑定 chart.on
+  onChartReady?: (chart: echarts.ECharts) => void;
 };
 
-export const LazyChart: React.FC<Props> = ({ dataKey, height = 260, buildOption, emptyText }) => {
+export const LazyChart: React.FC<Props> = ({ dataKey, height = 260, buildOption, emptyText, onChartReady }) => {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
 
@@ -42,6 +44,7 @@ export const LazyChart: React.FC<Props> = ({ dataKey, height = 260, buildOption,
       initialized.add(dataKey);
     }
     chartRef.current.setOption(option, true);
+    onChartReady?.(chartRef.current);
     const onResize = () => chartRef.current?.resize();
     window.addEventListener('resize', onResize);
     return () => { window.removeEventListener('resize', onResize); };
@@ -53,7 +56,12 @@ export const LazyChart: React.FC<Props> = ({ dataKey, height = 260, buildOption,
   }, [dataKey]);
 
   const option = (() => { try { return buildOption(); } catch { return null; } })();
-  if (!option) return <Empty description={emptyText ?? '暂无数据（如实空态，禁 mock）'} style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center' }} />;
+  // 空态也保留图表容器与实例标识（DS-DEV-086 §一.3：容器必须存在，缺数据只显空态，不减实例）
+  if (!option) return (
+    <div data-key={dataKey} data-empty="1" style={{ height, width: '100%' }}>
+      <Empty description={emptyText ?? '暂无数据（如实空态，禁 mock）'} style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center' }} />
+    </div>
+  );
   return <div ref={ref} data-key={dataKey} style={{ height, width: '100%' }} />;
 };
 

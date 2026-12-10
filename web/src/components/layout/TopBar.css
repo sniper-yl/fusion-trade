@@ -7,9 +7,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--topbar-height);
+  min-height: var(--topbar-height);
+  height: auto;
   padding: 0 calc(16px * var(--density));
   gap: var(--space-4);
+  /* DS-DEV-086R：窄视口允许状态条降为独立一行，二级 Tab 不再被挤压竖排 */
+  flex-wrap: wrap;
+  row-gap: 0;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
   position: sticky;
@@ -29,6 +33,8 @@
   align-items: center;
   justify-content: center;
   flex: 1;
+  min-width: 0;
+  padding: 0 calc(8px * var(--density));
 }
 
 .top-bar-right {
@@ -77,12 +83,18 @@
 .nav-tabs {
   display: flex;
   align-items: center;
+  /* DS-DEV-086R：与原型 #subtabs 一致（flex-wrap:wrap）——整条 Tab 换行，绝不压字竖排 */
+  flex-wrap: wrap;
   gap: var(--space-4);
+  row-gap: calc(4px * var(--density));
+  min-width: 0;
 }
 
 .nav-tab {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;            /* 不被压缩（错行根因：min-content 压到窄条变竖排） */
+  white-space: nowrap;       /* 标签文字不换行 */
   height: 28px;
   padding: 0 calc(12px * var(--density));
   border: none;
@@ -221,4 +233,12 @@
 .username {
   font-weight: 500;
   white-space: nowrap;
+}
+
+/* DS-DEV-086R：顶栏两行结构——第 1 行 logo + 二级 Tab + 右侧操作区；第 2 行数据新鲜度状态条。
+ * 状态条不再占用 Tab 行宽，二级菜单在任何视口下都不会被挤压成竖排（错行根因消除）。 */
+.freshness-bar {
+  flex: 0 0 100%;
+  justify-content: flex-end;
+  padding-bottom: calc(3px * var(--density));
 }

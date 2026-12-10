@@ -1,0 +1,97 @@
+{
+  "task_id": "DS-DEV-291",
+  "index_row": 611,
+  "role": "DEV",
+  "line": "DS",
+  "title": "",
+  "state": "done",
+  "created_at": "2026-12-10T02:55:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:55:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:58:21Z",
+      "who": "pm",
+      "reason": "PM-1240 立派发"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:18Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发确认·三读证据匹配(level1=已派发)·task card sync"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T03:55:02Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-10T05:57:51Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T06:11:45Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T07:57:44Z",
+      "who": "pm",
+      "reason": "三必答补全（数据口径声明/指标来源声明/未成交记录）已按 PM-1247 后交；E1/E2/E4/E5 证据均通过，accept 进入 close 闸",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T08:06:46Z",
+      "who": "pm",
+      "reason": "PM 粗评通过：交付件三必答齐全（数据口径/指标来源/未成交未执行），受理证据 E1/E2/E4/E5 通过，按 PM-1247 补件后重交口径 review pass，进入 R11 闸",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T08:06:58Z",
+      "who": "pm",
+      "reason": "R11 适用（05 §四），派独立复核 DS-QA-261；受理+粗评已过，进入 test 独立复核",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-10T10:07:18Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T10:07:40Z",
+      "who": "pm",
+      "reason": "PM-1262 结案评审通过：对照 R11 QA DS-QA-261 独立复核报告 PASS（台账 QA-254，报告 17:52:46 晚于复核单 17:28:52，满足 R11.1 时序）：E1 四接口只读 live（query_only=1、写被拒、PROD/SIM/benchmark 四库 md5 前后不变）/E2 433 笔 xlsx 逐行对账 0 差异、持仓未平仓聚合与 equity/E3 SIM 与 live 分离+10 只代码待核+红线 caption/E4 build exit 0+086R 80/80+console 0/E5 交付件+data/dsqa261 取证全过，红线 0 触碰、约束 0 违反；遗留挂账不判 FAIL（positions 市值/浮盈亏待 DS-DE-292 #610 契约、成本均价 18.38 vs 21.47 待明确、单票无现价源显「—」）；结案号 PM-1242",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:25:14Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796874371.6070995,
+    "test": 1796890018.651612
+  },
+  "pm_step": null
+}

@@ -440,3 +440,40 @@ button, input, select, textarea {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+
+/* DS-DEV-086R：图表着色 token（对齐原型 v8 的漏斗五段分色 / 热力图三档发散色）
+ * 图表侧经 tokenColor() 读取，禁在 option 里散落硬编码色值（派单 §三-B R4）。 */
+:root {
+  --chart-funnel-1: #4d9fff;   /* 成交/信号发出 */
+  --chart-funnel-2: #a08ff0;   /* 按提示执行 */
+  --chart-funnel-3: #ffb454;   /* 改价改量 */
+  --chart-funnel-4: #39455c;   /* 未执行 */
+  --chart-funnel-5: #ff4d4f;   /* 执行后盈利 */
+  --chart-heat-neg: #1d6b45;   /* 月度/参数热力：负收益档 */
+  --chart-heat-mid: #39455c;   /* 中性档 */
+  --chart-heat-pos: #a03136;   /* 正收益档 */
+}
+
+/* DS-DEV-290 D 类 A8：可点元素视觉提示（cursor + hover 高亮/下划线）
+ * 只用于「整块可点」的包裹层（如天梯股票 chip、结算链接、参数名），表格行沿用 antd 行 hover。 */
+.ft-clickable {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.ft-clickable:hover {
+  background: var(--bg-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* DS-DEV-292 E3：加载中稳定骨架（替代整页全灰）——图表/详情区占位不跳动 */
+.ft-chart-skeleton {
+  background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-hover) 37%, var(--bg-tertiary) 63%);
+  background-size: 400% 100%;
+  animation: ft-skeleton-shimmer 1.4s ease infinite;
+}
+@keyframes ft-skeleton-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
