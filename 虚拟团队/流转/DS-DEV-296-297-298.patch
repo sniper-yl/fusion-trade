@@ -1,0 +1,342 @@
+diff --git a/web/src/api.ts b/web/src/api.ts
+index 9006b43..c7d5724 100644
+--- a/web/src/api.ts
++++ b/web/src/api.ts
+@@ -153,6 +153,19 @@ export const api = {
+   sectorHeat: () =>
+     get<{ asof: string | null; count: number; items: { industry: string; total_mv: number; n: number }[]; verification_status: string }>(
+       '/api/sector/heat'),
++  // D1-A/D1-B：行业 5 日涨幅 × 主力资金流（/api/sector/quad；只读真实源，禁 mock）
++  sectorQuad: () =>
++    get<{
++      asof: string | null; base_date: string | null; fund_flow_asof: string | null; count: number;
++      items: {
++        industry: string; name?: string;
++        ret_5d: number | null; x: number | null; x_pct?: number | null;
++        fund_flow: number | null; fund_flow_yi?: number | null; y: number | null;
++        n?: number; n_fund_flow?: number;
++        [key: string]: unknown;
++      }[];
++      source?: string; reason?: string; verification_status: string;
++    }>('/api/sector/quad'),
+   // DS-DEV-086：账户权益（双闸门 A-1/A-2；闸门未过时 total_asset=null + reason，禁填 0）
+   accountEquity: (date = '') =>
+     get<{
+diff --git a/web/src/components/DashboardView.tsx b/web/src/components/DashboardView.tsx
+index 7d281ae..3d306de 100644
+--- a/web/src/components/DashboardView.tsx
++++ b/web/src/components/DashboardView.tsx
+@@ -30,6 +30,38 @@ const INDEX_NAMES: Record<string, string> = {
+ // 涨跌分布 8 档（原型 BUCKETS 标签，顺序一致）
+ const DIST_LABELS = ['<-5%', '-5~-3%', '-3~-1%', '-1~0%', '0~1%', '1~3%', '3~5%', '>5%'];
+ 
++/** 数值单元格：仅接受有限数值；null/undefined/空串/非数 → null（显 —，禁填 0/示意值） */
++const numVal = (v: unknown): number | null => {
++  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
++  if (typeof v === 'string' && v.trim() !== '') {
++    const n = Number(v);
++    return Number.isFinite(n) ? n : null;
++  }
++  return null;
++};
++
++const txtSort = (keys: string[]) => (a: any, b: any): number => {
++  const pick = (r: any): string => {
++    for (const k of keys) { const v = r?.[k]; if (v != null && String(v).trim() !== '') return String(v); }
++    return '';
++  };
++  return pick(a).localeCompare(pick(b), 'zh-Hans-CN');
++};
++
++/** /api/sector/quad item → 横=5日涨幅(%)；后端 `x_pct`/`x`=percent，`ret_5d`=fraction */
++const quadX = (s: any): number | null =>
++  numVal(s?.x_pct) ?? numVal(s?.x) ?? (numVal(s?.ret_5d) == null ? null : numVal(s?.ret_5d)! * 100);
++
++/** /api/sector/quad item → 纵=资金流（亿）；后端 `fund_flow_yi`/`y`=CNY_100m，`fund_flow`=CNY */
++const quadY = (s: any): number | null =>
++  numVal(s?.fund_flow_yi) ?? numVal(s?.y) ?? (numVal(s?.fund_flow) == null ? null : numVal(s?.fund_flow)! / 1e8);
++
++const quadName = (s: any): string => String(s?.industry ?? s?.name ?? '').trim();
++
++/** 行业 5 日涨幅：优先后端 `ret_5d`（fraction）；仅在其缺失时从 x_pct/x percent 还原 */
++const quadRet5d = (s: any): number | null =>
++  numVal(s?.ret_5d) ?? (numVal(s?.x_pct ?? s?.x) == null ? null : numVal(s?.x_pct ?? s?.x)! / 100);
++
+ // DS-DEV-289：数据新鲜度仪表盘已迁至 DataView.tsx（数据全景 → 质检与新鲜度），
+ // 依派单 §一/§二（数据集新鲜度矩阵所在页面）唯一落点；DashboardView 不再重复实现。
+ 
+@@ -38,7 +70,7 @@ export const DashboardView: React.FC = () => {
+   const sub = state.activeSub;
+ 
+   // DS-DEV-087：行点击/图上点击 → 明细弹窗；个股行 → 复用全局 StockDetailDrawer（AppContext）
+-  const [detail, setDetail] = useState<null | { kind: 'index' | 'dist' | 'ladder' | 'sector' | 'kpi'; title: string; row?: any; rows?: any[] }>(null);
++  const [detail, setDetail] = useState<null | { kind: 'index' | 'dist' | 'ladder' | 'sector' | 'kpi' | 'quad'; title: string; row?: any; rows?: any[] }>(null);
+   // DS-DEV-293：KPI/分布下钻（服务端分页；空集合可降级均匀抽样）
+   const [kpi, setKpi] = useState<any>(null);
+   const [kpiLoading, setKpiLoading] = useState(false);
+@@ -85,6 +117,7 @@ export const DashboardView: React.FC = () => {
+   const [limitUpData, setLimitUpData] = useState<any>(null);
+   const [zhabanData, setZhabanData] = useState<any>(null);
+   const [sectorHeat, setSectorHeat] = useState<any>(null);
++  const [quadData, setQuadData] = useState<any>(null);  // D1-A/D1-B：/api/sector/quad 31 行业真数据（只读）
+   const [signals, setSignals] = useState<any>(null);
+   const [namesMap, setNamesMap] = useState<Record<string, { name: string | null; industry: string | null }>>({});
+ 
+@@ -102,6 +135,7 @@ export const DashboardView: React.FC = () => {
+     api.limitUp().then((r) => { setLimitUpData(r); loadNames((r.items ?? []).map((x: any) => x.code)); }).catch(() => {});
+     api.zhaban().then((r) => { setZhabanData(r); loadNames((r.items ?? []).map((x: any) => x.code)); }).catch(() => {});
+     api.sectorHeat().then(setSectorHeat).catch(() => setSectorHeat(null));
++    api.sectorQuad().then(setQuadData).catch(() => setQuadData(null));
+     api.signals().then((r) => {
+       setSignals(r);
+       // 今日信号代码名称映射（单次请求内合并，避免重复拉取延迟首屏可点）
+@@ -382,6 +416,15 @@ export const DashboardView: React.FC = () => {
+   const renderSec = () => {
+     const watchRows = state.watchlist ?? [];
+     const sigItems: any[] = signals?.items ?? [];
++    // D1-A/D1-B：/api/sector/quad 31 行业真数据（只读；缺数据显 —，禁 mock）
++    const quadItems: any[] = Array.isArray(quadData?.items) ? quadData.items : [];
++    const quadPoints = quadItems
++      .map((s: any) => {
++        const x = quadX(s); const y = quadY(s); const name = quadName(s);
++        if (x == null || y == null || !name) return null;
++        return { name, value: [x, y] as [number, number], raw: s };
++      })
++      .filter((p): p is { name: string; value: [number, number]; raw: any } => p != null);
+     return (
+       <>
+         <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+@@ -449,29 +492,79 @@ export const DashboardView: React.FC = () => {
+             />
+           </Card>
+ 
+-          {/* 行业轮动象限（quad 实例：横=5日涨幅 纵=资金流；二维均无源如实空态） */}
+-          <Card size="small" title="行业轮动象限" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>横=5日涨幅 纵=资金流</span>}>
++          {/* 行业轮动象限（D1-A：/api/sector/quad 31 行业；横=5日涨幅 纵=资金流；点击点位看明细） */}
++          <Card size="small" title="行业轮动象限" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>横=5日涨幅 纵=资金流 · {quadPoints.length} 行业</span>}>
+             <LazyChart
+               dataKey="dash:sec:quad"
+               height={230}
+-              emptyText="行业轮动象限需行业涨幅×资金流二维数据（库内无）——如实空态，禁 mock"
+-              buildOption={() => null}
++              emptyText="暂无行业轮动象限真实数据——如实空态，禁 mock"
++              buildOption={() => {
++                if (quadPoints.length === 0) return null;
++                return {
++                  backgroundColor: 'transparent',
++                  grid: { left: 44, right: 16, top: 14, bottom: 28 },
++                  tooltip: {
++                    formatter: (p: any) => {
++                      const name = p?.name ?? p?.data?.name ?? '';
++                      const v = p?.value ?? p?.data?.value ?? [];
++                      const x = numVal(v[0]); const y = numVal(v[1]);
++                      return `${name}<br/>5日 ${x == null ? DSH : `${x >= 0 ? '+' : ''}${x.toFixed(1)}%`} · 资金 ${y == null ? DSH : `${y >= 0 ? '+' : ''}${y.toFixed(1)}亿`}`;
++                    },
++                  },
++                  xAxis: {
++                    name: '5日%', type: 'value',
++                    nameTextStyle: { color: tokenColor('--text-muted', '#7e8da3') },
++                    axisLabel: { color: tokenColor('--text-muted', '#7e8da3'), fontSize: 11 },
++                    splitLine: { show: false },
++                    axisLine: { lineStyle: { color: tokenColor('--border-light', '#263450') } },
++                  },
++                  yAxis: {
++                    name: '资金流', type: 'value',
++                    nameTextStyle: { color: tokenColor('--text-muted', '#7e8da3') },
++                    axisLabel: { color: tokenColor('--text-muted', '#7e8da3'), fontSize: 11 },
++                    splitLine: { show: false },
++                    axisLine: { lineStyle: { color: tokenColor('--border-light', '#263450') } },
++                  },
++                  series: [{
++                    type: 'scatter', symbolSize: 8, data: quadPoints,
++                    itemStyle: {
++                      color: (p: any) => {
++                        const v = p?.value ?? p?.data?.value ?? [];
++                        const x = numVal(v[0]);
++                        return x == null ? tokenColor('--text-muted', '#7e8da3') : x > 0 ? tokenColor('--color-red', '#f5222d') : x < 0 ? tokenColor('--color-green', '#52c41a') : tokenColor('--text-muted', '#7e8da3');
++                      },
++                    },
++                  }],
++                };
++              }}
++              onChartReady={(chart) => {
++                chart.off('click');
++                chart.on('click', (p: any) => {
++                  const raw = p?.data?.raw ?? p?.data ?? {};
++                  const name = quadName(raw) || String(p?.name ?? '').trim();
++                  if (!name) return;
++                  setDetail({ kind: 'quad', title: `行业轮动象限 · ${name}`, row: { ...raw, industry: raw.industry ?? name, name: raw.name ?? name } });
++                });
++              }}
+             />
++            <Note text="x=5日涨幅（%）· y=资金流（亿）；数据源 /api/sector/quad（只读真实源，禁 mock）；点击点位看明细；未提供字段显 —" />
+           </Card>
+ 
+-          {/* 板块 5 日动量 4 列（zs_index 无点位序列如实空表） */}
+-          <Card size="small" title="板块 5 日动量" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>斜率=加速度</span>}>
++          {/* 板块 5 日动量 4 列（D1-B：/api/sector/quad 31 行业 ret_5d+fund_flow；可排序；斜率=加速度） */}
++          <Card size="small" title="板块 5 日动量" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>斜率=加速度 · {quadItems.length} 行业</span>}>
+             <Table
+-              rowKey={(r: any) => r.k} size="small" bordered pagination={false}
+-              dataSource={[]}
+-              locale={{ emptyText: '板块指数无点位序列（zs_index 仅块名）——如实空态（禁 mock）' }}
++              rowKey={(r: any, i?: number) => String(r?.industry ?? r?.name ?? r?.k ?? i ?? '')} size="small" bordered pagination={false}
++              scroll={{ y: 230 }}
++              dataSource={quadItems}
++              locale={{ emptyText: '暂无板块 5 日动量真实数据——如实空态（禁 mock）' }}
+               columns={[
+-                { title: '行业', dataIndex: 'a', render: () => DSH },
+-                { title: '5日', dataIndex: 'b', render: () => DSH },
+-                { title: '趋势', dataIndex: 'c', render: () => DSH },
+-                { title: '相位', dataIndex: 'd', render: () => DSH },
++                { title: '行业', key: 'industry', render: (_: any, r: any) => quadName(r) || DSH, sorter: txtSort(['industry', 'name']) },
++                { title: '5日', key: 'ret_5d', render: (_: any, r: any) => <span style={{ color: chgColor(quadRet5d(r)), fontVariantNumeric: 'tabular-nums' }}>{fmtPct(quadRet5d(r))}</span>, sorter: (a: any, b: any) => { const av = quadRet5d(a); const bv = quadRet5d(b); if (av == null && bv == null) return 0; if (av == null) return 1; if (bv == null) return -1; return av - bv; } },
++                { title: '趋势', key: 'trend', render: () => DSH },   // 后端 /api/sector/quad 未提供，不补造
++                { title: '相位', key: 'phase', render: () => DSH },   // 后端 /api/sector/quad 未提供，不补造
+               ]}
+             />
++            <Note text="斜率=加速度 · 数据源 /api/sector/quad ret_5d+fund_flow（只读真实源，禁 mock）；5日=ret_5d；后端未提供的列显 —，不补造" />
+           </Card>
+         </div>
+ 
+@@ -580,6 +673,21 @@ export const DashboardView: React.FC = () => {
+             ) : (!indexKLoading ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={indexK?.reason || '该指数无本地日 K（如实空态，禁 mock）'} /> : null)}
+           </div>
+         )}
++        {detail?.kind === 'quad' && (
++          <div>
++            <SgGrid cols={2} items={[
++              { k: '行业', v: quadName(detail.row) || detail.row?.industry || detail.row?.name || DSH },
++              { k: '5日涨幅', v: fmtPct(quadRet5d(detail.row)), color: chgColor(quadRet5d(detail.row)) },
++              { k: '5日涨幅(%)', v: quadX(detail.row) == null ? DSH : `${quadX(detail.row)!.toFixed(2)}%` },
++              { k: '资金流（亿）', v: quadY(detail.row) == null ? DSH : `${quadY(detail.row)! >= 0 ? '+' : ''}${quadY(detail.row)!.toFixed(2)}` },
++              { k: '资金流（元）', v: numVal(detail.row?.fund_flow) == null ? DSH : `${numVal(detail.row?.fund_flow)!.toFixed(2)}` },
++              { k: '参与个股数', v: numVal(detail.row?.n) == null ? DSH : String(numVal(detail.row?.n)) },
++              { k: '资金流覆盖数', v: numVal(detail.row?.n_fund_flow) == null ? DSH : String(numVal(detail.row?.n_fund_flow)) },
++              { k: '数据源', v: String(detail.row?.source ?? quadData?.source ?? DSH) },
++            ]} />
++            <Note text="点击点位明细；所有数值来自 /api/sector/quad；后端未返回字段显 —，不补造。" />
++          </div>
++        )}
+         {detail?.kind === 'sector' && (
+           <div>
+             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'calc(8px * var(--density))' }}>
+diff --git a/web/src/components/WatchView.tsx b/web/src/components/WatchView.tsx
+index 9176f29..a8685da 100644
+--- a/web/src/components/WatchView.tsx
++++ b/web/src/components/WatchView.tsx
+@@ -29,6 +29,8 @@ export const WatchView: React.FC = () => {
+   const [equity, setEquity] = useState<any>(null);
+   const [trades, setTrades] = useState<any[]>([]);
+   const [review, setReview] = useState<any>(null);
++  // D1-C：/api/panorama → factor_validation_results / factors（只读真实源；R-C1 禁上前台数值）
++  const [panoramaData, setPanoramaData] = useState<any>(null);
+   const [namesMap, setNamesMap] = useState<Record<string, { name: string | null; industry: string | null }>>({});
+   const [sigFilter, setSigFilter] = useState<string>('all');
+   const [modalVisible, setModalVisible] = useState(false);
+@@ -76,6 +78,17 @@ export const WatchView: React.FC = () => {
+     void loadLive();
+   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+ 
++  // D1-C：因子表现接 /api/panorama（factor_validation_results；R-C1：IC/ICIR 等研究结论数值不上前台）
++  const factorCode = ((state.selectedCode ?? '').trim() || (state.watchlist[0]?.code ?? '').trim());
++  useEffect(() => {
++    let cancelled = false;
++    if (!factorCode) { setPanoramaData(null); return; }
++    api.panorama(factorCode)
++      .then((r: any) => { if (!cancelled) setPanoramaData(r); })
++      .catch(() => { if (!cancelled) setPanoramaData(null); });
++    return () => { cancelled = true; };
++  }, [factorCode]);
++
+   const loadLive = async () => {
+     try {
+       const [t, p, e, c] = await Promise.all([
+@@ -201,7 +214,26 @@ export const WatchView: React.FC = () => {
+   };
+ 
+   // ============ cmp：批次对比与因子 ============
+-  const renderCmp = () => (
++  const renderCmp = () => {
++    const rawFactorValidationResults =
++      (panoramaData as any)?.factor_validation_results ??
++      (panoramaData as any)?.factors ??
++      [];
++    const factorValidationResults: any[] = Array.isArray(rawFactorValidationResults)
++      ? rawFactorValidationResults
++      : Object.entries(rawFactorValidationResults ?? {}).map(([name, value]) => ({ name, value }));
++    const factorName = (r: any): string => String(r?.factor ?? r?.name ?? r?.a ?? '').trim();
++    const displayField = (r: any, keys: string[]): React.ReactNode => {
++      for (const k of keys) {
++        const v = r?.[k];
++        if (v == null || v === '') continue;
++        if (typeof v === 'number') { if (Number.isFinite(v)) return v; continue; }
++        if (typeof v === 'string' && v.trim() !== '') return v;
++        continue;
++      }
++      return DSH;
++    };
++    return (
+     <>
+       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+         {/* 批次对比（sg：当前批次实值；对照批次无第二个 run → 其余如实 —） */}
+@@ -253,21 +285,22 @@ export const WatchView: React.FC = () => {
+       </Card>
+ 
+       <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 'calc(8px * var(--density))' }}>
+-        {/* 因子表现 8 列（因子 IC/ICIR 属研究结论指标，R-C1 禁上前台——列结构保留，值如实 —） */}
++        {/* D1-C 因子表现 8 列：/api/panorama → factor_validation_results；R-C1：IC/ICIR 研究结论数值不上前台（显 —）；列结构及交互保留 */}
+         <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>滚动 60 日 · 候选池口径</span>}>
+           <Table
+-            rowKey={(r: any) => r.k} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }} dataSource={[]}
+-            onRow={(r: any) => ({ onClick: () => setDetail({ kind: 'factor', title: `因子明细 · ${r.name ?? r.a ?? ''}`, row: r }), style: { cursor: 'pointer' } })}
+-            locale={{ emptyText: '因子 IC/ICIR 属研究结论指标（R-C1 禁上前台）——如实空态' }}
++            rowKey={(r: any, i?: number) => String(r?.id ?? r?.factor ?? r?.name ?? r?.a ?? r?.k ?? i ?? '')} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }}
++            dataSource={factorValidationResults}
++            onRow={(r: any) => ({ onClick: () => setDetail({ kind: 'factor', title: `因子明细 · ${factorName(r) || DSH}`, row: r }), style: { cursor: 'pointer' } })}
++            locale={{ emptyText: '暂无因子表现真实数据——如实空态（禁 mock）；IC/ICIR 数值按 R-C1 不上前台' }}
+             columns={[
+-              { title: '因子', dataIndex: 'a', render: () => DSH },
+-              { title: '类别', dataIndex: 'b', render: () => DSH },
+-              { title: 'IC均值', dataIndex: 'c', render: () => DSH },
+-              { title: 'ICIR', dataIndex: 'd', render: () => DSH },
+-              { title: 'IC>0 占比', dataIndex: 'e', render: () => DSH },
+-              { title: '覆盖率', dataIndex: 'f', render: () => DSH },
+-              { title: '延迟', dataIndex: 'g', render: () => DSH },
+-              { title: '数据源', dataIndex: 'h', render: () => DSH },
++              { title: '因子', key: 'factor', render: (_: any, r: any) => factorName(r) || DSH },
++              { title: '类别', key: 'category', render: (_: any, r: any) => displayField(r, ['category', 'factor_category', 'type', 'b']) },
++              { title: 'IC均值', key: 'ic_mean', render: () => DSH },      // R-C1：不展示研究结论数值；无后端放行 display 字段
++              { title: 'ICIR', key: 'icir', render: () => DSH },          // R-C1：不展示研究结论数值；不读取 icir 原始数值
++              { title: 'IC>0 占比', key: 'ic_positive', render: () => DSH },  // R-C1：不展示 IC 研究结论数值；不读取 ic_win_rate
++              { title: '覆盖率', key: 'coverage', render: (_: any, r: any) => displayField(r, ['coverage', 'coverage_rate', 'coverage_display', 'f']) },
++              { title: '延迟', key: 'lag', render: (_: any, r: any) => displayField(r, ['lag', 'lag_days', 'delay', 'delay_days', 'stale_trading_days', 'g']) },
++              { title: '数据源', key: 'source', render: (_: any, r: any) => displayField(r, ['source', 'data_source', 'h']) },
+             ]}
+           />
+         </Card>
+@@ -286,7 +319,8 @@ export const WatchView: React.FC = () => {
+         </Card>
+       </div>
+     </>
+-  );
++    );
++  };
+ 
+   // ============ pos/attr/trade：DS-DEV-291 live 实盘（live 库只读；SIM 不混入） ============
+   const yuan = (v: number | null | undefined) => v == null ? DSH : `¥${Number(v).toFixed(2)}`;
+@@ -569,10 +603,10 @@ export const WatchView: React.FC = () => {
+           <div>
+             <Note text="因子 IC/ICIR/覆盖率等属研究结论指标（R-C1 禁上前台）；前端仅保留列结构，值如实 —。" />
+             <SgGrid cols={2} items={[
+-              { k: '因子', v: detail.row?.name ?? detail.row?.a ?? DSH },
+-              { k: '类别', v: detail.row?.b ?? DSH },
+-              { k: 'IC均值', v: detail.row?.c ?? DSH },
+-              { k: 'ICIR', v: detail.row?.d ?? DSH },
++              { k: '因子', v: detail.row?.factor ?? detail.row?.name ?? detail.row?.a ?? DSH },
++              { k: '类别', v: detail.row?.category ?? detail.row?.factor_category ?? detail.row?.type ?? detail.row?.b ?? DSH },
++              { k: 'IC均值', v: DSH },   // R-C1：不展示研究结论数值；不读取 value / ic / ic_mean
++              { k: 'ICIR', v: DSH },     // R-C1：不展示研究结论数值；不读取 icir
+             ]} />
+           </div>
+         )}
