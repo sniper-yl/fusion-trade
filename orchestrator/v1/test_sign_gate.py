@@ -116,6 +116,29 @@ class TestAcceptCheck(unittest.TestCase):
         self.assertFalse(ok)
 
 
+class TestR11Verdict(unittest.TestCase):
+    """DS-DEV-295：只读取约定结论字段/段落，不对正文做 FAIL/BLOCK 字面扫描。"""
+
+    def test_pass_with_post_conclusion_explanation_not_blocking(self):
+        text = (
+            "# 复核报告：DS-QA-999\n\n"
+            "## 结论：**PASS（放行）**\n\n"
+            "说明性文字：FAIL/BLOCK 只是协议字段名；"
+            "PASS/FAIL/CAVEAT/blocked/exemption/evidence 均不抵扣，并非本单失败。\n"
+        )
+        self.assertFalse(sign_gate.has_blocking_verdict(text))
+
+    def test_explicit_fail_or_block_verdict_is_blocking(self):
+        for verdict in ("FAIL", "BLOCK"):
+            with self.subTest(verdict=verdict):
+                text = f"## 结论：**{verdict}**\n\n后文说明。\n"
+                self.assertTrue(sign_gate.has_blocking_verdict(text))
+
+    def test_fail_or_block_outside_verdict_is_not_blocking(self):
+        text = "# 复核报告\n\n正文提到 FAIL / BLOCK，但没有结论字段。\n"
+        self.assertFalse(sign_gate.has_blocking_verdict(text))
+
+
 class TestExceptionsTwoWay(unittest.TestCase):
     """E7：R11.1 倒挂两向——名单内→警告；名单外→hold。"""
 

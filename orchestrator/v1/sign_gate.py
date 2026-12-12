@@ -22,6 +22,8 @@
 """
 from __future__ import annotations
 
+import re
+
 # 闸门态（未签字 advance 推不过去；E1）
 GATE_STATES = ("pm-review", "test-review")
 
@@ -103,6 +105,48 @@ def resolve_step(state: str, pm_step: str | None, step: str | None) -> tuple[boo
         return False, (f"⛔ 五步不可压缩/跳步：当前态 {state} 应签子步「{exp}」，收到「{given}」"
                        f"（子步序 {'→'.join(PM5_STEPS)}→test→close）"), None
     return True, "", given
+
+
+def _conclusion_value(text: str) -> str:
+    """取约定结论字段/段落中的结论值；不读取其余正文。"""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(
+            r"^##\s+结论(?:\s*[:：]\s*(?P<value>.*))?\s*$",
+            line,
+        )
+        if not m:
+            continue
+        value = (m.group("value") or "").strip()
+        if value:
+            return value
+        # ``## 结论`` 后空一行，取结论段第一条非空内容；下一小节不算。
+        for following in lines[i + 1:]:
+            if following.lstrip().startswith("#"):
+                break
+            if following.strip():
+                return following.strip()
+        return ""
+
+    field = re.search(
+        r"(?m)^\s*(?:\*\*)?结论(?:\*\*)?\s*[:：]\s*(?P<value>.*)$",
+        text,
+    )
+    return field.group("value").strip() if field else ""
+
+
+def has_blocking_verdict(text: str) -> bool:
+    """R11 结论是否明确为 FAIL / BLOCK（DS-DEV-295）。
+
+    只检查约定的「结论」字段/段落，不对报告其余正文做 ``FAIL|BLOCK``
+    字面扫描；PASS 结论后的说明性字段名、引用或失败分析不改变 PASS。
+    结论值以 FAIL / BLOCK 开头即为阻断，例如 ``FAIL（原因）`` /
+    ``BLOCK: <reason>``。没有结论或结论为 PASS 时，本检查不新增阻断；
+    交付/复核证据在场与 PASS 语义由其它闸门分别处理。
+    """
+    value = _conclusion_value(text).strip()
+    value = value.lstrip("*_`").lstrip()
+    return re.match(r"(?:FAIL|BLOCK)(?![A-Za-z0-9_])", value, re.IGNORECASE) is not None
 
 
 def validate_deliverable(text: str, *, role: str | None = None) -> tuple[bool, list[str]]:

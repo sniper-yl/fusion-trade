@@ -49,8 +49,11 @@ HOLD = STATE / "hold"
 SESSIONS = V1_ROOT / "sessions"
 
 STATE_ORDER = sm.SKELETON_STATES  # 链序：inbox→check→dev→pm-review→test→test-review→done
-STAGE_ROLES = ("dev", "test")     # 有执行方 DONE 的阶段（check 在 v1 真单链上不启用）
-NEXT_AFTER_DONE_RECEIPT = {"dev": "pm-review", "test": "test-review"}
+# 2026-12-11：check（索引「已派发」）纳入执行阶段。此前 check 既非执行阶段也非闸门态，
+# advance 对它无任何分支——派单后不投 PENDING、不收 DONE、不报警、rc=0，单子永久静默，
+# 逼得 PM 用 move_task 硬推，推出无交付的假结案。现语义：已派发 = 等执行方交付。
+STAGE_ROLES = ("check", "dev", "test")   # 有执行方 DONE 的阶段
+NEXT_AFTER_DONE_RECEIPT = {"check": "pm-review", "dev": "pm-review", "test": "test-review"}
 
 
 def now_iso() -> str:

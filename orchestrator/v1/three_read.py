@@ -56,7 +56,6 @@ R11_EXEMPT_KEYWORDS: tuple[str, ...] = (
     "裁定终结",       # 同上，历史写法
 )
 # DS-AR（架构裁定线）：05 §四归 PM 核对闭环；单号段即可判，无需索引备注（§一 改法 b）
-R11_EXEMPT_ID_PREFIX = "DS-AR-"
 
 
 def load_exceptions() -> set[str]:
@@ -68,6 +67,10 @@ def load_exceptions() -> set[str]:
         return set()
 
 # 读② 判级模式（自上而下取最高命中）
+# 2026-12-11：显式回退措辞——本单为主语且命中此词时，重置台账证据级棘轮
+# （见 read_ledger 末尾）。只认确定性措辞，禁语义推理。
+ROLLBACK_RE = re.compile(r"回退|撤回|作废|撤销|退回")
+
 LEVEL_PATTERNS: list[tuple[int, re.Pattern]] = [
     (5, re.compile(r"结案")),
     (4, re.compile(r"复核.{0,24}(PASS|通过|放行)|复核通过")),
@@ -136,7 +139,32 @@ def read_index(index_row: int, tid: str, override: str | Path | None = None) -> 
 # 括号内是备注/引述：括号里的他单不算主语（结论词仍归子句主语）。
 #   DEV-068「DS-DEV-072 交付（…DS-AR-070 裁定落地）」→ 070 不是 2 级主语。
 _SUBJECT_BRACKETS = re.compile(r"（[^）]*）|\([^)]*\)")
-_TASK_ID_IN_TEXT = re.compile(r"(?:DS|SL)-(?:DE|DEV|QA|AR)-\d{2,4}")
+_TASK_ID_IN_TEXT = re.compile(r"(?:DS|SL)-(?:DE|DEV|QA|AR)-\d{2,4}(?:-[A-Z])?")
+# 2026-12-10 修复（三源一致误判）：简写单号展开。
+# 背景：台账回合标题常写 DS-DEV-291/292 这种简写，_TASK_ID_IN_TEXT 只认完整前缀，
+#   `/292` 匹配不到 → 该单在该回合被判"非主语" → 证据级偏低 → 与索引不一致 → 误 drift。
+# 实测：全台账 359 处简写，其中 64 处在判级行（标题 48 + 第一条署名 16），
+#   正文 295 处本就不参与判级；修复后对在途 9 单 evidence_level 零变化。
+# 严格限定：仅「完整单号 + /数字」形式；`/#613`（行号引用）与日期不受影响。
+_SHORT_ID = re.compile(r"((?:DS|SL)-(?:DE|DEV|QA|AR)-)(\d{2,4})((?:/\d{2,4})+)")
+
+def expand_shorthand(line: str) -> str:
+    """把 `DS-DEV-291/292` 展开为 `DS-DEV-291 DS-DEV-292`；多级与 SL 线同样适用。
+
+    `DS-DEV-293/#613` 因 `/` 后为 `#613` 不匹配，原样保留（行号不是单号）。
+    `2026-12-10` 无单号前缀，不匹配（日期安全）。
+    """
+    if not line:
+        return line
+
+    def _rep(m: "re.Match[str]") -> str:
+        prefix, base, rest = m.group(1), m.group(2), m.group(3)
+        parts = [base] + rest.lstrip("/").split("/")
+        return " ".join(prefix + p for p in parts)
+
+    return _SHORT_ID.sub(_rep, line)
+
+
 _ROUND_ID_RE = re.compile(r"^## 回合\s+((?:DS|SL)-)?(PM|DE|DEV|QA|AR)-(\d+)")
 
 
@@ -183,7 +211,10 @@ def subject_level(line: str, tid: str, round_id: str | None = None) -> int | Non
     c. 子句内按 LEVEL_PATTERNS 优先序取首个命中（受理/被取代/提及等无级别词天然不参与）；
     d. 行内未出现本单 → 不判（防回合号复用把他单结论记到本单头上）。
     """
-    if not line or not _tid_pat(tid).search(line):
+    if not line:
+        return None
+    line = expand_shorthand(line)   # 2026-12-10：简写先展开，再判主语/级别
+    if not _tid_pat(tid).search(line):
         return None
     seg = tid.split("-", 1)[1] if tid.count("-") == 2 else None
     own_round = bool(round_id and seg and round_id == seg)
@@ -214,7 +245,8 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
         best = None
         best_owned = None
         rid = _round_id(block["header"])
-        for line, kind in ((block["header"], "标题"), (block["sign"], "署名")):
+        for line, kind in ((expand_shorthand(block["header"]), "标题"),
+                           (expand_shorthand(block["sign"] or ""), "署名")):
             if line and pat.search(line):
                 for lv, pp in LEVEL_PATTERNS:
                     if pp.search(line):
@@ -229,7 +261,9 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
         if best is not None:
             levels.append((title, best))
         if best_owned is not None:
-            owned.append((title, best_owned))
+            _rb = any(ROLLBACK_RE.search(x or "")
+                      for x in (block["header"], block["sign"]))
+            owned.append((title, best_owned, _rb))
 
     src = Path(override) if override else AUTHORITY["ledger"]
     with src.open(encoding="utf-8") as fh:
@@ -251,8 +285,14 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
     # DS-AR-070 结案(PM-1101,5) 被 DEV-068 交付(2) 覆盖 → 误判「台账证据级 2」。
     # DS-DEV-078：叠加主语归属——只有本单作为结论主语的回合参与比较；
     # 他单结论（PM-998 的 267 结案）不再把本单（270 受理）抬成 5。
+    # 2026-12-11：**显式回退重置棘轮**。此前只取最高级，导致任何单一旦被记过"结案"(5)
+    # 就永久无法退回（索引改回已派发(1) → 永久三源不一致 → 永久 drift）。现以
+    # "本单为主语 + 写明回退/撤回/作废/退回"的**最近一次**回合为分界，只在该回合
+    # 及其之后比较级别；之前的高级别结论作废。无回退回合时行为与原来完全一致。
+    last_rb = max((i for i, it in enumerate(owned) if it[2]), default=-1)
+    scope = owned[last_rb:] if last_rb >= 0 else owned
     best_round = None
-    for item in owned:
+    for item in scope:
         if best_round is None or item[1] >= best_round[1]:
             best_round = item  # owned 按台账顺序追加，>= 保证同 level 取最晚
     evidence_level = best_round[1] if best_round else None
@@ -261,7 +301,8 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
         "rounds_mentioning": len(rounds_local),
         "evidence_level": evidence_level,
         "judged_rounds": [{"round": h, "level": lv} for h, lv in levels],
-        "subject_rounds": [{"round": h, "level": lv} for h, lv in owned],
+        "subject_rounds": [{"round": h, "level": lv, "rollback": rb}
+                           for h, lv, rb in owned],
         "peak_level": max((lv for _, lv in levels), default=None),
         "last_judged_round": best_round[0] if best_round else None,
         "source": str(src),
@@ -319,8 +360,11 @@ def r11_exempt(idx: dict, tid: str) -> tuple[bool, str]:
 
     返回 (是否免复核报告要求, 命中依据)。判定范围 = 单号段 + 索引行**备注列**。
     """
-    if tid.startswith(R11_EXEMPT_ID_PREFIX):
-        return True, f"单号段 {R11_EXEMPT_ID_PREFIX}（架构裁定线，05 §四 归 PM 核对闭环）"
+    # 2026-12-11（用户裁决"涉及代码改动必须复核"）：**删除按单号段整体豁免**。
+    # 05 §四 唯一源明写"判依据是单的性质，不是派给哪个角色"，并点名 DS-AR-046 必派、
+    # DS-AR-047 不派。此前的 tid.startswith("DS-AR-") 整体豁免使 DS-AR-074 在无交付、
+    # 无复核的情况下被推到结案。免复核只能由索引备注的确定性关键词声明（PM 立单时写），
+    # 未声明即视为必派——宁可要求复核，也不静默放行。
     remark = idx.get("remark") or ""
     for kw in R11_EXEMPT_KEYWORDS:
         if kw in remark:

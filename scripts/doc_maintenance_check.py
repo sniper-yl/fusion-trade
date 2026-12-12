@@ -110,30 +110,39 @@ def check_archive():
     return INFO, msg, action
 
 
-def _tail_text(path, n=120):
+def _last_round_date(path):
+    """返回最后一条约定格式回合标题的日期；正文中的日期不参与判断。"""
+    round_heading_date = re.compile(
+        r"^##\s+回合\s+\S+\s+·\s+(20\d{2}-\d{2}-\d{2})(?=\s|$)"
+    )
+    last = None
     try:
         with path.open("r", encoding="utf-8", errors="replace") as f:
-            lines = f.readlines()
-        return "".join(lines[-n:])
-    except Exception:  # noqa: BLE001
-        return ""
+            for line in f:
+                if not line.startswith("## 回合 "):
+                    continue
+                m = round_heading_date.match(line.rstrip())
+                if m:
+                    last = m.group(1)
+    except Exception:  # noqa: BLE001 - 只读自检，读失败按“无法判断”处理
+        return None
+    return last
 
 
 def check_ledger():
+    """检查最后一条约定格式回合标题的日期；台账正文日期不影响新鲜度。"""
     if not LEDGER.is_file():
         return FAIL, "台账不存在：%s" % LEDGER, "恢复台账或从 git 取回"
-    tail = _tail_text(LEDGER, 120)
-    dates = re.findall(r"20\d{2}-\d{2}-\d{2}", tail)
-    if not dates:
-        return WARN, "台账末尾 120 行未见日期，无法判断新鲜度", "人工看一眼台账末尾是否写到最近回合"
-    last = dates[-1]
+    last = _last_round_date(LEDGER)
+    if last is None:
+        return WARN, "台账回合标题未见约定日期，无法判断新鲜度", "人工看一眼台账末尾是否写到最近回合"
     try:
         d = datetime.strptime(last, "%Y-%m-%d").date()
     except ValueError:
-        return WARN, "台账末尾日期格式异常：%s" % last, ""
+        return WARN, "台账回合标题日期格式异常：%s" % last, ""
     age = (TODAY - d).days
     if age < 0:
-        return WARN, "台账末尾日期 %s 在未来（可能时区/笔误）" % last, ""
+        return WARN, "台账末回合日期 %s 在未来（可能时区/笔误）" % last, ""
     if age <= LEDGER_FRESH_DAYS:
         return OK, "台账末回合 %s（%d 天前），新鲜" % (last, age), ""
     return WARN, "台账末回合 %s（%d 天前），有 %d 天没记新回合" % (last, age, age), \

@@ -117,14 +117,27 @@ class TestJ1ExemptChannel(E2ESandbox):
         self.assertEqual(rc, 0, text)
         self.assertEqual(self.card_on_disk("DS-QA-901")["state"], "done")
 
-    def test_ar_segment_exempt_without_keyword(self):
-        """J1 边界：DS-AR- 单号段豁免（无关键词也命中）——同一条通道的另一半判据。"""
+    def test_ar_segment_requires_keyword(self):
+        """J1 边界（2026-12-11 口径变更）：AR 单号段不再自动免复核，须备注声明。
+
+        原断言「DS-AR- 无关键词也命中」按 05 §四"按性质不按角色"已废除；
+        此处改为：无声明 → 走标准 R11（转 test + todo + QA PENDING）。
+        """
         self.make_card("DS-AR-901", 9902, "无关键词")
         for rc, text in self.run_to_r11("DS-AR-901"):
             self.assertEqual(rc, 0, text)
         card = self.card_on_disk("DS-AR-901")
+        self.assertEqual(card["state"], "test", "AR 无声明应走标准 R11 转 test")
+        self.assertTrue((self.root / "state" / "todo" / "R11_DS-AR-901.md").exists())
+
+    def test_ar_segment_exempt_with_keyword(self):
+        """正向：AR 单备注声明「不派 R11」→ 仍走免复核直进通道。"""
+        self.make_card("DS-AR-903", 9904, "纯口径登记，不派 R11")
+        for rc, text in self.run_to_r11("DS-AR-903"):
+            self.assertEqual(rc, 0, text)
+        card = self.card_on_disk("DS-AR-903")
         self.assertEqual(card["state"], "test-review")
-        self.assertIn("单号段", card["history"][-1].get("exempt_basis", ""))
+        self.assertIn("不派 R11", card["history"][-1].get("exempt_basis", ""))
 
 
 class TestJ2NoRegression(E2ESandbox):

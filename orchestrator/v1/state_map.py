@@ -51,12 +51,14 @@ WORD_TO_STATE: dict[str, str] = {
 
 # 无词态的兼容词集：骨架处在此态时索引允许出现的词
 STATE_COMPATIBLE_WORDS: dict[str, set[str]] = {
-    "pm-review": {"执行中"},
+    # 2026-12-11：pm-review 同时兼容「已派发」——执行方在索引尚未由 PM 从已派发改为执行中时
+    # 交付落盘，受理段不应被误判"索引态倒退"停单（check 纳入执行阶段后的配套）。
+    "pm-review": {"执行中", "已派发"},
 }
 
 # 单号归属角色段（公共条款 §八）
 ROLE_SEGMENTS = ("DE", "DEV", "QA", "AR")
-TASK_ID_RE = re.compile(r"^(DS|SL)-(DE|DEV|QA|AR)-\d{2,4}$")
+TASK_ID_RE = re.compile(r"^(DS|SL)-(DE|DEV|QA|AR)-\d{2,4}(-[A-Z])?$")
 # 真实单号禁止 T-9xxx（DS-DEV-040 原型测试号段，已废弃）
 PROTO_ID_RE = re.compile(r"^T-9\d{3}$")
 

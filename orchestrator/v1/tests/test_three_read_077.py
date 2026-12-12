@@ -2,7 +2,9 @@
 """orchestrator/v1 · test_three_read_077.py —— DS-DEV-077 四项修正单测
 
 覆盖（派单 §三-A 六项之「新增单测」）：
-  ① 免复核关键词集（模块级常量 + 确定性文本命中；DS-AR 单号段）
+  ① 免复核关键词集（模块级常量 + 确定性文本命中）
+     ★2026-12-11 口径变更：删除「DS-AR- 单号段整体豁免」（05 §四"按性质不按角色"），
+       免复核只能由索引备注的确定性关键词声明；本文件旧断言已按新口径反向。
   ② 末判回合取最高结论级（含「后续单顺带提及」反例夹具）
   ③ 交付件三前缀兼容读取（交付- / 裁定- / 架构判定-）
   ④ HOLD 必须可见（汇总行 + 退出码 3）
@@ -44,7 +46,9 @@ class TestExemptKeywordSet(unittest.TestCase):
             set(three_read.R11_EXEMPT_KEYWORDS),
             {"不派 R11", "不派R11", "核对即闭环", "核对闭环", "纯文档",
              "取代", "裁定终止", "裁定终结"})
-        self.assertEqual(three_read.R11_EXEMPT_ID_PREFIX, "DS-AR-")
+        # 2026-12-11：前缀豁免已废除，锁定"不得再按角色段自动免复核"（防回归）
+        self.assertFalse(hasattr(three_read, "R11_EXEMPT_ID_PREFIX"),
+                         "DS-AR- 前缀自动豁免已被 05 §四 纠正删除，不得恢复")
 
     def test_each_keyword_is_deterministic_hit(self):
         for kw in three_read.R11_EXEMPT_KEYWORDS:
@@ -52,10 +56,17 @@ class TestExemptKeywordSet(unittest.TestCase):
             self.assertTrue(ok, f"关键词未命中：{kw}")
             self.assertIn(kw, why)
 
-    def test_ar_segment_exempt_without_remark(self):
+    def test_ar_segment_not_exempt_without_remark(self):
+        """2026-12-11 反向：AR 单号段不再自动免复核（05 §四 按性质不按角色）。"""
         ok, why = three_read.r11_exempt({"remark": ""}, "DS-AR-904")
+        self.assertFalse(ok, "AR 单无声明却免复核 → 违反 05 §四")
+        self.assertEqual(why, "")
+
+    def test_ar_segment_exempt_with_declared_keyword(self):
+        """正向对照：AR 单在索引备注显式声明「不派 R11」→ 免复核成立。"""
+        ok, why = three_read.r11_exempt({"remark": "纯文档同步，不派 R11"}, "DS-AR-904")
         self.assertTrue(ok)
-        self.assertIn("DS-AR-", why)
+        self.assertIn("不派 R11", why)
 
     def test_plain_row_not_exempt(self):
         ok, why = three_read.r11_exempt({"remark": "常规结案，已派 R11"}, "DS-DE-903")
