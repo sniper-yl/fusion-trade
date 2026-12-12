@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -429,6 +430,26 @@ def accept_prefixes(role: str | None) -> tuple[str, ...]:
     return ("裁定-", "架构判定-", "交付-") if role == "AR" else ("交付-",)
 
 
+def validate_deliverable_head(deliverable_path: Path, tid: str) -> bool:
+    """close 闸门交付件内容校验（业主-R1 弱化版）。
+
+    `交付-*.md`：首行须匹配 `# 交付：<tid>`；
+    `裁定-*.md` / `架构判定-*.md`：按 DS-DEV-079 分流，只要求 `# 裁定` / `# 架构判定`。
+    不改 `find_deliverable` 返回语义。
+    """
+    try:
+        with open(deliverable_path, "r", encoding="utf-8") as f:
+            first_line = f.readline().rstrip("\r\n")
+    except Exception:
+        return False
+
+    name = deliverable_path.name
+    if name.startswith(("裁定-", "架构判定-")):
+        return any(first_line.startswith(p) for p in sign_gate.RULING_FIRST_LINES)
+
+    pattern = r"^#\s*交付：" + re.escape(tid) + r"(?![A-Za-z0-9_-])"
+    return re.match(pattern, first_line) is not None
+
 def find_deliverable(task: dict, tid: str, role: str | None) -> Path | None:
     """按前缀白名单逐类查找本单交付件（禁 *.md 全匹配，R1）。"""
     cands = sorted(p for pre in accept_prefixes(role)
@@ -548,8 +569,64 @@ def cmd_sign(a) -> int:
         print(f"  📨 {tid}: 派 R11 待办（state/todo/R11_{tid}.md）→ test，等 QA 报告")
         return 0
 
-    # ⑥ 结案评审（test-review/close）：对照 R11 报告结论，通过 → done=⑦ 结案
+    # ⑥ 结案评审（test-review/close）：交付/复核证据在场 + R11 结论未阻断 → done=⑦ 结案
     if step == "close":
+        # DS-DEV-295：close 不能只看状态位；所有结案路径先核对交付件，
+        # 非免复核单再核对真实 R11 报告与结构化结论；免复核单按 05 §四 放行复核要求。
+        fails: list[str] = []
+        no_delivery = False
+        no_report = False
+        verdict_blocked = False
+
+        role = sm.role_segment(tid)
+        deliverable = find_deliverable(task, tid, role)
+        # R1（业主-R1）弱化版：close 闸门额外校验交付件首行
+        if deliverable is not None and not validate_deliverable_head(deliverable, tid):
+            no_delivery = True
+            if deliverable.name.startswith(("裁定-", "架构判定-")):
+                expected = "`# 裁定` / `# 架构判定`"
+            else:
+                expected = f"`# 交付：{tid}`"
+            fails.append(
+                f"交付件首行不含 {expected}（疑拷贝件/占位件）→ 打回 test"
+            )
+        if deliverable is None:
+            no_delivery = True
+            prefixes = accept_prefixes(role)
+            fails.append(
+                f"流转区无 {'/'.join(prefixes)}*{tid}*.md（交付件缺失）→ 打回 test"
+            )
+
+        idx = three_read.read_index(task["index_row"], tid, task.get("index_override"))
+        exempt, _basis = three_read.r11_exempt(idx, tid)
+        if not exempt:
+            art = three_read.read_artifacts(tid, task.get("flow_override"))
+            reports = [r for r in art["reports"] if r.get("qa_order")]
+            if not reports:
+                no_report = True
+                fails.append(f"流转区无 复核报告-<QA号>-*{tid}*.md（独立复核缺失）→ 打回 test")
+            else:
+                latest = reports[-1]
+                text = (Path(art["flow_dir"]) / latest["name"]).read_text(encoding="utf-8")
+                if sign_gate.has_blocking_verdict(text):
+                    verdict_blocked = True
+                    fails.append(
+                        f"复核报告 {latest['name']} 结论明确为 FAIL/BLOCK → 不得结案（打回 test）"
+                    )
+
+        if fails:
+            if verdict_blocked:
+                event, kind = "close_rejected_verdict", "close_verdict"
+            elif no_report:
+                event, kind = "close_rejected_no_report", "close_no_report"
+            elif no_delivery:
+                event, kind = "close_rejected_no_delivery", "close_no_delivery"
+            else:  # pragma: no cover - fails 目前只来自上述三类
+                event, kind = "close_rejected_missing_evidence", "close_missing_evidence"
+            move_task(tid, "test", event=event, extra=hist_extra, set_fields={"pm_step": None})
+            log_event(task=tid, event="rejected", kind=kind, reasons=fails)
+            print(f"  ⛔ {tid}: {'；'.join(fails)}")
+            return 1
         move_task(tid, "done", event="close_review_passed", extra=hist_extra,
                   set_fields={"pm_step": None})
         resolve_hold(tid)
