@@ -2180,3 +2180,15 @@
 {"at": "2026-12-12T18:29:00Z", "task": "DS-DEV-305", "event": "pending_feed", "stage": "check"}
 {"at": "2026-12-12T18:29:01Z", "task": "DS-DEV-306", "event": "sync_from_index[已派发]", "to": "check"}
 {"at": "2026-12-12T18:29:01Z", "task": "DS-DEV-306", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-12T19:05:29Z", "task": "DS-DEV-307", "event": "create", "index_row": 631}
+{"at": "2026-12-12T19:05:29Z", "task": "DS-DEV-308", "event": "create", "index_row": 632}
+{"at": "2026-12-12T19:05:30Z", "task": "DS-DEV-309", "event": "create", "index_row": 633}
+{"at": "2026-12-12T19:05:30Z", "task": "DS-DEV-310", "event": "create", "index_row": 634}
+{"at": "2026-12-12T19:05:30Z", "task": "DS-DEV-307", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-12T19:05:30Z", "task": "DS-DEV-307", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-12T19:05:31Z", "task": "DS-DEV-308", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-12T19:05:31Z", "task": "DS-DEV-308", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-12T19:05:31Z", "task": "DS-DEV-309", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-12T19:05:31Z", "task": "DS-DEV-309", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-12T19:05:32Z", "task": "DS-DEV-310", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-12T19:05:32Z", "task": "DS-DEV-310", "event": "pending_feed", "stage": "check"}
