@@ -1,10 +1,10 @@
 {
-  "task_id": "DS-DEV-305",
-  "index_row": 629,
+  "task_id": "DS-DEV-304",
+  "index_row": 628,
   "role": "DEV",
   "line": "DS",
-  "title": "通用 DataTable 基建",
-  "state": "check",
+  "title": "D1-J 留白列原因说明 tooltip",
+  "state": "dev",
   "created_at": "2026-12-12T18:28:55Z",
   "history": [
     {
@@ -16,16 +16,22 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-12T18:29:00Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-12T19:43:52Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-12T18:30:02Z",
+    "at": "2026-12-12T19:45:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "执行中"
   },
   "pending_at": {
-    "check": 1797100140.9539669
+    "check": 1797100140.3302026,
+    "dev": 1797104703.4367807
   }
 }

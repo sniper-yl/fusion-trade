@@ -59,3 +59,1274 @@
 {"at": "2026-12-06T16:51:05Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
 {"at": "2026-12-06T17:02:01Z", "task": "DS-AR-070", "reasons": ["读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
 {"at": "2026-12-07T06:55:35Z", "task": "DS-DEV-074", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 5（末判回合：回合 PM-1115 · 2026-12-07 · DS-DEV-074 结案（QA-234 PASS_WITH_CAVEAT 红线0约束0）"]}
+{"at": "2026-12-07T15:25:21Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:25:21Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:25:22Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:25:22Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:25:22Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:25:22Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:25:23Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:30:20Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:30:20Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:30:21Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:30:21Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:30:21Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:30:21Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:30:21Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:31:09Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:31:09Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:31:10Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:31:10Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:31:10Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:31:10Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:31:10Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:33:26Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:33:26Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:33:26Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:33:27Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:33:27Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:33:27Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:33:27Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:33:48Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:33:49Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:33:49Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:33:49Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:33:49Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:33:49Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:33:50Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:35:20Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:35:21Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:35:21Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:35:21Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:35:21Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:35:21Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:35:22Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:47:30Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:47:30Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:47:30Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:47:31Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:47:31Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:47:31Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:47:31Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:55:17Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:55:17Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:55:17Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:55:18Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:55:18Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:55:18Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:55:18Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T15:58:04Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T15:58:04Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T15:58:05Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T15:58:05Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T15:58:05Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T15:58:05Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T15:58:05Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T16:00:16Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T16:00:16Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T16:00:16Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T16:00:16Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T16:00:17Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T16:00:17Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T16:00:17Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T16:01:13Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-07T16:01:13Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-07T16:01:13Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-297 · 2026-12-07 · DS-DE-287 交付（信号结果回填 + siglib UI 接线 · PM-1117 ）"]}
+{"at": "2026-12-07T16:01:13Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-07T16:01:13Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-07T16:01:13Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-07T16:01:14Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-07T16:01:14Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-07T16:01:15Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-07T16:01:15Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T02:09:05Z", "task": "DS-AR-070", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 DEV-068 · 2026-12-07 · DS-DEV-072 交付（UI 层重构 as-is→to-be，DS-AR-070 裁）", "读③ 索引「结案」但流转区无 交付-DS-AR-070*.md", "读③ 索引「结案」但无 复核报告-*DS-AR-070*"]}
+{"at": "2026-12-08T02:09:05Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1125 · 2026-12-08 · 立单+派单 DS-AR-071（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:09:06Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-278*"]}
+{"at": "2026-12-08T02:09:06Z", "task": "DS-DEV-059", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-059*"]}
+{"at": "2026-12-08T02:09:06Z", "task": "DS-DEV-060", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DEV-060*"]}
+{"at": "2026-12-08T02:09:07Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-269*"]}
+{"at": "2026-12-08T02:09:07Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但无 复核报告-*DS-DE-267*"]}
+{"at": "2026-12-08T02:09:07Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:09:08Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:09:08Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:12:18Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1125 · 2026-12-08 · 立单+派单 DS-AR-071（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:12:20Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:12:20Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:12:21Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:15:53Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:15:54Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:15:55Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:15:55Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:16:35Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:16:36Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:16:37Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:16:37Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:19:41Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:19:43Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:19:44Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:19:45Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:20:11Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:20:12Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:20:13Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:20:13Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:20:21Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:20:21Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:22:31Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:22:32Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:22:33Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:22:33Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:22:40Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:22:40Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:23:20Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:23:22Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:23:23Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-998 · 2026-12-05 · DS-DE-267 结案 + DS-DE-270 受理）"]}
+{"at": "2026-12-08T02:23:24Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T02:31:21Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:31:23Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:31:24Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T02:31:46Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T02:31:48Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T02:31:49Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T04:30:53Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T04:30:54Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T04:40:22Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T04:40:23Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T04:41:07Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T04:41:07Z", "task": "DS-DEV-077", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T04:41:08Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T04:41:09Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T04:45:11Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T04:45:12Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T04:45:13Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-08T04:45:13Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T04:46:40Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T04:46:41Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T04:46:42Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-08T04:46:42Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T04:53:02Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T04:53:04Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T04:53:04Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-08T04:53:05Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T05:11:11Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:11:12Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:11:13Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-08T05:11:14Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T05:11:41Z", "task": "DS-DEV-078", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1129 · 2026-12-08 · 立单+派单 DS-DEV-078（最高级取回合主语归属修复））"]}
+{"at": "2026-12-08T05:11:42Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:11:43Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:11:44Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-08T05:11:44Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T05:14:17Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:14:18Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:14:19Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-08T05:14:19Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T05:22:12Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:22:14Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:22:15Z", "task": "DS-DE-270", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-202 · 2026-12-05 · DS-QA-202 DS-DE-270（新浪 CSV 回补+E2 对拍）独立复核 PASS）"]}
+{"at": "2026-12-08T05:22:15Z", "task": "DS-DE-271", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-203 · 2026-12-05 · DS-QA-203 DS-DE-271（DC 主源切换+PK 迁移）独立复核 PASS_W）"]}
+{"at": "2026-12-08T05:24:15Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:24:17Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:24:18Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:24:18Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:28:49Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:28:49Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-239 · 2026-12-08 · DS-QA-239(复核单号)/DS-QA-236 DS-DE-287（信号结果回填+UI）"]}
+{"at": "2026-12-08T05:28:49Z", "task": "DS-DEV-077", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-238 · 2026-12-08 · DS-QA-238 DS-DEV-077（三读一核四项修正）独立复核 PASS_WITH_）"]}
+{"at": "2026-12-08T05:28:51Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:28:52Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:28:52Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:29:40Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:29:40Z", "task": "DS-DE-287", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-239 · 2026-12-08 · DS-QA-239(复核单号)/DS-QA-236 DS-DE-287（信号结果回填+UI）"]}
+{"at": "2026-12-08T05:29:40Z", "task": "DS-DEV-077", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-238 · 2026-12-08 · DS-QA-238 DS-DEV-077（三读一核四项修正）独立复核 PASS_WITH_）"]}
+{"at": "2026-12-08T05:29:41Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:29:42Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:29:42Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:37:23Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:37:23Z", "task": "DS-DE-287", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T05:37:24Z", "task": "DS-DEV-077", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T05:37:25Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:37:26Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:37:26Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:43:18Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:43:18Z", "task": "DS-DEV-079", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:43:19Z", "task": "DS-DEV-080", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:43:19Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:43:20Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:43:20Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:43:23Z", "task": "DS-DE-287", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:43:27Z", "task": "DS-DEV-077", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:47:23Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:47:23Z", "task": "DS-DEV-079", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:47:24Z", "task": "DS-DEV-080", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T05:47:24Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:47:25Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:47:25Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:58:17Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T05:58:18Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T05:58:18Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:10:26Z", "task": "DS-DEV-078", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T06:10:26Z", "task": "DS-DEV-080", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T06:10:27Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:10:28Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:10:28Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:12:44Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:12:45Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:12:45Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:13:55Z", "task": "DS-DEV-079", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T06:13:56Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:13:57Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:13:57Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:15:09Z", "task": "DS-DEV-079", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1141 · 2026-12-08 · DS-DEV-079 / DS-DEV-080 执行中推进（代码已落、缺 DONE 回执）"]}
+{"at": "2026-12-08T06:15:10Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:15:11Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:15:11Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:16:41Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:16:42Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:16:42Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:18:50Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:18:51Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:18:51Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:19:59Z", "task": "DS-AR-071", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T06:19:59Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:20:00Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:20:00Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:21:37Z", "task": "DS-DEV-081", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T06:21:37Z", "task": "DS-AR-071", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 AR-077 · 2026-12-08 · DS-AR-071 交付（架构线交付件命名口径裁定））"]}
+{"at": "2026-12-08T06:21:38Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:21:39Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:21:39Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:23:01Z", "task": "DS-DEV-081", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T06:23:01Z", "task": "DS-DEV-079", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-244 · DS-QA-241 DS-DEV-079（架构线受理校验类型分流·返工复评）独立复核 PASS_WITH_CAVEA）"]}
+{"at": "2026-12-08T06:23:02Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:23:03Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:23:03Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:24:09Z", "task": "DS-DEV-081", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-08T06:24:09Z", "task": "DS-DEV-079", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-244 · DS-QA-241 DS-DEV-079（架构线受理校验类型分流·返工复评）独立复核 PASS_WITH_CAVEA）"]}
+{"at": "2026-12-08T06:24:10Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:24:11Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:24:11Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:25:28Z", "task": "DS-DEV-079", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-244 · DS-QA-241 DS-DEV-079（架构线受理校验类型分流·返工复评）独立复核 PASS_WITH_CAVEA）"]}
+{"at": "2026-12-08T06:25:29Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:25:30Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:25:30Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:26:17Z", "task": "DS-DEV-079", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T06:26:18Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:26:19Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:26:19Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:26:48Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:26:49Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:26:49Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:27:50Z", "task": "DS-AR-071", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T06:27:51Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:27:52Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:27:52Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:28:20Z", "task": "DS-DE-256", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md mtime 早于 复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md（QA=DS-QA-175 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-08T06:28:21Z", "task": "DS-DE-270", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:28:21Z", "task": "DS-DE-271", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-08T06:33:18Z", "task": "DS-DEV-081", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-246 · DS-QA-243 DS-DEV-081（v1骨架hold文件类型陈旧修复）独立复核 PASS_WITH_CAVEA）"]}
+{"at": "2026-12-08T06:34:38Z", "task": "DS-DEV-081", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T07:36:27Z", "task": "DS-DEV-082", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-08T07:44:27Z", "task": "DS-DEV-082", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-08T07:44:38Z", "task": "DS-DEV-082", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-08T07:54:36Z", "task": "DS-DEV-082", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-08T07:54:36Z", "task": "DS-DEV-083", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T08:40:26Z", "task": "DS-DEV-084", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T10:14:51Z", "task": "DS-DEV-085", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 PM-1176 · 2026-12-08 · DS-DEV-085 核收交付复核通过（转执行中，投 PENDING 待 DONE））"]}
+{"at": "2026-12-08T14:50:56Z", "task": "DS-DEV-086", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-249 · DS-QA-247 DS-DEV-086（UI 全量返工原型一致）R11 独立复核 PASS（测试/质量））"]}
+{"at": "2026-12-08T14:53:00Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-08T17:10:06Z", "task": "DS-DEV-086", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 PM-1183 · 2026-12-08 · DS-DEV-086 R11 独立复核通过收取（DS-QA-247 PASS，待用户逐页）"]}
+{"at": "2026-12-08T17:11:01Z", "task": "DS-DEV-086", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 PM-1183 · 2026-12-08 · DS-DEV-086 R11 独立复核通过收取（DS-QA-247 PASS，待用户逐页）"]}
+{"at": "2026-12-08T17:13:16Z", "task": "DS-DEV-086", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 PM-1183 · 2026-12-08 · DS-DEV-086 R11 独立复核收取后回退执行中返工（DS-QA-247 PASS）"]}
+{"at": "2026-12-09T03:42:25Z", "task": "DS-DEV-086", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 PM-1183 · 2026-12-08 · DS-DEV-086 R11 独立复核收取后回退执行中返工（DS-QA-247 PASS）"]}
+{"at": "2026-12-09T03:49:59Z", "task": "DS-DEV-086", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 QA-249 · DS-QA-247 DS-DEV-086（UI 全量返工原型一致）R11 独立复核 PASS（测试/质量））"]}
+{"at": "2026-12-09T04:31:25Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1188 · 2026-12-09 · DS-DE-288 交付件核收 = PARTIAL 未通过入库（PM 自查，非独立复核））"]}
+{"at": "2026-12-09T04:32:55Z", "task": "DS-DEV-086", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-1189 · 2026-12-09 · DS-DEV-086 结案评审（索引 #602→复核通过））"]}
+{"at": "2026-12-09T04:33:57Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T04:36:08Z", "task": "DS-DEV-087", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-09T05:39:10Z", "task": "DS-DEV-087", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1195 · 2026-12-09 · DS-DEV-087 交付件核收 PASS_WITH_CAVEAT（PM自查））"]}
+{"at": "2026-12-09T08:01:27Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T09:29:57Z", "task": "DS-DEV-087", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 PM-1199 · 2026-12-09 · DS-DEV-087 待复核（R11 PASS 核收，等用户视觉确认））"]}
+{"at": "2026-12-09T09:30:08Z", "task": "DS-DEV-087", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 PM-1199 · 2026-12-09 · DS-DEV-087 待复核（R11 PASS 核收，等用户视觉确认））"]}
+{"at": "2026-12-09T09:33:00Z", "task": "DS-DEV-290", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-09T09:39:55Z", "task": "DS-DEV-290", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1222 · 2026-12-09 · DS-DEV-290 执行中（开发承接·派发投递））"]}
+{"at": "2026-12-09T10:27:43Z", "task": "DS-DEV-290", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1224 · 2026-12-09 · DS-DEV-290 交付核收（PM-review·派R11 DS-QA-255））"]}
+{"at": "2026-12-09T10:28:20Z", "task": "DS-DEV-290", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 5（末判回合：回合 PM-1225 · 2026-12-09 · DS-DEV-290 R11 DS-QA-255 PASS 核收（待复核·结案门=用户视）"]}
+{"at": "2026-12-09T10:28:35Z", "task": "DS-DEV-290", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-1225 · 2026-12-09 · DS-DEV-290 R11 DS-QA-255 PASS 核收（待复核·结案门=用户视）"]}
+{"at": "2026-12-09T10:29:24Z", "task": "DS-DEV-290", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:11:27Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:11:27Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:14:52Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:14:52Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:15:06Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:15:07Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:20:03Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:20:04Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:25:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:53:10Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:53:11Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T11:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T11:55:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:15:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:25:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:25:01Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:45:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T12:55:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T12:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:10:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:25:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:30:04Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:35:03Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:35:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:40:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:50:13Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:50:30Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T13:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T13:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:05:21Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:05:22Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:10:05Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:10:05Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:20:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:30:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:39:06Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1229 · 2026-12-09 · DS-DE-288 交付核收（PM亲测PASS·签字accept·派R11 DS-QA-）"]}
+{"at": "2026-12-09T14:39:13Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1229 · 2026-12-09 · DS-DE-288 交付核收（PM亲测PASS·签字accept·派R11 DS-QA-）"]}
+{"at": "2026-12-09T14:40:02Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1229 · 2026-12-09 · DS-DE-288 交付核收（PM亲测PASS·签字accept·派R11 DS-QA-）"]}
+{"at": "2026-12-09T14:40:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:48:07Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-09T14:48:11Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-09T14:48:17Z", "task": "DS-DE-288", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-09T14:48:22Z", "task": "DS-DE-288", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-09T14:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T14:57:45Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-251 · 2026-12-09 · DS-QA-252 DS-DE-288（数据源补充与新鲜度修补·返工终态）R11 独立复核）"]}
+{"at": "2026-12-09T14:59:35Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-251 · 2026-12-09 · DS-QA-252 DS-DE-288（数据源补充与新鲜度修补·返工终态）R11 独立复核）"]}
+{"at": "2026-12-09T15:00:02Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-251 · 2026-12-09 · DS-QA-252 DS-DE-288（数据源补充与新鲜度修补·返工终态）R11 独立复核）"]}
+{"at": "2026-12-09T15:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:01:10Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-251 · 2026-12-09 · DS-QA-252 DS-DE-288（数据源补充与新鲜度修补·返工终态）R11 独立复核）"]}
+{"at": "2026-12-09T15:05:02Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-251 · 2026-12-09 · DS-QA-252 DS-DE-288（数据源补充与新鲜度修补·返工终态）R11 独立复核）"]}
+{"at": "2026-12-09T15:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:05:56Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:08:23Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-1231 · 2026-12-09 · DS-DE-288 R11 DS-QA-252 复核通过核收同步（待结案签字））"]}
+{"at": "2026-12-09T15:08:42Z", "task": "DS-DE-288", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-1231 · 2026-12-09 · DS-DE-288 R11 DS-QA-252 复核通过核收同步（待结案签字））"]}
+{"at": "2026-12-09T15:09:44Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:15:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T15:55:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:10:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:20:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:30:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:45:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:55:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T16:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:10:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:30:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:35:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:40:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:40:01Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:55:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T17:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:00:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:10:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:25:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:55:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T18:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:10:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:20:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:25:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:35:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:40:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:50:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T19:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:00:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:15:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:25:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:55:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T20:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:15:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:25:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:35:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T21:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:05:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:20:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:20:01Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:35:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:55:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T22:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:05:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:10:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:20:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:30:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:35:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:40:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:45:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-09T23:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:05:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:20:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:35:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:40:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:45:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:50:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T00:55:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:00:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:05:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:05:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:10:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:15:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:15:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:20:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:20:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:35:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:35:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:40:01Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:40:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:40:10Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:40:33Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:45:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:45:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:48:50Z", "task": "DS-AR-072", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T01:49:27Z", "task": "DS-AR-072", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T01:50:02Z", "task": "DS-AR-072", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T01:50:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:50:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:55:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:55:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T01:55:13Z", "task": "DS-DEV-073", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-10T02:00:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:00:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:05:03Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:05:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:06:36Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:06:36Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:06:59Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:06:59Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:09:42Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:10:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:10:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:15:03Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:15:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:16:15Z", "task": "DS-DE-291", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T02:20:03Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:20:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:25:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:25:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:30:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:30:02Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:34:33Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1204 · 2026-12-09 · DS-DE-289-A 立单派发（数据新鲜度检查扩展+自动更新机制，数据侧，P1））"]}
+{"at": "2026-12-10T02:35:02Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:35:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:40:03Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:40:04Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:45:03Z", "task": "DS-DE-288", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:45:03Z", "task": "DS-DEV-086", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T02:45:30Z", "task": "DS-DE-291", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1235 · 2026-12-10 · DS-DE-291 立项（adj_factor 154 污染码 routeA 补因子））"]}
+{"at": "2026-12-10T02:56:08Z", "task": "DS-DE-292", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:00:01Z", "task": "DS-DE-292", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:00:02Z", "task": "DS-DE-293", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:00:02Z", "task": "DS-DEV-291", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:00:02Z", "task": "DS-DEV-292", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:00:03Z", "task": "DS-DEV-293", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:05:01Z", "task": "DS-DE-292", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:05:02Z", "task": "DS-DE-293", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:05:02Z", "task": "DS-DEV-291", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:05:02Z", "task": "DS-DEV-292", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:05:02Z", "task": "DS-DEV-293", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T03:20:03Z", "task": "DS-DE-292", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:20:03Z", "task": "DS-DE-293", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:20:03Z", "task": "DS-DEV-291", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:20:03Z", "task": "DS-DEV-292", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:20:04Z", "task": "DS-DEV-293", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:25:02Z", "task": "DS-DE-292", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:25:03Z", "task": "DS-DE-293", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:25:03Z", "task": "DS-DEV-291", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:25:03Z", "task": "DS-DEV-292", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:25:04Z", "task": "DS-DEV-293", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T03:55:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:00:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:00:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:05:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:05:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:05:04Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:10:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:10:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:10:04Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:15:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:15:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:15:04Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:20:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:20:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:20:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:25:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:25:04Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:25:04Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:30:03Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:30:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:30:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:33:38Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T04:35:02Z", "task": "DS-DE-291", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T04:35:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:35:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:40:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:40:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:40:04Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T04:45:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:45:02Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:45:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T04:50:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:50:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:50:04Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T04:55:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:55:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T04:55:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:00:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:00:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:00:04Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:05:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:05:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:05:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:10:04Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:10:04Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:10:04Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:15:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:15:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:15:04Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:20:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:20:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:20:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:25:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:25:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:25:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:26:34Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:26:34Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:26:35Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:30:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:30:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:30:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:32:56Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:32:56Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:32:56Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:35:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:35:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:35:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:40:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:40:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:40:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:44:47Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:44:47Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:44:48Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:45:02Z", "task": "DS-DE-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:45:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:45:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:45:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:50:02Z", "task": "DS-DE-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:50:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:50:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:50:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:50:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T05:55:02Z", "task": "DS-DE-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:55:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:55:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:55:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T05:55:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T06:00:03Z", "task": "DS-DE-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:00:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:00:03Z", "task": "DS-DE-291", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T06:01:11Z", "task": "DS-DE-291", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-299 · 2026-12-10 · DS-DE-291 交付（adj_factor 口径污染码 154 码确认 + 3 码残余）"]}
+{"at": "2026-12-10T06:02:20Z", "task": "DS-DE-291", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-299 · 2026-12-10 · DS-DE-291 交付（adj_factor 口径污染码 154 码确认 + 3 码残余）"]}
+{"at": "2026-12-10T06:05:03Z", "task": "DS-DE-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:05:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:10:03Z", "task": "DS-DE-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:10:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:15:03Z", "task": "DS-DE-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:15:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:15:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:15:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:20:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:20:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:20:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:20:04Z", "task": "DS-DE-292", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T06:25:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:25:02Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:25:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:30:02Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T06:30:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:30:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:30:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:35:01Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T06:35:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:35:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:35:04Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:40:02Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T06:40:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:40:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:40:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:45:02Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T06:45:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:45:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:45:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:50:02Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T06:50:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:50:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:50:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:55:01Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T06:55:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:55:02Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T06:55:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:00:01Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T07:00:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:00:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:00:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:05:02Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 PM-1249 · 2026-12-10 · DS-DE-289-A(#605) 写库窗口执行交付受理（零写库·受控行为））"]}
+{"at": "2026-12-10T07:05:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:05:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:05:04Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:10:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:10:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:10:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:15:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:15:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:15:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:20:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:20:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:20:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:20:03Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-252 · 2026-12-10 · DS-QA-253 DS-DE-289-A（数据新鲜度检测与受控自动写库·gate③ 后终）"]}
+{"at": "2026-12-10T07:25:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:25:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:25:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:25:03Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-252 · 2026-12-10 · DS-QA-253 DS-DE-289-A（数据新鲜度检测与受控自动写库·gate③ 后终）"]}
+{"at": "2026-12-10T07:30:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:30:02Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:30:02Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:30:03Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-252 · 2026-12-10 · DS-QA-253 DS-DE-289-A（数据新鲜度检测与受控自动写库·gate③ 后终）"]}
+{"at": "2026-12-10T07:35:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:35:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:35:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:35:03Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-252 · 2026-12-10 · DS-QA-253 DS-DE-289-A（数据新鲜度检测与受控自动写库·gate③ 后终）"]}
+{"at": "2026-12-10T07:36:41Z", "task": "DS-DE-289", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T07:40:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:40:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:40:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:40:09Z", "task": "DS-DE-289", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-252 · 2026-12-10 · DS-QA-253 DS-DE-289-A（数据新鲜度检测与受控自动写库·gate③ 后终）"]}
+{"at": "2026-12-10T07:45:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:45:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:45:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:50:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:50:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:50:04Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:55:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:55:02Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:55:02Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T07:57:58Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:00:02Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T08:00:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T08:00:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:05:03Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T08:05:03Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T08:05:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:06:05Z", "task": "SL-DEV-053", "reasons": ["读② 台账无该单任何结论回合，索引却标「执行中」（无依据）"]}
+{"at": "2026-12-10T08:06:05Z", "task": "SL-DEV-054", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T08:06:06Z", "task": "SL-DEV-055", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T08:06:06Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T08:06:07Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-10T08:06:07Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:06:52Z", "task": "DS-DEV-291", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-10T08:06:53Z", "task": "DS-DEV-292", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-10T08:08:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:08:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:10:04Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:10:04Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:10:04Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:10:04Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:10:22Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:10:23Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:10:23Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:10:23Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:11:54Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:11:55Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:11:55Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:11:55Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:12:22Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:12:23Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:12:24Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:12:24Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:15:02Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:15:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:15:03Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:15:03Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:20:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:20:04Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:20:04Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:20:04Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:25:02Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:25:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:25:03Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:25:03Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:30:02Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:30:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:30:03Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:30:03Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:35:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:35:04Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:35:05Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:35:05Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:40:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:40:03Z", "task": "DS-DEV-293", "reasons": ["读① 任务表无行号 #613"]}
+{"at": "2026-12-10T08:40:04Z", "task": "DS-DEV-291", "reasons": ["读① 任务表无行号 #611"]}
+{"at": "2026-12-10T08:40:04Z", "task": "DS-DEV-292", "reasons": ["读① 任务表无行号 #612"]}
+{"at": "2026-12-10T08:45:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:45:04Z", "task": "DS-DEV-291", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1257 · 2026-12-10 · DS-DEV-291/292 派 R11 + DS-DEV-293 维持打回（等待重落 ）"]}
+{"at": "2026-12-10T08:45:04Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:45:04Z", "task": "DS-DEV-292", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T08:45:04Z", "task": "DS-DEV-291", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1257 · 2026-12-10 · DS-DEV-291/292 派 R11 + DS-DEV-293 维持打回（等待重落 ）"]}
+{"at": "2026-12-10T08:45:05Z", "task": "DS-DEV-292", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T08:47:29Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:47:30Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T08:50:04Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:50:04Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T08:55:04Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T08:55:04Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:00:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:00:03Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:05:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:05:03Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:05:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:10:02Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:10:03Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:10:03Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:15:02Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:15:02Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:15:03Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:20:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:20:03Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:20:04Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:25:03Z", "task": "DS-DEV-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:25:03Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:25:03Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:30:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:30:02Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:30:03Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:30:03Z", "task": "DS-DEV-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:30:10Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:30:10Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:30:11Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:30:11Z", "task": "DS-DEV-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)）"]}
+{"at": "2026-12-10T09:32:37Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:32:38Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:35:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:35:02Z", "task": "SL-DEV-053", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:40:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:40:02Z", "task": "SL-DEV-055", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:40:04Z", "task": "SL-DEV-053", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 SL-306 · 2026-12-10 · SL-DEV-053 已投 dev 执行中待认领 + SL-DEV-054 已投 dev ）"]}
+{"at": "2026-12-10T09:45:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:45:02Z", "task": "SL-DEV-055", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:45:03Z", "task": "DS-DEV-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-253 · 2026-12-10 · DS-QA-263 DS-DEV-293（KPI下钻与分布样本风险视图）R11 独立复核 ）"]}
+{"at": "2026-12-10T09:45:03Z", "task": "SL-DEV-053", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 SL-306 · 2026-12-10 · SL-DEV-053 已投 dev 执行中待认领 + SL-DEV-054 已投 dev ）"]}
+{"at": "2026-12-10T09:50:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:50:03Z", "task": "DS-DEV-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-253 · 2026-12-10 · DS-QA-263 DS-DEV-293（KPI下钻与分布样本风险视图）R11 独立复核 ）"]}
+{"at": "2026-12-10T09:50:04Z", "task": "SL-DEV-053", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 SL-306 · 2026-12-10 · SL-DEV-053 已投 dev 执行中待认领 + SL-DEV-054 已投 dev ）"]}
+{"at": "2026-12-10T09:50:04Z", "task": "SL-DEV-055", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 SL-306 · 2026-12-10 · SL-DEV-053 已投 dev 执行中待认领 + SL-DEV-054 已投 dev ）"]}
+{"at": "2026-12-10T09:55:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T09:56:37Z", "task": "DS-DEV-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-253 · 2026-12-10 · DS-QA-263 DS-DEV-293（KPI下钻与分布样本风险视图）R11 独立复核 ）"]}
+{"at": "2026-12-10T10:00:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T10:00:02Z", "task": "DS-DEV-291", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-254 · 2026-12-10 · DS-QA-261 DS-DEV-291（live 实盘接口与前端接线）R11 独立复核 ）"]}
+{"at": "2026-12-10T10:00:02Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-255 · 2026-12-10 · DS-QA-262 DS-DEV-292（指数/板块 K 线接口与 Drawer 接线）R）"]}
+{"at": "2026-12-10T10:00:03Z", "task": "DS-DEV-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-253 · 2026-12-10 · DS-QA-263 DS-DEV-293（KPI下钻与分布样本风险视图）R11 独立复核 ）"]}
+{"at": "2026-12-10T10:01:48Z", "task": "DS-DEV-293", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T10:05:02Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T10:05:03Z", "task": "DS-DEV-291", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-254 · 2026-12-10 · DS-QA-261 DS-DEV-291（live 实盘接口与前端接线）R11 独立复核 ）"]}
+{"at": "2026-12-10T10:05:03Z", "task": "DS-DEV-292", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-255 · 2026-12-10 · DS-QA-262 DS-DEV-292（指数/板块 K 线接口与 Drawer 接线）R）"]}
+{"at": "2026-12-10T10:05:04Z", "task": "DS-DEV-293", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1259 · 2026-12-10 · DS-DEV-293/#613 R11 复核通过（DS-QA-263 PASS））"]}
+{"at": "2026-12-10T10:07:18Z", "task": "DS-DEV-291", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T10:07:19Z", "task": "DS-DEV-292", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T10:07:24Z", "task": "SL-DEV-053", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 SL-QA-120 · 2026-12-10 · SL-DEV-053（参数漂移检测→再校准闭环）R11 独立复核 PASS（测试/质）"]}
+{"at": "2026-12-10T10:08:11Z", "task": "SL-DEV-053", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T10:10:03Z", "task": "DS-DE-293", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T10:15:02Z", "task": "DS-DE-293", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T10:18:10Z", "task": "SL-DEV-055", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T10:30:03Z", "task": "SL-DEV-054", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 SL-312 · 2026-12-10 · SL-DEV-054 粗评 PASS 档①、派 R11 SL-QA-122（守门人））"]}
+{"at": "2026-12-10T10:35:02Z", "task": "DS-DE-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-256 · 2026-12-10 · DS-QA-264 DS-DE-293（六大数据源补齐）R11 独立复核 PASS（测试/）"]}
+{"at": "2026-12-10T10:40:02Z", "task": "DS-DE-293", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-256 · 2026-12-10 · DS-QA-264 DS-DE-293（六大数据源补齐）R11 独立复核 PASS（测试/）"]}
+{"at": "2026-12-10T10:40:42Z", "task": "DS-DE-293", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T10:45:02Z", "task": "SL-DEV-054", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 SL-QA-122 · 2026-12-10 · SL-DEV-054（Deflated Sharpe 多试验过拟合校正）R11 独立）"]}
+{"at": "2026-12-10T10:45:32Z", "task": "SL-DEV-054", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T11:05:02Z", "task": "DS-DEV-289", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T11:10:01Z", "task": "DS-DEV-289", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-10T11:20:02Z", "task": "DS-DEV-289", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-257 · 2026-12-10 · DS-QA-254 DS-DEV-289（数据新鲜度图表仪表盘）R11 独立复核 PASS）"]}
+{"at": "2026-12-10T11:20:52Z", "task": "DS-DEV-289", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-257 · 2026-12-10 · DS-QA-254 DS-DEV-289（数据新鲜度图表仪表盘）R11 独立复核 PASS）"]}
+{"at": "2026-12-10T11:21:07Z", "task": "DS-DEV-289", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-10T13:28:42Z", "task": "DS-DE-294", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-10T13:29:31Z", "task": "DS-DE-294", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1272 · 2026-12-10 · DS-DE-294（#482 P-10 门①④）已派发：fzline体积测算+逐笔源能力）"]}
+{"at": "2026-12-10T13:35:02Z", "task": "DS-AR-070", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-070*.md"]}
+{"at": "2026-12-10T13:35:02Z", "task": "DS-AR-071", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-071*.md"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-AR-072", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-072*.md"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-244", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-244*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-244*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-256", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-256*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-256*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-267", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-267*.md"]}
+{"at": "2026-12-10T13:35:03Z", "task": "DS-DE-268", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-268*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-268*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-269", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-269*.md"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-270", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-270*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-270*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-271", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-271*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-271*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-272", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-272*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-272*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:04Z", "task": "DS-DE-273", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-273*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-273*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-274", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-274*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-274*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-275", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-275*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-275*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-277", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-277*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-277*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-278", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-278*.md"]}
+{"at": "2026-12-10T13:35:05Z", "task": "DS-DE-279", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-279*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-279*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-280", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-280*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-280*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-281", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-281*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-281*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-282", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-282*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-282*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-283", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-283*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-283*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-284", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-284*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-284*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:06Z", "task": "DS-DE-285", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-285*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-285*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:07Z", "task": "DS-DE-286", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-286*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-286*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:07Z", "task": "DS-DE-287", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-287*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-287*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T13:35:07Z", "task": "DS-DE-288", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DE-288*.md", "读③ 索引「结案」但无 复核报告-*DS-DE-288*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-10T14:02:52Z", "task": "DS-DE-294", "reasons": ["索引态倒退：当前 done（结案）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T15:39:19Z", "task": "DS-AR-074", "reasons": ["索引态倒退：当前 done（结案）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:40:03Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T15:45:02Z", "task": "DS-DEV-294", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:45:03Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T15:50:02Z", "task": "DS-DEV-294", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:50:04Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T15:55:01Z", "task": "DS-DEV-294", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:55:03Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:00:02Z", "task": "DS-DEV-294", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T16:00:03Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:05:02Z", "task": "DS-DEV-294", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T16:05:03Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:10:02Z", "task": "DS-DEV-294", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1279 · 2026-12-10 · DS-DEV-294（#617 三视图开发）立单·派发）", "读③ 索引「待复核」但流转区无 交付-/裁定-/架构判定-DS-DEV-294*.md"]}
+{"at": "2026-12-10T16:10:03Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:15:01Z", "task": "DS-DEV-294", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1279 · 2026-12-10 · DS-DEV-294（#617 三视图开发）立单·派发）", "读③ 索引「待复核」但流转区无 交付-/裁定-/架构判定-DS-DEV-294*.md"]}
+{"at": "2026-12-10T16:15:02Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:20:02Z", "task": "DS-DEV-294", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1279 · 2026-12-10 · DS-DEV-294（#617 三视图开发）立单·派发）", "读③ 索引「待复核」但流转区无 交付-/裁定-/架构判定-DS-DEV-294*.md"]}
+{"at": "2026-12-10T16:20:03Z", "task": "DS-AR-074", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:25:01Z", "task": "DS-DEV-294", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T16:25:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:30:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:35:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:40:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:45:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:50:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:55:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:00:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:05:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:10:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:15:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:20:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:25:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:30:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:35:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:40:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:45:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:50:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:55:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:00:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:05:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:10:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:15:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:20:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:25:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:30:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:35:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:40:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:45:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:50:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:55:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:00:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:05:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:10:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:15:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:20:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:25:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:30:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:35:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:40:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:45:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:50:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:55:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:00:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:05:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:10:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:15:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:20:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:25:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:30:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:35:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:40:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:45:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:50:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:55:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:00:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:05:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:10:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:15:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:20:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:25:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:30:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:35:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:40:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:45:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:50:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:55:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:00:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:05:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:10:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:15:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:20:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:25:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:30:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:35:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:40:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:45:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:50:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:55:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:00:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:05:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:10:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:15:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:20:01Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-11T00:30:02Z", "task": "DS-DEV-294", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-11T00:35:02Z", "task": "DS-DEV-294", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-11T00:40:02Z", "task": "DS-DEV-294", "reasons": ["await_sign@pm-review/review"]}
+{"at": "2026-12-11T00:45:01Z", "task": "DS-DEV-294", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-11T01:05:18Z", "task": "DS-DEV-085", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-11T01:10:02Z", "task": "DS-DEV-294", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-11T01:15:02Z", "task": "DS-DEV-294", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-11T01:20:02Z", "task": "DS-DEV-294", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-11T01:25:02Z", "task": "DS-DEV-294", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-11T01:30:01Z", "task": "DS-DEV-294", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-11T01:50:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-080 · 2026-12-11 · DS-AR-074（#616）#482 P-10 收窄后架构重裁交付（架构））"]}
+{"at": "2026-12-11T02:00:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-11T02:05:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-11T02:10:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T02:13:32Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T02:15:01Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T02:20:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T02:25:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T03:25:02Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:25:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T03:30:02Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:30:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T03:35:02Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:35:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T03:40:02Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:40:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T03:45:01Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:45:02Z", "task": "DS-AR-074", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2026-12-11T03:50:02Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:50:02Z", "task": "DS-AR-074", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-11T03:55:02Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:55:02Z", "task": "DS-AR-074", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-11T04:00:02Z", "task": "DS-DEV-010", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T04:15:02Z", "task": "DS-AR-074", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-260 · 2026-12-11 · DS-QA-267 DS-AR-074（#616 #482收窄后架构重裁）R11 独立复核）"]}
+{"at": "2026-12-11T04:20:01Z", "task": "DS-AR-074", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-11T04:25:02Z", "task": "DS-AR-074", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-12T02:00:10Z", "task": "DS-AR-070", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:19Z", "task": "DS-AR-071", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:29Z", "task": "DS-AR-072", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:38Z", "task": "DS-AR-074", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:47Z", "task": "DS-DE-244", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:56Z", "task": "DS-DE-256", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:05Z", "task": "DS-DE-267", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:16Z", "task": "DS-DE-268", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:31Z", "task": "DS-DE-269", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:42Z", "task": "DS-DE-270", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:52Z", "task": "DS-DE-271", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:02Z", "task": "DS-DE-272", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:14Z", "task": "DS-DE-273", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:24Z", "task": "DS-DE-274", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:35Z", "task": "DS-DE-275", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:47Z", "task": "DS-DE-277", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:59Z", "task": "DS-DE-278", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-279", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-280", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-281", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-282", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-283", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-284", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-285", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-286", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-287", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-288", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-289-A", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-291", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-292", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-293", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-294", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-051", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-058", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-059", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-060", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-061", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-062", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-063", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-064", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-065", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-066", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-067", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-068", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-069", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-070", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-071", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-072", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-073", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-074", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-075", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-076", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-077", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-078", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-079", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-080", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T13:20:05Z", "task": "DS-DE-272", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T19:10:02Z", "task": "DS-DEV-304", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-073 · 2026-12-13 · DS-DEV-304 交付（D1-J 留白列原因说明 tooltip · PASS_WI）"]}
+{"at": "2026-12-12T19:15:02Z", "task": "DS-DEV-304", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-073 · 2026-12-13 · DS-DEV-304 交付（D1-J 留白列原因说明 tooltip · PASS_WI）"]}
+{"at": "2026-12-12T19:20:02Z", "task": "DS-DEV-304", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-073 · 2026-12-13 · DS-DEV-304 交付（D1-J 留白列原因说明 tooltip · PASS_WI）"]}
+{"at": "2026-12-12T19:20:02Z", "task": "DS-DEV-305", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-074 · 2026-12-13 · DS-DEV-305 交付（通用 DataTable 基建 · PASS_WITH_CA）"]}
+{"at": "2026-12-12T19:25:02Z", "task": "DS-DEV-304", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-073 · 2026-12-13 · DS-DEV-304 交付（D1-J 留白列原因说明 tooltip · PASS_WI）"]}
+{"at": "2026-12-12T19:25:02Z", "task": "DS-DEV-305", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-074 · 2026-12-13 · DS-DEV-305 交付（通用 DataTable 基建 · PASS_WITH_CA）"]}
+{"at": "2026-12-12T19:30:01Z", "task": "DS-DEV-304", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-073 · 2026-12-13 · DS-DEV-304 交付（D1-J 留白列原因说明 tooltip · PASS_WI）"]}
+{"at": "2026-12-12T19:30:02Z", "task": "DS-DEV-305", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-074 · 2026-12-13 · DS-DEV-305 交付（通用 DataTable 基建 · PASS_WITH_CA）"]}
+{"at": "2026-12-12T19:35:01Z", "task": "DS-DEV-304", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-073 · 2026-12-13 · DS-DEV-304 交付（D1-J 留白列原因说明 tooltip · PASS_WI）"]}
+{"at": "2026-12-12T19:35:02Z", "task": "DS-DEV-305", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-074 · 2026-12-13 · DS-DEV-305 交付（通用 DataTable 基建 · PASS_WITH_CA）"]}
+{"at": "2026-12-12T19:35:02Z", "task": "DS-DEV-306", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-075 · 2026-12-13 · DS-DEV-306 交付（参数敏感性热力图前端接线 · PASS））"]}
+{"at": "2026-12-12T19:40:02Z", "task": "DS-DEV-304", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-073 · 2026-12-13 · DS-DEV-304 交付（D1-J 留白列原因说明 tooltip · PASS_WI）"]}
+{"at": "2026-12-12T19:40:02Z", "task": "DS-DEV-305", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-074 · 2026-12-13 · DS-DEV-305 交付（通用 DataTable 基建 · PASS_WITH_CA）"]}
+{"at": "2026-12-12T19:40:02Z", "task": "DS-DEV-306", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-075 · 2026-12-13 · DS-DEV-306 交付（参数敏感性热力图前端接线 · PASS））"]}
+{"at": "2026-12-12T19:40:03Z", "task": "DS-DEV-307", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-076 · 2026-12-13 · DS-DEV-307 交付（DS-DEV-297 补件·板块5日动量表落地主仓 · PA）"]}

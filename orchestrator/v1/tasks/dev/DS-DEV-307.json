@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "DS-DEV-297 补件：板块 5 日动量表落地主仓",
-  "state": "check",
+  "state": "dev",
   "created_at": "2026-12-12T19:05:29Z",
   "history": [
     {
@@ -16,16 +16,22 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-12T19:05:30Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-12T19:43:54Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-12T19:05:30Z",
+    "at": "2026-12-12T19:45:04Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "执行中"
   },
   "pending_at": {
-    "check": 1797102330.7924392
+    "check": 1797102330.7924392,
+    "dev": 1797104704.1057622
   }
 }
