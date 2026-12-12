@@ -453,6 +453,102 @@ def validate_deliverable_head(deliverable_path: Path, tid: str) -> bool:
     pattern = r"^#\s*交付：" + re.escape(tid) + r"(?![A-Za-z0-9_-])"
     return re.match(pattern, first_line) is not None
 
+
+# 证据矩阵表头必需列（E1）：E 项 / 命令 / 输出摘要 / 产物路径 / mtime / size / MD5
+_EVIDENCE_COLUMNS = ("E 项", "命令", "输出摘要", "产物路径", "mtime", "size", "MD5")
+
+
+def _evidence_exempt_since() -> float | None:
+    """E4 存量豁免阈值：读 v1 根 config/EVIDENCE_GATE_SINCE（ISO 日期，PM 可调）。
+
+    未配置/解析失败返回 None（不豁免，全检）。仅作数值时间戳交给
+    validate_evidence_matrix 做 mtime 比较，不改既有交付件。
+    """
+    try:
+        raw = (safeio.V1_ROOT / "config" / "EVIDENCE_GATE_SINCE").read_text(encoding="utf-8").strip()
+        return datetime.fromisoformat(raw).timestamp()
+    except (FileNotFoundError, ValueError, OSError):
+        return None
+
+
+def validate_evidence_matrix(deliverable_path: Path,
+                             exempt_mtime: float | None = None) -> tuple[bool, list[str]]:
+    """证据矩阵硬校验（E1/E2/E3/E4）→ (通过, 原因列表)。
+
+    读交付件/复核报告中的 `## Evidence Matrix` 表：
+    - E1：表存在且表头含必需列（E 项/命令/输出摘要/产物路径/mtime/size/MD5）；
+    - E2：E 项齐全（E1..E5 逐项在位）；缺失表/缺任意 E 项 → 不过；
+    - E3：表中引用的行号/符号须能在交付件正文定位（行号 L<n> 越界、反引号符号不在正文 → 不过）；
+    - E4：存量豁免——exempt_mtime 为数值时间戳时，交付件 mtime 老于该阈值则跳过校验
+      （既有已完成交付免检；数值比较，非字符串比较）。
+    通过返回 (True, [])，否则 (False, [原因...])。
+    """
+    import os
+
+    p = str(deliverable_path)
+    try:
+        with open(deliverable_path, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        return False, [f"交付件不存在：{p}"]
+    except Exception as e:  # noqa: BLE001
+        return False, [f"交付件无法读取：{p}（{e}）"]
+
+    # E4：存量豁免（数值时间戳比较，非字符串）
+    if exempt_mtime is not None:
+        try:
+            if os.path.getmtime(deliverable_path) < float(exempt_mtime):
+                return True, []
+        except (OSError, TypeError, ValueError):
+            pass  # mtime 取不到/阈值非法则不豁免，继续正常校验
+
+    marker = "## Evidence Matrix"
+    if marker not in text:
+        return False, ["交付件缺 ## Evidence Matrix 表"]
+
+    # 取表段：从标记行到下一个二级标题/文末
+    lines = text.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.strip().startswith(marker))
+    table: list[str] = []
+    for ln in lines[start + 1:]:
+        if ln.startswith("## "):
+            break
+        table.append(ln)
+
+    # E1：表头必需列
+    header = next((ln for ln in table if ln.strip().startswith("|")), "")
+    reasons: list[str] = []
+    missing_cols = [c for c in _EVIDENCE_COLUMNS if c not in header]
+    if not header:
+        reasons.append("证据矩阵无表头行")
+    elif missing_cols:
+        reasons.append("证据矩阵表头缺列：" + "、".join(missing_cols))
+
+    # E2：E 项齐全（E1..E5）
+    data_rows = [ln for ln in table
+                 if ln.strip().startswith("|") and "---" not in ln and ln is not header]
+    cells = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in data_rows]
+    present_e = {c[0] for c in cells if c and re.fullmatch(r"E\d+", c[0])}
+    missing_e = [f"E{n}" for n in range(1, 6) if f"E{n}" not in present_e]
+    if missing_e:
+        reasons.append("证据矩阵缺 E 项：" + "、".join(missing_e))
+
+    # E3：行号/符号可定位（行号 L<n> 须在正文行数内；反引号符号须在正文出现）
+    body_lines = len(lines)
+    for row in cells:
+        joined = " ".join(row)
+        for ln_ref in re.findall(r"\bL(\d+)\b", joined):
+            if int(ln_ref) > body_lines:
+                reasons.append(f"证据矩阵引用行号 L{ln_ref} 超出正文行数 {body_lines}")
+        for sym in re.findall(r"`([^`]+)`", joined):
+            sym = sym.strip()
+            # 仅校验形如标识符/函数名的符号，路径与命令不在此列
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", sym) and sym not in text:
+                reasons.append(f"证据矩阵引用符号 `{sym}` 在正文不可定位")
+
+    return (not reasons), reasons
+
+
 def find_deliverable(task: dict, tid: str, role: str | None) -> Path | None:
     """按前缀白名单逐类查找本单交付件（禁 *.md 全匹配，R1）。"""
     cands = sorted(p for pre in accept_prefixes(role)
@@ -593,6 +689,16 @@ def cmd_sign(a) -> int:
             fails.append(
                 f"交付件首行不含 {expected}（疑拷贝件/占位件）→ 打回 test"
             )
+        # E1：证据矩阵闸门——E1/E2/E3 硬校验；E4 对存量交付件（本闸门生效日之前生成）豁免
+        # 生效日 = orchestrator/v1 根 config 的 EVIDENCE_GATE_SINCE（PM 可调）；未设则全检
+        if deliverable is not None:
+            ev_pass, ev_missing = validate_evidence_matrix(
+                deliverable, exempt_mtime=_evidence_exempt_since())
+            if not ev_pass:
+                no_delivery = True
+                fails.append(
+                    f"证据矩阵不全：{', '.join(ev_missing)} → 打回 test"
+                )
         if deliverable is None:
             no_delivery = True
             prefixes = accept_prefixes(role)

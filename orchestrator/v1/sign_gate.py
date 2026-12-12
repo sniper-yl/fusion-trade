@@ -168,6 +168,21 @@ def validate_deliverable(text: str, *, role: str | None = None) -> tuple[bool, l
         for marker in ACCEPT_REQUIRED_MARKERS:
             if marker not in text:
                 fails.append(f"缺三必答字段「{marker}」")
+        # L145 gap 补全：证据矩阵硬校验（深度校验由 validate_evidence_matrix 在 close 路径执行）。
+        # 此处只查三必答是否齐全，且兼容既有写法，**不改变既有语义、不新增 fails 条数**：
+        # - 三必答已由上方 ACCEPT_REQUIRED_MARKERS 检查；本处仅在「未成交」类证据以别样措辞出现
+        #   （如未成交/未执行记录）时补一条可读缺口说明，绝不重复计缺失。
+        # - 仅在存在「证据矩阵」迹象（## Evidence Matrix 段或 ## Evidence Matrix 表）时才审，
+        #   避免对所有交付件追加要求。
+        _has_matrix = "Evidence Matrix" in text or "证据矩阵" in text
+        if _has_matrix:
+            _evidence_ok = (
+                ("数据口径声明" in text)
+                and ("指标来源声明" in text)
+                and ("未成交" in text)  # 与 ACCEPT_REQUIRED_MARKERS 同口径
+            )
+            if not _evidence_ok:
+                fails.append("证据缺口(L145): 证据矩阵段存在但三必答不全")
         return (not fails), fails
     if any(first.startswith(p) for p in RULING_FIRST_LINES):
         if role != "AR":

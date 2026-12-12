@@ -44,6 +44,10 @@ class E2ESandbox(unittest.TestCase):
         for d in ("tasks/pm-review", "state", "sessions/qa", "sessions/dev", "flow"):
             (root / d).mkdir(parents=True, exist_ok=True)
         (root / "虚拟团队" / "流转").mkdir(parents=True)
+        # 证据矩阵闸门 E4：本夹具视为存量交付件（生效日极远未来 → 全部豁免），
+        # 保持 J1「close 结案」契约不被新闸门误伤（夹具交付件不含 ## Evidence Matrix 表）。
+        (root / "config").mkdir(parents=True, exist_ok=True)
+        (root / "config" / "EVIDENCE_GATE_SINCE").write_text("9999-01-01", encoding="utf-8")
         self.flow = root / "flow"
         self.index = root / "index.md"
         patches = [

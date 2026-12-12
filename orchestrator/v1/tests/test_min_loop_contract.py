@@ -47,6 +47,10 @@ class MinLoopSandbox(unittest.TestCase):
                   "state/hold", "state/todo", "state/done_inbox", "state/receipts",
                   "sessions/qa", "sessions/dev", "sessions/pm", "flow"):
             (root / d).mkdir(parents=True, exist_ok=True)
+        # 证据矩阵闸门 E4：把本夹具视为存量交付件（生效日设为极远未来 → 全部豁免），
+        # 保持 K2 主链契约（夹具交付件不含 ## Evidence Matrix 表）不被新闸门误伤。
+        (root / "config").mkdir(parents=True, exist_ok=True)
+        (root / "config" / "EVIDENCE_GATE_SINCE").write_text("9999-01-01", encoding="utf-8")
         self.flow = root / "flow"
         self.index = root / "index.md"
         patches = [
