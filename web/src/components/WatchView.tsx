@@ -27,6 +27,7 @@ export const WatchView: React.FC = () => {
   const [selection, setSelection] = useState<any>(null);
   const [signals, setSignals] = useState<any>(null);
   const [compare, setCompare] = useState<any>(null);
+  const [metrics, setMetrics] = useState<any>(null);
   const [equity, setEquity] = useState<any>(null);
   const [trades, setTrades] = useState<any[]>([]);
   const [review, setReview] = useState<any>(null);
@@ -63,6 +64,7 @@ export const WatchView: React.FC = () => {
     api.selectionResults().then((r) => {
       setSelection(r);
       loadNames((r.items ?? []).map((x: any) => x.code));
+      api.selectionMetrics(r?.data_date ?? '').then(setMetrics).catch(() => setMetrics(null));
     }).catch(() => {});
     api.signals().then((r) => {
       setSignals(r);
@@ -209,8 +211,8 @@ export const WatchView: React.FC = () => {
               { title: '5日', key: 'd5', width: 72, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return <span style={{ color: chgColor(s?.fwd_ret_5d) }}>{fmtPct(s?.fwd_ret_5d)}</span>; } },
               { title: '10日', key: 'd10', width: 72, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return <span style={{ color: chgColor(s?.fwd_ret_10d) }}>{fmtPct(s?.fwd_ret_10d)}</span>; } },
               { title: '20日', key: 'd20', width: 64, render: () => DSH },
-              { title: '量比', key: 'lb', width: 64, render: () => DSH },
-              { title: '换手', key: 'to', width: 64, render: () => DSH },
+              { title: '量比', key: 'lb', width: 64, render: (_: any, r: any) => { const m = (metrics?.items ?? []).find((x: any) => x.code === r.code); return m?.vol_ratio == null ? DSH : Number(m.vol_ratio).toFixed(2); } },
+              { title: '换手', key: 'to', width: 64, render: (_: any, r: any) => { const m = (metrics?.items ?? []).find((x: any) => x.code === r.code); return m?.turnover == null ? DSH : `${Number(m.turnover).toFixed(2)}%`; } },
             ]}
           />
           <Note text="前向收益 = 信号发出后真实区间收益（缺失显示 —，不填 0）。叠加列 = 已入库的新闻/资金流/龙虎榜数据标注候选。" />

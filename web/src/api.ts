@@ -50,6 +50,21 @@ export type SelectionCompareResp = {
   verification_status: string;
 };
 
+
+export type SelectionMetricsItem = {
+  code: string;
+  trade_date: string | null;
+  vol_ratio: number | null;
+  turnover: number | null;
+};
+
+export type SelectionMetricsResp = {
+  data_date: string | null;
+  asof_trade_date: string | null;
+  items: SelectionMetricsItem[];
+  verification_status: string;
+};
+
 export type UniverseResp = {
   rebalance_dates: string[];
   rebalance_date: string;
@@ -370,6 +385,9 @@ export const api = {
 
   selectionCompare: (date: string = '') =>
     get<SelectionCompareResp>(`/api/selection/compare?date=${encodeURIComponent(date)}`),
+
+  selectionMetrics: (date: string = '') =>
+    get<SelectionMetricsResp>(`/api/selection/metrics?date=${encodeURIComponent(date)}`),
 };
 
 export type ReviewResp = {

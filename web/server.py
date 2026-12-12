@@ -903,6 +903,89 @@ def selection_compare(date: str = ""):
     finally:
         conn.close()
 
+@app.get("/api/selection/metrics")
+def selection_metrics(date: str = ""):
+    """DS-DEV-301 D1-F：选股结果 量比/换手 只读补算。
+
+    - 量比 = 当日成交量 / 前 5 个交易日均量（至少 6 个交易日）
+    - 换手率 = 当日成交量 / 流通股本 * 100%（流通股本 = daily_market_cap.circulating_mv / close）
+    - 只读 prod_ro() + query_only；不写库、不改选股/因子/信号逻辑
+    - 数据缺失（无行情/无前 5 日/无流通股本/无 close）如实 null，不补造、不报错
+    """
+    req = (date or "").strip()
+    conn = prod_ro()
+    try:
+        if req:
+            asof = conn.execute(
+                "SELECT MAX(trade_date) FROM stock_daily WHERE trade_date <= ?",
+                (req,),
+            ).fetchone()[0]
+            sel_date = conn.execute(
+                "SELECT MAX(date(ts)) FROM selection_results WHERE date(ts) <= ?",
+                (req,),
+            ).fetchone()[0]
+        else:
+            asof = conn.execute("SELECT MAX(trade_date) FROM stock_daily").fetchone()[0]
+            sel_date = conn.execute("SELECT MAX(date(ts)) FROM selection_results").fetchone()[0]
+
+        codes = []
+        if sel_date:
+            codes = [r[0] for r in conn.execute(
+                "SELECT DISTINCT code FROM selection_results WHERE date(ts)=?",
+                (sel_date,),
+            ).fetchall()]
+
+        items = []
+        for code in sorted(set(codes)):
+            trade_date = asof
+            vol_ratio = None
+            turnover = None
+            volume = None
+            circulating_mv = None
+            close = None
+            if asof:
+                row = conn.execute(
+                    "SELECT volume, close FROM stock_daily WHERE code=? AND trade_date=?",
+                    (code, asof),
+                ).fetchone()
+                if row is not None:
+                    volume = row["volume"]
+                    close = row["close"]
+                    prior = conn.execute(
+                        "SELECT volume FROM stock_daily WHERE code=? AND trade_date < ? ORDER BY trade_date DESC LIMIT 5",
+                        (code, asof),
+                    ).fetchall()
+                    if volume is not None and len(prior) >= 5:
+                        mean_vol = sum(float(r["volume"] or 0) for r in prior) / 5.0
+                        if mean_vol > 0:
+                            vol_ratio = round(float(volume) / mean_vol, 6)
+                    dmc = conn.execute(
+                        "SELECT circulating_mv FROM daily_market_cap WHERE code=? AND trade_date=?",
+                        (code, asof),
+                    ).fetchone()
+                    if dmc is not None:
+                        circulating_mv = dmc["circulating_mv"]
+                    if volume is not None and circulating_mv and close:
+                        shares = float(circulating_mv) / float(close)
+                        if shares > 0:
+                            turnover = round(float(volume) / shares * 100.0, 6)
+            items.append({
+                "code": code,
+                "trade_date": trade_date,
+                "vol_ratio": vol_ratio,
+                "turnover": turnover,
+            })
+
+        return {
+            "data_date": sel_date,
+            "asof_trade_date": asof,
+            "items": items,
+            "verification_status": UNVERIFIED,
+        }
+    finally:
+        conn.close()
+
+
 @app.get("/api/signals")
 def signals_api(date: str = ""):
     """个股信号（DS-DEV-034 R-B）：signals 只读。
