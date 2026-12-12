@@ -26,6 +26,7 @@ export const WatchView: React.FC = () => {
 
   const [selection, setSelection] = useState<any>(null);
   const [signals, setSignals] = useState<any>(null);
+  const [compare, setCompare] = useState<any>(null);
   const [equity, setEquity] = useState<any>(null);
   const [trades, setTrades] = useState<any[]>([]);
   const [review, setReview] = useState<any>(null);
@@ -67,6 +68,11 @@ export const WatchView: React.FC = () => {
       setSignals(r);
       loadNames((r.items ?? []).map((x: any) => x.code));
     }).catch(() => {});
+    api.selectionCompare().then((r) => {
+      setCompare(r);
+      const codes = [...(r.entered ?? []).map((x: any) => x.code), ...(r.dropped ?? []).map((x: any) => x.code)];
+      loadNames(codes);
+    }).catch(() => setCompare(null));
     api.accountEquity().then(setEquity).catch(() => setEquity(null));
     api.trades().then((t) => {
       setTrades(t.items);
@@ -236,42 +242,44 @@ export const WatchView: React.FC = () => {
     return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
-        {/* 批次对比（sg：当前批次实值；对照批次无第二个 run → 其余如实 —） */}
-        <Card size="small" title="批次对比" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>对照批次未运行</span>}>
+        {/* 批次对比（真实跨 batch 对比；无对照批次诚实 —） */}
+        <Card size="small" title="批次对比" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{compare?.has_prev ? '当前 / 对照批次' : '无对照批次'}</span>}>
           <SgGrid cols={2} items={[
-            { k: '当前批次', v: selection?.data_date ?? DSH },
-            { k: '对照批次', v: DSH },
-            { k: '候选池', v: selection?.count ?? DSH },
-            { k: '新进 / 跌出', v: DSH },
+            { k: '当前批次', v: [compare?.current_date, compare?.current_batch].filter((x: any) => typeof x === 'string' && x.trim() !== '').join(' · ') || DSH },
+            { k: '对照批次', v: compare?.has_prev ? ([compare?.prev_date, compare?.prev_batch].filter((x: any) => typeof x === 'string' && x.trim() !== '').join(' · ') || DSH) : DSH },
+            { k: '候选池', v: compare?.current_count ?? DSH },
+            { k: '新进 / 跌出', v: compare?.has_prev ? `${compare?.entered_count ?? DSH} / ${compare?.dropped_count ?? DSH}` : DSH },
           ]} />
         </Card>
 
-        {/* 新进 Top 榜 4 列（双批次对照无源如实空表） */}
-        <Card size="small" title="新进 Top 榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>点击行看个股</span>}>
+        {/* 新进 Top 榜 4 列：本期有、上期无；催化/主因无源说明，显 — */}
+        <Card size="small" title="新进 Top 榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>点击行看个股 · 催化/主因无源（—）</span>}>
           <Table
-            rowKey={(r: any) => r.k} size="small" bordered pagination={false}             dataSource={[]}
-            onRow={(r: any) => ({ onClick: () => openStock(r.code ?? r.a), style: { cursor: 'pointer' } })}
-            locale={{ emptyText: '需两批次对照（仅一个批次在库）——如实空态' }}
+            rowKey={(r: any) => r.code} size="small" bordered pagination={false}
+            dataSource={Array.isArray(compare?.entered) ? compare.entered : []}
+            onRow={(r: any) => ({ onClick: () => openStock(r.code), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: compare?.has_prev ? '当前/对照批次无新进差异——如实空态' : '需两批次对照（仅一个批次在库）——如实空态' }}
             columns={[
-              { title: '代码/名称', dataIndex: 'a', render: () => DSH },
-              { title: '本期分', dataIndex: 'b', render: () => DSH },
-              { title: '上期排名', dataIndex: 'c', render: () => DSH },
-              { title: '催化', dataIndex: 'd', render: () => DSH },
+              { title: '代码/名称', dataIndex: 'a', render: (_: any, r: any) => (typeof r?.name === 'string' && r.name.trim() !== '') ? r.name : ((typeof r?.code === 'string' && r.code.trim() !== '') ? r.code : DSH) },
+              { title: '本期分', dataIndex: 'b', render: (_: any, r: any) => r?.current_score === null || r?.current_score === undefined ? DSH : r.current_score },
+              { title: '上期排名', dataIndex: 'c', render: (_: any, r: any) => r?.prev_rank === null || r?.prev_rank === undefined ? DSH : r.prev_rank },
+              { title: '催化', dataIndex: 'd', render: () => DSH },   // 催化无源：不伪造
             ]}
           />
         </Card>
 
-        {/* 跌出 Top 榜 4 列 */}
-        <Card size="small" title="跌出 Top 榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>点击行看个股</span>}>
+        {/* 跌出 Top 榜 4 列：上期有、本期无；催化/主因无源说明，显 — */}
+        <Card size="small" title="跌出 Top 榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>点击行看个股 · 催化/主因无源（—）</span>}>
           <Table
-            rowKey={(r: any) => r.k} size="small" bordered pagination={false}             dataSource={[]}
-            onRow={(r: any) => ({ onClick: () => openStock(r.code ?? r.a), style: { cursor: 'pointer' } })}
-            locale={{ emptyText: '需两批次对照（仅一个批次在库）——如实空态' }}
+            rowKey={(r: any) => r.code} size="small" bordered pagination={false}
+            dataSource={Array.isArray(compare?.dropped) ? compare.dropped : []}
+            onRow={(r: any) => ({ onClick: () => openStock(r.code), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: compare?.has_prev ? '当前/对照批次无跌出差异——如实空态' : '需两批次对照（仅一个批次在库）——如实空态' }}
             columns={[
-              { title: '代码/名称', dataIndex: 'a', render: () => DSH },
-              { title: '上期分', dataIndex: 'b', render: () => DSH },
-              { title: '本期排名', dataIndex: 'c', render: () => DSH },
-              { title: '主因', dataIndex: 'd', render: () => DSH },
+              { title: '代码/名称', dataIndex: 'a', render: (_: any, r: any) => (typeof r?.name === 'string' && r.name.trim() !== '') ? r.name : ((typeof r?.code === 'string' && r.code.trim() !== '') ? r.code : DSH) },
+              { title: '上期分', dataIndex: 'b', render: (_: any, r: any) => r?.prev_score === null || r?.prev_score === undefined ? DSH : r.prev_score },
+              { title: '本期排名', dataIndex: 'c', render: (_: any, r: any) => r?.current_rank === null || r?.current_rank === undefined ? DSH : r.current_rank },
+              { title: '主因', dataIndex: 'd', render: () => DSH },   // 主因无源：不伪造
             ]}
           />
         </Card>

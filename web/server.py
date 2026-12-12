@@ -780,6 +780,129 @@ def selection_results(date: str = ""):
         conn.close()
 
 
+
+@app.get("/api/selection/compare")
+def selection_compare(date: str = ""):
+    """DS-DEV-300 D1-D：跨 batch 选股结果对比（只读）。
+
+    - current = 指定 date(ts) 或库内最新 date(ts)
+    - prev = current 之前最近一个有 selection_results 的 date(ts)
+    - 只读 prod_ro()；无写库；不改选股/因子/信号逻辑
+    - 仅 1 个批次：has_prev=false，prev_* 为 null，entered/dropped 为空（诚实降级）
+    - 催化/主因库无源字段：不返回伪造值（前端固定显示 —）
+    """
+    req = (date or "").strip()
+    conn = prod_ro()
+    try:
+        if req:
+            current_date = conn.execute(
+                "SELECT MAX(date(ts)) FROM selection_results WHERE date(ts)=?",
+                (req,),
+            ).fetchone()[0]
+        else:
+            current_date = conn.execute("SELECT MAX(date(ts)) FROM selection_results").fetchone()[0]
+
+        prev_date = None
+        if current_date:
+            prev_date = conn.execute(
+                "SELECT MAX(date(ts)) FROM selection_results WHERE date(ts) < ?",
+                (current_date,),
+            ).fetchone()[0]
+
+        def _rows_for(d):
+            if not d:
+                return [], None
+            rows = conn.execute(
+                """SELECT s.code, MIN(s.rank) AS rank,
+                          (SELECT s2.score FROM selection_results s2
+                            WHERE date(s2.ts)=? AND s2.code=s.code
+                            ORDER BY s2.rank ASC, s2.id DESC LIMIT 1) AS score,
+                          (SELECT s2.batch FROM selection_results s2
+                            WHERE date(s2.ts)=? AND s2.code=s.code
+                            ORDER BY s2.rank ASC, s2.id DESC LIMIT 1) AS batch,
+                          COALESCE(NULLIF(TRIM(m.name), ''), s.code) AS name
+                     FROM selection_results s
+                     LEFT JOIN stock_meta m ON m.code = s.code
+                    WHERE date(s.ts)=?
+                    GROUP BY s.code
+                    ORDER BY rank ASC""",
+                (d, d, d),
+            ).fetchall()
+            batch_val = None
+            if rows:
+                batch_val = rows[0][3]
+            else:
+                r = conn.execute(
+                    "SELECT batch FROM selection_results WHERE date(ts)=? ORDER BY rank ASC, id DESC LIMIT 1",
+                    (d,),
+                ).fetchone()
+                batch_val = r[0] if r else None
+            items = []
+            for r in rows:
+                items.append({
+                    "code": r[0],
+                    "name": r[4],
+                    "rank": r[1],
+                    "score": None if r[2] is None else round(float(r[2]), 6),
+                    "batch": r[3],
+                })
+            return items, batch_val
+
+        cur_items, current_batch = _rows_for(current_date)
+        prev_items, prev_batch = _rows_for(prev_date)
+
+        prev_map = {it["code"]: it for it in prev_items}
+        cur_map = {it["code"]: it for it in cur_items}
+
+        entered = []
+        dropped = []
+        if prev_date is not None:
+            for it in cur_items:
+                if it["code"] not in prev_map:
+                    entered.append({
+                        "code": it["code"],
+                        "name": it["name"],
+                        "rank": it["rank"],
+                        "score": it["score"],
+                        "current_rank": it["rank"],
+                        "current_score": it["score"],
+                        "prev_rank": None,
+                        "prev_score": None,
+                    })
+            for it in prev_items:
+                if it["code"] not in cur_map:
+                    dropped.append({
+                        "code": it["code"],
+                        "name": it["name"],
+                        "rank": it["rank"],
+                        "score": it["score"],
+                        "prev_rank": it["rank"],
+                        "prev_score": it["score"],
+                        "current_rank": None,
+                        "current_score": None,
+                    })
+        entered_count = len(entered)
+        dropped_count = len(dropped)
+        entered = sorted(entered, key=lambda x: (x["current_rank"] is None, x["current_rank"] if x["current_rank"] is not None else 10**9))[:20]
+        dropped = sorted(dropped, key=lambda x: (x["prev_rank"] is None, x["prev_rank"] if x["prev_rank"] is not None else 10**9))[:20]
+
+        return {
+            "current_date": current_date,
+            "current_batch": current_batch,
+            "prev_date": prev_date,
+            "prev_batch": prev_batch,
+            "has_prev": prev_date is not None,
+            "current_count": len(cur_items),
+            "prev_count": len(prev_items) if prev_date is not None else None,
+            "entered_count": entered_count,
+            "dropped_count": dropped_count,
+            "entered": entered,
+            "dropped": dropped,
+            "verification_status": UNVERIFIED,
+        }
+    finally:
+        conn.close()
+
 @app.get("/api/signals")
 def signals_api(date: str = ""):
     """个股信号（DS-DEV-034 R-B）：signals 只读。

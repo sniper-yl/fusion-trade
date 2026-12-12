@@ -24,6 +24,32 @@ export type SelectionResultsResp = {
   verification_status: string;
 };
 
+export type SelectionCompareRow = {
+  code: string;
+  name: string | null;
+  rank?: number | null;
+  score?: number | null;
+  current_rank?: number | null;
+  current_score?: number | null;
+  prev_rank?: number | null;
+  prev_score?: number | null;
+};
+
+export type SelectionCompareResp = {
+  current_date: string | null;
+  current_batch: string | null;
+  prev_date: string | null;
+  prev_batch: string | null;
+  has_prev: boolean;
+  current_count: number;
+  prev_count: number | null;
+  entered_count: number;
+  dropped_count: number;
+  entered: SelectionCompareRow[];
+  dropped: SelectionCompareRow[];
+  verification_status: string;
+};
+
 export type UniverseResp = {
   rebalance_dates: string[];
   rebalance_date: string;
@@ -341,6 +367,9 @@ export const api = {
   // DS-DEV-035 返工 B-1：选股结果 + 日期维度（data_date / data_date_lag）
   selectionResults: (date: string = '') =>
     get<SelectionResultsResp>(`/api/selection/results?date=${encodeURIComponent(date)}`),
+
+  selectionCompare: (date: string = '') =>
+    get<SelectionCompareResp>(`/api/selection/compare?date=${encodeURIComponent(date)}`),
 };
 
 export type ReviewResp = {
