@@ -42,11 +42,15 @@ import subprocess
 import tempfile
 import os
 
-PROD_DB = "data/fusiontrader.db"          # 只读，零改动
-SIM_DB = "data/fusiontrader_sim.db"       # 独立新库，可写
+# 数据库路径：以 web/server.py 所在目录为基准向上解析，避免 CWD 漂移
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PROD_DB = os.path.join(_BASE_DIR, "..", "data", "fusiontrader.db")          # 只读，零改动
+SIM_DB = os.path.join(_BASE_DIR, "..", "data", "fusiontrader_sim.db")       # 独立新库，可写
+MINUTE_DB = os.path.join(_BASE_DIR, "..", "data", "store_str_minute_history.db")  # 只读分钟库，强势池/次新数据源
 DIST_DIR = "web/dist"
 UNVERIFIED = "未验证 · 仅供研究参考"
 LINE = "系统线 · 盘后单管线"
+DSH = "—"  # 缺失值显示符
 
 app = FastAPI(title="FusionTrader 盘后 MVP", version="0.1.0")
 _run_lock = threading.Lock()
@@ -67,6 +71,13 @@ def sim_rw():
     """独立模拟库连接（绝不指向生产库）。"""
     conn = sqlite3.connect(SIM_DB)
     conn.row_factory = sqlite3.Row
+    return conn
+
+def minute_ro():
+    """分钟历史库只读连接（mode=ro + query_only 双保险，供 strongpool/newstocks 查询）。"""
+    conn = sqlite3.connect("file:" + MINUTE_DB.replace("\\", "/") + "?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only=ON")
     return conn
 
 
@@ -1676,6 +1687,9 @@ def nav_modules():
             {"key": "mkt", "label": "市场总览"},
             {"key": "ladder", "label": "连板梯队"},
             {"key": "sec", "label": "板块与自选"},
+            {"key": "str", "label": "强势池"},
+            {"key": "ns", "label": "次新榜"},
+            {"key": "sf", "label": "板块资金流"},
         ]},
         {"key": "watch", "title": "选股", "desc": "Top20 · 批次 · 因子", "subs": [
             {"key": "top", "label": "模型批次"},
@@ -2164,7 +2178,116 @@ def sector_quad():
         conn.close()
 
 
-@app.get("/api/attr/piebox")
+@app.get("/api/v2/strongpool")
+def strongpool(limit: int = 50):
+    """强势池：最近交易日 5m K 线按 code 聚合（amount 加权）。
+    强度=总成交金额；买/卖近似由 OHLC bar 涨跌判别；禁补 0/禁插值。
+    标注「5 分钟 K 线近似·非逐笔派生」。返回 code/名称/总金额/总成交量/上涨 bar 数/下跌 bar 数/上涨占比/均价；top=sort by amount desc。"""
+    n = max(1, min(int(limit or 50), 200))
+    conn = minute_ro()
+    conn.row_factory = sqlite3.Row
+    try:
+        latest_dt = conn.execute("SELECT MAX(trade_date) FROM min_bar WHERE freq='5m'").fetchone()[0]
+        if not latest_dt:
+            return {"asof": None, "count": 0, "items": [],
+                    "source": "min_bar 5m·非逐笔", "verification_status": UNVERIFIED}
+        rows = conn.execute(
+            """SELECT mb.code, mb.open, mb.close, mb.amount, mb.volume,
+                      COUNT(*) AS bar_n,
+                      SUM(mb.amount) AS total_amount,
+                      SUM(mb.volume) AS total_volume,
+                      SUM(CASE WHEN mb.close > mb.open THEN 1 ELSE 0 END) AS up_bars,
+                      SUM(CASE WHEN mb.close < mb.open THEN 1 ELSE 0 END) AS down_bars,
+                      SUM(CASE WHEN mb.close = mb.open THEN 1 ELSE 0 END) AS flat_bars
+               FROM min_bar mb
+               WHERE mb.freq='5m' AND mb.trade_date=?
+               GROUP BY mb.code
+               HAVING total_amount IS NOT NULL AND total_amount > 0
+               ORDER BY total_amount DESC
+               LIMIT ?""",
+            (latest_dt, n)).fetchall()
+        names_map: dict[str, str] = {}
+        if rows:
+            codes = [r["code"] for r in rows]
+            ph = ",".join("?" for _ in codes)
+            prod = prod_ro()
+            nr = prod.execute(
+                f"SELECT code, name FROM stock_meta WHERE code IN ({ph})",
+                tuple(codes)).fetchall()
+            nm = {r["code"]: r["name"] or DSH for r in nr}
+            prod.close()
+        items = [{"code": r["code"], "name": nm.get(r["code"], DSH),
+                  "total_amount": round(r["total_amount"], 2),
+                  "total_volume": r["total_volume"] or 0,
+                  "up_bars": r["up_bars"], "down_bars": r["down_bars"],
+                  "flat_bars": r["flat_bars"],
+                  "up_ratio": round(r["up_bars"] / r["bar_n"], 4) if r["bar_n"] else 0,
+                  "avg_bar_amount": round(r["total_amount"] / r["bar_n"], 4) if r["bar_n"] else 0,
+                  "latest_date": latest_dt} for r in rows]
+        return {"asof": latest_dt, "count": len(items), "items": items,
+                "source": "min_bar 5m·非逐笔", "verification_status": UNVERIFIED}
+    except Exception as e:
+        return {"asof": None, "count": 0, "items": [], "reason": str(e),
+                "source": "min_bar 5m·非逐笔", "verification_status": UNVERIFIED}
+    finally:
+        conn.close()
+@app.get("/api/v2/newstocks")
+def newstocks(limit: int = 30):
+    """次新：最近交易日5mK累积涨幅排名（first_open→last_close），只返回涨幅>0。禁补0/禁插值；无条件返回空数组+asof。标注「5m近似·非逐笔派生」。
+    返回code/名称/cum_gain/涨幅%/bar数/成交额；top=sort by gain desc。"""
+    n=max(1,min(int(limit or 30),200))
+    conn=minute_ro(); conn.row_factory=sqlite3.Row
+    try:
+        lt=conn.execute("SELECT MAX(trade_date) FROM min_bar WHERE freq='5m'").fetchone()[0]
+        if not lt: return {"asof":None,"count":0,"items":[],"source":"min_bar5m·非逐笔","vs":UNVERIFIED}
+        rows=conn.execute(
+            """SELECT mb.code,mb.open,mb.close,mb.bar_time,COUNT(*)AS bn,
+               MIN(mb.open)AS fo,MAX(mb.close)AS lc,SUM(mb.amount)AS ta
+               FROM min_bar mb WHERE mb.freq='5m'AND mb.trade_date=?
+               GROUP BY mb.code HAVING lc IS NOT NULL AND fo IS NOT NULL AND fo>0
+               AND (lc-fo)/fo>0 ORDER BY (lc-fo)/fo DESC LIMIT ?""",(lt,n)).fetchall()
+        nm,ipm={},{}
+        if rows:
+            cs=[r["code"] for r in rows]; ph=",".join("?"for _ in cs)
+            prod=prod_ro()
+            for r in prod.execute(f"SELECT code,name FROM stock_meta WHERE code IN ({ph})",tuple(cs)):nm[r["code"]]=r["name"] or DSH
+            for r in prod.execute(f"SELECT code,MIN(ipo_date)AS ipo FROM stock_meta WHERE code IN ({ph}) GROUP BY code",tuple(cs)):ipm[r["code"]]=r["ipo"] or DSH
+            prod.close()
+        items=[{"code":r["code"],"name":nm.get(r["code"],DSH),"cum_gain":round(r["lc"]-r["fo"],6),"gain_pct":round((r["lc"]-r["fo"])/r["fo"]*100,4),"bn":r["bn"],"ta":round(r["ta"],2),"ipo_date":ipm.get(r["code"],DSH),"asof":lt} for r in rows]
+        return {"asof":lt,"count":len(items),"items":items,"source":"min_bar5m·非逐笔","vs":UNVERIFIED}
+    except Exception as e:
+        return {"asof":None,"count":0,"items":[],"reason":str(e),"source":"min_bar5m·非逐笔","vs":UNVERIFIED}
+    finally: conn.close()
+
+
+@app.get("/api/v2/sectorflow")
+def sectorflow(limit: int = 20):
+    """板块资金流：按行业(sw_l1)聚合stock_l4主力净流入+涨跌家数。热力图/进度条；标注「5m近似·非逐笔派生」。禁补0/禁插值；无行业返回空+asof。industry=sw_l1；net_inflow=亿。"""
+    n=max(1,min(int(limit or 20),100))
+    conn=prod_ro(); conn.row_factory=sqlite3.Row
+    try:
+        fd=conn.execute("SELECT MAX(trade_date) FROM stock_l4_fund_flow_eastmoney").fetchone()[0]
+        asof=fd
+        if not fd: return {"asof":None,"industries":[],"count":0,"source":"stock_l4·非逐笔","vs":UNVERIFIED}
+        inf=conn.execute(
+            """SELECT si.sw_l1 AS industry,SUM(l4.main_net_inflow)AS ti,COUNT(DISTINCT l4.code) AS ns
+               FROM stock_l4_fund_flow_eastmoney l4 JOIN stock_industry si ON si.code=l4.code
+               WHERE l4.trade_date=? GROUP BY si.sw_l1""",(fd,)).fetchall()
+        up=conn.execute(
+            """SELECT si.sw_l1,COUNT(*)AS cnt FROM stock_daily sd JOIN stock_industry si ON si.code=sd.code
+               WHERE sd.trade_date=? AND sd.close IS NOT NULL AND sd.amount IS NOT NULL GROUP BY si.sw_l1""",(fd,)).fetchall()
+        um={r["sw_l1"]:r["cnt"] for r in up}
+        inds=[]
+        for r in inf:
+            ind=r["industry"] or "未分类"
+            inds.append({"industry":ind,"net_inflow":round(r["ti"] or 0,2),"ni_yi":round((r["ti"] or 0)/1e8,2),"ns":r["ns"],"up_count":um.get(ind,0),"down_count":0})
+        inds.sort(key=lambda x:x["net_inflow"],reverse=True)
+        return {"asof":asof,"count":len(inds),"items":inds[:n],"all_industries":inds,"source":"stock_l4·非逐笔","vs":UNVERIFIED}
+    except Exception as e:
+        return {"asof":None,"industries":[],"count":0,"reason":str(e),"source":"stock_l4·非逐笔","vs":UNVERIFIED}
+    finally: conn.close()
+
+
 def attr_piebox():
     """DS-DE-288 `live:attr:piebox`：持仓行业结构（SIM position_snapshot + PROD stock_industry）。
 

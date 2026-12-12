@@ -13,6 +13,7 @@ import { useApp } from '../context/AppContext';
 import { LazyChart, tokenColor } from './common/LazyChart';
 import { TradingChart } from './TradingChart';
 import { DSH, SgGrid, Note, SectionLabel, ProtoTag, chgColor, fmtPct } from './common/Proto';
+import { StrongPoolSection, NewStocksSection, SectorFlowSection } from './views/sec-three';
 import { UI_CONFIG } from '../ui-config';
 
 const { Text } = Typography;
@@ -30,6 +31,30 @@ const INDEX_NAMES: Record<string, string> = {
 // 涨跌分布 8 档（原型 BUCKETS 标签，顺序一致）
 const DIST_LABELS = ['<-5%', '-5~-3%', '-3~-1%', '-1~0%', '0~1%', '1~3%', '3~5%', '>5%'];
 
+/** 数值单元格：仅接受有限数值；null/undefined/空串/非数 → null（显 —，禁填 0/示意值） */
+const numVal = (v: unknown): number | null => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+};
+
+/** /api/sector/quad item → 横=5日涨幅(%)；后端 `x_pct`/`x`=percent，`ret_5d`=fraction */
+const quadX = (s: any): number | null =>
+  numVal(s?.x_pct) ?? numVal(s?.x) ?? (numVal(s?.ret_5d) == null ? null : numVal(s?.ret_5d)! * 100);
+
+/** /api/sector/quad item → 纵=资金流（亿）；后端 `fund_flow_yi`/`y`=CNY_100m，`fund_flow`=CNY */
+const quadY = (s: any): number | null =>
+  numVal(s?.fund_flow_yi) ?? numVal(s?.y) ?? (numVal(s?.fund_flow) == null ? null : numVal(s?.fund_flow)! / 1e8);
+
+const quadName = (s: any): string => String(s?.industry ?? s?.name ?? '').trim();
+
+/** 行业 5 日涨幅：优先后端 `ret_5d`（fraction）；仅在其缺失时从 x_pct/x percent 还原 */
+const quadRet5d = (s: any): number | null =>
+  numVal(s?.ret_5d) ?? (numVal(s?.x_pct ?? s?.x) == null ? null : numVal(s?.x_pct ?? s?.x)! / 100);
+
 // DS-DEV-289：数据新鲜度仪表盘已迁至 DataView.tsx（数据全景 → 质检与新鲜度），
 // 依派单 §一/§二（数据集新鲜度矩阵所在页面）唯一落点；DashboardView 不再重复实现。
 
@@ -38,7 +63,7 @@ export const DashboardView: React.FC = () => {
   const sub = state.activeSub;
 
   // DS-DEV-087：行点击/图上点击 → 明细弹窗；个股行 → 复用全局 StockDetailDrawer（AppContext）
-  const [detail, setDetail] = useState<null | { kind: 'index' | 'dist' | 'ladder' | 'sector' | 'kpi'; title: string; row?: any; rows?: any[] }>(null);
+  const [detail, setDetail] = useState<null | { kind: 'index' | 'dist' | 'ladder' | 'sector' | 'kpi' | 'quad'; title: string; row?: any; rows?: any[] }>(null);
   // DS-DEV-293：KPI/分布下钻（服务端分页；空集合可降级均匀抽样）
   const [kpi, setKpi] = useState<any>(null);
   const [kpiLoading, setKpiLoading] = useState(false);
@@ -85,6 +110,7 @@ export const DashboardView: React.FC = () => {
   const [limitUpData, setLimitUpData] = useState<any>(null);
   const [zhabanData, setZhabanData] = useState<any>(null);
   const [sectorHeat, setSectorHeat] = useState<any>(null);
+  const [quadData, setQuadData] = useState<any>(null);  // D1-A：/api/sector/quad 31 行业真数据（只读）
   const [signals, setSignals] = useState<any>(null);
   const [namesMap, setNamesMap] = useState<Record<string, { name: string | null; industry: string | null }>>({});
 
@@ -102,6 +128,7 @@ export const DashboardView: React.FC = () => {
     api.limitUp().then((r) => { setLimitUpData(r); loadNames((r.items ?? []).map((x: any) => x.code)); }).catch(() => {});
     api.zhaban().then((r) => { setZhabanData(r); loadNames((r.items ?? []).map((x: any) => x.code)); }).catch(() => {});
     api.sectorHeat().then(setSectorHeat).catch(() => setSectorHeat(null));
+    api.sectorQuad().then(setQuadData).catch(() => setQuadData(null));
     api.signals().then((r) => {
       setSignals(r);
       // 今日信号代码名称映射（单次请求内合并，避免重复拉取延迟首屏可点）
@@ -171,7 +198,7 @@ export const DashboardView: React.FC = () => {
           ))}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 'calc(8px * var(--density))' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.35fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))' }}>
           {/* 涨跌分布 / 广度（原型卡①：8 档柱 + 跌/平/涨分隔条 + 平均涨跌/中位数涨 sg） */}
           <Card size="small" title="涨跌分布 / 广度" extra={
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -254,7 +281,7 @@ export const DashboardView: React.FC = () => {
 
     return (
       <>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.1fr', gap: 'calc(8px * var(--density))' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1.1fr)', gap: 'calc(8px * var(--density))' }}>
           {/* 趋势强度（市场环境；情绪周期定位=cycle 2 格） */}
           <Card size="small" title="趋势强度" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>市场环境</span>}>
             <SgGrid cols={4} items={[
@@ -287,7 +314,7 @@ export const DashboardView: React.FC = () => {
           </Card>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 'calc(8px * var(--density))', margin: 'calc(8px * var(--density)) 0' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)', gap: 'calc(8px * var(--density))', margin: 'calc(8px * var(--density)) 0' }}>
           {/* 连板天梯（涨停池实数据按连板数分组） */}
           <Card size="small" title="连板天梯" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{limitUpData?.trade_date ? `as_of ${limitUpData.trade_date}` : DSH}</span>}>
             {ladderGroups.length > 0 ? ladderGroups.map((g) => (
@@ -328,7 +355,7 @@ export const DashboardView: React.FC = () => {
           </Card>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'calc(8px * var(--density))' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))' }}>
           {/* 涨停池 6 列（原型列序：代码/名称 · 连板 · 封单 · 炸板次数 · 首次封板 · 所属行业） */}
           <Card size="small" title="涨停池" extra={
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -382,9 +409,18 @@ export const DashboardView: React.FC = () => {
   const renderSec = () => {
     const watchRows = state.watchlist ?? [];
     const sigItems: any[] = signals?.items ?? [];
+    // D1-A：/api/sector/quad 31 行业真数据（只读；缺数据显 —，禁 mock）
+    const quadItems: any[] = Array.isArray(quadData?.items) ? quadData.items : [];
+    const quadPoints = quadItems
+      .map((s: any) => {
+        const x = quadX(s); const y = quadY(s); const name = quadName(s);
+        if (x == null || y == null || !name) return null;
+        return { name, value: [x, y] as [number, number], raw: s };
+      })
+      .filter((p): p is { name: string; value: [number, number]; raw: any } => p != null);
     return (
       <>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
           {/* 板块热力（treemap 实例：面积=行业流通市值实聚合；涨跌色无板块点位源→中性色如实） */}
           <Card size="small" title="板块热力" extra={
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>行业 · 面积=流通市值 · as_of {sectorHeat?.asof ?? DSH}</span>
@@ -433,7 +469,7 @@ export const DashboardView: React.FC = () => {
           </Card>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'calc(8px * var(--density))' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))' }}>
           {/* 概念热度榜 4 列（概念强度无源如实空表） */}
           <Card size="small" title="概念热度榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>按 3 日强度</span>}>
             <Table
@@ -449,14 +485,62 @@ export const DashboardView: React.FC = () => {
             />
           </Card>
 
-          {/* 行业轮动象限（quad 实例：横=5日涨幅 纵=资金流；二维均无源如实空态） */}
-          <Card size="small" title="行业轮动象限" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>横=5日涨幅 纵=资金流</span>}>
+          {/* 行业轮动象限（D1-A：/api/sector/quad 31 行业；横=5日涨幅 纵=资金流；点击点位看明细） */}
+          <Card size="small" title="行业轮动象限" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>横=5日涨幅 纵=资金流 · {quadPoints.length} 行业</span>}>
             <LazyChart
               dataKey="dash:sec:quad"
               height={230}
-              emptyText="行业轮动象限需行业涨幅×资金流二维数据（库内无）——如实空态，禁 mock"
-              buildOption={() => null}
+              emptyText="暂无行业轮动象限真实数据——如实空态，禁 mock"
+              buildOption={() => {
+                if (quadPoints.length === 0) return null;
+                return {
+                  backgroundColor: 'transparent',
+                  grid: { left: 44, right: 16, top: 14, bottom: 28 },
+                  tooltip: {
+                    formatter: (p: any) => {
+                      const name = p?.name ?? p?.data?.name ?? '';
+                      const v = p?.value ?? p?.data?.value ?? [];
+                      const x = numVal(v[0]); const y = numVal(v[1]);
+                      return `${name}<br/>5日 ${x == null ? DSH : `${x >= 0 ? '+' : ''}${x.toFixed(1)}%`} · 资金 ${y == null ? DSH : `${y >= 0 ? '+' : ''}${y.toFixed(1)}亿`}`;
+                    },
+                  },
+                  xAxis: {
+                    name: '5日%', type: 'value',
+                    nameTextStyle: { color: tokenColor('--text-muted', '#7e8da3') },
+                    axisLabel: { color: tokenColor('--text-muted', '#7e8da3'), fontSize: 11 },
+                    splitLine: { show: false },
+                    axisLine: { lineStyle: { color: tokenColor('--border-light', '#263450') } },
+                  },
+                  yAxis: {
+                    name: '资金流', type: 'value',
+                    nameTextStyle: { color: tokenColor('--text-muted', '#7e8da3') },
+                    axisLabel: { color: tokenColor('--text-muted', '#7e8da3'), fontSize: 11 },
+                    splitLine: { show: false },
+                    axisLine: { lineStyle: { color: tokenColor('--border-light', '#263450') } },
+                  },
+                  series: [{
+                    type: 'scatter', symbolSize: 8, data: quadPoints,
+                    itemStyle: {
+                      color: (p: any) => {
+                        const v = p?.value ?? p?.data?.value ?? [];
+                        const x = numVal(v[0]);
+                        return x == null ? tokenColor('--text-muted', '#7e8da3') : x > 0 ? tokenColor('--color-red', '#f5222d') : x < 0 ? tokenColor('--color-green', '#52c41a') : tokenColor('--text-muted', '#7e8da3');
+                      },
+                    },
+                  }],
+                };
+              }}
+              onChartReady={(chart) => {
+                chart.off('click');
+                chart.on('click', (p: any) => {
+                  const raw = p?.data?.raw ?? p?.data ?? {};
+                  const name = quadName(raw) || String(p?.name ?? '').trim();
+                  if (!name) return;
+                  setDetail({ kind: 'quad', title: `行业轮动象限 · ${name}`, row: { ...raw, industry: raw.industry ?? name, name: raw.name ?? name } });
+                });
+              }}
             />
+            <Note text="x=5日涨幅（%）· y=资金流（亿）；数据源 /api/sector/quad（只读真实源，禁 mock）；点击点位看明细；未提供字段显 —" />
           </Card>
 
           {/* 板块 5 日动量 4 列（zs_index 无点位序列如实空表） */}
@@ -475,7 +559,7 @@ export const DashboardView: React.FC = () => {
           </Card>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 'calc(8px * var(--density))', marginTop: 'calc(8px * var(--density))' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))', marginTop: 'calc(8px * var(--density))' }}>
           {/* 自选盯盘 7 列（watchlist 实值 + 缺列如实 —） */}
           <Card size="small" title="自选盯盘" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>支持分组 · 行点击→个股抽屉</span>}>
             <Table
@@ -514,6 +598,14 @@ export const DashboardView: React.FC = () => {
             />
           </Card>
         </div>
+        {/* DS-DEV-294：强势池/次新/板块资金流 三视图 */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))' }}>
+            <StrongPoolSection />
+            <NewStocksSection />
+            <SectorFlowSection />
+          </div>
+        </div>
       </>
     );
   };
@@ -540,6 +632,22 @@ export const DashboardView: React.FC = () => {
       </div>
       {/* DS-DEV-087：原型弹窗交互（指数→成分股 Top / 涨跌分布→区间样本股 / 连板天梯→涨停梯队 / 涨停池→详情行） */}
       <Drawer open={!!detail} title={detail?.title} width={520} placement="right" onClose={() => setDetail(null)} destroyOnClose>
+        {detail?.kind === 'quad' && (
+          <div>
+            <SgGrid cols={2} items={[
+              { k: '行业', v: quadName(detail.row) || detail.row?.industry || detail.row?.name || DSH },
+              { k: '5日涨幅', v: fmtPct(quadRet5d(detail.row)), color: chgColor(quadRet5d(detail.row)) },
+              { k: '5日涨幅(%)', v: quadX(detail.row) == null ? DSH : `${quadX(detail.row)!.toFixed(2)}%` },
+              { k: '资金流（亿）', v: quadY(detail.row) == null ? DSH : `${quadY(detail.row)! >= 0 ? '+' : ''}${quadY(detail.row)!.toFixed(2)}` },
+              { k: '资金流（元）', v: numVal(detail.row?.fund_flow) == null ? DSH : `${numVal(detail.row?.fund_flow)!.toFixed(2)}` },
+              { k: '参与个股数', v: numVal(detail.row?.n) == null ? DSH : String(numVal(detail.row?.n)) },
+              { k: '资金流覆盖数', v: numVal(detail.row?.n_fund_flow) == null ? DSH : String(numVal(detail.row?.n_fund_flow)) },
+              { k: '数据源', v: String(detail.row?.source ?? quadData?.source ?? DSH) },
+            ]} />
+            <Note text="点击点位明细；所有数值来自 /api/sector/quad；后端未返回字段显 —，不补造。" />
+          </div>
+        )}
+
         {detail?.kind === 'index' && (
           <div>
             <SgGrid cols={2} items={[

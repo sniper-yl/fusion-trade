@@ -29,6 +29,8 @@ export const WatchView: React.FC = () => {
   const [equity, setEquity] = useState<any>(null);
   const [trades, setTrades] = useState<any[]>([]);
   const [review, setReview] = useState<any>(null);
+  // D1-C：/api/panorama → factor_validation_results / factors（只读真实源；R-C1 禁上前台数值）
+  const [panoramaData, setPanoramaData] = useState<any>(null);
   const [namesMap, setNamesMap] = useState<Record<string, { name: string | null; industry: string | null }>>({});
   const [sigFilter, setSigFilter] = useState<string>('all');
   const [modalVisible, setModalVisible] = useState(false);
@@ -75,6 +77,17 @@ export const WatchView: React.FC = () => {
     api.review().then(setReview).catch(() => {});
     void loadLive();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // D1-C：因子表现接 /api/panorama（factor_validation_results；R-C1：IC/ICIR 等研究结论数值不上前台）
+  const factorCode = ((state.selectedCode ?? '').trim() || (state.watchlist[0]?.code ?? '').trim());
+  useEffect(() => {
+    let cancelled = false;
+    if (!factorCode) { setPanoramaData(null); return; }
+    api.panorama(factorCode)
+      .then((r: any) => { if (!cancelled) setPanoramaData(r); })
+      .catch(() => { if (!cancelled) setPanoramaData(null); });
+    return () => { cancelled = true; };
+  }, [factorCode]);
 
   const loadLive = async () => {
     try {
@@ -201,7 +214,26 @@ export const WatchView: React.FC = () => {
   };
 
   // ============ cmp：批次对比与因子 ============
-  const renderCmp = () => (
+  const renderCmp = () => {
+    const rawFactorValidationResults =
+      (panoramaData as any)?.factor_validation_results ??
+      (panoramaData as any)?.factors ??
+      [];
+    const factorValidationResults: any[] = Array.isArray(rawFactorValidationResults)
+      ? rawFactorValidationResults
+      : Object.entries(rawFactorValidationResults ?? {}).map(([name, value]) => ({ name, value }));
+    const factorName = (r: any): string => String(r?.factor ?? r?.name ?? r?.a ?? '').trim();
+    const displayField = (r: any, keys: string[]): React.ReactNode => {
+      for (const k of keys) {
+        const v = r?.[k];
+        if (v == null || v === '') continue;
+        if (typeof v === 'number') { if (Number.isFinite(v)) return v; continue; }
+        if (typeof v === 'string' && v.trim() !== '') return v;
+        continue;
+      }
+      return DSH;
+    };
+    return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
         {/* 批次对比（sg：当前批次实值；对照批次无第二个 run → 其余如实 —） */}
@@ -253,21 +285,22 @@ export const WatchView: React.FC = () => {
       </Card>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 'calc(8px * var(--density))' }}>
-        {/* 因子表现 8 列（因子 IC/ICIR 属研究结论指标，R-C1 禁上前台——列结构保留，值如实 —） */}
+        {/* D1-C 因子表现 8 列：/api/panorama → factor_validation_results；R-C1：IC/ICIR 研究结论数值不上前台（显 —）；列结构及交互保留 */}
         <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>滚动 60 日 · 候选池口径</span>}>
           <Table
-            rowKey={(r: any) => r.k} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }} dataSource={[]}
-            onRow={(r: any) => ({ onClick: () => setDetail({ kind: 'factor', title: `因子明细 · ${r.name ?? r.a ?? ''}`, row: r }), style: { cursor: 'pointer' } })}
-            locale={{ emptyText: '因子 IC/ICIR 属研究结论指标（R-C1 禁上前台）——如实空态' }}
+            rowKey={(r: any, i?: number) => String(r?.id ?? r?.factor ?? r?.name ?? r?.a ?? r?.k ?? i ?? '')} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }}
+            dataSource={factorValidationResults}
+            onRow={(r: any) => ({ onClick: () => setDetail({ kind: 'factor', title: `因子明细 · ${factorName(r) || DSH}`, row: r }), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: '暂无因子表现真实数据——如实空态（禁 mock）；IC/ICIR 数值按 R-C1 不上前台' }}
             columns={[
-              { title: '因子', dataIndex: 'a', render: () => DSH },
-              { title: '类别', dataIndex: 'b', render: () => DSH },
-              { title: 'IC均值', dataIndex: 'c', render: () => DSH },
-              { title: 'ICIR', dataIndex: 'd', render: () => DSH },
-              { title: 'IC>0 占比', dataIndex: 'e', render: () => DSH },
-              { title: '覆盖率', dataIndex: 'f', render: () => DSH },
-              { title: '延迟', dataIndex: 'g', render: () => DSH },
-              { title: '数据源', dataIndex: 'h', render: () => DSH },
+              { title: '因子', key: 'factor', render: (_: any, r: any) => factorName(r) || DSH },
+              { title: '类别', key: 'category', render: (_: any, r: any) => displayField(r, ['category', 'factor_category', 'type', 'b']) },
+              { title: 'IC均值', key: 'ic_mean', render: () => DSH },      // R-C1：不展示研究结论数值；无后端放行 display 字段
+              { title: 'ICIR', key: 'icir', render: () => DSH },          // R-C1：不展示研究结论数值；不读取 icir 原始数值
+              { title: 'IC>0 占比', key: 'ic_positive', render: () => DSH },  // R-C1：不展示 IC 研究结论数值；不读取 ic_win_rate
+              { title: '覆盖率', key: 'coverage', render: (_: any, r: any) => displayField(r, ['coverage', 'coverage_rate', 'coverage_display', 'f']) },
+              { title: '延迟', key: 'lag', render: (_: any, r: any) => displayField(r, ['lag', 'lag_days', 'delay', 'delay_days', 'stale_trading_days', 'g']) },
+              { title: '数据源', key: 'source', render: (_: any, r: any) => displayField(r, ['source', 'data_source', 'h']) },
             ]}
           />
         </Card>
@@ -286,7 +319,8 @@ export const WatchView: React.FC = () => {
         </Card>
       </div>
     </>
-  );
+    );
+  };
 
   // ============ pos/attr/trade：DS-DEV-291 live 实盘（live 库只读；SIM 不混入） ============
   const yuan = (v: number | null | undefined) => v == null ? DSH : `¥${Number(v).toFixed(2)}`;
@@ -569,10 +603,10 @@ export const WatchView: React.FC = () => {
           <div>
             <Note text="因子 IC/ICIR/覆盖率等属研究结论指标（R-C1 禁上前台）；前端仅保留列结构，值如实 —。" />
             <SgGrid cols={2} items={[
-              { k: '因子', v: detail.row?.name ?? detail.row?.a ?? DSH },
-              { k: '类别', v: detail.row?.b ?? DSH },
-              { k: 'IC均值', v: detail.row?.c ?? DSH },
-              { k: 'ICIR', v: detail.row?.d ?? DSH },
+              { k: '因子', v: detail.row?.factor ?? detail.row?.name ?? detail.row?.a ?? DSH },
+              { k: '类别', v: detail.row?.category ?? detail.row?.factor_category ?? detail.row?.type ?? detail.row?.b ?? DSH },
+              { k: 'IC均值', v: DSH },   // R-C1：不展示研究结论数值；不读取 value / ic / ic_mean
+              { k: 'ICIR', v: DSH },     // R-C1：不展示研究结论数值；不读取 icir
             ]} />
           </div>
         )}
