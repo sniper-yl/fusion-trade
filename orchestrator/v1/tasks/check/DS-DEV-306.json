@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DEV-306",
+  "index_row": 630,
+  "role": "DEV",
+  "line": "DS",
+  "title": "参数敏感性热力图前端接线",
+  "state": "check",
+  "created_at": "2026-12-12T18:28:55Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-12T18:28:55Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-12T18:29:01Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-12T18:30:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1797100141.5781908
+  }
+}

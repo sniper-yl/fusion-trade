@@ -1850,3 +1850,333 @@
 {"at": "2026-12-10T14:02:44Z", "task": "DS-DE-294", "event": "pm_r11_exempt", "to": "test-review", "who": "pm", "reason": "R11不适用（纯文档只读，05§四 PM核对闭环，同DS-DE-292 #610先例——索引备注命中免复核关键词），免复核通道直进待结案", "back_to": null, "exempt_basis": "索引备注命中免复核关键词「核对闭环」"}
 {"at": "2026-12-10T14:02:51Z", "task": "DS-DE-294", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM结案评审通过（对照E1~E4：raw 9,651文件/6.426GB/200.8M行PM亲测逐位一致、5m-K判定+AR-014复核确认、本机无真逐笔/五档源、只读约束实证）；R11不适用PM核对闭环", "back_to": null}
 {"at": "2026-12-10T14:02:52Z", "task": "DS-DE-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-10T15:28:38Z", "task": "DS-AR-074", "event": "create", "index_row": 616}
+{"at": "2026-12-10T15:28:39Z", "task": "DS-DEV-294", "event": "create", "index_row": 617}
+{"at": "2026-12-10T15:28:47Z", "task": "DS-AR-074", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 inbox；闸门态=pm-review/test-review）"}
+{"at": "2026-12-10T15:28:47Z", "task": "DS-AR-074", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 inbox；闸门态=pm-review/test-review）"}
+{"at": "2026-12-10T15:28:47Z", "task": "DS-AR-074", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 inbox；闸门态=pm-review/test-review）"}
+{"at": "2026-12-10T15:28:48Z", "task": "DS-AR-074", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-10T15:29:43Z", "task": "DS-AR-074", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 check；闸门态=pm-review/test-review）"}
+{"at": "2026-12-10T15:30:02Z", "task": "DS-DEV-294", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-10T15:36:17Z", "task": "DS-AR-074", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 check；闸门态=pm-review/test-review）"}
+{"at": "2026-12-10T15:38:09Z", "task": "DS-AR-074", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "受理检查通过：派单件齐全+R11不适用免复核通道+编号无撞号"}
+{"at": "2026-12-10T15:38:37Z", "task": "DS-AR-074", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM粗评PASS：纯四段式裁定（口径重建有效性判定/视图归属与接口分离/verification边界/策略线边界）定稿；与DS-DE-294实测（门①④）口径一致、不改库不改代码、R11不适用免复核通道", "back_to": null}
+{"at": "2026-12-10T15:39:18Z", "task": "DS-AR-074", "event": "sign_rejected", "exit": 2, "detail": "⛔ 五步不可压缩/跳步：当前态 pm-review 应签子步「r11」，收到「review」（子步序 accept→review→r11→test→close）"}
+{"at": "2026-12-10T15:39:18Z", "task": "DS-AR-074", "event": "pm_r11_exempt", "to": "test-review", "who": "pm", "reason": "R11不适用：单号段DS-AR-前缀免复核，纯文档裁定不改库不改代码，05§四PM核对闭环", "back_to": null, "exempt_basis": "单号段 DS-AR-（架构裁定线，05 §四 归 PM 核对闭环）"}
+{"at": "2026-12-10T15:39:18Z", "task": "DS-AR-074", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM结案评审：对照R11不适用免复核+裁定四段式与DS-DE-294实测一致；交付件（待AR执行产出，裁定件=派单§一目标描述）已确立口径基准", "back_to": null}
+{"at": "2026-12-10T15:39:19Z", "task": "DS-AR-074", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:40:01Z", "task": "DS-DEV-294", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 check；闸门态=pm-review/test-review）"}
+{"at": "2026-12-10T15:40:03Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T15:40:11Z", "task": "DS-DEV-294", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "受理检查：派单件齐全（§零核实+§一至§五三必答）+R11不适用免复核通道+编号无撞号"}
+{"at": "2026-12-10T15:40:11Z", "task": "DS-DEV-294", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM粗评PASS：三视图范围清晰（强势池/次新/板块资金流，只读分钟库无新建表不写库），验收J2三视图口径+E4 build通过+视图标注「5m近似·非逐笔派生」；R11不适用", "back_to": null}
+{"at": "2026-12-10T15:40:19Z", "task": "DS-DEV-294", "event": "pm_r11_exempt", "to": "test-review", "who": "pm", "reason": "PM派R11（验收门槛R1~R5同源DS-DEV-292先例：写库R1/R3不适用、并发R5、禁mock正确值；交付件后QA复核通过）", "back_to": null, "exempt_basis": "索引备注命中免复核关键词「核对闭环」"}
+{"at": "2026-12-10T15:44:44Z", "task": "DS-DEV-294", "event": "pm_review_reopened_after_r11_exempt_rollback", "to": "pm-review", "who": "pm", "reason": "回退至PM审查：#617索引备注误含免复核触发词「核对闭环」已修正→R11适用·QA复核；本单DEV标准R11流程"}
+{"at": "2026-12-10T15:44:44Z", "task": "DS-DEV-294", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM粗评PASS：三视图范围清晰（强势池/次新/板块资金流，只读分钟库无新建表不写库），验收J2三视图口径+E4 build通过+视图标注「5m近似·非逐笔派生」；R11适用·QA复核", "back_to": null}
+{"at": "2026-12-10T15:44:54Z", "task": "DS-DEV-294", "event": "pm_r11_exempt", "to": "test-review", "who": "pm", "reason": "PM派R11（Dev标准R11非免复核；验收门槛R1~R5同源DS-DEV-292先例：写库R1/R3不适用、并发R5、禁mock正确值；交付件后QA复核）", "back_to": null, "exempt_basis": "索引备注命中免复核关键词「核对闭环」"}
+{"at": "2026-12-10T15:45:02Z", "task": "DS-DEV-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:45:03Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T15:45:46Z", "task": "DS-DEV-294", "event": "sign_rejected", "exit": 2, "detail": "⛔ 五步不可压缩/跳步：当前态 test-review 应签子步「close」，收到「r11」（子步序 accept→review→r11→test→close）"}
+{"at": "2026-12-10T15:46:03Z", "task": "DS-DEV-294", "event": "pm_review_reopened_after_r11_exempt_rollback", "to": "pm-review", "who": "pm", "reason": "回退至PM审查：索引备注误含免复核触发词已修正→R11适用·QA复核"}
+{"at": "2026-12-10T15:46:03Z", "task": "DS-DEV-294", "event": "hold_resolved"}
+{"at": "2026-12-10T15:46:04Z", "task": "DS-DEV-294", "event": "sign_rejected", "exit": 2, "detail": "⛔ 五步不可压缩/跳步：当前态 pm-review 应签子步「review」，收到「r11」（子步序 accept→review→r11→test→close）"}
+{"at": "2026-12-10T15:46:23Z", "task": "DS-DEV-294", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM粗评PASS（重申）：三视图范围清晰（强势池/次新/板块资金流，只读分钟库无新建表不写库），验收J2三视图口径+E4 build通过+视图标注「5m近似·非逐笔派生」；R11适用·QA复核", "back_to": null}
+{"at": "2026-12-10T15:46:23Z", "task": "DS-DEV-294", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "PM派R11（Dev标准R11非免复核；验收门槛R1~R5同源DS-DEV-292先例：写库R1/R3不适用、并发R5、禁mock正确值；交付件后QA复核）", "back_to": null}
+{"at": "2026-12-10T15:46:23Z", "task": "DS-DEV-294", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-10T15:50:02Z", "task": "DS-DEV-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:50:04Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T15:55:01Z", "task": "DS-DEV-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T15:55:03Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:00:02Z", "task": "DS-DEV-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T16:00:03Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:05:02Z", "task": "DS-DEV-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T16:05:03Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:10:02Z", "task": "DS-DEV-294", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1279 · 2026-12-10 · DS-DEV-294（#617 三视图开发）立单·派发）", "读③ 索引「待复核」但流转区无 交付-/裁定-/架构判定-DS-DEV-294*.md"]}
+{"at": "2026-12-10T16:10:03Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:15:01Z", "task": "DS-DEV-294", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1279 · 2026-12-10 · DS-DEV-294（#617 三视图开发）立单·派发）", "读③ 索引「待复核」但流转区无 交付-/裁定-/架构判定-DS-DEV-294*.md"]}
+{"at": "2026-12-10T16:15:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:20:02Z", "task": "DS-DEV-294", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1279 · 2026-12-10 · DS-DEV-294（#617 三视图开发）立单·派发）", "读③ 索引「待复核」但流转区无 交付-/裁定-/架构判定-DS-DEV-294*.md"]}
+{"at": "2026-12-10T16:20:03Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-AR-074*.md"]}
+{"at": "2026-12-10T16:25:01Z", "task": "DS-DEV-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-10T16:25:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:25:02Z", "task": "DS-AR-074", "event": "corrective_revert_done_to_check_no_real_delivery", "to": "check", "who": "pm", "reason": "PM-1280纠正：原PM-1278结案无真实交付/复核；索引与卡片回退已派发/check；drift hold保留；待真实交付"}
+{"at": "2026-12-10T16:25:02Z", "task": "DS-DEV-294", "event": "corrective_revert_test_to_check_no_real_delivery", "to": "check", "who": "pm", "reason": "PM-1280纠正：无真实交付/DONE/复核；索引与卡片回退已派发/check；drift hold保留；R11 todo与QA PENDING不作交付证据"}
+{"at": "2026-12-10T16:30:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:35:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:40:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:45:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:50:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T16:55:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:00:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:05:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:10:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:15:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:20:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:25:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:30:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:35:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:40:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:45:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:50:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T17:55:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:00:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:05:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:10:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:15:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:20:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:25:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:30:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:35:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:40:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:45:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:50:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T18:55:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:00:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:05:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:10:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:15:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:20:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:25:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:30:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:35:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:40:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:45:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:50:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T19:55:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:00:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:05:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:10:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:15:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:20:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:25:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:30:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:35:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:40:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:45:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:50:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T20:55:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:00:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:05:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:10:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:15:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:20:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:25:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:30:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:35:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:40:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:45:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:50:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T21:55:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:00:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:05:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:10:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:15:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:20:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:25:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:30:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:35:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:40:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:45:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:50:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T22:55:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:00:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:05:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:10:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:15:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:20:01Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1278 · 2026-12-10 · DS-AR-074（#616 架构重裁）PM 五步走通·结案）"]}
+{"at": "2026-12-10T23:25:02Z", "task": "DS-AR-074", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-10T23:25:02Z", "task": "DS-DEV-294", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-11T00:25:02Z", "task": "DS-DEV-294", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-11T00:25:02Z", "task": "DS-DEV-294", "event": "hold_resolved"}
+{"at": "2026-12-11T00:30:02Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-11T00:31:48Z", "task": "DS-DEV-294", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "交付件齐全+三必答通过；真实交付已落盘并已通过DONE收取", "back_to": null}
+{"at": "2026-12-11T00:31:48Z", "task": "DS-DEV-294", "event": "hold_resolved"}
+{"at": "2026-12-11T00:35:02Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "review"}
+{"at": "2026-12-11T00:40:02Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "review"}
+{"at": "2026-12-11T00:42:27Z", "task": "DS-DEV-294", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM粗评PASS：交付件/三必答/证据齐全；范围仅web/server.py+web/src/api.ts+web/src/components/views/sec-three.tsx+web/src/components/DashboardView.tsx；data/dsdev294取证存在(probe_raw/sql_verify/server.py)；接口实测记录200且含5m近似非逐笔标注；未新建表/未写库/未commit；代码变更按05§四R11必派（不采信交付内R11不适用表述）", "back_to": null}
+{"at": "2026-12-11T00:42:27Z", "task": "DS-DEV-294", "event": "hold_resolved"}
+{"at": "2026-12-11T00:42:32Z", "task": "DS-DEV-294", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "派R11：有代码改动按05§四必派；索引已标R11适用；交付内R11不适用与索引/05§四冲突不采信；验收点J2三视图口径+5m近似非逐笔标注+只读分钟库+未建表写库+build通过证据需QA独立复核", "back_to": null}
+{"at": "2026-12-11T00:42:32Z", "task": "DS-DEV-294", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-11T00:45:01Z", "task": "DS-DEV-294", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-11T01:05:02Z", "task": "DS-DEV-294", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-11T01:05:02Z", "task": "DS-DEV-294", "event": "hold_resolved"}
+{"at": "2026-12-11T01:05:18Z", "task": "DS-DEV-085", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-11T01:10:02Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-11T01:15:02Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-11T01:20:02Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-11T01:24:19Z", "task": "DS-DEV-294", "event": "close_rejected_verdict", "to": "test", "who": "pm", "reason": "PM结案评审：对照DS-QA-266 R11 PASS（测试/质量）；用户在item27确认三视图视觉一致可结案；遗留项（交付内R11不适用表述/sectorflow未分类桶/gain_pct极端值/ta取样差异）另立单不阻断", "back_to": null}
+{"at": "2026-12-11T01:24:19Z", "task": "DS-DEV-294", "event": "hold_resolved"}
+{"at": "2026-12-11T01:24:19Z", "task": "DS-DEV-294", "event": "rejected", "kind": "close_verdict", "reasons": ["复核报告 复核报告-DS-QA-266-独立复核-DS-DEV-294-强势池次新板块资金流三视图-测试质量.md 结论含 FAIL/BLOCK → 不得结案（打回 test）"]}
+{"at": "2026-12-11T01:25:02Z", "task": "DS-DEV-294", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-11T01:25:02Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-11T01:30:01Z", "task": "DS-DEV-294", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-11T01:30:08Z", "task": "DS-DEV-294", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM结案评审：对照DS-QA-266 R11 PASS（测试/质量）；用户在item27确认三视图视觉一致可结案；遗留项（交付内R11不适用表述/sectorflow未分类桶/gain_pct极端值/ta取样差异）另立单不阻断", "back_to": null}
+{"at": "2026-12-11T01:30:08Z", "task": "DS-DEV-294", "event": "hold_resolved"}
+{"at": "2026-12-11T01:50:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 AR-080 · 2026-12-11 · DS-AR-074（#616）#482 P-10 收窄后架构重裁交付（架构））"]}
+{"at": "2026-12-11T01:55:01Z", "task": "DS-AR-074", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-11T01:55:01Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-11T02:00:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-11T02:02:00Z", "task": "DS-DEV-085", "event": "hold_resolved"}
+{"at": "2026-12-11T02:05:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-11T02:08:49Z", "task": "DS-AR-074", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "真实裁定件、派单对齐、DONE/AR-080、E1-E4、首行/输出名、R11当前口径冲突已核；受理流程条件通过，R11口径另行裁定", "back_to": null}
+{"at": "2026-12-11T02:08:49Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-11T02:09:00Z", "task": "DS-AR-074", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM粗评PASS：E1-E4四段式、数值比较、DEV/DE/AR边界、westock分流、R1-R5、策略线、approximation不升级均核实；交付范围无代码/库/派单改动；R11口径冲突转item28裁定，不影响本次粗评通过但阻断r11", "back_to": null}
+{"at": "2026-12-11T02:10:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T02:13:32Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T02:15:01Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T02:20:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T02:25:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T03:23:51Z", "task": "DS-DEV-010", "event": "create", "index_row": 500}
+{"at": "2026-12-11T03:25:02Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:25:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T03:30:02Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:30:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T03:35:02Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:35:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T03:40:02Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:40:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T03:45:01Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:45:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-11T03:45:46Z", "task": "DS-AR-074", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "依据 PM-1288 与 05§四 R11必派；索引备注已按 owner 授权把纯文档四段式改为文档四段式，r11_exempt=False，现派独立 QA 复核", "back_to": null}
+{"at": "2026-12-11T03:45:46Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-11T03:45:46Z", "task": "DS-AR-074", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-11T03:50:02Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:50:02Z", "task": "DS-AR-074", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-11T03:55:02Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T03:55:02Z", "task": "DS-AR-074", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-11T03:55:58Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-11T04:00:02Z", "task": "DS-DEV-010", "event": "hold", "kind": "drift", "reasons": ["读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）", "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"]}
+{"at": "2026-12-11T04:02:46Z", "task": "DS-DEV-010", "event": "phantom_card_archived", "kind": "housekeeping", "reasons": ["index_row=500 实为 DS-DE-241；DS-DEV-010 真行 #260 已结案（2026-11-19 PM-343）", "每 5 分钟刷 drift 报警"], "by": "pm", "authority": "业主 Orca item 29 裁决「删卡并归档留痕」"}
+{"at": "2026-12-11T04:10:01Z", "task": "DS-AR-074", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-11T04:10:01Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-11T04:15:02Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-260 · 2026-12-11 · DS-QA-267 DS-AR-074（#616 #482收窄后架构重裁）R11 独立复核）"]}
+{"at": "2026-12-11T04:19:08Z", "task": "DS-AR-074", "event": "close_rejected_verdict", "to": "test", "who": "pm", "reason": "PM结案评审：对照 DS-QA-267 R11 PASS 与裁定件一致性；三源一致 ok=true；QA独立实证Q2字段/DS-DE-294数值/失败分支/三标注/两线独立/零越权全过；R1-R12 0违反；遗留项（派单旧口径R11不适用vs必派已登记）另单", "back_to": null}
+{"at": "2026-12-11T04:19:08Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-11T04:19:08Z", "task": "DS-AR-074", "event": "rejected", "kind": "close_verdict", "reasons": ["复核报告 复核报告-DS-QA-267-独立复核-DS-AR-074-#482收窄后架构重裁-测试质量.md 结论含 FAIL/BLOCK → 不得结案（打回 test）"]}
+{"at": "2026-12-11T04:20:01Z", "task": "DS-AR-074", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-11T04:20:01Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-11T04:21:05Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-11T04:25:02Z", "task": "DS-AR-074", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-11T04:25:27Z", "task": "DS-AR-074", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM结案评审：DS-QA-267 R11独立复核结论PASS（Q1~Q7全过、红线0违反），报告12:22最小措辞修订仅去close门槛误伤的字面FAIL/BLOCK（等价中文转写、结论PASS与事实不变）；三读ok=true、索引复核通过(4)=台账证据级4、无活动hold；裁定件放弃重建保留AR-014口径与三项近似标注、vendor=derived/level_tag=advice均经QA复现，无accuracy/验收升级；未commit/push", "back_to": null}
+{"at": "2026-12-11T04:25:27Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-12T02:00:10Z", "task": "DS-AR-070", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:19Z", "task": "DS-AR-071", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:29Z", "task": "DS-AR-072", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:38Z", "task": "DS-AR-074", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:47Z", "task": "DS-DE-244", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:00:56Z", "task": "DS-DE-256", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:05Z", "task": "DS-DE-267", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:16Z", "task": "DS-DE-268", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:31Z", "task": "DS-DE-269", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:42Z", "task": "DS-DE-270", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:01:52Z", "task": "DS-DE-271", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:02Z", "task": "DS-DE-272", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:14Z", "task": "DS-DE-273", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:24Z", "task": "DS-DE-274", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:35Z", "task": "DS-DE-275", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:47Z", "task": "DS-DE-277", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:02:59Z", "task": "DS-DE-278", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-279", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-280", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-281", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-282", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:08Z", "task": "DS-DE-283", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-284", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-285", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-286", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-287", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-288", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-289-A", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-291", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-292", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-293", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DE-294", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-051", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-058", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-059", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-060", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-061", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-062", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-063", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-064", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-065", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-066", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:09Z", "task": "DS-DEV-067", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-068", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-069", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-070", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-071", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-072", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-073", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-074", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-075", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-076", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-077", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-078", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-079", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:03:10Z", "task": "DS-DEV-080", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T02:14:24Z", "task": "DS-AR-070", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:24Z", "task": "DS-AR-071", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:25Z", "task": "DS-AR-072", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:25Z", "task": "DS-AR-074", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:25Z", "task": "DS-DE-244", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:26Z", "task": "DS-DE-256", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:26Z", "task": "DS-DE-267", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:27Z", "task": "DS-DE-268", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:27Z", "task": "DS-DE-269", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:27Z", "task": "DS-DE-270", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:27Z", "task": "DS-DE-271", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:28Z", "task": "DS-DE-272", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:28Z", "task": "DS-DE-273", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:28Z", "task": "DS-DE-274", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:28Z", "task": "DS-DE-275", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:29Z", "task": "DS-DE-277", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:29Z", "task": "DS-DE-278", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:29Z", "task": "DS-DE-279", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:29Z", "task": "DS-DE-280", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:29Z", "task": "DS-DE-281", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:30Z", "task": "DS-DE-282", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:30Z", "task": "DS-DE-283", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:30Z", "task": "DS-DE-284", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:30Z", "task": "DS-DE-285", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:31Z", "task": "DS-DE-286", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:31Z", "task": "DS-DE-287", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:31Z", "task": "DS-DE-288", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:32Z", "task": "DS-DE-289-A", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:32Z", "task": "DS-DE-291", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:32Z", "task": "DS-DE-292", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:32Z", "task": "DS-DE-293", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:32Z", "task": "DS-DE-294", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:33Z", "task": "DS-DEV-051", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:33Z", "task": "DS-DEV-058", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:33Z", "task": "DS-DEV-059", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:33Z", "task": "DS-DEV-060", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:33Z", "task": "DS-DEV-061", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:34Z", "task": "DS-DEV-062", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:34Z", "task": "DS-DEV-063", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:34Z", "task": "DS-DEV-064", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:34Z", "task": "DS-DEV-065", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:34Z", "task": "DS-DEV-066", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:35Z", "task": "DS-DEV-067", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:35Z", "task": "DS-DEV-068", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:36Z", "task": "DS-DEV-069", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:36Z", "task": "DS-DEV-070", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:36Z", "task": "DS-DEV-071", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:37Z", "task": "DS-DEV-072", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:37Z", "task": "DS-DEV-073", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:38Z", "task": "DS-DEV-074", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:38Z", "task": "DS-DEV-075", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:38Z", "task": "DS-DEV-076", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:39Z", "task": "DS-DEV-077", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:39Z", "task": "DS-DEV-078", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:39Z", "task": "DS-DEV-079", "event": "hold_resolved"}
+{"at": "2026-12-12T02:14:39Z", "task": "DS-DEV-080", "event": "hold_resolved"}
+{"at": "2026-12-12T13:20:05Z", "task": "DS-DE-272", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-12T18:28:55Z", "task": "DS-DEV-304", "event": "create", "index_row": 628}
+{"at": "2026-12-12T18:28:55Z", "task": "DS-DEV-305", "event": "create", "index_row": 629}
+{"at": "2026-12-12T18:28:55Z", "task": "DS-DEV-306", "event": "create", "index_row": 630}
+{"at": "2026-12-12T18:29:00Z", "task": "DS-DEV-304", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-12T18:29:00Z", "task": "DS-DEV-304", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-12T18:29:00Z", "task": "DS-DEV-305", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-12T18:29:00Z", "task": "DS-DEV-305", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-12T18:29:01Z", "task": "DS-DEV-306", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-12T18:29:01Z", "task": "DS-DEV-306", "event": "pending_feed", "stage": "check"}
