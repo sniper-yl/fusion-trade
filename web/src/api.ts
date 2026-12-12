@@ -153,6 +153,29 @@ export const api = {
   sectorHeat: () =>
     get<{ asof: string | null; count: number; items: { industry: string; total_mv: number; n: number }[]; verification_status: string }>(
       '/api/sector/heat'),
+  // D1-A/D1-B：行业 5 日涨幅 × 主力资金流（/api/sector/quad；只读真实源，禁 mock）
+  sectorQuad: () =>
+    get<{
+      asof: string | null; base_date: string | null; fund_flow_asof: string | null; count: number;
+      items: {
+        industry: string; name?: string;
+        ret_5d: number | null; x: number | null; x_pct?: number | null;
+        fund_flow: number | null; fund_flow_yi?: number | null; y: number | null;
+        n?: number; n_fund_flow?: number;
+        [key: string]: unknown;
+      }[];
+      source?: string; reason?: string; verification_status: string;
+    }>('/api/sector/quad'),
+  // DS-DEV-294：强势池（5m K线·非逐笔派生）/ 次新榜 / 板块资金流
+  strongPool: (limit = 50) =>
+    get<{ asof: string | null; count: number; items: { code: string; name: string; total_amount: number; total_volume: number; up_bars: number; down_bars: number; flat_bars: number; up_ratio: number; avg_bar_amount: number; latest_date: string }[]; source: string; verification_status: string }>(
+      `/api/v2/strongpool?limit=${limit}`),
+  newStocks: (limit = 30) =>
+    get<{ asof: string | null; count: number; items: { code: string; name: string; cum_gain: number; gain_pct: number; bar_n: number; total_amount: number; ipo_date: string; latest_date: string }[]; source: string; verification_status: string }>(
+      `/api/v2/newstocks?limit=${limit}`),
+  sectorFlow: (limit = 20) =>
+    get<{ asof: string | null; count: number; items: { industry: string; net_inflow: number; net_inflow_yi: number; n_stocks: number; up_count: number; down_count: number }[]; all_industries?: { industry: string; net_inflow: number; net_inflow_yi: number; n_stocks: number; up_count: number; down_count: number }[]; source: string; verification_status: string }>(
+      `/api/v2/sectorflow?limit=${limit}`),
   // DS-DEV-086：账户权益（双闸门 A-1/A-2；闸门未过时 total_asset=null + reason，禁填 0）
   accountEquity: (date = '') =>
     get<{
