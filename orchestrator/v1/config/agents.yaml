@@ -5,36 +5,38 @@
 #      写入运行时注册表 orchestrator/v1/state/agents_runtime.json（读取优先级：注册表 > 本文件）。
 #   3. 密钥/令牌永不入本文件（不变量 5）；出现字面 token 会被加载器判非法并告警。
 #   4. 换平台 = 改本文件 + 重启定时任务，不改代码（纲领 03 §八）。
-# 未注册的类型会被实例化为「未实现占位」（投递恒失败→链式降级），真实实现归后续单（DS-DEV-317/318）。
+# 5. 适配器类型按「同名模块」解析：adapters/<type>.py 导出 ADAPTER_CLASS 即生效；
+#    无同名模块的类型实例化为「未实现占位」（投递恒失败→链式降级）。
+# 6. binary 只写环境变量名（${ENV}），禁止绝对路径；解析顺序 yaml binary → 通道专用 env → which。
 
 roles:
   pm:
     adapters:
-      - {type: zcode_app, session: "${FT_PM_SESSION}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_PM_SESSION}"}
       - {type: fs_queue}
   dev:
     adapters:
-      - {type: zcode_app, session: "${FT_DEV_SESSION}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
       - {type: fs_queue}
   qa:
     adapters:
-      - {type: zcode_app, session: "${FT_QA_SESSION}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
       - {type: fs_queue}
   ar:
     adapters:
-      - {type: zcode_app, session: "${FT_AR_SESSION}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_AR_SESSION}"}
       - {type: fs_queue}
   de:
     adapters:
-      - {type: zcode_app, session: "${FT_DE_SESSION}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DE_SESSION}"}
       - {type: fs_queue}
   guardian:
     adapters:
-      - {type: zcode_app, session: "${FT_GUARDIAN_SESSION}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_GUARDIAN_SESSION}"}
       - {type: fs_queue}
   supervisor:
     adapters:
-      - {type: zcode_app, session: "${FT_SUPERVISOR_SESSION}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_SUPERVISOR_SESSION}"}
       - {type: fs_queue}
 
 fallback: fs_queue

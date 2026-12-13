@@ -18,6 +18,8 @@
 """
 from __future__ import annotations
 
+import importlib
+import inspect
 import json
 import os
 import re
@@ -48,6 +50,7 @@ DEFAULT_WAKEUP: dict[str, int] = {
 _ENV_RE = re.compile(r"\A\$\{([A-Za-z_][A-Za-z0-9_]*)\}\Z")
 _HEX40_RE = re.compile(r"\A[0-9a-fA-F]{40}\Z")
 _SECRET_HINT_RE = re.compile(r"(token|secret|key\s*=)", re.I)
+_TYPE_NAME_RE = re.compile(r"\A[a-z][a-z0-9_]*\Z")
 
 
 def default_config_path() -> Path:
@@ -58,12 +61,33 @@ def default_runtime_path() -> Path:
     return safeio.V1_ROOT / "state" / "agents_runtime.json"
 
 
-def _make(adapter_type: str, session: str | None,
-          warnings: list[str]) -> SessionAdapter:
+def _adapter_class(adapter_type: str) -> type | None:
+    """类型 → 适配器类。静态表优先；否则按同名模块动态导入（模块导出 `ADAPTER_CLASS`）。
+
+    加载器本身不写任何平台专名：新增通道 = 在 adapters/ 放一个与类型同名的模块并导出
+    `ADAPTER_CLASS`（DS-DEV-318 起）。类型名只允许 `[a-z][a-z0-9_]*`，不做任意导入。
+    """
     cls = ADAPTER_TYPES.get(adapter_type)
+    if cls is not None:
+        return cls
+    if not _TYPE_NAME_RE.match(adapter_type):
+        return None
+    try:
+        mod = importlib.import_module(f".{adapter_type}", __package__)
+    except Exception:
+        return None
+    cls = getattr(mod, "ADAPTER_CLASS", None)
+    return cls if isinstance(cls, type) else None
+
+
+def _make(adapter_type: str, session: str | None,
+          warnings: list[str], binary: str | None = None) -> SessionAdapter:
+    cls = _adapter_class(adapter_type)
     if cls is None:
-        # 未注册类型 → 占位实例（交付恒失败、可重试），真实实现归后续单
+        # 未注册/未实现的类型 → 占位实例（交付恒失败、可重试），真实实现归后续单
         return UnimplementedAdapter(adapter_type)
+    if binary and "binary" in inspect.signature(cls.__init__).parameters:
+        return cls(session=session, binary=binary)
     return cls(session=session)
 
 
@@ -198,7 +222,9 @@ def load_chain(role: str, *,
                 if not ok:
                     continue
                 seen.add(t)
-                chain.append(_make(t, session, warnings))
+                binary = entry.get("binary")
+                chain.append(_make(t, session, warnings,
+                                   binary if isinstance(binary, str) else None))
             if fallback_type not in seen:
                 chain.append(_fallback_adapter(warnings, fallback_type))
             if not chain:  # 理论上到不了（fallback 恒在），双保险

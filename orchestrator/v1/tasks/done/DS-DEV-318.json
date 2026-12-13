@@ -1,0 +1,90 @@
+{
+  "task_id": "DS-DEV-318",
+  "index_row": 646,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自流转适配层M5-zcode适配器",
+  "state": "done",
+  "created_at": "2026-12-13T16:44:20Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-13T16:44:20Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-13T16:44:24Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-13T22:25:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-13T22:25:10Z",
+      "who": "pm",
+      "reason": "PM-1361 受理检查：交付件+patch+取证件三源齐全；干净基线 worktree 亲跑 patch 套用 rc=0、25/41/12 全绿、loader 真实类实例化与降级、核心六文件+proto+orchestrator.py 零改动、平台名/绝对路径/DONE 写路径静态零命中",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-13T22:25:15Z",
+      "who": "pm",
+      "reason": "PM-1361 粗评 PASS_WITH_CAVEAT：E1-E8+R1-R5 离线全过（PM 亲跑 25/41/12 全绿、loader 真实类实例化、核心零改动、静态零命中）；C1 loader.py 42行超≤15约束为动态导入设计权衡、C2 真实投递E2E缺证、C3 真实审批方法名未查证、C4 基线既有失败，均非阻断",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-13T22:25:21Z",
+      "who": "pm",
+      "reason": "PM-1361 派 R11：粗评 PASS_WITH_CAVEAT 已登记 C1-C4 非阻断；R11 预取 DS-QA-297 独立复核 E1-E8+R1-R5",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-13T22:40:37Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-13T22:40:44Z",
+      "who": "pm",
+      "reason": "PM-1361 结案评审：R11 DS-QA-297 PASS_WITH_CAVEAT（E1-E8+R1-R5 独立全过、红线0/约束0/零越权、C1-C4 非阻断确认、O1-O6 登记）；PM 粗评 PASS_WITH_CAVEAT；证据矩阵七列齐；QA 回执已消费",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-13T22:42:24Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-13T22:42:29Z",
+      "who": "pm",
+      "reason": "PM-1361 结案评审：R11 DS-QA-297 PASS_WITH_CAVEAT（E1-E8+R1-R5 独立全过、红线0/约束0/零越权、C1-C4 非阻断确认、O1-O6 登记）；PM 粗评 PASS_WITH_CAVEAT；证据矩阵七列齐；QA 回执已消费",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T22:45:19Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1361 · DS-DEV-318 粗评 PASS + 派 R11（自流转适配层 M5 zcode 适配器））"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797180264.7583475,
+    "test": 1797200721.1800992
+  },
+  "pm_step": null
+}

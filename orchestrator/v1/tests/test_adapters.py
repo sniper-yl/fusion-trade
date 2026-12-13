@@ -298,7 +298,7 @@ class TestLoader(unittest.TestCase):
                 for a in chain]
 
     def test_normal_chain(self):
-        """正常配置（env 已定义）：zcode_app→占位、fs_queue 收尾；链尾不重复。"""
+        """正常配置（env 已定义）：zcode_app（DS-DEV-318 起为真实类）→ fs_queue；链尾不重复。"""
         ch, warns = self.chain(yaml_text=(
             "roles:\n"
             "  dev:\n"
@@ -307,7 +307,8 @@ class TestLoader(unittest.TestCase):
             "      - {type: fs_queue}\n"
             "fallback: fs_queue\n"), env={"FT_DEV_SESSION": "sess_abc"})
         self.assertEqual(self.types_of(ch), ["zcode_app", "fs_queue"])
-        self.assertIsInstance(ch[0], UnimplementedAdapter)
+        self.assertNotIsInstance(ch[0], UnimplementedAdapter)
+        self.assertEqual(ch[0].name, "zcode_app")
         self.assertEqual(warns, [])
 
     def test_missing_yaml(self):

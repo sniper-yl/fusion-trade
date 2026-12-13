@@ -3907,3 +3907,17 @@
 {"at": "2026-12-13T22:25:19Z", "task": "DS-DEV-317", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1360 · 2026-12-14 · DS-DEV-317 粗评 PASS + 派 R11（自流转适配层 M3 唤醒器））"]}
 {"at": "2026-12-13T22:25:21Z", "task": "DS-DEV-318", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "PM-1361 派 R11：粗评 PASS_WITH_CAVEAT 已登记 C1-C4 非阻断；R11 预取 DS-QA-297 独立复核 E1-E8+R1-R5", "back_to": null}
 {"at": "2026-12-13T22:25:21Z", "task": "DS-DEV-318", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-13T22:30:02Z", "task": "DS-DEV-318", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ）"]}
+{"at": "2026-12-13T22:30:21Z", "task": "DS-DEV-317", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1360 · 2026-12-14 · DS-DEV-317 粗评 PASS + 派 R11（自流转适配层 M3 唤醒器））"]}
+{"at": "2026-12-13T22:35:01Z", "task": "DS-DEV-318", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ）"]}
+{"at": "2026-12-13T22:35:20Z", "task": "DS-DEV-317", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1360 · 2026-12-14 · DS-DEV-317 粗评 PASS + 派 R11（自流转适配层 M3 唤醒器））"]}
+{"at": "2026-12-13T22:37:32Z", "task": "DS-DEV-318", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ）"]}
+{"at": "2026-12-13T22:40:01Z", "task": "DS-DEV-318", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ）"]}
+{"at": "2026-12-13T22:40:37Z", "task": "DS-DEV-318", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-13T22:40:37Z", "task": "DS-DEV-318", "event": "hold_resolved"}
+{"at": "2026-12-13T22:40:44Z", "task": "DS-DEV-318", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "PM-1361 结案评审：R11 DS-QA-297 PASS_WITH_CAVEAT（E1-E8+R1-R5 独立全过、红线0/约束0/零越权、C1-C4 非阻断确认、O1-O6 登记）；PM 粗评 PASS_WITH_CAVEAT；证据矩阵七列齐；QA 回执已消费", "back_to": null}
+{"at": "2026-12-13T22:40:44Z", "task": "DS-DEV-318", "event": "rejected", "kind": "close_no_delivery", "reasons": ["证据矩阵不全：交付件缺 ## Evidence Matrix 表 → 打回 test"]}
+{"at": "2026-12-13T22:41:14Z", "task": "DS-DEV-318", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-13T22:42:24Z", "task": "DS-DEV-318", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-13T22:42:29Z", "task": "DS-DEV-318", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1361 结案评审：R11 DS-QA-297 PASS_WITH_CAVEAT（E1-E8+R1-R5 独立全过、红线0/约束0/零越权、C1-C4 非阻断确认、O1-O6 登记）；PM 粗评 PASS_WITH_CAVEAT；证据矩阵七列齐；QA 回执已消费", "back_to": null}
+{"at": "2026-12-13T22:45:19Z", "task": "DS-DEV-318", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1361 · DS-DEV-318 粗评 PASS + 派 R11（自流转适配层 M5 zcode 适配器））"]}

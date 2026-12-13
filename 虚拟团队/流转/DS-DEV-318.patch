@@ -1,0 +1,1069 @@
+diff --git a/orchestrator/v1/adapters/loader.py b/orchestrator/v1/adapters/loader.py
+index 42d5f98..de6f461 100644
+--- a/orchestrator/v1/adapters/loader.py
++++ b/orchestrator/v1/adapters/loader.py
+@@ -18,6 +18,8 @@
+ """
+ from __future__ import annotations
+ 
++import importlib
++import inspect
+ import json
+ import os
+ import re
+@@ -48,6 +50,7 @@ DEFAULT_WAKEUP: dict[str, int] = {
+ _ENV_RE = re.compile(r"\A\$\{([A-Za-z_][A-Za-z0-9_]*)\}\Z")
+ _HEX40_RE = re.compile(r"\A[0-9a-fA-F]{40}\Z")
+ _SECRET_HINT_RE = re.compile(r"(token|secret|key\s*=)", re.I)
++_TYPE_NAME_RE = re.compile(r"\A[a-z][a-z0-9_]*\Z")
+ 
+ 
+ def default_config_path() -> Path:
+@@ -58,12 +61,33 @@ def default_runtime_path() -> Path:
+     return safeio.V1_ROOT / "state" / "agents_runtime.json"
+ 
+ 
+-def _make(adapter_type: str, session: str | None,
+-          warnings: list[str]) -> SessionAdapter:
++def _adapter_class(adapter_type: str) -> type | None:
++    """类型 → 适配器类。静态表优先；否则按同名模块动态导入（模块导出 `ADAPTER_CLASS`）。
++
++    加载器本身不写任何平台专名：新增通道 = 在 adapters/ 放一个与类型同名的模块并导出
++    `ADAPTER_CLASS`（DS-DEV-318 起）。类型名只允许 `[a-z][a-z0-9_]*`，不做任意导入。
++    """
+     cls = ADAPTER_TYPES.get(adapter_type)
++    if cls is not None:
++        return cls
++    if not _TYPE_NAME_RE.match(adapter_type):
++        return None
++    try:
++        mod = importlib.import_module(f".{adapter_type}", __package__)
++    except Exception:
++        return None
++    cls = getattr(mod, "ADAPTER_CLASS", None)
++    return cls if isinstance(cls, type) else None
++
++
++def _make(adapter_type: str, session: str | None,
++          warnings: list[str], binary: str | None = None) -> SessionAdapter:
++    cls = _adapter_class(adapter_type)
+     if cls is None:
+-        # 未注册类型 → 占位实例（交付恒失败、可重试），真实实现归后续单
++        # 未注册/未实现的类型 → 占位实例（交付恒失败、可重试），真实实现归后续单
+         return UnimplementedAdapter(adapter_type)
++    if binary and "binary" in inspect.signature(cls.__init__).parameters:
++        return cls(session=session, binary=binary)
+     return cls(session=session)
+ 
+ 
+@@ -198,7 +222,9 @@ def load_chain(role: str, *,
+                 if not ok:
+                     continue
+                 seen.add(t)
+-                chain.append(_make(t, session, warnings))
++                binary = entry.get("binary")
++                chain.append(_make(t, session, warnings,
++                                   binary if isinstance(binary, str) else None))
+             if fallback_type not in seen:
+                 chain.append(_fallback_adapter(warnings, fallback_type))
+             if not chain:  # 理论上到不了（fallback 恒在），双保险
+diff --git a/orchestrator/v1/adapters/zcode_app.py b/orchestrator/v1/adapters/zcode_app.py
+new file mode 100644
+index 0000000..ae9d21c
+--- /dev/null
++++ b/orchestrator/v1/adapters/zcode_app.py
+@@ -0,0 +1,298 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · adapters/zcode_app.py —— app 会话通道（DS-DEV-318 · M5，设计 §4.5/§4.9）
++
++传输：启动 `zcode app-server` 子进程，stdio 上按 **ZCode Protocol v1** 收发（换行分隔 JSON，
++**不带 `jsonrpc` 字段**——实测协议拒绝该键，见交付件 §协议探明）。
++
++投递序列（实测）：
++  `session/resume {sessionId}` → 载入既有会话（不存在返回 `-32004 Session not found`）
++  `session/send {sessionId, content}` → `{accepted: true, sessionId, stateRevision}`
++
++服务端会在请求处理期间反向发请求（`session/requestRuntimePreferences` 等），客户端必须应答，
++否则服务端以 `ensureReady operationFailed` 收尾。本模块只应答已知的三类请求；命中
++权限/审批类方法名时记 `needs_attention` 并尽力应答（供 wakeup 升级，DS-DEV-317 消费）。
++
++降级语义（设计 §4.7）：sessionNotFound → `retryable=False`（换下一适配器）；
++启动失败 / EOF / 超时 / 协议解析失败 → `ok=False, retryable=True`。子进程一律收尸。
++
++测试注入点：环境变量 `FT_ZCODE_APP_SERVER_CMD` 可整体替换服务命令（假服务脚本），
++测试不依赖真实平台进程。
++"""
++from __future__ import annotations
++
++import json
++import os
++import re
++import select
++import shlex
++import shutil
++import subprocess
++import time
++from pathlib import Path
++
++import safeio
++
++from .base import DeliveryResult, ExceptionSafeAdapter, ProbeResult
++from .zcode_cli import pointer_message
++
++ADAPTER_TYPE = "zcode_app"
++
++DEFAULT_TIMEOUT_S = 300
++PROBE_TIMEOUT_S = 60
++_ENV_RE = re.compile(r"\A\$\{([A-Za-z_][A-Za-z0-9_]*)\}\Z")
++
++# 服务端反向请求：已知方法的合法应答（实测最小集，见交付件 §协议探明）
++_SERVER_REQUEST_RESULTS: dict[str, dict] = {
++    "session/requestRuntimePreferences": {"nativeSearchEnhancementsEnabled": False},
++    "session/readReplyLanguage": {},
++    "interaction/requestOfficialMcpAuthHeaders": {},
++}
++_APPROVAL_HINTS = ("permission", "approval", "approve", "needs_attention")
++_ATTENTION_STATUSES = {"needs_attention", "needs-attention", "awaiting_approval",
++                       "awaiting-approval", "waiting_approval", "waiting-approval"}
++_ALIVE_STATUSES = {"idle", "running", "starting", "ready"}
++_NOT_FOUND_HINTS = ("sessionnotfound", "session not found")
++
++
++class _ProtocolError(Exception):
++    """协议层错误：服务端 error 响应或 EOF/超时。"""
++
++    def __init__(self, code, message: str) -> None:
++        self.code = code
++        self.message = message
++        super().__init__(f"{code}: {message}" if code is not None else message)
++
++
++def _expand(value: str | None) -> str | None:
++    if not isinstance(value, str):
++        return None
++    val = value.strip()
++    if not val:
++        return None
++    m = _ENV_RE.match(val)
++    if m:
++        return os.environ.get(m.group(1), "").strip() or None
++    return val
++
++
++def _is_session_not_found(err: _ProtocolError) -> bool:
++    low = err.message.lower()
++    return any(h in low for h in _NOT_FOUND_HINTS)
++
++
++class _AppServerClient:
++    """最小 ZCode Protocol 客户端：一次连接内串行 request/response + 反向请求应答。"""
++
++    def __init__(self, proc: subprocess.Popen, timeout: float) -> None:
++        self._proc = proc
++        self._timeout = timeout
++        self._next_id = 0
++        self._buf = b""
++        self.needs_attention = False
++        self.approval_method = ""
++
++    # ---- 传输 -------------------------------------------------------------
++
++    def _send(self, obj: dict) -> None:
++        self._proc.stdin.write((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
++        self._proc.stdin.flush()
++
++    def _read_message(self, deadline: float) -> dict:
++        fd = self._proc.stdout.fileno()
++        while True:
++            while b"\n" in self._buf:
++                line, self._buf = self._buf.split(b"\n", 1)
++                text = line.decode("utf-8", "replace").strip()
++                if not text:
++                    continue
++                try:
++                    obj = json.loads(text)
++                except json.JSONDecodeError:
++                    continue  # 非协议行（平台日志）忽略
++                if isinstance(obj, dict):
++                    return obj
++            remain = deadline - time.monotonic()
++            if remain <= 0:
++                raise _ProtocolError(None, f"等待服务端响应超时（{self._timeout:.0f}s）")
++            ready, _, _ = select.select([fd], [], [], min(remain, 0.5))
++            if not ready:
++                if self._proc.poll() is not None:
++                    raise _ProtocolError(None, f"服务进程已退出（rc={self._proc.returncode}）")
++                continue
++            chunk = os.read(fd, 65536)
++            if not chunk:
++                raise _ProtocolError(None, "服务端 EOF（协议流关闭）")
++            self._buf += chunk
++
++    def _answer(self, msg: dict) -> None:
++        method = str(msg.get("method") or "")
++        if any(h in method.lower() for h in _APPROVAL_HINTS):
++            self.needs_attention = True
++            self.approval_method = method
++        self._send({"id": msg.get("id"), "result": _SERVER_REQUEST_RESULTS.get(method, {})})
++
++    def request(self, method: str, params: dict, timeout: float | None = None) -> dict:
++        self._next_id += 1
++        rid = self._next_id
++        self._send({"id": rid, "method": method, "params": params})
++        deadline = time.monotonic() + (timeout if timeout is not None else self._timeout)
++        while True:
++            msg = self._read_message(deadline)
++            if "method" in msg and "id" in msg:  # 服务端反向请求 → 应答后继续等自己的响应
++                self._answer(msg)
++                continue
++            if msg.get("id") != rid:
++                continue  # 通知或无关响应
++            if "error" in msg:
++                err = msg.get("error") or {}
++                raise _ProtocolError(err.get("code"), str(err.get("message") or ""))
++            result = msg.get("result")
++            return result if isinstance(result, dict) else {}
++
++
++class ZcodeAppAdapter(ExceptionSafeAdapter):
++    """app 会话通道：`zcode app-server` 子进程 + ZCode Protocol stdio。"""
++
++    name = ADAPTER_TYPE
++
++    def __init__(self, session: str | None = None, binary: str | None = None,
++                 timeout: int | float | None = None, cwd: str | Path | None = None,
++                 command: list[str] | None = None) -> None:
++        self._session = session
++        self._binary = binary
++        self._timeout = float(timeout if timeout is not None
++                              else os.environ.get("FT_ZCODE_TIMEOUT_S", DEFAULT_TIMEOUT_S))
++        self._cwd = Path(cwd) if cwd is not None else None
++        raw = os.environ.get("FT_ZCODE_APP_SERVER_CMD", "").strip()
++        self._command = command if command is not None else (
++            shlex.split(raw) if raw else None)
++
++    @property
++    def cwd(self) -> Path:
++        return self._cwd if self._cwd is not None else safeio.REPO_ROOT
++
++    def _resolve_binary(self) -> str | None:
++        for cand in (self._binary, os.environ.get("ZCODE_APP_BIN")):
++            val = _expand(cand)
++            if val:
++                return val
++        return shutil.which("zcode")
++
++    def _server_command(self) -> list[str] | None:
++        if self._command:
++            return list(self._command)
++        binary = self._resolve_binary()
++        return [binary, "app-server"] if binary else None
++
++    # ---- 子进程生命周期 ---------------------------------------------------
++
++    def _start(self) -> subprocess.Popen:
++        # stderr 丢弃：平台只往 stderr 打 node 告警；不读 PIPE 可避免长回合把管道写满
++        return subprocess.Popen(self._server_command(), stdin=subprocess.PIPE,
++                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
++                                cwd=str(self.cwd))
++
++    @staticmethod
++    def _shutdown(proc: subprocess.Popen) -> None:
++        try:
++            if proc.stdin:
++                proc.stdin.close()
++        except OSError:
++            pass
++        if proc.poll() is None:
++            proc.terminate()
++        try:
++            proc.wait(timeout=5)
++        except subprocess.TimeoutExpired:
++            proc.kill()
++            proc.wait(timeout=5)
++        try:
++            if proc.stdout:
++                proc.stdout.close()
++        except OSError:
++            pass
++
++    # ---- 通道行为 ---------------------------------------------------------
++
++    def _deliver(self, role: str, task_id: str,
++                 pointer_path: str, stage: str) -> DeliveryResult:
++        if not self._session:
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail="无会话标识（loader 未解析出 session）→ 降级下一适配器",
++                                  retryable=False)
++        if not self._server_command():
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail="二进制不可用：yaml binary / ZCODE_APP_BIN / which 均未命中",
++                                  retryable=False)
++        try:
++            proc = self._start()
++        except OSError as exc:
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail=f"app-server 启动失败：{type(exc).__name__}: {exc}",
++                                  retryable=False)
++        client = _AppServerClient(proc, self._timeout)
++        try:
++            try:
++                client.request("session/resume", {"sessionId": self._session})
++            except _ProtocolError as exc:
++                if _is_session_not_found(exc):
++                    return DeliveryResult(ok=False, channel=self.name,
++                                          detail=f"会话不存在（sessionNotFound）：{exc.message}",
++                                          retryable=False)
++                return DeliveryResult(ok=False, channel=self.name,
++                                      detail=f"session/resume 失败：{exc}", retryable=True)
++            try:
++                res = client.request("session/send", {
++                    "sessionId": self._session,
++                    "content": pointer_message(task_id, pointer_path, stage)})
++            except _ProtocolError as exc:
++                if _is_session_not_found(exc):
++                    return DeliveryResult(ok=False, channel=self.name,
++                                          detail=f"会话不存在（sessionNotFound）：{exc.message}",
++                                          retryable=False)
++                return DeliveryResult(ok=False, channel=self.name,
++                                      detail=f"session/send 失败：{exc}", retryable=True)
++            if res.get("accepted"):
++                detail = f"session/send accepted（stateRevision={res.get('stateRevision')}）"
++                if client.needs_attention:
++                    detail += f"；needs_attention: {client.approval_method}"
++                return DeliveryResult(ok=True, channel=self.name, detail=detail)
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail=f"未被受理：{json.dumps(res, ensure_ascii=False)[:200]}",
++                                  retryable=True)
++        finally:
++            self._shutdown(proc)
++
++    def _probe(self, role: str) -> ProbeResult:
++        if not self._session:
++            return ProbeResult(status="dead", detail="无会话标识")
++        if not self._server_command():
++            return ProbeResult(status="dead", detail="二进制不可用")
++        try:
++            proc = self._start()
++        except OSError as exc:
++            return ProbeResult(status="dead", detail=f"启动失败：{type(exc).__name__}: {exc}")
++        client = _AppServerClient(proc, self._timeout)
++        try:
++            res = client.request("session/list", {},
++                                 timeout=min(self._timeout, PROBE_TIMEOUT_S))
++        except _ProtocolError as exc:
++            if _is_session_not_found(exc):
++                return ProbeResult(status="dead", detail=exc.message)
++            return ProbeResult(status="unknown", detail=str(exc))
++        finally:
++            self._shutdown(proc)
++        sessions = res.get("sessions") if isinstance(res.get("sessions"), list) else []
++        entry = next((s for s in sessions
++                      if isinstance(s, dict) and s.get("sessionId") == self._session), None)
++        if entry is None:
++            return ProbeResult(status="dead", detail="会话不在 session/list")
++        status = str(entry.get("status") or "")
++        if status.lower() in _ATTENTION_STATUSES or entry.get("pendingPermissions"):
++            return ProbeResult(status="needs_attention", detail=status or "pendingPermissions")
++        if status.lower() in _ALIVE_STATUSES:
++            return ProbeResult(status="alive", detail=status)
++        return ProbeResult(status="unknown", detail=f"未知会话状态 {status!r}")
++
++
++ADAPTER_CLASS = ZcodeAppAdapter
+diff --git a/orchestrator/v1/adapters/zcode_cli.py b/orchestrator/v1/adapters/zcode_cli.py
+new file mode 100644
+index 0000000..be3e010
+--- /dev/null
++++ b/orchestrator/v1/adapters/zcode_cli.py
+@@ -0,0 +1,155 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · adapters/zcode_cli.py —— CLI 单轮投递通道（DS-DEV-318 · M5）
++
++由 `orchestrator/proto/zcode_bridge.py` 的 `call_zcode` 迁入（设计 §4.8「迁移」行）：
++只保留「跑一轮 CLI 把指针消息送进会话」这一段，**删除 bridge 自写回执文件的路径**
++（设计 §4.1 不变量 3；回执落盘权属执行方会话，`safeio.guard_write` 亦机械拒绝该文件名）。
++不迁入 usage 解析、归档、PENDING 扫描——那些是数据面/编排面的职责，不属推送面。
++
++投递内容只有四项（不变量 2）：单号 + 任务单路径 + 当前阶段 + 一行指令。
++
++可执行文件解析顺序（派单 §1.2，禁止代码内写绝对路径）：
++  1. agents.yaml 该条 `binary`（`${ENV}` 形式则展开环境变量）；
++  2. 环境变量 `ZCODE_BIN`；
++  3. `shutil.which("zcode")`；
++  全部失败 → `ok=False, retryable=False`（永久不可用，链式降级到下一适配器）。
++"""
++from __future__ import annotations
++
++import os
++import re
++import shutil
++import subprocess
++from pathlib import Path
++
++import safeio
++
++from .base import DeliveryResult, ExceptionSafeAdapter, ProbeResult
++
++ADAPTER_TYPE = "zcode_cli"
++
++DEFAULT_TIMEOUT_S = 300
++PROBE_TIMEOUT_S = 30
++_ENV_RE = re.compile(r"\A\$\{([A-Za-z_][A-Za-z0-9_]*)\}\Z")
++# 会话不存在：CLI 实测输出 `Error: Session not found: sess_...`（exit=1）
++_NOT_FOUND_HINTS = ("sessionnotfound", "session not found")
++
++
++def pointer_message(task_id: str, pointer_path: str, stage: str) -> str:
++    """指针消息：只有单号 / 任务单路径 / 阶段 / 一行指令（不变量 2，不含提示词与判据）。"""
++    return (f"【骨架投递】单号：{task_id}｜阶段：{stage}\n"
++            f"任务单：{pointer_path}\n"
++            "指令：请阅读任务单后执行。")
++
++
++def _expand(value: str | None) -> str | None:
++    """`${ENV}` → 环境变量值；普通值原样返回；空值返回 None。"""
++    if not isinstance(value, str):
++        return None
++    val = value.strip()
++    if not val:
++        return None
++    m = _ENV_RE.match(val)
++    if m:
++        return os.environ.get(m.group(1), "").strip() or None
++    return val
++
++
++def _is_session_not_found(text: str) -> bool:
++    low = text.lower()
++    return any(h in low for h in _NOT_FOUND_HINTS)
++
++
++class ZcodeCliAdapter(ExceptionSafeAdapter):
++    """CLI 通道：`<bin> --prompt <指针消息> --cwd <仓库根> [--resume <session>]`。
++
++    会话为空 = 新开会话语义（不加 `--resume`），并在 detail 注明。
++    """
++
++    name = ADAPTER_TYPE
++
++    def __init__(self, session: str | None = None, binary: str | None = None,
++                 timeout: int | float | None = None, cwd: str | Path | None = None,
++                 command: list[str] | None = None) -> None:
++        self._session = session
++        self._binary = binary
++        self._timeout = float(timeout if timeout is not None
++                              else os.environ.get("FT_ZCODE_TIMEOUT_S", DEFAULT_TIMEOUT_S))
++        self._cwd = Path(cwd) if cwd is not None else None
++        # 测试注入点：环境变量可整体替换命令行（假 CLI 脚本，不依赖真实平台进程）
++        raw = os.environ.get("FT_ZCODE_CLI_CMD", "").strip()
++        self._command = command if command is not None else (
++            [p for p in re.split(r"\s+", raw) if p] or None)
++
++    @property
++    def cwd(self) -> Path:
++        return self._cwd if self._cwd is not None else safeio.REPO_ROOT
++
++    def _resolve_binary(self) -> str | None:
++        for cand in (self._binary, os.environ.get("ZCODE_BIN")):
++            val = _expand(cand)
++            if val:
++                return val
++        return shutil.which("zcode")
++
++    def _base_command(self) -> list[str] | None:
++        if self._command:
++            return list(self._command)
++        binary = self._resolve_binary()
++        return [binary] if binary else None
++
++    def _run(self, argv: list[str], timeout: float) -> subprocess.CompletedProcess:
++        # subprocess.run 在超时分支自行 kill + wait，不留僵尸进程
++        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
++                              cwd=str(self.cwd))
++
++    def _deliver(self, role: str, task_id: str,
++                 pointer_path: str, stage: str) -> DeliveryResult:
++        base = self._base_command()
++        if not base:
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail="二进制不可用：yaml binary / ZCODE_BIN / which 均未命中",
++                                  retryable=False)
++        argv = base + ["--prompt", pointer_message(task_id, pointer_path, stage),
++                       "--cwd", str(self.cwd)]
++        if self._session:
++            argv += ["--resume", self._session]
++        try:
++            proc = self._run(argv, self._timeout)
++        except subprocess.TimeoutExpired:
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail=f"超时（{self._timeout:.0f}s）已终止子进程",
++                                  retryable=True)
++        except OSError as exc:
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail=f"启动失败：{type(exc).__name__}: {exc}",
++                                  retryable=False)
++        output = f"{proc.stdout}\n{proc.stderr}"
++        if _is_session_not_found(output):
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail="会话不存在（sessionNotFound）→ 降级下一适配器",
++                                  retryable=False)
++        if proc.returncode != 0:
++            return DeliveryResult(ok=False, channel=self.name,
++                                  detail=f"非零退出 {proc.returncode}",
++                                  retryable=True)
++        where = f"resume {self._session}" if self._session else "new session（未加 --resume）"
++        return DeliveryResult(ok=True, channel=self.name, detail=f"cli ok: {where}")
++
++    def _probe(self, role: str) -> ProbeResult:
++        base = self._base_command()
++        if not base:
++            return ProbeResult(status="dead", detail="二进制不可用")
++        try:
++            proc = self._run(base + ["version"], min(self._timeout, PROBE_TIMEOUT_S))
++        except subprocess.TimeoutExpired:
++            return ProbeResult(status="unknown", detail="version 超时")
++        except OSError as exc:
++            return ProbeResult(status="dead", detail=f"{type(exc).__name__}: {exc}")
++        if proc.returncode == 0:
++            first = (proc.stdout or proc.stderr).strip().splitlines()
++            return ProbeResult(status="alive", detail=first[-1] if first else "ok")
++        return ProbeResult(status="dead", detail=f"version 退出 {proc.returncode}")
++
++
++ADAPTER_CLASS = ZcodeCliAdapter
+diff --git a/orchestrator/v1/config/agents.yaml b/orchestrator/v1/config/agents.yaml
+index 25f0f5b..fdb763c 100644
+--- a/orchestrator/v1/config/agents.yaml
++++ b/orchestrator/v1/config/agents.yaml
+@@ -5,36 +5,38 @@
+ #      写入运行时注册表 orchestrator/v1/state/agents_runtime.json（读取优先级：注册表 > 本文件）。
+ #   3. 密钥/令牌永不入本文件（不变量 5）；出现字面 token 会被加载器判非法并告警。
+ #   4. 换平台 = 改本文件 + 重启定时任务，不改代码（纲领 03 §八）。
+-# 未注册的类型会被实例化为「未实现占位」（投递恒失败→链式降级），真实实现归后续单（DS-DEV-317/318）。
++# 5. 适配器类型按「同名模块」解析：adapters/<type>.py 导出 ADAPTER_CLASS 即生效；
++#    无同名模块的类型实例化为「未实现占位」（投递恒失败→链式降级）。
++# 6. binary 只写环境变量名（${ENV}），禁止绝对路径；解析顺序 yaml binary → 通道专用 env → which。
+ 
+ roles:
+   pm:
+     adapters:
+-      - {type: zcode_app, session: "${FT_PM_SESSION}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_PM_SESSION}"}
+       - {type: fs_queue}
+   dev:
+     adapters:
+-      - {type: zcode_app, session: "${FT_DEV_SESSION}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
+       - {type: fs_queue}
+   qa:
+     adapters:
+-      - {type: zcode_app, session: "${FT_QA_SESSION}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
+       - {type: fs_queue}
+   ar:
+     adapters:
+-      - {type: zcode_app, session: "${FT_AR_SESSION}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_AR_SESSION}"}
+       - {type: fs_queue}
+   de:
+     adapters:
+-      - {type: zcode_app, session: "${FT_DE_SESSION}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DE_SESSION}"}
+       - {type: fs_queue}
+   guardian:
+     adapters:
+-      - {type: zcode_app, session: "${FT_GUARDIAN_SESSION}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_GUARDIAN_SESSION}"}
+       - {type: fs_queue}
+   supervisor:
+     adapters:
+-      - {type: zcode_app, session: "${FT_SUPERVISOR_SESSION}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_SUPERVISOR_SESSION}"}
+       - {type: fs_queue}
+ 
+ fallback: fs_queue
+diff --git a/orchestrator/v1/tests/test_adapters.py b/orchestrator/v1/tests/test_adapters.py
+index d1157da..a076d7c 100644
+--- a/orchestrator/v1/tests/test_adapters.py
++++ b/orchestrator/v1/tests/test_adapters.py
+@@ -298,7 +298,7 @@ class TestLoader(unittest.TestCase):
+                 for a in chain]
+ 
+     def test_normal_chain(self):
+-        """正常配置（env 已定义）：zcode_app→占位、fs_queue 收尾；链尾不重复。"""
++        """正常配置（env 已定义）：zcode_app（DS-DEV-318 起为真实类）→ fs_queue；链尾不重复。"""
+         ch, warns = self.chain(yaml_text=(
+             "roles:\n"
+             "  dev:\n"
+@@ -307,7 +307,8 @@ class TestLoader(unittest.TestCase):
+             "      - {type: fs_queue}\n"
+             "fallback: fs_queue\n"), env={"FT_DEV_SESSION": "sess_abc"})
+         self.assertEqual(self.types_of(ch), ["zcode_app", "fs_queue"])
+-        self.assertIsInstance(ch[0], UnimplementedAdapter)
++        self.assertNotIsInstance(ch[0], UnimplementedAdapter)
++        self.assertEqual(ch[0].name, "zcode_app")
+         self.assertEqual(warns, [])
+ 
+     def test_missing_yaml(self):
+diff --git a/orchestrator/v1/tests/test_zcode_adapters.py b/orchestrator/v1/tests/test_zcode_adapters.py
+new file mode 100644
+index 0000000..6e15205
+--- /dev/null
++++ b/orchestrator/v1/tests/test_zcode_adapters.py
+@@ -0,0 +1,455 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_zcode_adapters.py —— DS-DEV-318 自流转适配层 M5 测试
++
++覆盖派单 §三-A E1~E8 与 §三-B R1~R5（E2 的 git 面与 E8 的回归面另见交付件与取证脚本）：
++  zcode_cli：投递 argv、指针消息四要素、sessionNotFound 降级、二进制缺失/非零/超时、
++             probe 三态（E1/E3/E4/R1/R4）
++  zcode_app：假 app-server 按实测协议应答（resume→send）、sessionNotFound、审批信号、
++             崩溃/EOF/超时、probe 状态映射（E5/E6/R2）
++  loader   ：真实类型注册、yaml binary 透传、缺 binary 落 fs_queue、坏配置仍告警（E7/R5）
++  静态面   ：适配器源码零 DONE 写路径、平台专名只出现在 zcode_*.py、零绝对路径（E2/E8）
++
++假夹具全部是标准库脚本，不依赖真实平台进程（测试注入点 = 环境变量替换命令）。
++运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_zcode_adapters
++"""
++from __future__ import annotations
++
++import json
++import os
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++import unittest
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(BASE))
++
++from adapters import loader  # noqa: E402
++from adapters.base import UnimplementedAdapter  # noqa: E402
++from adapters.fs_queue import FsQueueAdapter  # noqa: E402
++from adapters.zcode_app import ZcodeAppAdapter  # noqa: E402
++from adapters.zcode_cli import ZcodeCliAdapter  # noqa: E402
++import safeio  # noqa: E402
++
++ADAPTERS_DIR = BASE / "adapters"
++PLATFORM_WORDS = ("orca", "zcode", "trae", "workbuddy", "mira", "dsh")
++
++FAKE_CLI = r'''#!/usr/bin/env python3
++import json, os, sys, time
++mode = os.environ.get("FT_FAKE_CLI_MODE", "ok")
++log = os.environ.get("FT_FAKE_LOG")
++if log:
++    with open(log, "a", encoding="utf-8") as fh:
++        fh.write(json.dumps({"argv": sys.argv[1:]}, ensure_ascii=False) + "\n")
++marker = os.environ.get("FT_FAKE_MARKER")
++if mode == "version":
++    print("zcode 9.9.9"); sys.exit(0)
++if mode == "notfound":
++    print("Error: Session not found: sess_fake (traceId: t-1)", file=sys.stderr); sys.exit(1)
++if mode == "fail":
++    print("boom", file=sys.stderr); sys.exit(3)
++if mode == "slow":
++    time.sleep(1.5)
++    if marker:
++        open(marker, "w").write("done")
++    sys.exit(0)
++print("ok"); sys.exit(0)
++'''
++
++FAKE_APP = r'''#!/usr/bin/env python3
++import json, os, sys, time
++MODE = os.environ.get("FT_FAKE_MODE", "ok")
++LOG = os.environ.get("FT_FAKE_LOG")
++SID = os.environ.get("FT_FAKE_SESSION", "sess_fake")
++MARKER = os.environ.get("FT_FAKE_MARKER")
++def log(obj):
++    if LOG:
++        with open(LOG, "a", encoding="utf-8") as fh:
++            fh.write(json.dumps(obj, ensure_ascii=False) + "\n")
++def send(obj):
++    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n"); sys.stdout.flush()
++def read():
++    line = sys.stdin.readline()
++    if not line:
++        return None
++    try:
++        return json.loads(line)
++    except json.JSONDecodeError:
++        return {"bad": line}
++def wait_answer(expected):
++    while True:
++        msg = read()
++        if msg is None:
++            return
++        if "method" in msg:
++            log({"client_request": msg}); continue
++        log({"client_response": msg})
++        if msg.get("id") == expected:
++            return
++def session_list():
++    if MODE == "list_missing":
++        return []
++    status = "awaiting_approval" if MODE == "attention" else "idle"
++    return [{"sessionId": SID, "status": status, "title": "fake",
++             "workspace": {"workspaceKey": "/tmp/fake", "workspacePath": "/tmp/fake"}}]
++while True:
++    msg = read()
++    if msg is None:
++        break
++    log({"client_request": msg})
++    mid, method, params = msg.get("id"), msg.get("method"), msg.get("params") or {}
++    if method == "session/list":
++        send({"id": mid, "result": {"sessions": session_list()}})
++        continue
++    if method == "session/resume":
++        if MODE == "crash":
++            os._exit(2)
++        if MODE == "eof":
++            sys.stdout.close(); os._exit(0)
++        if MODE == "hang":
++            time.sleep(30)
++        if MODE == "notfound":
++            send({"id": mid, "error": {"code": -32004,
++                                       "message": "Session not found: " + str(params.get("sessionId"))}})
++            continue
++        send({"id": "server-1", "method": "session/requestRuntimePreferences",
++              "params": {"sessionId": SID, "scope": "runtime-materialization"}})
++        wait_answer("server-1")
++        send({"id": mid, "result": {"session": {"sessionId": SID}, "messages": []}})
++        continue
++    if method == "session/send":
++        if MODE == "sendcrash":
++            os._exit(3)
++        if MODE == "approval":
++            send({"id": "server-2", "method": "interaction/requestPermission",
++                  "params": {"sessionId": SID, "toolName": "Bash"}})
++            wait_answer("server-2")
++        send({"id": mid, "result": {"accepted": True, "sessionId": SID, "stateRevision": 1}})
++        continue
++    send({"id": mid, "error": {"code": -32601, "message": "Method not found: " + str(method)}})
++if MARKER:
++    open(MARKER, "w").write("exited")
++'''
++
++
++def deliver_via_chain(chain, role, task_id, pointer, stage):
++    """按 wakeup 语义走链：首个 ok 即止；retryable=False 也立即换下一适配器（不重试本通道）。"""
++    results = []
++    for ad in chain:
++        r = ad.deliver(role, task_id, pointer, stage)
++        results.append(r)
++        if r.ok:
++            return r, results
++    return results[-1], results
++
++
++class _Tmp(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_zcode_")
++        self.root = Path(self._tmp.name)
++        self.addCleanup(self._tmp.cleanup)
++        p = mock.patch.object(safeio, "V1_ROOT", self.root)
++        p.start()
++        self.addCleanup(p.stop)
++
++    def script(self, name: str, body: str) -> Path:
++        p = self.root / name
++        p.write_text(body, encoding="utf-8")
++        p.chmod(0o755)
++        return p
++
++    def log_path(self, name: str = "log.jsonl") -> Path:
++        return self.root / name
++
++    def read_log(self, name: str = "log.jsonl") -> list[dict]:
++        p = self.log_path(name)
++        if not p.exists():
++            return []
++        return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
++
++
++class TestZcodeCli(_Tmp):
++    """E1/E3/E4 + R1/R4。"""
++
++    def make(self, mode="ok", timeout=5, session="sess_dev", **env):
++        script = self.script("fake_cli.py", FAKE_CLI)
++        e = {"FT_FAKE_CLI_MODE": mode, "FT_FAKE_LOG": str(self.log_path())}
++        e.update(env)
++        p = mock.patch.dict(os.environ, e, clear=False)
++        p.start()
++        self.addCleanup(p.stop)
++        return ZcodeCliAdapter(session=session, command=[sys.executable, str(script)],
++                               timeout=timeout, cwd=self.root)
++
++    def test_e1_deliver_argv_pointer_only(self):
++        ad = self.make()
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/派单-DS-DEV-901-开发.md", "dev")
++        self.assertTrue(r.ok, r.detail)
++        self.assertEqual(r.channel, "zcode_cli")
++        argv = self.read_log()[0]["argv"]
++        joined = " ".join(argv)
++        self.assertIn("DS-DEV-901", joined)
++        self.assertIn("/abs/派单-DS-DEV-901-开发.md", joined)
++        self.assertIn("--resume", argv)
++        self.assertIn("sess_dev", argv)
++        self.assertIn("--cwd", argv)
++        # 不变量 2：不含判据/提示词正文
++        for word in ("判据", "验收", "身份：", "提示词"):
++            self.assertNotIn(word, joined)
++        # 指针消息只有四项：单号/路径/阶段/一行指令
++        prompt = argv[argv.index("--prompt") + 1]
++        self.assertIn("DS-DEV-901", prompt)
++        self.assertIn("/abs/派单-DS-DEV-901-开发.md", prompt)
++        self.assertIn("阶段：dev", prompt)
++        self.assertEqual(prompt.count("\n"), 2, prompt)
++
++    def test_e1_new_session_no_resume(self):
++        ad = self.make(session=None)
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++        self.assertTrue(r.ok, r.detail)
++        argv = self.read_log()[0]["argv"]
++        self.assertNotIn("--resume", argv)
++        self.assertIn("new session", r.detail)
++
++    def test_e3_session_not_found_permanent(self):
++        ad = self.make(mode="notfound")
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++        self.assertEqual((r.ok, r.retryable), (False, False), r.detail)
++        self.assertIn("sessionNotFound", r.detail)
++
++    def test_e3_chain_degrades_to_fs_queue(self):
++        script = self.script("fake_cli.py", FAKE_CLI)
++        cli = ZcodeCliAdapter(session="sess_dev",
++                              command=[sys.executable, str(script)], timeout=5, cwd=self.root)
++        fs = FsQueueAdapter(v1_root=self.root)
++        with mock.patch.dict(os.environ, {"FT_FAKE_CLI_MODE": "notfound",
++                                          "FT_FAKE_LOG": str(self.log_path())}):
++            final, results = deliver_via_chain([cli, fs], "dev", "DS-DEV-901",
++                                               "/abs/x.md", "dev")
++        self.assertEqual([r.channel for r in results], ["zcode_cli", "fs_queue"])
++        self.assertEqual(results[0].retryable, False)
++        self.assertTrue(final.ok, final.detail)
++
++    def test_e4_binary_missing_permanent(self):
++        ad = ZcodeCliAdapter(session="sess_dev", timeout=2, cwd=self.root)
++        with mock.patch.dict(os.environ, {"FT_ZCODE_CLI_CMD": "", "ZCODE_BIN": ""}):
++            with mock.patch.object(shutil, "which", return_value=None):
++                r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++                p = ad.probe("dev")
++        self.assertEqual((r.ok, r.retryable), (False, False))
++        self.assertIn("二进制不可用", r.detail)
++        self.assertEqual(p.status, "dead")
++
++    def test_e4_nonzero_retryable(self):
++        ad = self.make(mode="fail")
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++        self.assertEqual((r.ok, r.retryable), (False, True))
++        self.assertIn("非零退出 3", r.detail)
++
++    def test_r4_timeout_terminates_child(self):
++        marker = self.root / "cli_marker.txt"
++        ad = self.make(mode="slow", timeout=0.3, FT_FAKE_MARKER=str(marker))
++        t0 = time.monotonic()
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++        elapsed = time.monotonic() - t0
++        self.assertEqual((r.ok, r.retryable), (False, True))
++        self.assertLess(elapsed, 3.0, f"超时未按时终止：{elapsed:.2f}s")
++        time.sleep(1.6)  # 若子进程未被终止，会在 1.5s 后写 marker
++        self.assertFalse(marker.exists(), "超时子进程仍在运行（未被 terminate/kill）")
++
++    def test_probe_alive_and_unknown(self):
++        ad = self.make(mode="version")
++        self.assertEqual(ad.probe("dev").status, "alive")
++        slow = self.make(mode="slow", timeout=0.3)
++        self.assertEqual(slow.probe("dev").status, "unknown")
++
++    def test_e2_no_done_write_path(self):
++        src = (ADAPTERS_DIR / "zcode_cli.py").read_text(encoding="utf-8")
++        self.assertNotIn("DONE_", src)
++        self.assertNotIn("done_path", src)
++        # 实跑后 sessions/ 无新增 DONE 文件
++        sessions = self.root / "sessions"
++        sessions.mkdir()
++        ad = self.make()
++        self.assertTrue(ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev").ok)
++        self.assertEqual(list(sessions.rglob("DONE_*")), [])
++
++
++class TestZcodeApp(_Tmp):
++    """E5/E6 + R2。"""
++
++    def make(self, mode="ok", timeout=5, session="sess_fake"):
++        script = self.script("fake_app.py", FAKE_APP)
++        env = {"FT_FAKE_MODE": mode, "FT_FAKE_LOG": str(self.log_path()),
++               "FT_FAKE_SESSION": session}
++        p = mock.patch.dict(os.environ, env, clear=False)
++        p.start()
++        self.addCleanup(p.stop)
++        ad = ZcodeAppAdapter(session=session, timeout=timeout, cwd=self.root,
++                             command=[sys.executable, str(script)])
++        return ad
++
++    def test_e5_deliver_accepted(self):
++        ad = self.make()
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/派单-DS-DEV-901-开发.md", "dev")
++        self.assertTrue(r.ok, r.detail)
++        self.assertEqual(r.channel, "zcode_app")
++        self.assertIn("session/send accepted", r.detail)
++        reqs = [x.get("client_request") for x in self.read_log() if "client_request" in x]
++        methods = [q.get("method") for q in reqs]
++        self.assertEqual(methods[:2], ["session/resume", "session/send"])
++        send_params = reqs[1]["params"]
++        self.assertEqual(send_params["sessionId"], "sess_fake")
++        self.assertIn("DS-DEV-901", send_params["content"])
++        self.assertIn("/abs/派单-DS-DEV-901-开发.md", send_params["content"])
++        self.assertIn("dev", send_params["content"])
++        # 无 jsonrpc 键（实测协议拒绝）
++        for q in reqs:
++            self.assertNotIn("jsonrpc", q)
++
++    def test_e6_session_not_found_permanent(self):
++        ad = self.make(mode="notfound")
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++        self.assertEqual((r.ok, r.retryable), (False, False), r.detail)
++        self.assertIn("sessionNotFound", r.detail)
++
++    def test_e6_approval_signal(self):
++        ad = self.make(mode="approval")
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++        self.assertTrue(r.ok, r.detail)
++        self.assertIn("needs_attention", r.detail)
++        self.assertIn("interaction/requestPermission", r.detail)
++        probe = self.make(mode="attention")
++        self.assertEqual(probe.probe("dev").status, "needs_attention")
++
++    def test_e6_crash_and_eof_retryable(self):
++        for mode in ("crash", "eof", "sendcrash"):
++            ad = self.make(mode=mode, timeout=3)
++            r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++            self.assertEqual((r.ok, r.retryable), (False, True), (mode, r.detail))
++
++    def test_r2_timeout_terminates_child(self):
++        marker = self.root / "app_marker.txt"
++        with mock.patch.dict(os.environ, {"FT_FAKE_MARKER": str(marker)}):
++            ad = self.make(mode="hang", timeout=0.3)
++            t0 = time.monotonic()
++            r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++            elapsed = time.monotonic() - t0
++        self.assertEqual((r.ok, r.retryable), (False, True), r.detail)
++        self.assertLess(elapsed, 8.0, f"超时未按时终止：{elapsed:.2f}s")
++
++    def test_no_session_or_binary_permanent(self):
++        ad = ZcodeAppAdapter(session=None, timeout=2, cwd=self.root)
++        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++        self.assertEqual((r.ok, r.retryable), (False, False))
++        self.assertIn("无会话标识", r.detail)
++        ad2 = ZcodeAppAdapter(session="sess_x", timeout=2, cwd=self.root)
++        with mock.patch.dict(os.environ, {"FT_ZCODE_APP_SERVER_CMD": "",
++                                          "ZCODE_APP_BIN": ""}):
++            with mock.patch.object(shutil, "which", return_value=None):
++                r2 = ad2.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++                p2 = ad2.probe("dev")
++        self.assertEqual((r2.ok, r2.retryable), (False, False))
++        self.assertEqual(p2.status, "dead")
++
++    def test_probe_alive_and_dead(self):
++        self.assertEqual(self.make().probe("dev").status, "alive")
++        self.assertEqual(self.make(mode="list_missing").probe("dev").status, "dead")
++
++    def test_e8_no_abs_paths_no_done(self):
++        for f in ("zcode_cli.py", "zcode_app.py"):
++            src = (ADAPTERS_DIR / f).read_text(encoding="utf-8")
++            self.assertNotIn("/home/", src, f)
++            self.assertNotIn("~", src, f)
++            self.assertNotIn("DONE_", src, f)
++
++
++class TestLoaderWiring(_Tmp):
++    """E7 + R5：真实类型注册、binary 透传、降级。"""
++
++    def setUp(self):
++        super().setUp()
++        self.cfg = self.root / "agents.yaml"
++        self.reg = self.root / "agents_runtime.json"
++
++    def chain(self, yaml_text, env=None, role="dev"):
++        self.cfg.write_text(yaml_text, encoding="utf-8")
++        return loader.load_chain(role, config_path=self.cfg, runtime_path=self.reg,
++                                 env=env if env is not None else {})
++
++    def test_e7_real_class_and_binary(self):
++        ch, warns = self.chain(
++            "roles:\n  dev:\n    adapters:\n"
++            "      - {type: zcode_app, binary: \"${ZCODE_BIN}\", session: \"${FT_DEV_SESSION}\"}\n"
++            "      - {type: fs_queue}\nfallback: fs_queue\n",
++            env={"FT_DEV_SESSION": "sess_abc"})
++        self.assertEqual([a.name for a in ch], ["zcode_app", "fs_queue"])
++        self.assertIsInstance(ch[0], ZcodeAppAdapter)
++        self.assertNotIsInstance(ch[0], UnimplementedAdapter)
++        self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
++        self.assertEqual(warns, [])
++
++    def test_e7_real_config_file(self):
++        real = BASE / "config" / "agents.yaml"
++        env = {f"FT_{r.upper()}_SESSION": f"sess_{r}"
++               for r in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor")}
++        for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
++            ch, warns = loader.load_chain(role, config_path=real,
++                                          runtime_path=self.reg, env=env)
++            self.assertEqual([a.name for a in ch], ["zcode_app", "fs_queue"], role)
++            self.assertIsInstance(ch[0], ZcodeAppAdapter)
++            self.assertEqual(warns, [], (role, warns))
++            self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
++
++    def test_e7_missing_binary_falls_to_fs_queue(self):
++        ch, _w = self.chain(
++            "roles:\n  dev:\n    adapters:\n"
++            "      - {type: zcode_app, session: \"${FT_DEV_SESSION}\"}\n"
++            "      - {type: fs_queue}\nfallback: fs_queue\n",
++            env={"FT_DEV_SESSION": "sess_abc"})
++        with mock.patch.dict(os.environ, {"FT_ZCODE_APP_SERVER_CMD": "",
++                                          "ZCODE_APP_BIN": ""}):
++            with mock.patch.object(shutil, "which", return_value=None):
++                final, results = deliver_via_chain(ch, "dev", "DS-DEV-901", "/abs/x.md", "dev")
++        self.assertEqual([r.channel for r in results], ["zcode_app", "fs_queue"])
++        self.assertFalse(results[0].retryable)
++        self.assertTrue(final.ok)
++
++    def test_r5_broken_yaml_still_fallback(self):
++        ch, warns = self.chain("roles: [ { 坏语法")
++        self.assertEqual([a.name for a in ch], ["fs_queue"])
++        self.assertTrue(any("解析失败" in w for w in warns), warns)
++
++    def test_r5_session_env_missing_skips_adapter(self):
++        ch, warns = self.chain(
++            "roles:\n  dev:\n    adapters:\n"
++            "      - {type: zcode_app, binary: \"${ZCODE_BIN}\", session: \"${FT_NOPE}\"}\n")
++        self.assertEqual([a.name for a in ch], ["fs_queue"])
++        self.assertTrue(any("FT_NOPE" in w and "未定义" in w for w in warns), warns)
++
++    def test_unknown_type_still_placeholder(self):
++        ch, _w = self.chain(
++            "roles:\n  dev:\n    adapters:\n      - {type: orca_cli}\nfallback: fs_queue\n")
++        self.assertEqual([a.name for a in ch], ["unimplemented:orca_cli", "fs_queue"])
++
++    def test_e8_platform_names_only_in_zcode_modules(self):
++        """静态面：adapters/ 下除 zcode_*.py 外，平台专名零命中（含 loader.py）。"""
++        for p in sorted(ADAPTERS_DIR.glob("*.py")):
++            if p.name.startswith("zcode_"):
++                continue
++            low = p.read_text(encoding="utf-8").lower()
++            for w in PLATFORM_WORDS:
++                self.assertNotIn(w, low, f"{p.name} 含平台专名 {w}")
++
++    def test_e8_no_absolute_paths_in_adapters(self):
++        for p in sorted(ADAPTERS_DIR.glob("*.py")):
++            src = p.read_text(encoding="utf-8")
++            self.assertNotIn("/home/", src, p.name)
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)
