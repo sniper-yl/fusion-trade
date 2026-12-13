@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-13T05:19:59Z",
+  "task": "DS-DEV-309",
+  "stage": "test",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "角色自证不符：投于 sessions/dev/，本阶段期望 qa/",
+    "署名角色段不符：fm.role='dev' ≠ 期望 'qa'",
+    "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DEV-309_20261213051959.md",
+  "meta": {
+    "task_id": "DS-DEV-309",
+    "stage": "test",
+    "role_dir": "dev",
+    "fm_role": "dev",
+    "fm": {
+      "task_id": "DS-DEV-309",
+      "stage": "dev",
+      "role": "dev"
+    },
+    "done_mtime": "2026-12-13T03:50:41Z"
+  }
+}
