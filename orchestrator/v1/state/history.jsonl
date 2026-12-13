@@ -3091,3 +3091,10 @@
 {"at": "2026-12-13T06:50:05Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-13T06:50:05Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-13T06:50:06Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T06:55:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T06:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T06:55:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T06:55:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T06:55:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T06:55:05Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T06:55:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
