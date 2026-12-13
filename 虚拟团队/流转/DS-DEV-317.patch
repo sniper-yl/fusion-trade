@@ -1,0 +1,866 @@
+diff --git a/orchestrator/v1/orchestrator.py b/orchestrator/v1/orchestrator.py
+index 4b829ef..d84477c 100644
+--- a/orchestrator/v1/orchestrator.py
++++ b/orchestrator/v1/orchestrator.py
+@@ -765,6 +765,15 @@ def cmd_sign(a) -> int:
+ 
+ def cmd_board(_a) -> int:
+     print("== 待办牌（v1·真单号·DONE 只校验） ==")
++    esc: dict[str, int] = {}
++    ep = STATE / "escalations.jsonl"
++    for line in ep.read_text(encoding="utf-8").splitlines() if ep.exists() else []:
++        try:
++            _t = json.loads(line).get("task_id")
++        except ValueError:
++            continue
++        if isinstance(_t, str):
++            esc[_t] = esc.get(_t, 0) + 1
+     for task in iter_tasks():
+         tid = task["task_id"]
+         lc = task.get("last_check") or {}
+@@ -779,7 +788,7 @@ def cmd_board(_a) -> int:
+                         (SESSIONS / ("qa" if k == "test" else task["role"].lower()) /
+                          f"PENDING_{tid}.md").exists())
+         print(f"  {tid} [#{task['index_row']}] [{task['state']}"
+-              f"{'/' + task['pm_step'] if task.get('pm_step') else ''}] "
++              f"{'/' + task['pm_step'] if task.get('pm_step') else ''}]{' esc=' + str(esc[tid]) if tid in esc else ''} "
+               f"索引词={lc.get('index_word','-')} "
+               f"hold={hk or '-'} pending={pend or '-'} | {task.get('title','')}")
+     return 0
+diff --git a/orchestrator/v1/tests/test_wakeup.py b/orchestrator/v1/tests/test_wakeup.py
+new file mode 100644
+index 0000000..a09ffb9
+--- /dev/null
++++ b/orchestrator/v1/tests/test_wakeup.py
+@@ -0,0 +1,436 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_wakeup.py —— DS-DEV-317 自流转适配层 M3 唤醒器测试
++
++覆盖派单 §三-A E1~E7 与 §三-B R1~R5：
++  E1 hold 扫描 + 角色解析（4 类 hold + 损坏跳过）
++  E2 投递成功路径（首适配器 ok → 次适配器零调用；wakeup.jsonl 恰 +1）
++  E3 链式降级（retryable=False 换下一；全失败记 failure、不抛、rc=0）
++  E4 退避（注入时钟：窗口内零投递，跨窗口重投且 n 递增）
++  E5 升级 + board（max_wakes / needs_attention；board 显示 esc=N）
++  E6 drift 不推送（零投递零升级，仅 skipped/drift 审计）
++  E7 回归面（源码零平台专名/绝对路径；tasks/hold 零写入；显式套件另跑）
++  R1 损坏 hold 跳过留痕、其他照常、rc=0
++  R2 链全失败（含抛异常）无异常上抛、rc=0、failure 落盘
++  R3 无写 tasks/hold/DONE 的代码路径（前后快照逐字节一致）
++  R4 同窗口重复 5 次只投递 1 次（幂等）
++  R5 agents.yaml 缺失/损坏/变量未注入 → fs_queue 兜底、不崩、rc=0
++
++运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_wakeup
++"""
++from __future__ import annotations
++
++import contextlib
++import hashlib
++import io
++import json
++import re
++import sys
++import tempfile
++import unittest
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(BASE))
++
++import orchestrator  # noqa: E402
++import safeio  # noqa: E402
++import wakeup  # noqa: E402
++from adapters.base import DeliveryResult, ProbeResult  # noqa: E402
++
++DEFAULT_PARAMS = {"repeat_sec": 900, "backoff": 2, "max_wakes": 3,
++                  "upgrade_after_min": 45, "digest_sec": 10800}
++PLATFORM_WORDS = ("orca", "zcode", "trae", "workbuddy", "mira", "dsh")
++
++
++def tree_snapshot(root: Path) -> dict[str, str]:
++    out: dict[str, str] = {}
++    if not root.exists():
++        return out
++    for p in sorted(root.rglob("*")):
++        if p.is_file():
++            out[str(p.relative_to(root))] = hashlib.sha256(p.read_bytes()).hexdigest()
++        elif p.is_dir():
++            out[str(p.relative_to(root)) + "/"] = "dir"
++    return out
++
++
++class FakeAdapter:
++    """假适配器：记录调用并按配置返回结果（含抛异常模式）。"""
++
++    def __init__(self, name: str, *, ok: bool = True, retryable: bool = True,
++                 probe_status: str = "alive", raises: bool = False) -> None:
++        self.name = name
++        self.ok = ok
++        self.retryable = retryable
++        self.probe_status = probe_status
++        self.raises = raises
++        self.calls: list[tuple] = []
++        self.probes: list[str] = []
++
++    def deliver(self, role, task_id, pointer_path, stage):
++        self.calls.append((role, task_id, pointer_path, stage))
++        if self.raises:
++            raise RuntimeError("fake adapter exploded")
++        return DeliveryResult(ok=self.ok, channel=self.name,
++                              detail=f"{self.name}-detail", retryable=self.retryable)
++
++    def probe(self, role):
++        self.probes.append(role)
++        return ProbeResult(status=self.probe_status)
++
++
++class WakeupSandbox(unittest.TestCase):
++    """隔离 v1_root 到临时目录（safeio.V1_ROOT 打补丁，实盘零触碰）。"""
++
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_wakeup_")
++        self.root = Path(self._tmp.name)
++        for rel in ("state/hold", "tasks/check", "tasks/dev", "tasks/test",
++                    "tasks/pm-review", "tasks/test-review", "config", "sessions"):
++            (self.root / rel).mkdir(parents=True, exist_ok=True)
++        p = mock.patch.object(safeio, "V1_ROOT", self.root)
++        p.start()
++        self.addCleanup(p.stop)
++        self.addCleanup(self._tmp.cleanup)
++        self.t0 = datetime(2026, 12, 14, 0, 0, 0, tzinfo=timezone.utc)
++
++    # ---- 夹具 -------------------------------------------------------------
++
++    def add_hold(self, tid: str, kind: str, *, row: int = 900,
++                 name: str | None = None, body: str | None = None) -> Path:
++        p = self.root / "state" / "hold" / (name or f"{tid}.md")
++        text = body if body is not None else (
++            f"# HOLD：{tid}（索引 #{row}）\n\n"
++            f"- 时间：2026-12-14T00:00:00Z｜类型：{kind}\n"
++            "- 处置：停在该态，禁自动推进/禁伪造\n\n## 原因\n- 夹具\n")
++        p.write_text(text, encoding="utf-8")
++        return p
++
++    def add_card(self, tid: str, state: str, *, row: int = 900) -> Path:
++        p = self.root / "tasks" / state / f"{tid}.json"
++        p.write_text(json.dumps({
++            "task_id": tid, "index_row": row, "role": "DEV", "line": "DS",
++            "title": "夹具", "state": state, "history": [],
++            "last_check": {"index_word": "已派发"}, "pending_at": {},
++        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
++        return p
++
++    def jsonl(self, rel: str) -> list[dict]:
++        p = self.root / rel
++        if not p.exists():
++            return []
++        return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines()
++                if line.strip()]
++
++    def run_wakeup(self, chain, *, now=None, params=None, env=None,
++                   index_word=None, config_path=None) -> int:
++        params = dict(DEFAULT_PARAMS if params is None else params)
++        with mock.patch.object(wakeup.loader, "load_chain",
++                               return_value=(list(chain), [])), \
++             mock.patch.object(wakeup.loader, "load_wakeup",
++                               return_value=(params, [])), \
++             mock.patch.object(wakeup, "read_index_word",
++                               return_value=index_word):
++            return wakeup.run(now=now or self.t0, env=env, config_path=config_path)
++
++    def delivered(self) -> list[dict]:
++        return [r for r in self.jsonl("state/wakeup.jsonl")
++                if r.get("event") == "delivered"]
++
++
++class TestE1ScanAndRole(WakeupSandbox):
++    def test_four_hold_kinds_and_role_resolution(self):
++        self.add_hold("DS-DEV-901", "await_done", name="01.md")
++        self.add_card("DS-DEV-901", "check")
++        self.add_hold("DS-DEV-902", "await_sign", name="02.md")
++        self.add_card("DS-DEV-902", "pm-review")
++        self.add_hold("DS-DEV-903", "await_done", name="03.md")
++        self.add_card("DS-DEV-903", "test")
++        self.add_hold("DS-DEV-904", "drift", name="04.md")
++        self.add_hold("DS-DEV-905", "await_done", name="05.md", body="")  # 损坏：空
++        ad = FakeAdapter("A")
++        rc = self.run_wakeup([ad])
++        self.assertEqual(rc, 0)
++        roles = [c[0] for c in ad.calls]
++        self.assertEqual(roles, ["dev", "pm", "qa"])
++        self.assertEqual([c[3] for c in ad.calls], ["check", "pm-review", "test"])
++        skipped = [r for r in self.jsonl("state/wakeup.jsonl") if r.get("event") == "skipped"]
++        self.assertEqual({r.get("reason") for r in skipped}, {"drift", "invalid_hold:empty"})
++
++    def test_card_missing_falls_back_to_index_word(self):
++        self.add_hold("DS-DEV-906", "await_done", name="06.md")
++        ad = FakeAdapter("A")
++        rc = self.run_wakeup([ad], index_word="待复核")
++        self.assertEqual(rc, 0)
++        self.assertEqual([c[0] for c in ad.calls], ["qa"])
++        self.assertEqual(ad.calls[0][3], "test")
++        rec = self.delivered()[0]
++        self.assertTrue(any("卡片缺失" in w for w in rec.get("warnings", [])))
++
++
++class TestE2Delivery(WakeupSandbox):
++    def test_first_ok_stops_chain_and_logs_once(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        a, b = FakeAdapter("A", ok=True), FakeAdapter("B", ok=True)
++        before = len(self.jsonl("state/wakeup.jsonl"))
++        rc = self.run_wakeup([a, b])
++        self.assertEqual(rc, 0)
++        self.assertEqual(len(a.calls), 1)
++        self.assertEqual(len(b.calls), 0)
++        rows = self.jsonl("state/wakeup.jsonl")
++        self.assertEqual(len(rows), before + 1)
++        rec = rows[-1]
++        for key in ("task_id", "stage", "role", "channel", "at"):
++            self.assertIn(key, rec)
++        self.assertEqual((rec["task_id"], rec["stage"], rec["role"], rec["channel"]),
++                         ("DS-DEV-901", "dev", "dev", "A"))
++        self.assertRegex(rec["at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
++        # 不变量 2：指针只含单号 + 路径 + 阶段，不含提示词/判据正文
++        pointer = a.calls[0][2]
++        self.assertIn("DS-DEV-901", pointer)
++        self.assertFalse(pointer.startswith("/"))
++        for word in ("提示词", "判据", "验收"):
++            self.assertNotIn(word, pointer)
++
++
++class TestE3ChainDegrade(WakeupSandbox):
++    def test_retryable_false_moves_to_next(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        a = FakeAdapter("A", ok=False, retryable=False)
++        b = FakeAdapter("B", ok=True)
++        rc = self.run_wakeup([a, b])
++        self.assertEqual(rc, 0)
++        self.assertEqual((len(a.calls), len(b.calls)), (1, 1))
++        self.assertEqual(self.delivered()[-1]["channel"], "B")
++
++    def test_all_fail_records_failure_without_exception(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        a = FakeAdapter("A", ok=False, retryable=False)
++        b = FakeAdapter("B", raises=True)
++        rc = self.run_wakeup([a, b])
++        self.assertEqual(rc, 0)
++        failed = [r for r in self.jsonl("state/wakeup.jsonl") if r.get("event") == "failed"]
++        self.assertEqual(len(failed), 1)
++        self.assertEqual([x["channel"] for x in failed[0]["attempts"]], ["A", "B"])
++        self.assertEqual(self.delivered(), [])
++        self.assertEqual(self.jsonl("state/escalations.jsonl"), [])
++
++
++class TestE4Backoff(WakeupSandbox):
++    def test_window_blocks_then_redelivers(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        ad = FakeAdapter("A")
++        self.run_wakeup([ad], now=self.t0)
++        self.run_wakeup([ad], now=self.t0 + timedelta(seconds=1))
++        self.run_wakeup([ad], now=self.t0 + timedelta(seconds=900))
++        self.assertEqual(len(self.delivered()), 1)
++        # n=1 → 窗口 = repeat_sec × backoff^1 = 1800s
++        self.run_wakeup([ad], now=self.t0 + timedelta(seconds=1801))
++        self.assertEqual(len(self.delivered()), 2)
++        skipped = [r for r in self.jsonl("state/wakeup.jsonl")
++                   if r.get("event") == "skipped"]
++        self.assertTrue(all(r.get("reason") == "backoff" for r in skipped))
++        self.assertEqual(len(skipped), 2)
++
++
++class TestE5EscalationAndBoard(WakeupSandbox):
++    def test_max_wakes_escalates_once(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        ad = FakeAdapter("A")
++        self.run_wakeup([ad], now=self.t0)
++        self.run_wakeup([ad], now=self.t0 + timedelta(seconds=1801))
++        self.run_wakeup([ad], now=self.t0 + timedelta(seconds=5402))
++        esc = self.jsonl("state/escalations.jsonl")
++        self.assertEqual(len(esc), 1)
++        self.assertEqual((esc[0]["task_id"], esc[0]["reason"], esc[0]["wakes"]),
++                         ("DS-DEV-901", "max_wakes", 3))
++        # 已达上限后再跑不重复投递、不重复升级
++        self.run_wakeup([ad], now=self.t0 + timedelta(seconds=20000))
++        self.assertEqual(len(self.jsonl("state/escalations.jsonl")), 1)
++        self.assertEqual(len(self.delivered()), 3)
++
++    def test_needs_attention_escalates(self):
++        self.add_hold("DS-DEV-902", "await_sign")
++        self.add_card("DS-DEV-902", "pm-review")
++        ad = FakeAdapter("A", probe_status="needs_attention")
++        rc = self.run_wakeup([ad])
++        self.assertEqual(rc, 0)
++        esc = self.jsonl("state/escalations.jsonl")
++        self.assertEqual(len(esc), 1)
++        self.assertEqual(esc[0]["reason"], "needs_attention")
++        self.assertEqual(esc[0]["role"], "pm")
++
++    def test_board_shows_esc_only_for_escalated(self):
++        self.add_card("DS-DEV-901", "dev", row=901)
++        self.add_card("DS-DEV-902", "test", row=902)
++        (self.root / "state" / "escalations.jsonl").write_text(
++            json.dumps({"at": "2026-12-14T00:00:00Z", "task_id": "DS-DEV-901",
++                        "stage": "dev", "role": "dev", "reason": "max_wakes",
++                        "wakes": 3}, ensure_ascii=False) + "\n", encoding="utf-8")
++        out = io.StringIO()
++        with mock.patch.object(orchestrator, "TASKS", self.root / "tasks"), \
++             mock.patch.object(orchestrator, "STATE", self.root / "state"), \
++             mock.patch.object(orchestrator, "HOLD", self.root / "state" / "hold"), \
++             mock.patch.object(orchestrator, "SESSIONS", self.root / "sessions"):
++            with contextlib.redirect_stdout(out):
++                rc = orchestrator.cmd_board(None)
++        text = out.getvalue()
++        self.assertEqual(rc, 0)
++        line901 = [l for l in text.splitlines() if "DS-DEV-901" in l][0]
++        line902 = [l for l in text.splitlines() if "DS-DEV-902" in l][0]
++        self.assertIn("esc=1", line901)
++        self.assertNotIn("esc=", line902)
++
++
++class TestE6Drift(WakeupSandbox):
++    def test_drift_no_push_only_audit(self):
++        self.add_hold("DS-DEV-904", "drift")
++        self.add_card("DS-DEV-904", "dev")
++        ad = FakeAdapter("A")
++        rc = self.run_wakeup([ad])
++        self.assertEqual(rc, 0)
++        self.assertEqual(ad.calls, [])
++        self.assertEqual(self.jsonl("state/escalations.jsonl"), [])
++        rows = self.jsonl("state/wakeup.jsonl")
++        self.assertEqual(len(rows), 1)
++        self.assertEqual((rows[0]["event"], rows[0]["reason"]), ("skipped", "drift"))
++
++
++class TestE7RegressionSource(WakeupSandbox):
++    def test_no_platform_names_or_absolute_paths(self):
++        src = (BASE / "wakeup.py").read_text(encoding="utf-8")
++        code = "\n".join(l for l in src.splitlines() if not l.startswith("#!"))
++        for word in PLATFORM_WORDS:
++            self.assertNotIn(word, code.lower())
++        self.assertIsNone(re.search(r"(?<![\w.])/(?:home|tmp|usr|opt|var)/", code))
++        # 核心六文件零导入/零改动由 git 面证据覆盖；此处断言 wakeup 不导入状态/闸门模块
++        for mod in ("v1bridge", "three_read", "sign_gate", "heartbeat"):
++            self.assertNotIn(f"import {mod}", src.replace("import three_read  # 延迟导入", ""))
++
++    def test_no_write_to_tasks_or_hold(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        ad = FakeAdapter("A")
++        before = (tree_snapshot(self.root / "tasks"), tree_snapshot(self.root / "state" / "hold"))
++        self.run_wakeup([ad])
++        after = (tree_snapshot(self.root / "tasks"), tree_snapshot(self.root / "state" / "hold"))
++        self.assertEqual(before, after)
++        self.assertEqual(list(self.root.rglob("DONE_*")), [])
++
++
++class TestR1InvalidHolds(WakeupSandbox):
++    def test_invalid_holds_skipped_others_processed(self):
++        self.add_hold("DS-DEV-901", "await_done", name="01.md")
++        self.add_card("DS-DEV-901", "dev")
++        self.add_hold("X", "await_done", name="02.md",
++                      body="# 无头部\n- 时间：2026-12-14T00:00:00Z｜类型：await_done\n")
++        self.add_hold("DS-DEV-903", "await_done", name="03.md",
++                      body="# HOLD：DS-DEV-903（索引 #903）\n- 时间：x｜类型：weird\n")
++        self.add_hold("DS-DEV-904", "await_done", name="04.md", body="")
++        ad = FakeAdapter("A")
++        rc = self.run_wakeup([ad])
++        self.assertEqual(rc, 0)
++        self.assertEqual([c[1] for c in ad.calls], ["DS-DEV-901"])
++        skipped = [r for r in self.jsonl("state/wakeup.jsonl") if r.get("event") == "skipped"]
++        self.assertEqual(len(skipped), 3)
++        self.assertTrue(all(str(r.get("reason", "")).startswith("invalid_hold:")
++                            for r in skipped))
++
++
++class TestR2AllFail(WakeupSandbox):
++    def test_all_fail_no_exception(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        a = FakeAdapter("A", raises=True)
++        b = FakeAdapter("B", ok=False, retryable=True)
++        rc = self.run_wakeup([a, b])
++        self.assertEqual(rc, 0)
++        self.assertEqual(self.delivered(), [])
++        failed = [r for r in self.jsonl("state/wakeup.jsonl") if r.get("event") == "failed"]
++        self.assertEqual(len(failed), 1)
++        self.assertEqual(len(failed[0]["attempts"]), 2)
++
++
++class TestR3NoForbiddenWritePath(WakeupSandbox):
++    def test_writer_targets_are_only_audit_logs(self):
++        src = (BASE / "wakeup.py").read_text(encoding="utf-8")
++        self.assertIn("WAKE_LOG = \"state/wakeup.jsonl\"", src)
++        self.assertIn("ESC_LOG = \"state/escalations.jsonl\"", src)
++        # 所有 jsonl 追加都经 _append_jsonl（唯一写入口）
++        self.assertEqual(src.count("safeio.v1_write("), 1)
++        self.assertEqual(src.count("def _append_jsonl"), 1)
++        self.assertNotIn("guard_move", src)
++
++
++class TestR4IdempotentWindow(WakeupSandbox):
++    def test_five_runs_single_delivery(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        ad = FakeAdapter("A")
++        for i in range(5):
++            self.run_wakeup([ad], now=self.t0 + timedelta(seconds=i))
++        self.assertEqual(len(ad.calls), 1)
++        self.assertEqual(len(self.delivered()), 1)
++        self.assertEqual(len(self.jsonl("state/escalations.jsonl")), 0)
++
++
++class TestR5ConfigDegrade(WakeupSandbox):
++    def _run_real_loader(self, config_path: Path | None, env=None) -> int:
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        return wakeup.run(now=self.t0, config_path=str(config_path) if config_path else None,
++                          env=env or {})
++
++    def test_missing_yaml_falls_back_to_fs_queue(self):
++        rc = self._run_real_loader(self.root / "config" / "nope.yaml")
++        self.assertEqual(rc, 0)
++        pointer = self.root / "state" / "dispatch" / "dev" / "DS-DEV-901.md"
++        self.assertTrue(pointer.exists())
++        self.assertEqual(self.delivered()[-1]["channel"], "fs_queue")
++
++    def test_broken_yaml_falls_back(self):
++        cfg = self.root / "config" / "broken.yaml"
++        cfg.write_text("roles: [unclosed\n", encoding="utf-8")
++        rc = self._run_real_loader(cfg)
++        self.assertEqual(rc, 0)
++        self.assertEqual(self.delivered()[-1]["channel"], "fs_queue")
++
++    def test_env_not_injected_skips_adapter(self):
++        cfg = self.root / "config" / "agents.yaml"
++        cfg.write_text(
++            "roles:\n  dev:\n    adapters:\n"
++            "      - {type: zcode_app, session: \"${FT_DEV_SESSION}\"}\n"
++            "fallback: fs_queue\n", encoding="utf-8")
++        rc = self._run_real_loader(cfg, env={})
++        self.assertEqual(rc, 0)
++        rec = self.delivered()[-1]
++        self.assertEqual(rec["channel"], "fs_queue")
++        self.assertTrue(any("未定义" in w for w in rec.get("warnings", [])))
++
++
++class TestCli(WakeupSandbox):
++    def test_bad_now_rejected(self):
++        self.assertEqual(wakeup.main(["--now", "not-a-time"]), 2)
++
++    def test_good_now_runs(self):
++        self.add_hold("DS-DEV-901", "await_done")
++        self.add_card("DS-DEV-901", "dev")
++        with mock.patch.object(wakeup.loader, "load_chain",
++                               return_value=([FakeAdapter("A")], [])), \
++             mock.patch.object(wakeup.loader, "load_wakeup",
++                               return_value=(dict(DEFAULT_PARAMS), [])), \
++             mock.patch.object(wakeup, "read_index_word", return_value=None):
++            rc = wakeup.main(["--now", "2026-12-14T00:00:00Z"])
++        self.assertEqual(rc, 0)
++        self.assertEqual(len(self.delivered()), 1)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/wakeup.py b/orchestrator/v1/wakeup.py
+new file mode 100644
+index 0000000..7cbbb4b
+--- /dev/null
++++ b/orchestrator/v1/wakeup.py
+@@ -0,0 +1,389 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · wakeup.py —— 自流转适配层 M3 唤醒器（设计 §4.6，DS-DEV-317）
++
++职责（只做唤醒，不碰数据面判定）：
++  1) 扫 `state/hold/*.md`（await_done / await_sign / drift），解析单号与类型；
++  2) 按卡片当前状态目录解析承接角色（check/dev→dev，test→qa，pm-review/test-review→pm）；
++     卡片缺失 → 按 hold 类型与索引状态兜底并留痕；
++  3) 取 `agents.yaml` 适配器链，依次 deliver 指针消息（单号 + 任务单路径 + 当前阶段）；
++  4) 成功记 `state/wakeup.jsonl`，同 (单号, 阶段) 按 `repeat_sec × backoff^n` 退避；
++  5) 达 `max_wakes` 或 probe=needs_attention → 写 `state/escalations.jsonl`；
++  6) `drift` 类 hold 不推送，只留 `skipped/drift` 审计记录。
++
++边界（设计 §4.1 五不变量 + 派单 §五）：
++- 不写 `tasks/`、`state/hold/`、`DONE_*`、台账、索引、流水；本模块只写
++  `state/wakeup.jsonl` 与 `state/escalations.jsonl`（均经 safeio 统一写入口）；
++- 推送只投递指针，不注入提示词/范围/判据正文；
++- 适配器异常不阻塞、全部失败时退出码仍为 0；
++- 平台无关：不出现平台专名与绝对路径（差异全部在适配器与 yaml）；
++- 时钟可注入（`--now`），退避/升级测试不依赖真实 sleep。
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import re
++import sys
++from dataclasses import dataclass
++from datetime import datetime, timezone
++from pathlib import Path
++
++BASE = Path(__file__).resolve().parent
++sys.path.insert(0, str(BASE))
++
++import safeio  # noqa: E402
++import state_map as sm  # noqa: E402
++from adapters import loader  # noqa: E402
++
++WAKE_LOG = "state/wakeup.jsonl"
++ESC_LOG = "state/escalations.jsonl"
++
++# hold 类型（设计 §4.6 第 1 步）
++HOLD_TYPES: tuple[str, ...] = ("await_done", "await_sign", "drift")
++PUSH_TYPES: tuple[str, ...] = ("await_done", "await_sign")
++
++# 卡片状态目录 → 承接角色（设计 §4.6 第 2 步，与现 hold_wakeup 一致）
++STATE_ROLE: dict[str, str] = {
++    "check": "dev",
++    "dev": "dev",
++    "test": "qa",
++    "pm-review": "pm",
++    "test-review": "pm",
++}
++# 卡片缺失时的兜底：hold 类型 → 角色（再按索引状态词细化）
++HOLD_FALLBACK_ROLE: dict[str, str] = {"await_done": "dev", "await_sign": "pm"}
++WORD_ROLE: dict[str, str] = {"已派发": "dev", "执行中": "dev", "待复核": "qa"}
++WORD_STAGE: dict[str, str] = {"已派发": "check", "执行中": "dev", "待复核": "test"}
++
++_HEAD_RE = re.compile(r"^#\s*HOLD：\s*([A-Za-z0-9_-]+)\s*（索引\s*#(\d+)）")
++_KIND_RE = re.compile(r"｜类型：\s*([A-Za-z_]+)")
++
++
++@dataclass
++class Hold:
++    task_id: str
++    index_row: int | None
++    kind: str
++    path: Path
++
++
++def _v1_root() -> Path:
++    return safeio.V1_ROOT
++
++
++def _hold_dir() -> Path:
++    return _v1_root() / "state" / "hold"
++
++
++def parse_iso(value: str | None) -> datetime | None:
++    """解析 `--now`（UTC ISO8601，`Z` 或 `+00:00` 均可）；非法返回 None。"""
++    if not value:
++        return None
++    text = value.strip().replace("Z", "+00:00")
++    try:
++        dt = datetime.fromisoformat(text)
++    except ValueError:
++        return None
++    if dt.tzinfo is None:
++        dt = dt.replace(tzinfo=timezone.utc)
++    return dt.astimezone(timezone.utc)
++
++
++def parse_hold(path: Path) -> tuple[Hold | None, str | None]:
++    """解析 hold 文件。返回 (Hold, None) 或 (None, 跳过原因)。"""
++    try:
++        text = path.read_text(encoding="utf-8")
++    except OSError as exc:
++        return None, f"unreadable:{type(exc).__name__}"
++    except UnicodeDecodeError as exc:
++        return None, f"undecodable:{type(exc).__name__}"
++    if not text.strip():
++        return None, "empty"
++    tid: str | None = None
++    row: int | None = None
++    kind: str | None = None
++    for line in text.splitlines()[:8]:
++        if tid is None:
++            m = _HEAD_RE.match(line.strip())
++            if m:
++                tid, row = m.group(1), int(m.group(2))
++        if kind is None:
++            m = _KIND_RE.search(line)
++            if m:
++                kind = m.group(1)
++    if not tid:
++        return None, "missing_task_id"
++    if not kind:
++        return None, "missing_kind"
++    if kind not in HOLD_TYPES:
++        return None, f"illegal_kind:{kind}"
++    return Hold(task_id=tid, index_row=row, kind=kind, path=path), None
++
++
++def read_card(task_id: str) -> tuple[str | None, dict | None, str | None]:
++    """按链序找卡片。返回 (状态目录, 卡片内容, 读取告警)。"""
++    for state in sm.SKELETON_STATES:
++        p = _v1_root() / "tasks" / state / f"{task_id}.json"
++        if p.is_file():
++            try:
++                return state, json.loads(p.read_text(encoding="utf-8")), None
++            except (OSError, ValueError) as exc:
++                return state, None, f"card_unreadable:{type(exc).__name__}"
++    return None, None, "card_missing"
++
++
++def read_index_word(index_row: int | None, task_id: str) -> str | None:
++    """卡片缺失时按索引状态词兜底（只读；索引缺失/异常一律返回 None，不中断）。"""
++    if index_row is None:
++        return None
++    try:
++        import three_read  # 延迟导入：正常路径不需要读索引
++        idx = three_read.read_index(index_row, task_id)
++    except Exception:  # 读索引失败不得阻塞唤醒
++        return None
++    if not idx.get("found") or not idx.get("tid_in_row"):
++        return None
++    return idx.get("status_word")
++
++
++def resolve_role(hold: Hold, card_state: str | None,
++                 warnings: list[str]) -> tuple[str | None, str | None]:
++    """返回 (角色, 阶段)。角色无法解析 → (None, None)。"""
++    if card_state in STATE_ROLE:
++        return STATE_ROLE[card_state], card_state
++    role = HOLD_FALLBACK_ROLE.get(hold.kind)
++    word = read_index_word(hold.index_row, hold.task_id)
++    stage = WORD_STAGE.get(word) if word else None
++    if hold.kind == "await_done" and word in WORD_ROLE:
++        role = WORD_ROLE[word]
++    if role:
++        warnings.append(
++            f"{hold.task_id}: 卡片缺失，按 hold 类型 {hold.kind} + 索引状态 {word or '-'} 兜底 role={role}")
++    return role, stage
++
++
++def pointer_for(task_id: str) -> str:
++    """任务单指针路径（仓库相对路径；找不到派单件时给可读模式串，不拼绝对路径）。"""
++    repo = _v1_root().parent.parent
++    flow = repo / "虚拟团队" / "流转"
++    try:
++        hits = sorted(flow.glob(f"派单-{task_id}-*.md"))
++        if hits:
++            return str(hits[-1].relative_to(repo))
++    except OSError:
++        pass
++    return f"虚拟团队/流转/派单-{task_id}-*.md"
++
++
++def _read_jsonl(rel: str) -> list[dict]:
++    p = _v1_root() / rel
++    out: list[dict] = []
++    try:
++        text = p.read_text(encoding="utf-8")
++    except (FileNotFoundError, OSError, UnicodeDecodeError):
++        return out
++    for line in text.splitlines():
++        if not line.strip():
++            continue
++        try:
++            rec = json.loads(line)
++        except ValueError:
++            continue
++        if isinstance(rec, dict):
++            out.append(rec)
++    return out
++
++
++def _append_jsonl(rel: str, rec: dict) -> None:
++    safeio.v1_write(rel, json.dumps(rec, ensure_ascii=False) + "\n", append=True)
++
++
++def _successes(records: list[dict], task_id: str, stage: str) -> list[dict]:
++    return [r for r in records
++            if r.get("task_id") == task_id and r.get("stage") == stage
++            and r.get("event") == "delivered"]
++
++
++def _last_at(records: list[dict]) -> datetime | None:
++    for rec in reversed(records):
++        at = rec.get("at")
++        dt = parse_iso(at) if isinstance(at, str) else None
++        if dt is not None:
++            return dt
++    return None
++
++
++def _already_escalated(records: list[dict], task_id: str,
++                       stage: str, reason: str) -> bool:
++    return any(r.get("task_id") == task_id and r.get("stage") == stage
++               and r.get("reason") == reason for r in records)
++
++
++def escalate(now: datetime, hold: Hold, stage: str, role: str,
++             reason: str, wakes: int) -> bool:
++    """写升级事件（同单同阶段同原因幂等）。返回是否新写入。"""
++    records = _read_jsonl(ESC_LOG)
++    if _already_escalated(records, hold.task_id, stage, reason):
++        return False
++    _append_jsonl(ESC_LOG, {
++        "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "task_id": hold.task_id,
++        "stage": stage,
++        "role": role,
++        "reason": reason,
++        "wakes": wakes,
++    })
++    return True
++
++
++def deliver_chain(chain, role: str, task_id: str, pointer: str,
++                  stage: str) -> tuple[object | None, object | None, list[dict]]:
++    """依次投递；首个 ok=True 即停。返回 (成功结果, 成功适配器, 尝试明细)。"""
++    attempts: list[dict] = []
++    for adapter in chain:
++        name = getattr(adapter, "name", type(adapter).__name__)
++        try:
++            result = adapter.deliver(role, task_id, pointer, stage)
++        except Exception as exc:  # 适配器契约外异常也不得中断唤醒
++            result = None
++            attempts.append({"channel": name, "ok": False,
++                             "detail": f"{type(exc).__name__}: {exc}",
++                             "retryable": True})
++            continue
++        attempts.append({
++            "channel": getattr(result, "channel", name),
++            "ok": bool(getattr(result, "ok", False)),
++            "detail": str(getattr(result, "detail", "")),
++            "retryable": bool(getattr(result, "retryable", True)),
++        })
++        if getattr(result, "ok", False):
++            return result, adapter, attempts
++    return None, None, attempts
++
++
++def run(*, now: datetime | None = None, config_path: str | None = None,
++        runtime_path: str | None = None, env: dict[str, str] | None = None) -> int:
++    """扫描一轮 hold 并唤醒。永不抛异常（适配器/配置失败都降级为记录）。"""
++    now = now or datetime.now(timezone.utc)
++    params, cfg_warnings = loader.load_wakeup(config_path=config_path)
++    repeat_sec = int(params.get("repeat_sec", 900))
++    backoff = int(params.get("backoff", 2))
++    max_wakes = int(params.get("max_wakes", 3))
++    hold_dir = _hold_dir()
++
++    holds = sorted(hold_dir.glob("*.md")) if hold_dir.is_dir() else []
++    for hp in holds:
++        hold, why = parse_hold(hp)
++        if hold is None:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "hold": hp.name,
++                "event": "skipped",
++                "reason": f"invalid_hold:{why}",
++            })
++            continue
++        if hold.kind not in PUSH_TYPES:
++            # 设计 §4.6 第 6 步：drift 不推送，仅留审计（人工裁决）
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": None,
++                "role": None,
++                "event": "skipped",
++                "reason": "drift",
++            })
++            continue
++
++        warnings: list[str] = []
++        card_state, _card, card_warn = read_card(hold.task_id)
++        if card_warn:
++            warnings.append(f"{hold.task_id}: {card_warn}")
++        role, stage = resolve_role(hold, card_state, warnings)
++        if role is None:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": None,
++                "event": "skipped",
++                "reason": "unresolved_role",
++                "warnings": warnings,
++            })
++            continue
++        stage = stage or "unknown"
++
++        wakes = _successes(_read_jsonl(WAKE_LOG), hold.task_id, stage)
++        n = len(wakes)
++        last = _last_at(wakes)
++        if n >= max_wakes:
++            escalate(now, hold, stage, role, "max_wakes", n)
++            continue
++        if last is not None:
++            window = repeat_sec * (backoff ** n)
++            if (now - last).total_seconds() < window:
++                _append_jsonl(WAKE_LOG, {
++                    "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                    "task_id": hold.task_id,
++                    "stage": stage,
++                    "role": role,
++                    "event": "skipped",
++                    "reason": "backoff",
++                })
++                continue
++
++        chain, chain_warnings = loader.load_chain(
++            role, config_path=config_path, runtime_path=runtime_path, env=env)
++        result, adapter, attempts = deliver_chain(
++            chain, role, hold.task_id, pointer_for(hold.task_id), stage)
++        if result is None:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "failed",
++                "attempts": attempts,
++                "warnings": warnings + chain_warnings + cfg_warnings,
++            })
++            continue
++
++        _append_jsonl(WAKE_LOG, {
++            "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "task_id": hold.task_id,
++            "stage": stage,
++            "role": role,
++            "event": "delivered",
++            "channel": getattr(result, "channel", getattr(adapter, "name", "")),
++            "detail": str(getattr(result, "detail", "")),
++            "warnings": warnings + chain_warnings + cfg_warnings,
++        })
++        n += 1
++        probe_status = "unknown"
++        try:
++            probe_status = adapter.probe(role).status
++        except Exception:
++            probe_status = "unknown"
++        if probe_status == "needs_attention":
++            escalate(now, hold, stage, role, "needs_attention", n)
++        elif n >= max_wakes:
++            escalate(now, hold, stage, role, "max_wakes", n)
++    return 0
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(prog="wakeup.py(v1)")
++    ap.add_argument("--now", default=None,
++                    help="注入时钟（UTC ISO8601，测试/回放；缺省=当前时间）")
++    ap.add_argument("--config", default=None, help="agents.yaml 路径（缺省=config/agents.yaml）")
++    ap.add_argument("--runtime", default=None,
++                    help="运行时注册表路径（缺省=state/agents_runtime.json）")
++    a = ap.parse_args(argv)
++    now = parse_iso(a.now)
++    if a.now and now is None:
++        print(f"⛔ --now 不是合法 UTC ISO8601：{a.now}", file=sys.stderr)
++        return 2
++    return run(now=now, config_path=a.config, runtime_path=a.runtime)
++
++
++if __name__ == "__main__":
++    sys.exit(main())

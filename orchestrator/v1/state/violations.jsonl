@@ -309,3 +309,4 @@
 {"at": "2026-12-13T07:13:52Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md"}
 {"at": "2026-12-13T07:14:33Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md", "guard": "越界写目标（只允许 orchestrator/v1/ 内部）：/home/super/workbuddy/fusion-trade/虚拟团队/流转/00-任务闭环索引.md"}
 {"at": "2026-12-13T07:14:55Z", "who": "orchestrator/v1", "op": "write", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（骨架不持状态权，立项单 §一.2）：05-台账.md"}
+{"at": "2026-12-13T16:36:05Z", "who": "orchestrator/v1/writeback", "op": "writeback", "target": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md", "guard": "权威文件禁写（台账永不由骨架写，05 §三 第 4 条）"}

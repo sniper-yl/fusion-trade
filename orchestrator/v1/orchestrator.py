@@ -765,6 +765,15 @@ def cmd_sign(a) -> int:
 
 def cmd_board(_a) -> int:
     print("== 待办牌（v1·真单号·DONE 只校验） ==")
+    esc: dict[str, int] = {}
+    ep = STATE / "escalations.jsonl"
+    for line in ep.read_text(encoding="utf-8").splitlines() if ep.exists() else []:
+        try:
+            _t = json.loads(line).get("task_id")
+        except ValueError:
+            continue
+        if isinstance(_t, str):
+            esc[_t] = esc.get(_t, 0) + 1
     for task in iter_tasks():
         tid = task["task_id"]
         lc = task.get("last_check") or {}
@@ -779,7 +788,7 @@ def cmd_board(_a) -> int:
                         (SESSIONS / ("qa" if k == "test" else task["role"].lower()) /
                          f"PENDING_{tid}.md").exists())
         print(f"  {tid} [#{task['index_row']}] [{task['state']}"
-              f"{'/' + task['pm_step'] if task.get('pm_step') else ''}] "
+              f"{'/' + task['pm_step'] if task.get('pm_step') else ''}]{' esc=' + str(esc[tid]) if tid in esc else ''} "
               f"索引词={lc.get('index_word','-')} "
               f"hold={hk or '-'} pending={pend or '-'} | {task.get('title','')}")
     return 0

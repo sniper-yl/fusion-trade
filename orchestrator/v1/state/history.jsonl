@@ -3825,3 +3825,85 @@
 {"at": "2026-12-13T16:36:10Z", "task": "DS-DEV-320", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "R11 DS-QA-295 PASS（E1–E7/R1–R5 全过、红线 0、约束 0）；PM 结案评审亲核交付件/报告/证据矩阵，O1–O4 非阻断另单跟踪", "back_to": null}
 {"at": "2026-12-13T16:36:10Z", "task": "DS-DEV-320", "event": "hold_resolved"}
 {"at": "2026-12-13T16:36:24Z", "task": "DS-DEV-320", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-295 · 2026-12-14 · DS-QA-295 DS-DEV-320（骨架 sign close 写回索引状态与流水））"]}
+{"at": "2026-12-13T16:44:20Z", "task": "DS-DEV-317", "event": "create", "index_row": 645}
+{"at": "2026-12-13T16:44:20Z", "task": "DS-DEV-318", "event": "create", "index_row": 646}
+{"at": "2026-12-13T16:44:24Z", "task": "DS-DEV-317", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-13T16:44:24Z", "task": "DS-DEV-317", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-13T16:44:24Z", "task": "DS-DEV-318", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-13T16:44:24Z", "task": "DS-DEV-318", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-13T17:09:54Z", "task": "DS-DEV-317", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-13T17:09:54Z", "task": "DS-DEV-317", "event": "hold_resolved"}
+{"at": "2026-12-13T17:09:54Z", "task": "DS-DEV-317", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-13T17:45:02Z", "task": "DS-DEV-317", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-13T17:45:02Z", "task": "DS-DEV-317", "event": "hold_resolved"}
+{"at": "2026-12-13T17:45:10Z", "task": "DS-DEV-317", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "PM-1362 结案评审：R11 DS-QA-296 PASS（E1-E7/R1-R5 独立全过、红线0约束0零越权、C1-C3 非阻断、O1-O6 登记）；PM 主仓亲跑 patch 落地后 21/41 全绿、selfcheck/board rc=0；核心六文件+adapters+proto 零改动、orchestrator.py 仅 cmd_board +10/-1", "back_to": null}
+{"at": "2026-12-13T17:45:10Z", "task": "DS-DEV-317", "event": "rejected", "kind": "close_no_delivery", "reasons": ["证据矩阵不全：证据矩阵表头缺列：MD5 → 打回 test"]}
+{"at": "2026-12-13T17:48:21Z", "task": "DS-DEV-317", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-13T17:49:12Z", "task": "DS-DEV-317", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-13T17:55:02Z", "task": "DS-DEV-317", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-13T17:55:02Z", "task": "DS-DEV-317", "event": "hold_resolved"}
+{"at": "2026-12-13T18:00:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:05:03Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:10:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:15:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:20:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:25:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:30:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:35:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:40:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:45:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:50:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T18:55:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:00:03Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:05:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:10:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:15:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:20:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:25:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:30:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:35:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:40:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:45:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:50:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T19:55:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:00:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:05:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:10:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:15:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:20:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:25:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:30:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:35:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:40:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:45:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:50:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T20:55:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:00:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:05:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:10:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:15:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:20:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:25:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:30:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:35:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:40:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:45:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:50:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T21:55:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T22:00:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T22:05:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T22:10:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T22:15:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T22:19:57Z", "task": "DS-DEV-318", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 check；闸门态=pm-review/test-review）"}
+{"at": "2026-12-13T22:20:02Z", "task": "DS-DEV-317", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T22:23:01Z", "task": "DS-DEV-317", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1362 结案评审：R11 DS-QA-296 PASS（E1-E7+R1-R5 独立实证，O1-O6 非阻断，C1 基线既有确认）；C1-C3 非阻断登记在案；交付件 Evidence Matrix 七列补齐；QA DONE 回执已消费推进 test-review", "back_to": null}
+{"at": "2026-12-13T22:23:01Z", "task": "DS-DEV-317", "event": "hold_resolved"}
+{"at": "2026-12-13T22:25:02Z", "task": "DS-DEV-318", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-13T22:25:02Z", "task": "DS-DEV-318", "event": "hold_resolved"}
+{"at": "2026-12-13T22:25:05Z", "task": "DS-DEV-318", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T22:25:10Z", "task": "DS-DEV-318", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1361 受理检查：交付件+patch+取证件三源齐全；干净基线 worktree 亲跑 patch 套用 rc=0、25/41/12 全绿、loader 真实类实例化与降级、核心六文件+proto+orchestrator.py 零改动、平台名/绝对路径/DONE 写路径静态零命中", "back_to": null}
+{"at": "2026-12-13T22:25:10Z", "task": "DS-DEV-318", "event": "hold_resolved"}
+{"at": "2026-12-13T22:25:15Z", "task": "DS-DEV-318", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1361 粗评 PASS_WITH_CAVEAT：E1-E8+R1-R5 离线全过（PM 亲跑 25/41/12 全绿、loader 真实类实例化、核心零改动、静态零命中）；C1 loader.py 42行超≤15约束为动态导入设计权衡、C2 真实投递E2E缺证、C3 真实审批方法名未查证、C4 基线既有失败，均非阻断", "back_to": null}
+{"at": "2026-12-13T22:25:19Z", "task": "DS-DEV-317", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1360 · 2026-12-14 · DS-DEV-317 粗评 PASS + 派 R11（自流转适配层 M3 唤醒器））"]}
+{"at": "2026-12-13T22:25:21Z", "task": "DS-DEV-318", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "PM-1361 派 R11：粗评 PASS_WITH_CAVEAT 已登记 C1-C4 非阻断；R11 预取 DS-QA-297 独立复核 E1-E8+R1-R5", "back_to": null}
+{"at": "2026-12-13T22:25:21Z", "task": "DS-DEV-318", "event": "pending_feed", "stage": "test"}
