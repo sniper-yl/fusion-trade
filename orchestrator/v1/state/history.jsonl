@@ -3168,3 +3168,609 @@
 {"at": "2026-12-13T07:35:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-13T07:35:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
 {"at": "2026-12-13T07:35:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:40:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:40:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:40:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:40:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:40:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:40:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:40:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:40:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:40:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:40:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:40:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:45:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:45:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:45:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:45:04Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:45:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:45:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:45:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:45:05Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:45:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:45:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:45:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:45:06Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:50:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:50:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:50:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:50:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:50:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:50:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:50:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:50:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:50:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:50:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:50:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:55:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:55:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:55:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:55:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:55:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:55:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:55:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:55:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T07:55:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:55:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:55:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:00:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:00:03Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:00:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:00:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:00:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:00:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:00:05Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:00:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:00:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:00:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:00:06Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:05:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:05:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:05:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:05:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:05:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:05:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:05:05Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:05:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:05:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:05:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:05:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:10:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:10:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:10:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:10:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:10:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:10:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:10:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:10:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:10:06Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:10:06Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:15:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:15:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:15:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:15:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:15:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:15:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:15:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:15:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:15:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:15:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:15:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:15:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:20:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:20:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:20:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:20:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:20:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:20:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:20:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:20:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:20:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:20:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:20:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:20:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:20:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:25:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:25:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:25:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:25:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:25:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:25:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:25:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:25:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:25:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:25:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:25:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:30:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:30:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:30:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:30:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:30:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:30:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:30:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:30:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:30:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:30:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:30:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:30:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:30:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:35:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:35:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:35:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:35:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:35:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:35:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:35:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:35:05Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:35:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:35:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:35:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:35:06Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:40:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:40:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:40:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:40:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:40:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:40:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:40:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:40:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:40:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:40:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:40:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:45:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:45:03Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:45:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:45:04Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:45:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:45:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:45:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:45:05Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:45:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:45:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:45:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:45:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:50:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:50:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:50:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:50:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:50:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:50:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:50:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:50:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:50:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:50:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:55:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:55:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:55:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T08:55:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:55:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:55:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:55:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T08:55:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T08:55:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T08:55:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:00:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:00:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:00:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:00:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:00:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:00:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:00:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:00:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:00:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:00:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:00:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:05:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:05:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:05:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:05:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:05:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:05:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:05:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:05:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:05:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:05:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:05:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:10:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:10:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:10:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:10:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:10:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:10:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:10:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:10:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:10:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:10:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:15:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:15:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:15:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:15:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:15:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:15:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:15:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:15:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:15:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:15:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:15:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:15:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:20:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:20:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:20:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:20:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:20:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:20:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:20:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:20:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:20:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:20:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:20:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:20:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:20:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:25:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:25:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:25:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:25:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:25:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:25:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:25:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:25:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:25:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:25:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:25:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:30:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:30:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:30:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:30:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:30:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:30:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:30:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:30:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:30:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:30:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:30:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:30:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:30:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:35:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:35:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:35:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:35:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:35:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:35:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:35:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:35:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:35:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:35:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:35:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:40:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:40:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:40:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:40:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:40:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:40:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:40:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:40:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:40:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:40:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:40:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:45:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:45:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:45:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:45:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:45:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:45:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:45:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:45:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:45:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:45:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:45:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:45:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:50:01Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:50:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:50:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:50:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:50:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:50:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:50:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:50:03Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:50:03Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:50:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:50:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:50:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:55:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:55:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:55:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T09:55:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:55:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:55:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:55:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T09:55:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T09:55:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T09:55:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:00:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:00:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:00:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:00:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:00:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:00:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:00:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:00:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:00:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:00:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:00:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:05:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:05:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:05:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:05:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:05:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:05:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:05:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:05:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:05:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:05:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:05:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:10:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:10:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:10:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:10:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:10:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:10:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:10:05Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:10:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:10:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:10:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:15:01Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:15:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:15:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:15:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:15:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:15:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:15:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:15:03Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:15:03Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:15:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:15:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:15:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:20:01Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:20:01Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:20:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:20:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:20:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:20:02Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:20:02Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:20:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:20:03Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:20:03Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:20:03Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:20:03Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:20:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:25:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:25:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:25:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:25:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:25:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:25:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:25:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:25:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:25:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:25:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:25:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:30:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:30:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:30:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:30:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:30:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:30:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:30:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:30:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:30:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:30:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:30:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:30:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:30:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:35:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:35:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:35:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:35:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:35:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:35:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:35:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:35:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:35:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:35:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:35:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:40:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:40:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:40:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:40:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:40:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:40:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:40:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:40:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:40:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:40:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:40:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:45:01Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:45:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:45:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:45:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:45:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:45:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:45:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:45:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:45:03Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:45:03Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:45:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:45:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:45:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:50:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:50:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:50:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:50:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:50:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:50:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:50:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:50:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:50:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:50:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:55:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:55:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:55:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T10:55:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:55:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:55:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:55:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T10:55:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T10:55:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T10:55:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:00:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:00:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:00:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:00:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:00:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:00:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:00:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:00:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:00:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:00:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:00:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:05:02Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:05:03Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:05:03Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:05:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:05:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:05:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:05:04Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:05:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:05:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:05:05Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:05:05Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:05:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:10:01Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:10:02Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:10:02Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:10:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:10:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:10:03Z", "task": "DS-DEV-308", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:10:04Z", "task": "DS-DEV-309", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:10:04Z", "task": "DS-DEV-310", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T11:10:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:10:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:10:04Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:13:42Z", "task": "DS-DEV-304", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "PM-1345 补账：结案评审已在前会话通过（QA-281 PASS 报告在盘，索引#628复核通过）；本次执行用户点名动作A失同步补账", "back_to": null}
+{"at": "2026-12-13T11:13:42Z", "task": "DS-DEV-304", "event": "hold_resolved"}
+{"at": "2026-12-13T11:13:42Z", "task": "DS-DEV-304", "event": "rejected", "kind": "close_no_delivery", "reasons": ["证据矩阵不全：交付件缺 ## Evidence Matrix 表 → 打回 test"]}
+{"at": "2026-12-13T11:15:17Z", "task": "DS-DEV-304", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-13T11:15:17Z", "task": "DS-DEV-305", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-13T11:15:17Z", "task": "DS-DEV-306", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-13T11:15:18Z", "task": "DS-DEV-307", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-13T11:15:18Z", "task": "DS-DEV-308", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-13T11:15:18Z", "task": "DS-DEV-309", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-13T11:15:18Z", "task": "DS-DEV-310", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「复核通过」——视为漂移，停单"]}
+{"at": "2026-12-13T11:15:18Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:15:19Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:15:19Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:16:09Z", "task": "DS-DEV-304", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-281 · 2026-12-13 · DS-QA-281 DS-DEV-304（D1-J 留白列原因说明 tooltip）独立复）"]}
+{"at": "2026-12-13T11:16:10Z", "task": "DS-DEV-305", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-282 · 2026-12-13 · DS-QA-282 DS-DEV-305（通用 DataTable 基建）独立复核 PAS）"]}
+{"at": "2026-12-13T11:16:10Z", "task": "DS-DEV-306", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-283 · 2026-12-13 · DS-QA-283 DS-DEV-306（参数敏感性热力图前端接线）独立复核 PASS（测）"]}
+{"at": "2026-12-13T11:16:10Z", "task": "DS-DEV-307", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-284 · 2026-12-13 · DS-QA-284 DS-DEV-307（板块 5 日动量表落地主仓）独立复核 PASS（）"]}
+{"at": "2026-12-13T11:16:10Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-285 · 2026-12-13 · DS-QA-285 DS-DEV-308（因子表现表返工）独立复核 PASS（测试/质量））"]}
+{"at": "2026-12-13T11:16:10Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-286 · 2026-12-13 · DS-QA-286 DS-DEV-309（看板三个二级页签空页修复）独立复核 PASS（测）"]}
+{"at": "2026-12-13T11:16:11Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-287 · 2026-12-13 · DS-QA-287 DS-DEV-310（板块资金流 TOP 接线与失实文案更正）独立复核）"]}
+{"at": "2026-12-13T11:16:11Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:16:11Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:16:11Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:18:03Z", "task": "DS-DEV-305", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-282 · 2026-12-13 · DS-QA-282 DS-DEV-305（通用 DataTable 基建）独立复核 PAS）"]}
+{"at": "2026-12-13T11:18:03Z", "task": "DS-DEV-306", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-283 · 2026-12-13 · DS-QA-283 DS-DEV-306（参数敏感性热力图前端接线）独立复核 PASS（测）"]}
+{"at": "2026-12-13T11:18:03Z", "task": "DS-DEV-307", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-284 · 2026-12-13 · DS-QA-284 DS-DEV-307（板块 5 日动量表落地主仓）独立复核 PASS（）"]}
+{"at": "2026-12-13T11:18:03Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-285 · 2026-12-13 · DS-QA-285 DS-DEV-308（因子表现表返工）独立复核 PASS（测试/质量））"]}
+{"at": "2026-12-13T11:18:04Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-286 · 2026-12-13 · DS-QA-286 DS-DEV-309（看板三个二级页签空页修复）独立复核 PASS（测）"]}
+{"at": "2026-12-13T11:18:04Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-287 · 2026-12-13 · DS-QA-287 DS-DEV-310（板块资金流 TOP 接线与失实文案更正）独立复核）"]}
+{"at": "2026-12-13T11:18:04Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:18:04Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:18:05Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:18:47Z", "task": "DS-DEV-305", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-282 · 2026-12-13 · DS-QA-282 DS-DEV-305（通用 DataTable 基建）独立复核 PAS）"]}
+{"at": "2026-12-13T11:18:47Z", "task": "DS-DEV-306", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-283 · 2026-12-13 · DS-QA-283 DS-DEV-306（参数敏感性热力图前端接线）独立复核 PASS（测）"]}
+{"at": "2026-12-13T11:18:47Z", "task": "DS-DEV-307", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-284 · 2026-12-13 · DS-QA-284 DS-DEV-307（板块 5 日动量表落地主仓）独立复核 PASS（）"]}
+{"at": "2026-12-13T11:18:47Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-285 · 2026-12-13 · DS-QA-285 DS-DEV-308（因子表现表返工）独立复核 PASS（测试/质量））"]}
+{"at": "2026-12-13T11:18:48Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-286 · 2026-12-13 · DS-QA-286 DS-DEV-309（看板三个二级页签空页修复）独立复核 PASS（测）"]}
+{"at": "2026-12-13T11:18:48Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-287 · 2026-12-13 · DS-QA-287 DS-DEV-310（板块资金流 TOP 接线与失实文案更正）独立复核）"]}
+{"at": "2026-12-13T11:18:48Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:18:48Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:18:48Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:20:18Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:20:18Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:20:18Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T11:20:21Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T11:20:21Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T11:20:21Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
