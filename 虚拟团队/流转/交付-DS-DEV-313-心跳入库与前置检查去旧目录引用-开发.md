@@ -17,6 +17,8 @@
 
 禁止触碰清单（orchestrator.py / sign_gate.py / safeio.py / state_map.py / three_read.py / v1bridge.py / `.workbuddy/` / 仓库外文件 / 纲领索引台账流水真实文件 / proto）：本单零触碰（safeio/sign_gate 改动属 311/312 单，79decf8；本单未新建任何单测文件）。
 
+> **入库性质（PM 取证补充确认，2026-12-13）**：本单两份改动跨两个 commit 落库（pre_dispatch 行删在 532a456、heartbeat.py 新增在 7cb374e）——**返工件即最终入库件、原始交付未单独入库**（该口径对本单同样适用：原开发会话交付件未单独导出入库，此事实即 PM-1345 §五 补导出的由来）；`79decf8` 之前无 311/312 原始实现入库，`0f3b6bf` 属 DS-DEV-303 证据闸门、不是本批。本单在库代码的唯一事实即上表两 commit。
+
 ## 【交付】
 
 ```
