@@ -3795,3 +3795,6 @@
 {"at": "2026-12-13T11:55:18Z", "task": "DS-DEV-311", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
 {"at": "2026-12-13T11:55:18Z", "task": "DS-DEV-312", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
 {"at": "2026-12-13T11:55:18Z", "task": "DS-DEV-313", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T12:43:58Z", "task": "DS-DEV-316", "event": "create", "index_row": 644}
+{"at": "2026-12-13T12:43:58Z", "task": "DS-DEV-316", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-13T12:43:58Z", "task": "DS-DEV-316", "event": "pending_feed", "stage": "check"}

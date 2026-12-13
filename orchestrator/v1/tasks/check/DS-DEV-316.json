@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DEV-316",
+  "index_row": 644,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自流转适配层 M1+M2：适配器契约基类、null/fs_queue、agents.yaml 配置加载",
+  "state": "check",
+  "created_at": "2026-12-13T12:43:58Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-13T12:43:58Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-13T12:43:58Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T12:43:58Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1797165838.8573692
+  }
+}
