@@ -1,0 +1,20 @@
+commit 79decf8b9b99e4fe4a3a71772d1d3acd2b3fe050
+Author: kevin <yanl2001@88.com>
+Date:   Sun Dec 13 15:18:23 2026 +0800
+
+    PM-1344: DS-DEV-311/312 返工重做（safeio.py 索引白名单 + sign_gate.py --back-to 合法性校验）
+
+diff --git a/orchestrator/v1/sign_gate.py b/orchestrator/v1/sign_gate.py
+index 9025391..75ac4dd 100644
+--- a/orchestrator/v1/sign_gate.py
++++ b/orchestrator/v1/sign_gate.py
+@@ -81,6 +81,9 @@ def gate_three_rejects(*, state: str, line: str, who: str,
+     # C2：打回（--back-to）必须带 reason
+     if back_to and not (reason or "").strip():
+         return 2, "⛔ 闸门三拒：打回无 reason（--reason 必填）——拒绝打回"
++    # DS-DEV-311：--back-to 白名单校验
++    if back_to and back_to not in ('dev', 'test', 'check'):
++        return 2, f"⛔ 闸门三拒：--back-to 非法值 {back_to}（仅允许 dev|test|check）——拒绝打回"
+     # C3：单不在闸门态
+     if state == "done":
+         return 2, f"⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"

@@ -28,19 +28,19 @@
       "at": "2026-12-13T11:15:01Z",
       "who": "pm",
       "reason": "存量单不走 Evidence Matrix 签字闸门，手动结案写回；结案结论承 PM-1343/1344 会话与 QA 报告，依据见台账 PM-1345"
+    },
+    {
+      "event": "pm_clear_pending[PM-1347 补导出核对]",
+      "to": "done",
+      "who": "pm",
+      "reason": "done 卡片无对应 PENDING 文件，pending_at 为历史投单登记残留，结案后清除（同 PM-1345 对 304~310 处置）"
     }
   ],
   "last_check": {
-    "at": "2026-12-13T11:20:21Z",
-    "ok": false,
-    "reasons": [
-      "读③ 索引「结案」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"
-    ],
+    "at": "2026-12-13T12:01:52Z",
+    "ok": true,
+    "reasons": [],
     "warnings": [],
     "index_word": "结案"
-  },
-  "pending_at": {
-    "check": 1797127996.4533544,
-    "test-review": 1797195502.0
   }
 }

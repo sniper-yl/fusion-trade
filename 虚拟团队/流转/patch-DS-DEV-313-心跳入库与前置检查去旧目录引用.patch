@@ -1,0 +1,96 @@
+commit 532a4560100d3052075f745f5eaab821ee0dad46
+Author: kevin <yanl2001@88.com>
+Date:   Sun Dec 13 15:35:43 2026 +0800
+
+    PM-1344: DS-DEV-311/312/313 结案评审通过→结案（QA-288/289/291 PASS，索引状态纠正，HOLD清理，DONE落盘）
+
+diff --git a/scripts/pre_dispatch_check.sh b/scripts/pre_dispatch_check.sh
+index fe29637..52af546 100755
+--- a/scripts/pre_dispatch_check.sh
++++ b/scripts/pre_dispatch_check.sh
+@@ -9,8 +9,6 @@ PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ INDEX_FILE="$PROJECT_ROOT/虚拟团队/流转/00-任务闭环索引.md"
+ TAIACCOUNT_FILE="$PROJECT_ROOT/虚拟团队/05-台账.md"
+ WHITELIST_FILE="$PROJECT_ROOT/虚拟团队/白名单.md"
+-WHITELIST_RULES="$PROJECT_ROOT/.workbuddy/memory/WHITELIST_RULES.md"
+-
+ TASK_ID="${1:-}"
+ if [ -z "$TASK_ID" ]; then
+     echo "用法: $0 <任务编号>"
+
+commit 7cb374e23c121cb81caa13e0709bef18764a37a9
+Author: kevin <yanl2001@88.com>
+Date:   Sun Dec 13 19:23:03 2026 +0800
+
+    PM-1345: 动作A失同步补账——DS-DEV-304/305/306/307/308/309/310/311/312/313 结案三源落盘（索引/流水/台账/卡片/HOLD）+ 304~310 交付件与复核报告DS-QA-281~290入库 + heartbeat.py/设计方案落库；311~312~313 保留drift hold（交付件缺账）待用户裁决
+
+diff --git a/orchestrator/v1/heartbeat.py b/orchestrator/v1/heartbeat.py
+new file mode 100755
+index 0000000..ba59c0b
+--- /dev/null
++++ b/orchestrator/v1/heartbeat.py
+@@ -0,0 +1,64 @@
++#!/usr/bin/env python3
++"""DS-DEV-313 \u5fc0\u5feb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb\u51fb
++
++Entrypoint script for orchestrator heartbeat.
++- Finds repo root relative to this script's location (no hardcoded absolute paths)
++- Calls orchestrator.py advance (all tasks, single pass)
++- Ensures idempotency via skeleton guards
++- Single instance only (exit if can't get lock)
++- No notifications, no platform config, no session wakeup
++- Only uses bash + python3 stdlib + subprocess
++- Works from any working directory (cron default is user home)
++"""
++
++import sys
++import os
++import fcntl
++import subprocess
++from pathlib import Path
++
++# Find repo root relative to this script's location
++SCRIPT_DIR = Path(__file__).resolve().parent  # orchestrator/v1
++REPO_ROOT = SCRIPT_DIR.parent.parent  # /home/super/workbuddy/fusion-trade
++
++# Lock file for single instance
++LOCK_FILE = REPO_ROOT / ".orchestrator_heartbeat.lock"
++
++try:
++    lock_fd = open(LOCK_FILE, "w")
++    fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++except (IOError, OSError):
++    # Another instance is running; exit silently
++    sys.exit(0)
++
++# Set timeout: if lock already held by us from previous run, refresh it
++lock_fd.write(str(os.getpid()))
++lock_fd.flush()
++
++# Change to repo root to ensure relative paths work
++orig_cwd = os.getcwd()
++os.chdir(REPO_ROOT)
++
++try:
++    # Run orchestrator advance - single pass, all tasks
++    # The exit code from orchestrator.py is what we pass through
++    result = subprocess.run(
++        [sys.executable, "orchestrator.py", "advance"],
++        capture_output=True,
++        text=True,
++        cwd=REPO_ROOT
++    )
++
++    # Pass through the exit code
++    sys.exit(result.returncode)
++
++finally:
++    os.chdir(orig_cwd)
++    # Release lock
++    fcntl.flock(lock_fd, fcntl.LOCK_UN)
++    lock_fd.close()
++    # Optionally remove lock file
++    try:
++        os.unlink(LOCK_FILE)
++    except OSError:
++        pass
