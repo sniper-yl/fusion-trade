@@ -3818,3 +3818,10 @@
 {"at": "2026-12-13T16:21:58Z", "task": "DS-DEV-320", "event": "sync_from_index[待复核]", "to": "test"}
 {"at": "2026-12-13T16:21:58Z", "task": "DS-DEV-320", "event": "hold_resolved"}
 {"at": "2026-12-13T16:21:58Z", "task": "DS-DEV-320", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-13T16:35:02Z", "task": "DS-DEV-320", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-295 · 2026-12-14 · DS-QA-295 DS-DEV-320（骨架 sign close 写回索引状态与流水））"]}
+{"at": "2026-12-13T16:35:45Z", "task": "DS-DEV-320", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-13T16:35:45Z", "task": "DS-DEV-320", "event": "hold_resolved"}
+{"at": "2026-12-13T16:35:45Z", "task": "DS-DEV-320", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-13T16:36:10Z", "task": "DS-DEV-320", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "R11 DS-QA-295 PASS（E1–E7/R1–R5 全过、红线 0、约束 0）；PM 结案评审亲核交付件/报告/证据矩阵，O1–O4 非阻断另单跟踪", "back_to": null}
+{"at": "2026-12-13T16:36:10Z", "task": "DS-DEV-320", "event": "hold_resolved"}
+{"at": "2026-12-13T16:36:24Z", "task": "DS-DEV-320", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-295 · 2026-12-14 · DS-QA-295 DS-DEV-320（骨架 sign close 写回索引状态与流水））"]}

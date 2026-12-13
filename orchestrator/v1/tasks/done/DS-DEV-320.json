@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-DEV-320",
+  "index_row": 648,
+  "role": "DEV",
+  "line": "DS",
+  "title": "骨架 sign close 写回索引状态与流水",
+  "state": "done",
+  "created_at": "2026-12-13T16:21:03Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-13T16:21:03Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-13T16:21:58Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-13T16:35:45Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-13T16:36:10Z",
+      "who": "pm",
+      "reason": "R11 DS-QA-295 PASS（E1–E7/R1–R5 全过、红线 0、约束 0）；PM 结案评审亲核交付件/报告/证据矩阵，O1–O4 非阻断另单跟踪",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T16:36:53Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1797178918.160995
+  },
+  "pm_step": null
+}

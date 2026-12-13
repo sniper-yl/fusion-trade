@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""orchestrator/v1 · writeback.py —— DS-DEV-320 sign close 写回索引状态与流水
+
+派单 DS-DEV-320 §一.2：close 成功后由骨架机械写回两处——
+  1. 索引状态列：本单所在行的状态格改为 **结案**（只改该行状态格，其余字节不变）；
+  2. 变更流水：尾部追加一行五列（日期 / 单号 / 状态变化 / 依据回合 / 备注）。
+
+硬约束（派单 §五）：
+  - 行级编辑，禁整体重写（05 §三 第 2 条）：只改目标行状态格、只在流水尾部追加；
+  - 原子写：临时文件 + os.replace；中途失败目标保持原样、临时文件清理（§五.5）；
+  - 幂等：状态已是结案 → 零写入（§三-A E3 / §三-B R2）；
+  - SL 行拒绝：策略线任务表由守门人维护，骨架不写回（§一.3 / §三-B R4）；
+  - 台账永不写：本模块不构造台账路径；误指台账由 _guard 拒绝并留痕（R3）；
+  - 平台无关：仅标准库，无平台专名 / 绝对路径 / subprocess（03 §八 约束 1）。
+
+失败一律抛 WriteBackError，调用方必须非零退出 + hold/告警，不得静默返回 0。
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+V1_ROOT = Path(__file__).resolve().parent
+
+CLOSE_WORD = "结案"
+FLOW_NAME = "01-任务变更流水.md"
+_ROW_HEAD = re.compile(r"^\|\s*\*{0,2}(\d+)\*{0,2}\s*\|")
+_SL_TID = re.compile(r"^SL-", re.IGNORECASE)
+
+
+class WriteBackError(RuntimeError):
+    """写回失败（调用方必须非零退出 + hold/告警，不得静默 0）。"""
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _violation(target: Path, reason: str) -> None:
+    """拒绝留痕（与 safeio 同格式落 state/violations.jsonl，拒而不静默）。"""
+    rec = {"at": now_iso(), "who": "orchestrator/v1/writeback", "op": "writeback",
+           "target": str(target), "guard": reason}
+    log = V1_ROOT / "state" / "violations.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def _guard(target: Path) -> None:
+    """写目标守卫：DONE_* / 台账名一律拒并留痕；其余由调用方路径派生负责。"""
+    name = target.name
+    if name.startswith("DONE_"):
+        _violation(target, "DONE_* 骨架禁写（DS-DEV-052 §一.1）")
+        raise WriteBackError(f"⛔ DONE_* 禁写：{target}")
+    if name == "05-台账.md":
+        _violation(target, "权威文件禁写（台账永不由骨架写，05 §三 第 4 条）")
+        raise WriteBackError(f"⛔ 台账禁写：{target}")
+
+
+def _atomic_write(path: Path, content: str) -> None:
+    """临时文件 + os.replace 原子替换；中途失败目标保持原样、临时文件清理（R5）。"""
+    _guard(path)
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)  # noqa: BLE001 - 清理后重抛（目标保持原样）
+        raise
+
+
+def _locate_row(lines: list[str], index_row: int, tid: str) -> tuple[int, str]:
+    """返回 (行号, 所在区块)；找不到返回 (-1, "")。区块 = 系统线/策略线（## 标题切换）。"""
+    section = "DS"
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if s.startswith("## "):
+            section = "SL" if "策略线" in s else "DS"
+        m = _ROW_HEAD.match(s)
+        if m and int(m.group(1)) == int(index_row) and tid in ln:
+            return i, section
+    return -1, ""
+
+
+def _splice_status(line: str) -> str:
+    """只替换该行第 3 格（状态格）内容，其余字节不动；已是 **结案** 则原样返回。"""
+    pipes = [i for i, c in enumerate(line) if c == "|"]
+    if len(pipes) < 4:
+        raise WriteBackError(f"索引行管道数异常（<4），拒绝改写：{line[:60]!r}")
+    new = line[:pipes[2] + 1] + f" **{CLOSE_WORD}** " + line[pipes[3]:]
+    return new if new != line else line
+
+
+def _flow_row(tid: str, index_row: int, old_word: str, round_label: str) -> str:
+    note = f"骨架 sign close 写回（DS-DEV-320）"
+    return (f"| {datetime.now(timezone.utc).strftime('%Y-%m-%d')} | {tid} / #{index_row} "
+            f"| {old_word} → {CLOSE_WORD} | {round_label} | {note} |")
+
+
+def _flow_last_done(ftext: str, tid: str) -> bool:
+    """流水尾部已记该单结案 → 幂等跳过（不重复追加）。"""
+    for ln in reversed(ftext.splitlines()):
+        s = ln.strip()
+        if not s.startswith("|") or "---" in s:
+            continue
+        if tid in s and CLOSE_WORD in s:
+            return True
+        break
+    return False
+
+
+def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Path,
+                    round_label: str | None = None, who: str = "") -> dict:
+    """close 成功后写回索引状态格 + 流水尾部追加一行；幂等；SL 拒绝。
+
+    返回 {"index_changed": bool, "flow_appended": bool, "flow_row": str|None,
+          "round_label": str}；任何失败抛 WriteBackError（目标零改动或已回滚）。
+    """
+    if _SL_TID.match(tid):
+        raise WriteBackError(f"SL 行拒绝：策略线任务表由守门人维护，骨架不写回（{tid}）")
+
+    index_path, flow_path = Path(index_path), Path(flow_path)
+    label = round_label or f"sign-close/{who}@{now_iso()}"
+
+    # ---- 索引：行级状态格写回 ----
+    text = index_path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    row_i, section = _locate_row(lines, index_row, tid)
+    if row_i < 0:
+        raise WriteBackError(f"索引 #{index_row} 找不到 {tid} 行（编号错或行缺失）→ 零改动")
+    if section != "DS":
+        raise WriteBackError(f"索引 #{index_row} 行属策略线区块，骨架拒绝写回（{tid}）")
+    old_word = lines[row_i].strip().strip("|").split("|")[2].strip().strip("*").strip()
+    index_changed = False
+    if old_word != CLOSE_WORD:
+        new_line = _splice_status(lines[row_i])
+        if new_line == lines[row_i]:
+            raise WriteBackError(f"索引行状态格改写失败（字节级无变化）：{tid}")
+        lines[row_i] = new_line
+        _atomic_write(index_path, "\n".join(lines) + "\n")
+        index_changed = True
+
+    # ---- 流水：尾部追加一行五列（幂等；目标文件缺失 = 样例夹具，跳过不报错） ----
+    flow_row = None
+    if flow_path.is_file() and not _flow_last_done(
+            flow_path.read_text(encoding="utf-8"), tid):
+        row = _flow_row(tid, index_row, old_word, label)
+        new_ftext = flow_path.read_text(encoding="utf-8")
+        new_ftext = new_ftext if new_ftext.endswith("\n") else new_ftext + "\n"
+        _atomic_write(flow_path, new_ftext + row + "\n")
+        flow_row = row
+
+    return {"index_changed": index_changed, "flow_appended": flow_row is not None,
+            "flow_row": flow_row, "round_label": label}

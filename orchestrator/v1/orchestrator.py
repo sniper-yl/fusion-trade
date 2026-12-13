@@ -39,6 +39,7 @@ sys.path.insert(0, str(BASE))
 import safeio  # noqa: E402
 import sign_gate  # noqa: E402
 import state_map as sm  # noqa: E402
+import writeback  # noqa: E402  DS-DEV-320：close 写回索引状态与流水
 import three_read  # noqa: E402
 import v1bridge  # noqa: E402
 from safeio import V1_ROOT, v1_write  # noqa: E402
@@ -739,6 +740,23 @@ def cmd_sign(a) -> int:
         move_task(tid, "done", event="close_review_passed", extra=hist_extra,
                   set_fields={"pm_step": None})
         resolve_hold(tid)
+        # DS-DEV-320：close 成功后机械写回索引状态格「结案」+ 流水尾部追加一行。
+        # 写目标与三读同源（override 优先），夹具单绝不误写真实索引/流水。
+        # 写回失败 → hold 留痕 + 非零退出（不得「卡片 done 而索引未写」且静默 0）。
+        idx_path = Path(task["index_override"]) if task.get("index_override") \
+            else three_read.AUTHORITY["index"]
+        flow_dir = Path(task["flow_override"]) if task.get("flow_override") \
+            else three_read.AUTHORITY["flow"]
+        try:
+            writeback.writeback_close(tid, task["index_row"],
+                                     index_path=idx_path,
+                                     flow_path=flow_dir / writeback.FLOW_NAME,
+                                     round_label=getattr(a, "round", None), who=a.who)
+        except (writeback.WriteBackError, safeio.SafeWriteError, OSError) as e:
+            write_hold(task, "writeback_failed", [str(e)])
+            log_event(task=tid, event="close_writeback_failed", detail=str(e))
+            print(f"  ⛔ {tid}: 结案评审通过，但索引/流水写回失败：{e}（hold 已留，索引未写）")
+            return 1
         print(f"  ✅ {tid}: 结案评审通过（对照 R11 报告）→ done=结案（{a.reason}）")
         return 0
 
@@ -815,6 +833,8 @@ def main() -> int:
                    help="打回到指定节点（状态机确退，history who/reason/back_to 全量入）")
     s.add_argument("--verdict", default=None, choices=["pass", "fail"],
                    help="粗评判定（step=review 时）")
+    s.add_argument("--round", default=None,
+                   help="DS-DEV-320：写回流水依据回合覆盖（缺省 sign-close/<who>@<ISO8601>）")
     sub.add_parser("board")
     s = sub.add_parser("show")
     s.add_argument("--id", required=True)

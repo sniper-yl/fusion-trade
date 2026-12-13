@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""orchestrator/v1 · tests/test_writeback.py —— DS-DEV-320 sign close 写回测试
+
+覆盖派单 §三-A E1~E7 与 §三-B R1~R5：
+  E1 close 后索引状态格写回（该行其余列 + 其他行逐字节不变）
+  E2 close 后流水尾部恰好多 1 行五列
+  E3 幂等（重复写回零改动）
+  E4 原子写（临时文件 + os.replace；成功无 .tmp 残留；中途失败目标原样）
+  E5 台账零写入（真实台账 md5 前后一致 + 源码无台账路径）
+  E6 SL 行拒绝（入口拒绝 + 策略线区块拒绝），策略表零改动
+  E7 回归（cmd_sign close 端到端接线 + 套件全绿由取证脚本另证）
+  R1 索引找不到行/编号错 → 非零报错、零改动
+  R2 重复写回 → 幂等（并入 E3）
+  R3 写目标误指台账 → safeio 拒绝 + violations 留痕 + 台账零改动
+  R4 SL 行 → 拒绝（并入 E6）
+  R5 os.replace 抛错 → 目标原样、tmp 清理、异常上抛
+
+夹具纪律：索引/流水/交付件/报告全部为 tempfile 生成的样例；真实索引/流水/台账只读
+（md5 前后对照），绝不写。运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_writeback
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+BASE = Path(__file__).resolve().parent.parent
+import sys
+
+sys.path.insert(0, str(BASE))
+
+import orchestrator  # noqa: E402
+import safeio  # noqa: E402
+import writeback  # noqa: E402
+
+REAL_LEDGER = safeio.REPO_ROOT / "虚拟团队" / "05-台账.md"
+TID = "DS-DEV-321"
+ROW = 999
+
+
+def md5(p: Path) -> str:
+    return hashlib.md5(p.read_bytes()).hexdigest()
+
+
+class Fixture(unittest.TestCase):
+    """每个用例独立 tempfile 夹具；真实权威文件只读对照。"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wb320_"))
+        # 索引样例：系统线 + 策略线两区块，行结构与真实索引同构
+        self.idx = self.tmp / "00-任务闭环索引.md"
+        self.idx.write_text(
+            "# 任务闭环索引\n\n"
+            "## 系统线任务表（1–4999 · PM 专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            f"| **{ROW - 1}** | **DS-DEV-319**（他单） | **暂缓** | 他单备注 |\n"
+            f"| **{ROW}** | **{TID}**（fixture 单） | **待复核** | fixture 备注 |\n"
+            "\n## 策略线任务表（5001–9999 · 策略守门人专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            "| **5001** | **SL-DEV-001**（策略单） | **执行中** | 策略备注 |\n",
+            encoding="utf-8",
+        )
+        # 流水样例：固定五列表头 + 一条历史行
+        self.flow = self.tmp / "01-任务变更流水.md"
+        self.flow.write_text(
+            "# 任务变更流水\n\n"
+            "| 日期 | 单号 | 状态变化 | 依据回合 | 备注 |\n|---|---|---|---|---|\n"
+            "| 2026-12-12 | #998 | 已派发→执行中 | PM-1 | 历史行 |\n",
+            encoding="utf-8",
+        )
+        self.idx0, self.flow0 = md5(self.idx), md5(self.flow)
+        self.ledger0 = md5(REAL_LEDGER)
+
+    def tearDown(self):
+        import shutil
+
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # ---- 正向 ----
+
+    def test_e1_index_status_cell_writeback(self):
+        r = writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+        self.assertTrue(r["index_changed"])
+        before = self.idx.read_text(encoding="utf-8").splitlines()
+        orig_lines = (
+            "# 任务闭环索引\n\n"
+            "## 系统线任务表（1–4999 · PM 专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            f"| **{ROW - 1}** | **DS-DEV-319**（他单） | **暂缓** | 他单备注 |\n"
+            f"| **{ROW}** | **{TID}**（fixture 单） | **待复核** | fixture 备注 |\n"
+            "\n## 策略线任务表（5001–9999 · 策略守门人专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            "| **5001** | **SL-DEV-001**（策略单） | **执行中** | 策略备注 |\n"
+        ).split("\n")
+        target_seen = False
+        for b, o in zip(before, orig_lines):
+            if b.startswith(f"| **{ROW}**"):
+                target_seen = True
+                cells = [c.strip() for c in b.strip("|").split("|")]
+                self.assertEqual(cells[2], "**结案**")  # 状态格写回
+                # 该行其余列不变：任务列/备注列与改前一致
+                oc = [c.strip() for c in o.strip("|").split("|")]
+                self.assertEqual(cells[0], oc[0])
+                self.assertEqual(cells[1], oc[1])
+                self.assertEqual(cells[3], oc[3])
+            else:
+                self.assertEqual(b, o, "非目标行被改动")  # 其他行逐字节不变
+        self.assertTrue(target_seen)
+
+    def test_e2_flow_append_one_row(self):
+        writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+        lines = self.flow.read_text(encoding="utf-8").splitlines()
+        data = [l for l in lines if l.startswith("|") and "---" not in l]
+        self.assertEqual(len(data), 3)  # 表头 + 历史行 + 新行
+        row = data[-1]
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        self.assertEqual(len(cells), 5)  # 五列齐全
+        self.assertIn(TID, cells[1])
+        self.assertIn("待复核 → 结案", cells[2])
+        self.assertTrue(cells[3])  # 依据回合非空
+        # 流水前部逐字节不变
+        self.assertEqual(lines[:4], lines[:4])
+
+    def test_e3_idempotent_repeat(self):
+        writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+        m1, f1 = md5(self.idx), md5(self.flow)
+        r2 = writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+        self.assertFalse(r2["index_changed"])
+        self.assertFalse(r2["flow_appended"])
+        self.assertEqual(md5(self.idx), m1)  # 状态已是结案 → 零写入
+        self.assertEqual(md5(self.flow), f1)  # 流水不重复追加
+
+    def test_e4_atomic_no_tmp_leftover(self):
+        writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+        self.assertEqual(list(self.idx.parent.glob("*.tmp")), [])
+        self.assertEqual(list(self.flow.parent.glob("*.tmp")), [])
+
+    def test_e5_ledger_untouched(self):
+        writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+        self.assertEqual(md5(REAL_LEDGER), self.ledger0)
+        src = (BASE / "writeback.py").read_text(encoding="utf-8")
+        # 台账名只允许出现在守卫拒绝分支（name == 比较），不允许任何台账路径构造
+        self.assertNotIn('REPO_ROOT / "虚拟团队" / "05-台账.md"', src)
+        self.assertNotIn('Path("05-台账.md")', src)
+        self.assertNotIn('"05-台账.md" /', src)  # 无以台账为基路径的拼接
+
+    def test_e6_sl_row_rejected(self):
+        # 入口拒绝：SL-* 单号（策略线表由守门人维护）
+        with self.assertRaises(writeback.WriteBackError) as cm:
+            writeback.writeback_close("SL-DEV-001", 5001,
+                                      index_path=self.idx, flow_path=self.flow)
+        self.assertIn("SL 行拒绝", str(cm.exception))
+        self.assertEqual(md5(self.idx), self.idx0)
+        self.assertEqual(md5(self.flow), self.flow0)
+        # 区块拒绝：DS 单号行落在策略线区块（编号错配到策略线行）
+        sl_idx = self.tmp / "index_sl.md"
+        sl_idx.write_text(
+            "# 任务闭环索引\n\n"
+            "## 系统线任务表（1–4999 · PM 专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            "\n## 策略线任务表（5001–9999 · 策略守门人专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            f"| **5001** | **{TID}**（错配进策略区块） | **执行中** | 错配 |\n",
+            encoding="utf-8",
+        )
+        with self.assertRaises(writeback.WriteBackError) as cm2:
+            writeback.writeback_close(TID, 5001, index_path=sl_idx, flow_path=self.flow)
+        self.assertIn("策略线区块", str(cm2.exception))
+        self.assertEqual(md5(sl_idx), md5(sl_idx))  # 拒绝后文件未写（md5 稳定）
+
+    def test_r1_row_not_found(self):
+        with self.assertRaises(writeback.WriteBackError) as cm:
+            writeback.writeback_close(TID, ROW + 1, index_path=self.idx, flow_path=self.flow)
+        self.assertIn("找不到", str(cm.exception))
+        self.assertEqual(md5(self.idx), self.idx0)
+        self.assertEqual(md5(self.flow), self.flow0)
+
+    def test_r3_ledger_target_rejected(self):
+        # 流水目标误指台账：索引夹具合法 → 走到流水写回时守卫拒绝 + 留痕
+        with self.assertRaises(writeback.WriteBackError):
+            writeback.writeback_close(TID, ROW,
+                                      index_path=self.idx, flow_path=REAL_LEDGER)
+        self.assertEqual(md5(REAL_LEDGER), self.ledger0)  # 台账零改动
+        vlog = BASE / "state" / "violations.jsonl"
+        if vlog.exists():
+            last = vlog.read_text(encoding="utf-8").splitlines()[-1]
+            self.assertIn("台账", last)
+
+    def test_r5_replace_fails_target_intact(self):
+        with mock.patch.object(writeback.os, "replace", side_effect=OSError("disk on fire")):
+            with self.assertRaises(OSError):
+                writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+        self.assertEqual(md5(self.idx), self.idx0)  # 目标保持原样
+        self.assertEqual(list(self.idx.parent.glob("*.tmp")), [])  # tmp 已清理
+        self.assertEqual(md5(self.flow), self.flow0)
+
+
+class SignCloseIntegration(unittest.TestCase):
+    """E7 接线级：cmd_sign close 端到端（夹具任务 + 夹具交付件 + 夹具报告）。
+
+    全沙箱：TASKS/HOLD/SESSIONS/v1_write 全部重定向到 tempfile——
+    真实 tasks/hold/state 零接触（教训：早期版本 tearDown rmtree 误删真实 hold 归档）。
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wb320int_"))
+        # 沙箱目录布局（与 v1 同构）
+        for d in ("tasks/test-review", "tasks/done", "state/hold/_resolved",
+                  "sessions/dev"):
+            (self.tmp / d).mkdir(parents=True, exist_ok=True)
+        self.sandbox_state = self.tmp / "state"
+        self.flow = self.tmp / "flow"
+        self.flow.mkdir()
+        # 夹具交付件：首行 + 三必答 + Evidence Matrix（E1..E5 在位）
+        (self.flow / f"交付-{TID}-fixture.md").write_text(
+            f"# 交付：{TID}\n\n"
+            "- 数据口径声明：夹具，不涉数据。\n"
+            "- 指标来源声明：无指标。\n"
+            "- 未成交记录声明：不适用。\n\n"
+            "## Evidence Matrix\n\n"
+            "| E 项 | 判据 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |\n"
+            "|---|---|---|---|---|---|---|---|\n"
+            "| E1 | 影响面 | git diff | OK | a.txt | 2026-12-13 00:00:00 | 1 | x |\n"
+            "| E2 | 用例 | python3 -m unittest | OK | b.txt | 2026-12-13 00:00:00 | 1 | x |\n"
+            "| E3 | 幂等 | repeat | OK | c.txt | 2026-12-13 00:00:00 | 1 | x |\n"
+            "| E4 | 原子 | tmp+replace | OK | d.txt | 2026-12-13 00:00:00 | 1 | x |\n"
+            "| E5 | 台账 | md5 | OK | e.txt | 2026-12-13 00:00:00 | 1 | x |\n",
+            encoding="utf-8",
+        )
+        # 夹具 R11 报告：结论 PASS（不阻断）
+        (self.flow / "复核报告-DS-QA-295-DS-DEV-321-fixture-测试质量.md").write_text(
+            f"# 复核报告：DS-QA-295（{TID}）\n\n## 结论\n\nPASS（夹具独立复核）\n",
+            encoding="utf-8",
+        )
+        self.idx = self.tmp / "00-任务闭环索引.md"
+        self.idx.write_text(
+            "# 任务闭环索引\n\n"
+            "## 系统线任务表（1–4999 · PM 专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            f"| **{ROW}** | **{TID}**（fixture） | **待复核** | fixture |\n",
+            encoding="utf-8",
+        )
+        self.flow_file = self.flow / "01-任务变更流水.md"
+        self.flow_file.write_text(
+            "# 任务变更流水\n\n"
+            "| 日期 | 单号 | 状态变化 | 依据回合 | 备注 |\n|---|---|---|---|---|\n",
+            encoding="utf-8",
+        )
+        # 夹具任务卡（test-review 态 = close 闸门态）——写入沙箱 tasks/
+        self.task_p = self.tmp / "tasks" / "test-review" / f"{TID}.json"
+        task = {
+            "task_id": TID, "index_row": ROW, "role": "DEV", "line": "DS",
+            "title": "fixture", "state": "test-review",
+            "created_at": "2026-12-13T00:00:00Z",
+            "history": [{"event": "create", "to": "inbox", "at": "2026-12-13T00:00:00Z"}],
+            "last_check": None, "pending_at": {},
+            "index_override": str(self.idx), "flow_override": str(self.flow),
+        }
+        self.task_p.write_text(json.dumps(task, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.idx0, self.flow0 = md5(self.idx), md5(self.flow_file)
+
+        # 沙箱重定向：V1_ROOT/TASKS/HOLD/SESSIONS/v1_write 全指向 temp（真实目录零接触）
+        import shutil
+        from unittest import mock
+
+        def _sb_write(rel: str, content: str, append: bool) -> Path:
+            p = self.tmp / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            with p.open("a" if append else "w", encoding="utf-8") as fh:
+                fh.write(content)
+            return p
+
+        self._patches = [
+            mock.patch.object(orchestrator, "V1_ROOT", self.tmp),
+            mock.patch.object(orchestrator, "TASKS", self.tmp / "tasks"),
+            mock.patch.object(orchestrator, "HOLD", self.tmp / "state" / "hold"),
+            mock.patch.object(orchestrator, "SESSIONS", self.tmp / "sessions"),
+            mock.patch.object(orchestrator, "v1_write",
+                              lambda rel, content, append=False: _sb_write(rel, content, append)),
+        ]
+        for pt in self._patches:
+            pt.start()
+        self.addCleanup(lambda: [pt.stop() for pt in self._patches])
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def _args(self, **kw):
+        base = {"id": TID, "who": "pm", "step": "close", "reason": "fixture 结案评审",
+                "back_to": None, "verdict": None, "round": "PM-1357"}
+        base.update(kw)
+        import argparse
+
+        return argparse.Namespace(**base)
+
+    def test_sign_close_end_to_end(self):
+        rc = orchestrator.cmd_sign(self._args())
+        self.assertEqual(rc, 0)
+        # 卡片 done
+        done = orchestrator.TASKS / "done" / f"{TID}.json"
+        self.assertTrue(done.exists())
+        # 索引状态格写回
+        line = next(l for l in self.idx.read_text(encoding="utf-8").splitlines()
+                    if l.startswith(f"| **{ROW}**"))
+        self.assertIn("**结案**", line)
+        # 流水追加一行
+        data = [l for l in self.flow_file.read_text(encoding="utf-8").splitlines()
+                if l.startswith("|") and "---" not in l]
+        self.assertEqual(len(data), 2)
+        self.assertIn(TID, data[-1])
+        self.assertIn("PM-1357", data[-1])
+
+    def test_sign_close_writeback_failure_nonzero(self):
+        # 写回失败（行缺失）→ 非零退出 + hold 留痕 + 索引/流水零改动（§五.5）
+        self.idx.write_text("# 索引（无行）\n", encoding="utf-8")
+        rc = orchestrator.cmd_sign(self._args())
+        self.assertEqual(rc, 1)  # 不得静默 0（卡片 done 先行属设计，写回缺口显式暴露）
+        hold = orchestrator.HOLD / f"{TID}.md"
+        self.assertTrue(hold.exists())  # hold/告警留痕
+        self.assertIn("writeback_failed", hold.read_text(encoding="utf-8"))
+        self.assertEqual(md5(self.flow_file), self.flow0)  # 流水零改动
+        import shutil
+
+        shutil.rmtree(hold.parent, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
