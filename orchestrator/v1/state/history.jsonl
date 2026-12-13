@@ -2223,3 +2223,535 @@
 {"at": "2026-12-12T19:45:03Z", "task": "DS-DEV-305", "event": "pending_feed", "stage": "dev"}
 {"at": "2026-12-12T19:45:03Z", "task": "DS-DEV-306", "event": "pending_feed", "stage": "dev"}
 {"at": "2026-12-12T19:45:04Z", "task": "DS-DEV-307", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-12T19:50:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T19:55:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:00:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:00:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:05:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:05:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:05:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:10:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:10:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:10:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:15:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:15:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:15:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:15:02Z", "task": "DS-DEV-304", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-12T20:15:02Z", "task": "DS-DEV-304", "event": "hold_resolved"}
+{"at": "2026-12-12T20:15:02Z", "task": "DS-DEV-305", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-12T20:15:02Z", "task": "DS-DEV-305", "event": "hold_resolved"}
+{"at": "2026-12-12T20:20:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:20:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:20:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:20:04Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:20:04Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:25:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:25:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:25:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:25:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:30:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:30:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:30:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:30:03Z", "task": "DS-DEV-306", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-12T20:30:03Z", "task": "DS-DEV-306", "event": "hold_resolved"}
+{"at": "2026-12-12T20:30:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:30:04Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:35:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:35:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:35:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:35:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:40:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:40:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:40:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:40:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:45:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:45:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:45:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:45:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:45:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:50:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:50:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:50:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:50:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:55:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T20:55:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T20:55:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T20:55:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T20:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:00:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:00:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:00:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:00:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:05:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:05:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:05:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:05:02Z", "task": "DS-DEV-307", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-12T21:05:02Z", "task": "DS-DEV-307", "event": "hold_resolved"}
+{"at": "2026-12-12T21:05:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:10:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:10:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:10:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:10:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:15:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:15:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:15:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:15:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:15:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:15:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:20:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:20:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:20:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:20:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:20:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:20:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:20:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:25:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:25:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:25:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:25:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:25:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:30:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:30:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:30:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:30:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:30:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:30:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:30:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:35:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:35:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:35:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:35:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:35:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:40:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:40:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:40:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:40:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:40:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:45:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:45:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:45:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:45:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:45:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:45:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:45:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:50:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:50:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:50:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:50:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:55:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T21:55:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T21:55:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T21:55:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:55:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T21:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:00:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:00:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:00:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:00:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:00:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:05:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:05:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:05:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:05:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:05:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:10:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:10:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:10:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:10:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:15:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:15:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:15:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:15:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:15:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:15:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:20:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:20:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:20:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:20:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:20:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:20:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:20:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:25:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:25:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:25:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:25:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:25:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:25:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:30:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:30:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:30:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:30:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:30:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:30:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:30:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:35:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:35:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:35:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:35:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:35:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:40:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:40:01Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:40:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:40:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:40:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:40:02Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:40:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:45:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:45:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:45:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:45:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:45:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:45:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:50:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:50:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:50:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:50:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:55:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T22:55:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T22:55:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T22:55:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T22:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:00:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:00:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:00:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:00:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:00:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:00:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:00:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:05:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:05:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:05:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:05:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:05:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:10:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:10:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:10:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:10:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:15:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:15:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:15:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:15:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:15:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:15:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:20:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:20:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:20:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:20:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:20:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:20:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:20:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:25:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:25:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:25:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:25:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:25:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:30:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:30:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:30:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:30:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:30:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:30:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:30:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:35:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:35:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:35:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:35:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:35:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:40:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:40:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:40:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:40:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:40:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:40:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:45:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:45:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:45:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:45:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:45:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:45:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:50:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:50:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:50:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:50:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:55:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-12T23:55:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-12T23:55:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-12T23:55:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-12T23:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:00:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:00:01Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:00:01Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:00:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:00:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:00:02Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:00:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:05:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:05:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:05:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:05:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:05:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:05:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:10:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:10:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:10:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:10:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:15:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:15:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:15:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:15:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:15:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:15:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:20:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:20:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:20:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:20:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:20:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:20:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:20:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:25:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:25:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:25:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:25:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:25:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:25:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:30:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:30:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:30:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:30:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:30:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:30:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:30:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:35:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:35:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:35:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:35:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:35:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:40:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:40:03Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:40:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:40:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:40:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:40:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:45:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:45:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:45:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:45:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:45:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:45:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:50:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:50:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:50:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:50:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:55:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T00:55:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T00:55:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T00:55:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:55:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:55:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T00:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:00:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:00:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:00:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:00:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:00:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:05:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:05:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:05:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:05:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:05:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:05:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:10:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:10:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:10:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:10:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:10:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:15:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:15:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:15:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:15:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:15:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:15:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:20:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:20:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:20:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:20:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:20:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:20:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:20:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:25:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:25:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:25:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:25:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:25:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:30:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:30:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:30:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:30:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:30:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:30:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:30:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:35:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:35:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:35:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:35:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:35:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:35:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:35:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:40:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:40:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:40:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:40:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:40:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:40:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:40:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:45:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:45:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:45:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:45:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:45:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:45:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:45:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:50:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:50:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:50:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:50:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:50:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:50:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:50:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:55:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T01:55:01Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T01:55:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T01:55:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:55:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:55:02Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T01:55:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:00:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T02:00:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T02:00:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T02:00:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:00:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:00:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:00:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:05:01Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T02:05:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T02:05:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T02:05:02Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:05:02Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:05:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:05:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:10:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T02:10:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T02:10:03Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T02:10:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:10:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:10:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:10:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:13:15Z", "task": "DS-DEV-311", "event": "create", "index_row": 637}
+{"at": "2026-12-13T02:13:15Z", "task": "DS-DEV-312", "event": "create", "index_row": 638}
+{"at": "2026-12-13T02:13:16Z", "task": "DS-DEV-311", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-13T02:13:16Z", "task": "DS-DEV-311", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-13T02:13:17Z", "task": "DS-DEV-312", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-13T02:13:17Z", "task": "DS-DEV-312", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-13T02:15:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T02:15:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T02:15:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T02:15:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:15:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:15:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:15:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:20:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T02:20:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T02:20:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T02:20:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:20:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:20:04Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:20:04Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:25:02Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-077 · 2026-12-13 · DS-DEV-308 交付（因子表现表返工·按因子聚合 + 研究结论列放开 · PASS）"]}
+{"at": "2026-12-13T02:25:02Z", "task": "DS-DEV-309", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-078 · 2026-12-13 · DS-DEV-309 交付（看板三个二级页签空页修复 · PASS_WITH_CAVEA）"]}
+{"at": "2026-12-13T02:25:02Z", "task": "DS-DEV-310", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-079 · 2026-12-13 · DS-DEV-310 交付（板块资金流 TOP 接线与失实文案更正 · PASS_WIT）"]}
+{"at": "2026-12-13T02:25:03Z", "task": "DS-DEV-304", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:25:03Z", "task": "DS-DEV-305", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:25:03Z", "task": "DS-DEV-306", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-13T02:25:03Z", "task": "DS-DEV-307", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
