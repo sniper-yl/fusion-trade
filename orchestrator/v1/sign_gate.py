@@ -81,6 +81,9 @@ def gate_three_rejects(*, state: str, line: str, who: str,
     # C2：打回（--back-to）必须带 reason
     if back_to and not (reason or "").strip():
         return 2, "⛔ 闸门三拒：打回无 reason（--reason 必填）——拒绝打回"
+    # DS-DEV-311：--back-to 白名单校验
+    if back_to and back_to not in ('dev', 'test', 'check'):
+        return 2, f"⛔ 闸门三拒：--back-to 非法值 {back_to}（仅允许 dev|test|check）——拒绝打回"
     # C3：单不在闸门态
     if state == "done":
         return 2, f"⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"
