@@ -1,0 +1,47 @@
+# orchestrator/v1 · config/agents.yaml —— 角色 → 推送面适配器链（DS-DEV-316，设计 §4.4）
+# 规则：
+#   1. 按顺序尝试，首个成功即止；链尾自动追加 fallback（缺省 fs_queue，永远可用的文件队列）。
+#   2. session 只允许 ${ENV_NAME} 形式——真实会话 ID 由启动环境注入，或经崩溃重绑后
+#      写入运行时注册表 orchestrator/v1/state/agents_runtime.json（读取优先级：注册表 > 本文件）。
+#   3. 密钥/令牌永不入本文件（不变量 5）；出现字面 token 会被加载器判非法并告警。
+#   4. 换平台 = 改本文件 + 重启定时任务，不改代码（纲领 03 §八）。
+# 未注册的类型会被实例化为「未实现占位」（投递恒失败→链式降级），真实实现归后续单（DS-DEV-317/318）。
+
+roles:
+  pm:
+    adapters:
+      - {type: zcode_app, session: "${FT_PM_SESSION}"}
+      - {type: fs_queue}
+  dev:
+    adapters:
+      - {type: zcode_app, session: "${FT_DEV_SESSION}"}
+      - {type: fs_queue}
+  qa:
+    adapters:
+      - {type: zcode_app, session: "${FT_QA_SESSION}"}
+      - {type: fs_queue}
+  ar:
+    adapters:
+      - {type: zcode_app, session: "${FT_AR_SESSION}"}
+      - {type: fs_queue}
+  de:
+    adapters:
+      - {type: zcode_app, session: "${FT_DE_SESSION}"}
+      - {type: fs_queue}
+  guardian:
+    adapters:
+      - {type: zcode_app, session: "${FT_GUARDIAN_SESSION}"}
+      - {type: fs_queue}
+  supervisor:
+    adapters:
+      - {type: zcode_app, session: "${FT_SUPERVISOR_SESSION}"}
+      - {type: fs_queue}
+
+fallback: fs_queue
+
+wakeup:
+  repeat_sec: 900           # 同一 (单, 阶段) 首次唤醒后 15 分钟内不重复
+  backoff: 2                # 第 2 次 30 分钟，之后按退避
+  max_wakes: 3              # 达到次数停止催促并转升级事件
+  upgrade_after_min: 45     # 唤醒后 45 分钟无状态变化 → 升级事件
+  digest_sec: 10800         # 已升级单每 3 小时按线汇总一次
