@@ -1,7 +1,7 @@
 # HOLD：DS-DEV-307（索引 #631）
 
-- 时间：2026-12-13T05:20:04Z｜类型：await_done
+- 时间：2026-12-13T06:40:03Z｜类型：await_sign
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- PENDING 已投（test），执行方 DONE 未落盘——停在 test，绝不伪造
+- 闸门态 test-review（子步 close）未签字 → advance 拒绝推进；须 pm 执行 sign 后才可过闸（DS-DEV-054 E1，骨架不代签）
