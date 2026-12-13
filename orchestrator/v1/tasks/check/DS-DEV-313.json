@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DEV-313",
+  "index_row": 640,
+  "role": "DEV",
+  "line": "DS",
+  "title": "心跳入库与前置检查去旧目录引用",
+  "state": "check",
+  "created_at": "2026-12-13T02:51:46Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-13T02:51:46Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-13T02:51:47Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T02:51:47Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1797130307.4992487
+  }
+}
