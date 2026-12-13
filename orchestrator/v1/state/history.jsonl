@@ -3806,3 +3806,15 @@
 {"at": "2026-12-13T13:29:05Z", "task": "DS-DEV-316", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-13T13:29:06Z", "task": "DS-DEV-316", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1350 · 2026-12-13 · 自流转适配层分解：DS-DEV-316 派单（M1+M2））"]}
 {"at": "2026-12-13T13:30:02Z", "task": "DS-DEV-316", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1350 · 2026-12-13 · 自流转适配层分解：DS-DEV-316 派单（M1+M2））"]}
+{"at": "2026-12-13T15:33:47Z", "task": "DS-DEV-316", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-13T15:33:47Z", "task": "DS-DEV-316", "event": "hold_resolved"}
+{"at": "2026-12-13T15:35:02Z", "task": "DS-DEV-316", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T15:36:53Z", "task": "DS-DEV-316", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审 PASS：R11 DS-QA-291 报告 PASS（mtime 23:32 晚于 PENDING 13:29Z，首屏含产出会话：测试/质量）；PM 亲跑当前 HEAD 干净 worktree：git apply OK、41/41 新用例 OK、核心六文件+proto diff=0；交付件返工后 validate_evidence_matrix=(True,[])、patch MD5 8d6c561e… 未变；红线 0、CAVEAT 0（L1 基线既有失败已登记另派）", "back_to": null}
+{"at": "2026-12-13T15:36:53Z", "task": "DS-DEV-316", "event": "hold_resolved"}
+{"at": "2026-12-13T15:37:04Z", "task": "DS-DEV-316", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 done（结案）vs 索引「待复核」——视为漂移，停单"]}
+{"at": "2026-12-13T15:37:36Z", "task": "DS-DEV-316", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1351 · 2026-12-13 · DS-DEV-316 粗评 PASS（受理+派 R11 DS-QA-291））"]}
+{"at": "2026-12-13T16:21:03Z", "task": "DS-DEV-320", "event": "create", "index_row": 648}
+{"at": "2026-12-13T16:21:21Z", "task": "DS-DEV-320", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1356 · 2026-12-13 · DS-DEV-320 派单（骨架 sign close 写回索引状态与流水））"]}
+{"at": "2026-12-13T16:21:58Z", "task": "DS-DEV-320", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-13T16:21:58Z", "task": "DS-DEV-320", "event": "hold_resolved"}
+{"at": "2026-12-13T16:21:58Z", "task": "DS-DEV-320", "event": "pending_feed", "stage": "test"}
