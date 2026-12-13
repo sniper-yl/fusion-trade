@@ -84,6 +84,8 @@ export const BacktestView: React.FC = () => {
   const [equity, setEquity] = useState<BacktestEquityResp | null>(null);
   const [trades, setTrades] = useState<BacktestTradesResp | null>(null);
   const [signalsData, setSignalsData] = useState<any>(null);
+  // DS-DEV-306：参数敏感性网格（只读消费 /api/backtest/parameter-grid；单一来源，无 config.param_scan 死路径）
+  const [paramGrid, setParamGrid] = useState<any>(null);
   const [simRuns, setSimRuns] = useState<any>(null);
   const [simTradeLog, setSimTradeLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -91,7 +93,7 @@ export const BacktestView: React.FC = () => {
   const [benchmarkKline, setBenchmarkKline] = useState<{ trade_date: string; close: number }[]>([]);
   const [sigFilter, setSigFilter] = useState<string>('all');
   // DS-DEV-087：行点击/图点击 → 明细弹窗；个股行复用全局抽屉
-  const [detail, setDetail] = useState<null | { kind: 'year' | 'month' | 'latency'; title: string; row?: any }>(null);
+  const [detail, setDetail] = useState<null | { kind: 'year' | 'month' | 'latency' | 'param'; title: string; row?: any }>(null);
   const openStock = (code?: string | null) => {
     if (code) dispatch({ type: 'SELECT_STOCK', code, source: 'table' });
   };
@@ -121,6 +123,8 @@ export const BacktestView: React.FC = () => {
         setEquity(e); setTrades(t);
         void loadBench('sh000852');
         api.signals().then(setSignalsData).catch(() => setSignalsData(null));
+        // DS-DEV-306：参数扫描网格并行拉取（available=false / 失败 → 空态，禁示意值）
+        api.backtestParameterGrid().then(setParamGrid).catch(() => setParamGrid(null));
         api.runs().then(setSimRuns).catch(() => setSimRuns(null));
         api.trades().then((r) => setSimTradeLog(r.items ?? [])).catch(() => setSimTradeLog([]));
       } finally {
@@ -185,13 +189,28 @@ export const BacktestView: React.FC = () => {
   // ============ perf：回测绩效与参数 ============
   const renderPerf = () => {
     const benchName = BENCH_OPTIONS.find((b) => b.value === benchmarkCode)?.label ?? benchmarkCode;
-    // DS-DEV-086R：参数扫描网格（topN × 止损线 → 年化%）。端点由 DS-DE-288 补，未到位即空数组 → 空态「—」，禁示意值
-    const paramRows: { topN: number; stop: number; annual: number }[] = (config as any)?.param_scan ?? [];
-    const topNLabels = [...new Set(paramRows.map((r) => String(r.topN)))];
-    const stopLabels = [...new Set(paramRows.map((r) => `${r.stop}%`))];
-    const paramData: [number, number, number][] = paramRows.map((r) => [
-      topNLabels.indexOf(String(r.topN)), stopLabels.indexOf(`${r.stop}%`), Number(r.annual),
-    ]);
+    // DS-DEV-306：参数扫描网格（x=止损线 / y=topN / 值=年化%）——数值全部来自 /api/backtest/parameter-grid，单来源
+    const grid = paramGrid?.available ? paramGrid : null;
+    const stopLabels: string[] = grid?.x_axis_labels ?? [];
+    const topNLabels: string[] = (grid?.y_axis ?? []).map((v: number) => String(v));
+    const paramItems: any[] = grid?.items ?? [];
+    const paramData: [number, number, number][] = paramItems
+      .filter((it: any) => it.annual_return_pct != null)
+      .map((it: any) => [stopLabels.indexOf(`${it.stop_loss_pct}%`), topNLabels.indexOf(String(it.top_n)), Number(it.annual_return_pct)]);
+    // 色阶范围取真实极值（让 20 格深浅可辨；不改数值）
+    const paramRange: [number, number] | undefined = paramData.length
+      ? [Math.min(...paramData.map((d) => d[2])), Math.max(...paramData.map((d) => d[2]))]
+      : undefined;
+    // E4 点击切片：反查该格真实 item（top_n + 止损档）
+    const onPheatReady = (chart: any) => {
+      chart.off('click');
+      chart.on('click', (ev: any) => {
+        const yi = ev?.value?.[1]; const xi = ev?.value?.[0];
+        const topN = Number(topNLabels[yi]); const stop = stopLabels[xi];
+        const item = paramItems.find((it: any) => Number(it.top_n) === topN && `${it.stop_loss_pct}%` === stop);
+        if (item) setDetail({ kind: 'param', title: `参数切片 · topN=${item.top_n} · 止损 ${item.stop_loss_pct}%`, row: item });
+      });
+    };
     // 分年度与基准对比（6 列）：策略年收益=heatmap 连乘；基准年收益=benchmarkKline 年首末；回撤=年内 equity 峰谷；笔数=entry_date 年计（普通计算——render 函数内禁用 hooks）
     const curve = equity?.equity_curve ?? [];
     const yearRows = heatmap.map((h) => {
@@ -336,19 +355,34 @@ export const BacktestView: React.FC = () => {
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'calc(8px * var(--density))' }}>
-          {/* 参数敏感性（pheat 实例：参数扫描数据无端点，如实空态） */}
-          <Card size="small" title="参数敏感性" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>topN × 止损线 → 年化%</span>}>
+          {/* 参数敏感性（pheat 实例：消费 /api/backtest/parameter-grid 真实扫描网格；x=止损线 y=topN 值=年化%） */}
+          <Card
+            size="small"
+            title="参数敏感性"
+            extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>止损线 × topN → 年化%（点格看切片）</span>}
+          >
             <LazyChart
               dataKey="bt:perf:pheat"
               height={220}
-              emptyText="—（参数敏感性需参数扫描回测数据，当前无端点；禁照抄原型示意值）"
-              buildOption={() => buildHeatmapOption({
-                data: paramData,
-                xLabels: topNLabels,
-                yLabels: stopLabels,
-                name: '年化%',
-                tooltipUnit: '%',
-              })}
+              emptyText="参数扫描数据不可用（接口 available=false 或请求失败）——如实空态，禁 mock"
+              onChartReady={onPheatReady}
+              buildOption={() => {
+                const base = buildHeatmapOption({
+                  data: paramData,
+                  xLabels: stopLabels,
+                  yLabels: topNLabels,
+                  name: '年化%',
+                  tooltipUnit: '%',
+                }) as any;
+                if (!base || !paramRange) return base;
+                // 色阶按真实极值（20 格深浅可辨），不改任何数值
+                return { ...base, visualMap: { ...(base.visualMap ?? {}), min: paramRange[0], max: paramRange[1] } };
+              }}
+            />
+            <Note
+              text={grid
+                ? `统计窗口 ${grid.start ?? DSH} ~ ${grid.end ?? DSH} · ${grid.count ?? DSH} 格 · ${grid.verification_status ?? ''}${grid.caveat ? ` · ${grid.caveat}` : ''}`
+                : '统计窗口与口径：接口未返回（如实标注）'}
             />
           </Card>
 
@@ -554,6 +588,23 @@ export const BacktestView: React.FC = () => {
               ]}
             />
             <Note text="月度收益=equity_curve 月末净值环比；年度策略收益=月度连乘，基准=同窗指数首末。" />
+          </div>
+        )}
+        {detail?.kind === 'param' && (
+          <div>
+            <SgGrid cols={3} items={[
+              { k: 'topN', v: detail.row?.top_n ?? DSH },
+              { k: '止损线', v: detail.row?.stop_loss_pct != null ? `${detail.row.stop_loss_pct}%` : DSH },
+              { k: '年化收益', v: detail.row?.annual_return_pct != null ? `${Number(detail.row.annual_return_pct).toFixed(2)}%` : DSH },
+              { k: '最大回撤', v: detail.row?.max_drawdown != null ? fmtPct(detail.row.max_drawdown, 1) : DSH },
+              { k: '夏普', v: detail.row?.sharpe != null ? Number(detail.row.sharpe).toFixed(3) : DSH },
+              { k: '笔数', v: detail.row?.n_trades ?? DSH },
+              { k: '触发止损笔数', v: detail.row?.n_stop_loss_trades ?? DSH },
+              { k: '窗口', v: [paramGrid?.start, paramGrid?.end].filter(Boolean).join(' ~ ') || DSH },
+              { k: '口径', v: paramGrid?.verification_status ?? DSH },
+            ]} />
+            {paramGrid?.caveat ? <Note text={`口径说明：${paramGrid.caveat}`} /> : null}
+            <Note text="数值取自 /api/backtest/parameter-grid 同一条 item；止损按日收盘口径，网格真实但未做生产校准。" />
           </div>
         )}
         {detail?.kind === 'month' && (

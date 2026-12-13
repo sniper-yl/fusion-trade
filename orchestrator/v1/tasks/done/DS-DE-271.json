@@ -37,11 +37,11 @@
     }
   ],
   "last_check": {
-    "at": "2026-12-05T07:14:47Z",
+    "at": "2026-12-13T06:00:06Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "复核通过"
+    "index_word": "结案"
   },
   "pending_at": {
     "dev": 1796454352.861158

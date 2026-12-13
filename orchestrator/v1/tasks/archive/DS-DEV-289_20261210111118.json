@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DEV-289",
+  "index_row": 606,
+  "role": "DEV",
+  "line": "DS",
+  "title": "数据新鲜度图表仪表盘（DataView.tsx，前端）",
+  "state": "pm-review",
+  "created_at": "2026-12-10T02:03:20Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:03:20Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:05:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-10T10:45:51Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T11:00:01Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T11:10:44Z",
+      "who": "pm",
+      "reason": "PM-1268 受理签核：交付件已落盘(25595B)、三必答齐全(数据口径:未动清洗/填充/派生;指标来源:未动指标计算/不走indicators/不新增第二套;未成交未执行:不涉及回测信号下单逐条为空)、E1~E6自查全PASS+R1~R5反例全过、取证7件非零(BUILD_EXIT=0/18pass0fail/console=0/pageerror=0)、落点已纠偏DataView.tsx(状态指示器+甘特+趋势+矩阵折叠,DashboardView已迁出注释)、可复跑脚本evidence_289_freshness.mjs在位;派单件未改",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T11:10:01Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796899551.536102
+  },
+  "pm_step": "review"
+}

@@ -180,6 +180,34 @@ export const api = {
       ? get<PanoramaResp>(`/api/panorama?code=${encodeURIComponent(code.trim())}`)
       : Promise.resolve(null),
   marketBreadth: () => get<MarketBreadthResp>('/api/market/breadth'),
+  // DS-DEV-308：因子表现（研究视图）——按因子聚合的最新一条截面 IC 记录；只读，不构成 gate 判据
+  factorsPerformance: () =>
+    get<{
+      count: number;
+      as_of: string | null;
+      caliber_note: string;
+      source: string;
+      verification_status: string;
+      items: {
+        id: number;
+        factor: string;
+        ts: string | null;
+        ic: number | null;
+        rankic: number | null;
+        icir: number | null;
+        t_value: number | null;
+        ic_win_rate: number | null;
+        monotonicity: string | null;
+        n_samples: number | null;
+        window_end: string | null;
+        decision_date: string | null;
+        source: string | null;
+        evaluation_method: string | null;
+        level_tag: string | null;
+        holding_period: string | null;
+        passed: number | null;
+      }[];
+    }>('/api/factors/performance'),
   marketIndices: () => get<MarketIndicesResp>('/api/market/indices'),
   // DS-DEV-086：全A涨跌幅 8 档分布（最新两交易日实算；prev 缺失如实剔除）
   marketDist: () =>
@@ -345,7 +373,8 @@ export const api = {
         key: string;
         title: string;
         desc: string;
-        subs: { key: string; label: string }[];
+        // DS-DEV-309：可选定位元数据（后端注册表声明；前端不写死映射）
+        subs: { key: string; label: string; anchor_sub?: string; anchor_target?: string }[];
       }[];
       verification_status: string;
     }>('/api/nav/modules'),
@@ -355,6 +384,28 @@ export const api = {
   backtestEquity: (runId: string) => get<BacktestEquityResp>(`/api/backtest/equity?run_id=${encodeURIComponent(runId)}`),
   backtestTrades: (runId: string) => get<BacktestTradesResp>(`/api/backtest/trades?run_id=${encodeURIComponent(runId)}`),
   backtestUnfilled: (runId: string) => get<BacktestUnfilledResp>(`/api/backtest/unfilled?run_id=${encodeURIComponent(runId)}`),
+  // DS-DEV-306：参数敏感性网格（只读消费既有端点；数值全部来自接口，禁示意值）
+  backtestParameterGrid: () =>
+    get<{
+      available: boolean;
+      count: number;
+      x_axis_labels: string[];
+      y_axis: number[];
+      value: string;
+      start: string;
+      end: string;
+      caveat?: string | null;
+      verification_status: string;
+      items: {
+        top_n: number;
+        stop_loss_pct: number;
+        annual_return_pct: number | null;
+        max_drawdown: number | null;
+        sharpe: number | null;
+        n_trades: number | null;
+        n_stop_loss_trades: number | null;
+      }[];
+    }>('/api/backtest/parameter-grid'),
   backtestReplay: (runId: string) => get<BacktestReplayResp>(`/api/backtest/replay?run_id=${encodeURIComponent(runId)}`),
   // DS-DEV-067：基准指数日线（index_benchmark 只读，基准叠加用）
   indexBenchmark: (code: string) =>

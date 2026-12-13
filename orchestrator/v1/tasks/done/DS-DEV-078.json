@@ -1,0 +1,80 @@
+{
+  "task_id": "DS-DEV-078",
+  "index_row": 594,
+  "role": "DEV",
+  "line": "DS",
+  "title": "最高级取回合主语归属修复",
+  "state": "done",
+  "created_at": "2026-12-08T03:56:40Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T03:56:40Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T04:30:52Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T05:14:16Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T05:14:16Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T05:14:35Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件首行 # 交付 + 三必答齐全（validate_deliverable=(True,[])），执行方 DONE 回执校验通过（sessions/dev/ 自落盘，role 与目录一致）；PM 独立复验 270/271 evidence=4、AR-070=5、五免单 exempt=True、31 测全过",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-08T05:20:56Z",
+      "who": "pm",
+      "reason": "粗评 PASS：§三-A 五项 PM 本机重跑全复现（270/271 evidence=4、AR-070=5、五免单 exempt=True、31 测全过）；§三-B 四反例独立确认（含 R3 不凑绿灯）；判据实现为确定性文本函数、peak 与 evidence 分离设计正确；授权面零越界。粗评不采信为独立结论，R11 必派 DS-QA-240",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-08T05:20:56Z",
+      "who": "pm",
+      "reason": "派 R11 DS-QA-240：改判定层算法且影响全表 HOLD 判定，属 R11 适用范围，独立复核报告为结案前置",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-08T06:10:26Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-08T06:10:40Z",
+      "who": "pm",
+      "reason": "R11 DS-QA-240 PASS_WITH_CAVEAT（CAVEAT 均非退回级：E4 前提已变属正确结果、079 并行改动不计入）；结案回合 PM-1130（预取号）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T06:00:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796705879.6148996,
+    "test": 1796707256.9739673
+  },
+  "pm_step": null
+}

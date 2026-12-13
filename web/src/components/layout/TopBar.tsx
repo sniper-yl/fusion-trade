@@ -23,7 +23,7 @@ export const TopBar: React.FC = () => {
   // 搜索弹窗（接 StockSearch；无 mock 数据，消费 /api/universe 真实检索）
   const [searchOpen, setSearchOpen] = useState(false);
   // DS-DEV-072 #1：MODULES 后端返回（与 Sidebar 同源；二级 Tab 按 activeModule 动态渲染）
-  const [modules, setModules] = useState<{ key: string; title: string; subs: { key: string; label: string }[] }[]>([]);
+  const [modules, setModules] = useState<{ key: string; title: string; subs: { key: string; label: string; anchor_sub?: string; anchor_target?: string }[] }[]>([]);
   useEffect(() => {
     api.navModules().then((r) => setModules(r.modules ?? [])).catch(() => setModules([]));
   }, []);
@@ -157,12 +157,18 @@ export const TopBar: React.FC = () => {
               role="tab"
               aria-selected={state.activeSub === s.key}
               className={`nav-tab ${state.activeSub === s.key ? 'active' : ''}`}
-              onClick={() => dispatch({
-                type: 'SET_NAV',
-                module: activeModuleDef?.key ?? state.activeModule,
-                sub: s.key,
-                view: (SUB_VIEW[s.key] ?? 'dashboard') as any,
-              })}
+              onClick={() => {
+                // DS-DEV-309：带定位元数据的页签（后端注册表声明）→ 切到 anchor_sub 页并带定位目标；
+                // 不带元数据的页签行为不变（sub 仍为自身 key，anchor=null）
+                const targetSub = s.anchor_sub ?? s.key;
+                dispatch({
+                  type: 'SET_NAV',
+                  module: activeModuleDef?.key ?? state.activeModule,
+                  sub: targetSub,
+                  view: (SUB_VIEW[targetSub] ?? 'dashboard') as any,
+                  anchor: s.anchor_target ?? null,
+                });
+              }}
             >
               <span>{s.label}</span>
             </button>

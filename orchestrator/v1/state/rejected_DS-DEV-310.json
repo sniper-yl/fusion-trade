@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-13T03:00:02Z",
+  "task": "DS-DEV-310",
+  "stage": "dev",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DEV-310.md",
+  "meta": {
+    "task_id": "DS-DEV-310",
+    "stage": "dev",
+    "role_dir": "dev",
+    "fm_role": "dev",
+    "fm": {
+      "task_id": "DS-DEV-310",
+      "stage": "dev",
+      "role": "dev"
+    },
+    "done_mtime": "2026-12-12T20:01:28Z"
+  }
+}

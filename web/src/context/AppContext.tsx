@@ -28,6 +28,9 @@ export interface AppState {
   // DS-DEV-072：两级导航（模块:子页，DS-AR-070 #1 裁定采纳 to-be）
   activeModule: string;
   activeSub: string;
+  // DS-DEV-309：页签定位（后端注册表 anchor_target 驱动；seq 供重复点击同一目标时重新触发）
+  anchorTarget: string | null;
+  anchorSeq: number;
   // UI 状态
   sidebarCollapsed: boolean;
   layoutMode: LayoutMode;
@@ -76,7 +79,7 @@ export type AppAction =
   | { type: 'SET_DRAWER_OPEN'; open: boolean }
   | { type: 'SET_DRAWER_TAB'; tab: DrawerTab }
   | { type: 'SET_ACTIVE_TAB'; tab: MainTab }
-  | { type: 'SET_NAV'; module: string; sub: string; view: MainTab }
+  | { type: 'SET_NAV'; module: string; sub: string; view: MainTab; anchor?: string | null }
   | { type: 'SET_SIDEBAR_COLLAPSED'; collapsed: boolean }
   | { type: 'SET_LAYOUT_MODE'; mode: LayoutMode }
   | { type: 'SET_DEV_MODE'; devMode: boolean }
@@ -105,6 +108,8 @@ const initialState: AppState = {
   // DS-DEV-072 #1：两级导航初始（默认看板-市场总览）
   activeModule: 'dash',
   activeSub: 'mkt',
+  anchorTarget: null,
+  anchorSeq: 0,
   sidebarCollapsed: false,
   layoutMode: 'full',
   devMode: false,
@@ -138,7 +143,15 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeTab: action.tab };
     case 'SET_NAV':
       // DS-DEV-072 #1：模块:子页 切换；view 同步 legacy activeTab（MainView 视图路由不变）
-      return { ...state, activeModule: action.module, activeSub: action.sub, activeTab: action.view };
+      // DS-DEV-309：带 anchor 时记录定位目标并递增 seq（同目标重复点击可再次滚动+高亮）
+      return {
+        ...state,
+        activeModule: action.module,
+        activeSub: action.sub,
+        activeTab: action.view,
+        anchorTarget: action.anchor ?? null,
+        anchorSeq: action.anchor ? state.anchorSeq + 1 : state.anchorSeq,
+      };
     case 'SET_SIDEBAR_COLLAPSED':
       return { ...state, sidebarCollapsed: action.collapsed };
     case 'SET_LAYOUT_MODE':

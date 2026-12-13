@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DEV-081",
+  "index_row": 597,
+  "role": "DEV",
+  "line": "DS",
+  "title": "v1骨架hold文件类型陈旧修复（write_hold态变不刷新）",
+  "state": "pm-review",
+  "created_at": "2026-12-08T06:05:31Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T06:05:31Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T06:10:25Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T06:18:49Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T06:19:58Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T06:25:27Z",
+      "who": "pm",
+      "reason": "受理：交付件三必答齐 validate=(True,[])；取证 data/dsdev081/ 在案",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T06:24:09Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796710729.6163497
+  },
+  "pm_step": "review"
+}

@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DE-289",
+  "index_row": 605,
+  "role": "DE",
+  "line": "DS",
+  "title": "数据新鲜度检查扩展+自动更新机制（数据侧，289-A）",
+  "state": "done",
+  "created_at": "2026-12-10T02:01:43Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:01:43Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:02:11Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-10T07:10:01Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-10T07:36:41Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T07:36:51Z",
+      "who": "pm",
+      "reason": "QA DS-QA-253 R11 独立复核 PASS（测试/质量 2026-12-10 15:15，E1/E4/E5/E6 事实独立实测可证、gate②/③ 全清）；PM 结案评审三问通过；索引已同步复核通过→结案",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T13:30:07Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796886601.8637393
+  },
+  "pm_step": null
+}

@@ -55,12 +55,43 @@ const quadName = (s: any): string => String(s?.industry ?? s?.name ?? '').trim()
 const quadRet5d = (s: any): number | null =>
   numVal(s?.ret_5d) ?? (numVal(s?.x_pct ?? s?.x) == null ? null : numVal(s?.x_pct ?? s?.x)! / 100);
 
+/** DS-DEV-307（DS-DEV-297 补件）：文本列排序——按字段顺序取首个非空字符串比较，缺失排最后 */
+const txtSort = (keys: string[]) => (a: any, b: any) => {
+  const pick = (r: any) => {
+    for (const k of keys) { const v = String(r?.[k] ?? '').trim(); if (v) return v; }
+    return '';
+  };
+  const av = pick(a); const bv = pick(b);
+  if (!av && !bv) return 0;
+  if (!av) return 1;
+  if (!bv) return -1;
+  return av.localeCompare(bv, 'zh-CN');
+};
+
 // DS-DEV-289：数据新鲜度仪表盘已迁至 DataView.tsx（数据全景 → 质检与新鲜度），
 // 依派单 §一/§二（数据集新鲜度矩阵所在页面）唯一落点；DashboardView 不再重复实现。
 
 export const DashboardView: React.FC = () => {
   const { state, dispatch } = useApp();
   const sub = state.activeSub;
+
+  // DS-DEV-309：页签定位——anchor_target 由后端注册表声明；目标区块滚入视口并短暂高亮
+  // （outline 不参与布局，无尺寸抖动；1.2s 后恢复，无常驻样式残留）
+  useEffect(() => {
+    if (sub !== 'sec' || !state.anchorTarget) return;
+    const el = document.querySelector(`[data-anchor="${state.anchorTarget}"]`) as HTMLElement | null;
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const prevOutline = el.style.outline;
+    const prevOffset = el.style.outlineOffset;
+    el.style.outline = '2px solid #faad14';
+    el.style.outlineOffset = '2px';
+    const t = window.setTimeout(() => {
+      el.style.outline = prevOutline;
+      el.style.outlineOffset = prevOffset;
+    }, 1200);
+    return () => { window.clearTimeout(t); el.style.outline = prevOutline; el.style.outlineOffset = prevOffset; };
+  }, [sub, state.anchorTarget, state.anchorSeq]);
 
   // DS-DEV-087：行点击/图上点击 → 明细弹窗；个股行 → 复用全局 StockDetailDrawer（AppContext）
   const [detail, setDetail] = useState<null | { kind: 'index' | 'dist' | 'ladder' | 'sector' | 'kpi' | 'quad'; title: string; row?: any; rows?: any[] }>(null);
@@ -111,6 +142,8 @@ export const DashboardView: React.FC = () => {
   const [zhabanData, setZhabanData] = useState<any>(null);
   const [sectorHeat, setSectorHeat] = useState<any>(null);
   const [quadData, setQuadData] = useState<any>(null);  // D1-A：/api/sector/quad 31 行业真数据（只读）
+  // DS-DEV-310：板块资金流 TOP（复用 /api/v2/sectorflow，与同页「板块资金流」视图同源）
+  const [sectorFlowTop, setSectorFlowTop] = useState<any>(null);
   const [signals, setSignals] = useState<any>(null);
   const [namesMap, setNamesMap] = useState<Record<string, { name: string | null; industry: string | null }>>({});
 
@@ -129,6 +162,8 @@ export const DashboardView: React.FC = () => {
     api.zhaban().then((r) => { setZhabanData(r); loadNames((r.items ?? []).map((x: any) => x.code)); }).catch(() => {});
     api.sectorHeat().then(setSectorHeat).catch(() => setSectorHeat(null));
     api.sectorQuad().then(setQuadData).catch(() => setQuadData(null));
+    // DS-DEV-310：板块资金流 TOP 卡取数（limit=6，与 SectorFlowSection 同端点同口径）
+    api.sectorFlow(6).then(setSectorFlowTop).catch(() => setSectorFlowTop(null));
     api.signals().then((r) => {
       setSignals(r);
       // 今日信号代码名称映射（单次请求内合并，避免重复拉取延迟首屏可点）
@@ -255,7 +290,7 @@ export const DashboardView: React.FC = () => {
             <div style={{ minHeight: 180, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <SgGrid cols={2} items={[
                 { k: '情绪周期阶段', v: judgement?.stage ?? DSH },
-                { k: '评分', v: DSH },
+                { k: '评分', v: DSH, reason: '评分：雷达图与多维评分无数据资产支撑，经架构裁定 DS-AR-070 剔除，不放开。', reasonCode: 'ruling:DS-AR-070' },
               ]} />
               {judgement?.basis ? <Note text={`研判依据：${judgement.basis}`} /> : <Note text="研判未生成（如实空态，禁 mock）" />}
             </div>
@@ -293,7 +328,7 @@ export const DashboardView: React.FC = () => {
             <SectionLabel text="情绪周期定位" />
             <SgGrid cols={2} items={[
               { k: '阶段', v: judgement?.stage ?? DSH },
-              { k: '评分', v: DSH },
+              { k: '评分', v: DSH, reason: '评分：雷达图与多维评分无数据资产支撑，经架构裁定 DS-AR-070 剔除，不放开。', reasonCode: 'ruling:DS-AR-070' },
             ]} />
           </Card>
 
@@ -301,14 +336,30 @@ export const DashboardView: React.FC = () => {
           <Card size="small" title="涨跌停细节" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>梯队明细见本页下方</span>}>
             <SgGrid cols={3} items={[
               { k: '涨停', v: breadth?.limit_up ?? DSH, color: 'var(--color-red)' },
-              { k: '跌停', v: breadth?.limit_down ?? DSH, color: 'var(--color-green)' },
-              { k: '最高连板', v: breadth?.max_board ?? DSH },
+              {
+                k: '跌停', v: breadth?.limit_down ?? DSH, color: 'var(--color-green)',
+                // E4 接口驱动：仅值为空且接口报该字段成因时出现说明
+                ...(breadth?.limit_down == null && breadth?.errors?.some((e: { field: string; reason: string }) => e.field === 'limit_down')
+                  ? { reason: '跌停：跌停家数数据源未接入（接口报 missing_table），非 0。', reasonCode: 'source_missing:limit_down' }
+                  : {}),
+              },
+              {
+                k: '最高连板', v: breadth?.max_board ?? DSH,
+                ...(breadth?.max_board == null && breadth?.pending?.includes('max_board')
+                  ? { reason: '最高连板：后端接口暂未计算（列入 pending），非 0。', reasonCode: 'backend_pending:max_board' }
+                  : {}),
+              },
             ]} />
             <SectionLabel text="盘中触发计数（告警规则在「实盘 · 交易与监控」管理）" />
             <SgGrid cols={3} items={[
               { k: '炸板', v: breadth?.zhaaban ?? DSH },
               { k: '炸板率', v: breadth?.bomb_rate != null ? `${(breadth.bomb_rate * 100).toFixed(1)}%` : DSH },
-              { k: '昨日涨停表现', v: breadth?.prev_limit_perf ?? DSH },
+              {
+                k: '昨日涨停表现', v: breadth?.prev_limit_perf ?? DSH,
+                ...(breadth?.prev_limit_perf == null && breadth?.pending?.includes('prev_limit_perf')
+                  ? { reason: '昨日涨停表现：后端接口暂未计算（列入 pending），非 0。', reasonCode: 'backend_pending:prev_limit_perf' }
+                  : {}),
+              },
             ]} />
             {breadth?.stale_since ? <Note text={`派生表未更新至 ${breadth.stale_since}（如实标注，禁旧值冒充）`} /> : null}
           </Card>
@@ -346,7 +397,12 @@ export const DashboardView: React.FC = () => {
             <SgGrid cols={3} items={[
               { k: '1→2板晋级率', v: DSH },
               { k: '2→3板晋级率', v: DSH },
-              { k: '最高板', v: breadth?.max_board ?? DSH },
+              {
+                k: '最高板', v: breadth?.max_board ?? DSH,
+                ...(breadth?.max_board == null && breadth?.pending?.includes('max_board')
+                  ? { reason: '最高连板：后端接口暂未计算（列入 pending），非 0。', reasonCode: 'backend_pending:max_board' }
+                  : {}),
+              },
             ]} />
             <SectionLabel text="连板高度历史（近 40 交易日 · 空间板走势）" />
             <div style={{ height: 86, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed var(--border-light)', borderRadius: 6 }}>
@@ -455,16 +511,25 @@ export const DashboardView: React.FC = () => {
             <Note text="面积=daily_market_cap×stock_industry 实聚合（申万一级）；板块涨跌点位库内无——单色如实，禁造涨跌色" />
           </Card>
 
-          {/* 板块资金流 TOP（moneyflow_sector 无源如实 —） */}
-          <Card size="small" title="板块资金流 TOP" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>主力净流入 · 亿</span>}>
+          {/* 板块资金流 TOP（DS-DEV-310：/api/v2/sectorflow limit=6，申万一级行业主力净流入降序；与同页「板块资金流」视图同源） */}
+          <Card size="small" title="板块资金流 TOP" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>asof {sectorFlowTop?.asof ?? DSH} · 主力净流入 · 亿</span>}>
             <div style={{ minHeight: 200 }}>
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(7px * var(--density)) calc(4px * var(--density))', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
-                  <span style={{ color: 'var(--text-secondary)' }}>{DSH}</span>
-                  <span style={{ color: 'var(--text-muted)' }}>{DSH}</span>
-                </div>
-              ))}
-              <Note text="板块资金流（moneyflow_sector）库内无表——如实 —，禁 mock" />
+              {(sectorFlowTop?.items ?? []).length > 0 ? (
+                (sectorFlowTop.items as any[]).map((it: any, i: number) => {
+                  const yi = it?.ni_yi ?? it?.net_inflow_yi ?? null;
+                  return (
+                    <div key={`${it?.industry ?? i}`} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(7px * var(--density)) calc(4px * var(--density))', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>{it?.industry ?? DSH}</span>
+                      <span style={{ color: chgColor(it?.net_inflow ?? yi), fontVariantNumeric: 'tabular-nums' }}>
+                        {yi == null ? DSH : `${Number(yi) >= 0 ? '+' : ''}${Number(yi).toFixed(2)}`}
+                      </span>
+                    </div>
+                  );
+                })
+              ) : (
+                <Note text="板块资金流接口无数据——如实空态（禁 mock）；不填 0" />
+              )}
+              <Note text={`按申万一级行业聚合个股主力净流入 · ${sectorFlowTop?.source ?? DSH} · ${sectorFlowTop?.vs ?? sectorFlowTop?.verification_status ?? DSH}`} />
             </div>
           </Card>
         </div>
@@ -543,19 +608,21 @@ export const DashboardView: React.FC = () => {
             <Note text="x=5日涨幅（%）· y=资金流（亿）；数据源 /api/sector/quad（只读真实源，禁 mock）；点击点位看明细；未提供字段显 —" />
           </Card>
 
-          {/* 板块 5 日动量 4 列（zs_index 无点位序列如实空表） */}
-          <Card size="small" title="板块 5 日动量" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>斜率=加速度</span>}>
+          {/* 板块 5 日动量 4 列（DS-DEV-307 补件：/api/sector/quad 31 行业 ret_5d；可排序；斜率=加速度） */}
+          <Card size="small" title="板块 5 日动量" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>斜率=加速度 · {quadItems.length} 行业</span>}>
             <Table
-              rowKey={(r: any) => r.k} size="small" bordered pagination={false}
-              dataSource={[]}
-              locale={{ emptyText: '板块指数无点位序列（zs_index 仅块名）——如实空态（禁 mock）' }}
+              rowKey={(r: any, i?: number) => String(r?.industry ?? r?.name ?? r?.k ?? i ?? '')} size="small" bordered pagination={false}
+              scroll={{ y: 230 }}
+              dataSource={quadItems}
+              locale={{ emptyText: '暂无板块 5 日动量真实数据——如实空态（禁 mock）' }}
               columns={[
-                { title: '行业', dataIndex: 'a', render: () => DSH },
-                { title: '5日', dataIndex: 'b', render: () => DSH },
-                { title: '趋势', dataIndex: 'c', render: () => DSH },
-                { title: '相位', dataIndex: 'd', render: () => DSH },
+                { title: '行业', key: 'industry', render: (_: any, r: any) => quadName(r) || DSH, sorter: txtSort(['industry', 'name']) },
+                { title: '5日', key: 'ret_5d', render: (_: any, r: any) => <span style={{ color: chgColor(quadRet5d(r)), fontVariantNumeric: 'tabular-nums' }}>{fmtPct(quadRet5d(r))}</span>, sorter: (a: any, b: any) => { const av = quadRet5d(a); const bv = quadRet5d(b); if (av == null && bv == null) return 0; if (av == null) return 1; if (bv == null) return -1; return av - bv; } },
+                { title: '趋势', key: 'trend', render: () => DSH },   // 后端 /api/sector/quad 未提供，不补造
+                { title: '相位', key: 'phase', render: () => DSH },   // 后端 /api/sector/quad 未提供，不补造
               ]}
             />
+            <Note text="斜率=加速度 · 数据源 /api/sector/quad ret_5d（只读真实源，禁 mock）；5日=ret_5d；后端未提供的列显 —，不补造" />
           </Card>
         </div>
 
@@ -601,9 +668,9 @@ export const DashboardView: React.FC = () => {
         {/* DS-DEV-294：强势池/次新/板块资金流 三视图 */}
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))', marginBottom: 'calc(8px * var(--density))' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', gap: 'calc(8px * var(--density))' }}>
-            <StrongPoolSection />
-            <NewStocksSection />
-            <SectorFlowSection />
+            <StrongPoolSection anchorId="strongpool" />
+            <NewStocksSection anchorId="newstocks" />
+            <SectorFlowSection anchorId="sectorflow" />
           </div>
         </div>
       </>

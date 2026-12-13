@@ -1,0 +1,75 @@
+{
+  "task_id": "DS-DEV-083",
+  "index_row": 599,
+  "role": "DEV",
+  "line": "DS",
+  "title": "v1骨架免R11单闭环通道",
+  "state": "done",
+  "created_at": "2026-12-08T07:08:58Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T07:08:58Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T07:36:27Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T07:44:27Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T07:44:37Z",
+      "who": "pm",
+      "reason": "受理：交付件三必答齐 validate=(True,[])；取证 data/dsdev083/ 在案",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-08T07:44:37Z",
+      "who": "pm",
+      "reason": "粗评 PASS（粗评-DS-DEV-083-*.md，PM-1166）：diff 恰 +14 仅 r11 分支、E2E 双向+红绿全绿、实盘零触碰、3 FAIL 归因挂账非本单",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-08T07:44:37Z",
+      "who": "pm",
+      "reason": "骨架 sign 通道代码改动，05 §四 表第一行必派 R11 DS-QA-244（验证修复本身）",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-08T07:54:36Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-08T07:54:46Z",
+      "who": "pm",
+      "reason": "R11 DS-QA-244 PASS_WITH_CAVEAT（CAVEAT 系 078 台账漂移明确排除，非本单缺陷）；结案回合 PM-1164（预取号回补）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T06:00:17Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796715387.2268934,
+    "test": 1796715877.5697649
+  },
+  "pm_step": null
+}

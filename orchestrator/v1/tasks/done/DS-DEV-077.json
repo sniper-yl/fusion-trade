@@ -1,0 +1,80 @@
+{
+  "task_id": "DS-DEV-077",
+  "index_row": 593,
+  "role": "DEV",
+  "line": "DS",
+  "title": "三读一核四项修正",
+  "state": "done",
+  "created_at": "2026-12-08T02:05:33Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T02:05:33Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T02:09:06Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T04:30:52Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T04:40:21Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T04:41:43Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件《交付-DS-DEV-077-三读一核四项修正-开发.md》首行 # 交付 + 三必答齐全，取证在案；执行方 DONE 回执校验通过（真独立开发会话自落盘，非代写）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-08T04:43:17Z",
+      "who": "pm",
+      "reason": "粗评 PASS_WITH_CAVEAT：四项修正实测达标（五免单 ok=true、AR-070 evidence=5、HOLD 汇总行+exit 非 0、三前缀读取）；CAVEAT=HOLD 口径偏差（9→4）成因 PM 侧裁决，非代码缺陷；粗评不采信为独立结论，R11 必派 DS-QA-239",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-08T04:43:23Z",
+      "who": "pm",
+      "reason": "派 R11 DS-QA-239：代码改动（three_read.py/orchestrator.py）属 R11 适用范围，粗评不采信为独立结论，独立复核报告为结案前置",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-08T05:37:24Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-08T05:38:22Z",
+      "who": "pm",
+      "reason": "R11 DS-QA-239 PASS_WITH_CAVEAT（PM-1142 定级：CAVEAT 均非退回级，E4 全量 advance 遵 PM-1136 沙箱约定待 DS-DEV-080 补）；结案回合 PM-1130",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T06:00:15Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796704252.6368594,
+    "test": 1796705200.6206965
+  },
+  "pm_step": null
+}

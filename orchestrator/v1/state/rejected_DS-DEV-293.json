@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-10T08:45:02Z",
+  "task": "DS-DEV-293",
+  "stage": "dev",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "front-matter task_id 不符/缺失：None",
+    "署名角色段不符：fm.role=None ≠ 期望 'dev'"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DEV-293_20261210084502.md",
+  "meta": {
+    "task_id": "DS-DEV-293",
+    "stage": "dev",
+    "role_dir": "dev",
+    "fm_role": null,
+    "fm": {},
+    "done_mtime": "2026-12-10T08:07:59Z"
+  }
+}

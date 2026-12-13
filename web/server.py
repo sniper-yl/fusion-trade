@@ -1502,6 +1502,73 @@ def panorama(code: str):
 
 
 # ----------------------------------------------------------------------------
+# 4.5 因子表现端点（DS-DEV-308：按因子聚合的最新一条截面 IC 记录，研究视图）
+# ----------------------------------------------------------------------------
+FACTOR_PERF_CALIBER_NOTE = (
+    "口径：factor_validation_results 中 evaluation_method='CALIBRATED_CROSS_SECTIONAL'（截面 IC）；"
+    "每因子取最新写入的一条（is_latest 优先，再取 id 最大，不按 window_end——多数记录该字段为空）；"
+    "ic_win_rate 为 fraction；monotonicity 为库内原始 JSON 文本；window_end/decision_date 可为空。"
+    "已排除单标的时间序列相关行。UI 展示口径由 PM-1339 定，仅供研究参考，不构成任何 gate / 准入判据。"
+)
+
+
+@app.get("/api/factors/performance")
+def factors_performance():
+    """因子表现（研究视图）：按因子聚合的最新一条截面 IC 记录。
+
+    只读 prod_ro() + query_only；不写库、不重算、不改表结构。
+    """
+    conn = prod_ro()
+    try:
+        rows = conn.execute(
+            """SELECT f.id, f.ts, f.factor, f.ic, f.rankic, f.icir, f.t_value, f.ic_win_rate,
+                      f.monotonicity, f.n_samples, f.window_end, f.decision_date,
+                      f.source, f.evaluation_method, f.level_tag, f.holding_period, f.passed
+               FROM factor_validation_results f
+               WHERE f.evaluation_method = 'CALIBRATED_CROSS_SECTIONAL'
+                 AND f.id = (SELECT g.id FROM factor_validation_results g
+                             WHERE g.factor = f.factor
+                               AND g.evaluation_method = 'CALIBRATED_CROSS_SECTIONAL'
+                             ORDER BY g.is_latest DESC, g.id DESC LIMIT 1)
+               ORDER BY f.factor"""
+        ).fetchall()
+    finally:
+        conn.close()
+
+    def _f(v):
+        return None if v is None else float(v)
+
+    items = [{
+        "id": r["id"],
+        "factor": r["factor"],
+        "ts": r["ts"],
+        "ic": _f(r["ic"]),
+        "rankic": _f(r["rankic"]),
+        "icir": _f(r["icir"]),
+        "t_value": _f(r["t_value"]),
+        "ic_win_rate": _f(r["ic_win_rate"]),
+        "monotonicity": r["monotonicity"],
+        "n_samples": r["n_samples"],
+        "window_end": r["window_end"],
+        "decision_date": r["decision_date"],
+        "source": r["source"],
+        "evaluation_method": r["evaluation_method"],
+        "level_tag": r["level_tag"],
+        "holding_period": r["holding_period"],
+        "passed": r["passed"],
+    } for r in rows]
+    return {
+        "items": items,
+        "count": len(items),
+        # 记录写入时间（非统计窗口截止日）：取返回行里最大的 ts
+        "as_of": max((r["ts"] for r in rows if r["ts"]), default=None),
+        "caliber_note": FACTOR_PERF_CALIBER_NOTE,
+        "source": "factor_validation_results",
+        "verification_status": UNVERIFIED,
+    }
+
+
+# ----------------------------------------------------------------------------
 # 5. 大盘研判端点
 # ----------------------------------------------------------------------------
 @app.get("/api/market/breadth")
@@ -1893,9 +1960,9 @@ def nav_modules():
             {"key": "mkt", "label": "市场总览"},
             {"key": "ladder", "label": "连板梯队"},
             {"key": "sec", "label": "板块与自选"},
-            {"key": "str", "label": "强势池"},
-            {"key": "ns", "label": "次新榜"},
-            {"key": "sf", "label": "板块资金流"},
+            {"key": "str", "label": "强势池", "anchor_sub": "sec", "anchor_target": "strongpool"},
+            {"key": "ns", "label": "次新榜", "anchor_sub": "sec", "anchor_target": "newstocks"},
+            {"key": "sf", "label": "板块资金流", "anchor_sub": "sec", "anchor_target": "sectorflow"},
         ]},
         {"key": "watch", "title": "选股", "desc": "Top20 · 批次 · 因子", "subs": [
             {"key": "top", "label": "模型批次"},

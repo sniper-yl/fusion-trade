@@ -1,0 +1,80 @@
+{
+  "task_id": "DS-DEV-084",
+  "index_row": 600,
+  "role": "DEV",
+  "line": "DS",
+  "title": "测试夹具解耦-078实盘断言",
+  "state": "done",
+  "created_at": "2026-12-08T08:15:43Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T08:15:43Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T08:16:18Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T08:27:32Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T08:33:35Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T08:33:45Z",
+      "who": "pm",
+      "reason": "受理：交付件三必答齐 validate=(True,[])；取证 data/dsdev084/ 在案",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-08T08:33:45Z",
+      "who": "pm",
+      "reason": "粗评 PASS（粗评-DS-DEV-084-*.md，PM-1172）：全量 105 测两套亲跑全绿、断言零改动、实盘台账零残留、夹具逐字冻结口径核认",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-08T08:33:46Z",
+      "who": "pm",
+      "reason": "测试代码改动，05 §四 表第一行必派 R11 DS-QA-245（验证解耦本身）",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-08T08:40:26Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-08T08:40:36Z",
+      "who": "pm",
+      "reason": "R11 DS-QA-245 PASS_WITH_CAVEAT（CAVEAT 系并发会话机械链推进，明确排除，非本单缺陷）；结案回合 PM-1170（预取号回补）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T06:00:17Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796718452.5071585,
+    "test": 1796718826.1298122
+  },
+  "pm_step": null
+}

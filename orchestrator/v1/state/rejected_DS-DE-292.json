@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-10T05:26:34Z",
+  "task": "DS-DE-292",
+  "stage": "dev",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DE-292_20261210052634.md",
+  "meta": {
+    "task_id": "DS-DE-292",
+    "stage": "dev",
+    "role_dir": "de",
+    "fm_role": "de",
+    "fm": {
+      "task_id": "DS-DE-292",
+      "role": "de",
+      "done_at": "2026-12-10T13:26:29",
+      "delivery": "虚拟团队/流转/交付-DS-DE-292-live实盘库数据核实与接口契约-数据工程.md",
+      "auto": "true"
+    },
+    "done_mtime": "2026-12-10T05:26:29Z"
+  }
+}

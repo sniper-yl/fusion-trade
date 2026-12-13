@@ -1,0 +1,42 @@
+{
+  "task_id": "DS-DEV-077",
+  "index_row": 593,
+  "role": "DEV",
+  "line": "DS",
+  "title": "三读一核四项修正",
+  "state": "pm-review",
+  "created_at": "2026-12-08T02:05:33Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T02:05:33Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T02:09:06Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T04:30:52Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T04:40:21Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T04:41:07Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796704252.6368594
+  },
+  "pm_step": "accept"
+}

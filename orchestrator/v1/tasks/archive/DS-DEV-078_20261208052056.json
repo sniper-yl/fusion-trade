@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DEV-078",
+  "index_row": 594,
+  "role": "DEV",
+  "line": "DS",
+  "title": "最高级取回合主语归属修复",
+  "state": "pm-review",
+  "created_at": "2026-12-08T03:56:40Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T03:56:40Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T04:30:52Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T05:14:16Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T05:14:16Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T05:14:35Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件首行 # 交付 + 三必答齐全（validate_deliverable=(True,[])），执行方 DONE 回执校验通过（sessions/dev/ 自落盘，role 与目录一致）；PM 独立复验 270/271 evidence=4、AR-070=5、五免单 exempt=True、31 测全过",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T05:14:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796705879.6148996
+  },
+  "pm_step": "review"
+}

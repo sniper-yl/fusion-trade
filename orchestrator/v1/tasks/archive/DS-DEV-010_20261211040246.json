@@ -1,0 +1,27 @@
+{
+  "task_id": "DS-DEV-010",
+  "index_row": 500,
+  "role": "DEV",
+  "line": "DS",
+  "title": "数据采集与UI交互流程验证任务",
+  "state": "inbox",
+  "created_at": "2026-12-11T03:23:51Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-11T03:23:51Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-11T04:00:02Z",
+    "ok": false,
+    "reasons": [
+      "读① 行#500不含本单号 DS-DEV-010（行↔单锚定失败）",
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-343 · DS-DEV-010 交付 PM 粗评通过 + 派 DS-QA-030 R11 独立复核（PM，2026-11-19）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {}
+}

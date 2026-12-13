@@ -1,0 +1,54 @@
+{
+  "task_id": "DS-DEV-293",
+  "index_row": 613,
+  "role": "DEV",
+  "line": "DS",
+  "title": "",
+  "state": "pm-review",
+  "created_at": "2026-12-10T02:55:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:55:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:58:21Z",
+      "who": "pm",
+      "reason": "PM-1240 立派发"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:18Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发确认·三读证据匹配(level1=已派发)·task card sync"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T05:45:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T09:26:59Z",
+      "who": "pm",
+      "reason": "PM-1258 受理检查通过：开发 17:04 重落合规 DONE（receipts/DONE_DS-DEV-293_20261210090502.md，front-matter task_id/stage/role 合规，done_inbox 09:05:02Z 已消费）；交付件 69 行齐全且 §八 三必答（数据口径声明/指标来源声明/未成交·未执行记录）已补齐；E1/E2/E4/E5 证据齐备（data/dsdev293/ 11 件非零，取证 interaction.json total=13 pass=13）；E3 按 PM-1258 判据澄清处置（见派单件 §八），不臆造实现、不阻塞本单受理",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T09:25:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796875203.1719642
+  },
+  "pm_step": "review"
+}

@@ -5,6 +5,7 @@
  * 颜色走项目 token：红涨绿跌（--color-red / --color-green），灰注 --text-muted。
  */
 import React from 'react';
+import { Tooltip } from 'antd';
 
 /** 空值口径常量：缺失一律 '—'（禁填 0、禁示意值） */
 export const DSH = '—';
@@ -17,7 +18,15 @@ export const chgColor = (v: number | null | undefined): string | undefined =>
 export const fmtPct = (v: number | null | undefined, digits = 2): string =>
   v == null ? DSH : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(digits)}%`;
 
-export type SgItem = { k: string; v: React.ReactNode; color?: string };
+export type SgItem = { k: string; v: React.ReactNode; color?: string; reason?: string; reasonCode?: string };
+
+/** 留白原因说明（DS-DEV-304 D1-J）：hover/focus 显原因，data-blank-reason 供断言。
+ *  不新增可见元素（仅 hover 浮层）；不传则渲染与原先完全一致。 */
+export const BlankReason: React.FC<{ code: string; text: string; children: React.ReactNode }> = ({ code, text, children }) => (
+  <Tooltip title={text}>
+    <span data-blank-reason={code} tabIndex={0} style={{ cursor: 'help', outline: 'none' }}>{children}</span>
+  </Tooltip>
+);
 
 /** sg 指标格矩阵（原型 .sg）：k=小标签，v=值（可为节点），color=值着色 */
 export const SgGrid: React.FC<{ cols?: number; items: SgItem[] }> = ({ cols = 3, items }) => (
@@ -32,7 +41,7 @@ export const SgGrid: React.FC<{ cols?: number; items: SgItem[] }> = ({ cols = 3,
       }}>
         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>{it.k}</div>
         <div style={{ fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: it.color ?? 'var(--text-primary)' }}>
-          {it.v}
+          {it.reason && it.reasonCode ? <BlankReason code={it.reasonCode} text={it.reason}>{it.v}</BlankReason> : it.v}
         </div>
       </div>
     ))}

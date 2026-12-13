@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-AR-071",
+  "index_row": 592,
+  "role": "AR",
+  "line": "DS",
+  "title": "架构线交付件命名口径裁定",
+  "state": "pm-review",
+  "created_at": "2026-12-07T16:22:03Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-07T16:22:03Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T04:30:52Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T04:40:21Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-08T05:51:00Z",
+      "who": "pm",
+      "reason": "受理检查：裁定件首行「# 裁定」+ AR 段分流识别通过（DS-DEV-079 Path A 已上线）；DONE_DS-AR-071 在案",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T06:18:49Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T06:19:59Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796709495.9821887
+  },
+  "pm_step": "accept"
+}

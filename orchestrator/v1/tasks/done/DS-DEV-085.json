@@ -1,0 +1,77 @@
+{
+  "task_id": "DS-DEV-085",
+  "index_row": 601,
+  "role": "DEV",
+  "line": "DS",
+  "title": "流转索引清单补齐",
+  "state": "done",
+  "created_at": "2026-12-08T09:45:08Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T09:45:08Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T09:46:43Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T10:21:56Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T10:28:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T10:28:26Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-08T10:29:21Z",
+      "who": "pm",
+      "reason": "J1~J4 独立复核全过：validate=(True,[])亲跑、快照差唯一差异=清单文件、DB stat 一致零写库、零越权未 commit；+1 残差系交付件自引用属预期；纯文档单不派 R11 走 083 免核通道",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_exempt",
+      "to": "test-review",
+      "at": "2026-12-08T10:29:23Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null,
+      "exempt_basis": "索引备注命中免复核关键词「不派 R11」"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-08T10:29:27Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T06:00:17Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [
+      "读③ 索引「结案」无 复核报告-*DS-DEV-085*，但索引备注命中免复核关键词「不派 R11」 → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除"
+    ],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796725316.6456466
+  },
+  "pm_step": null
+}

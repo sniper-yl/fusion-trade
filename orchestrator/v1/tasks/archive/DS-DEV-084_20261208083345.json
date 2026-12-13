@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DEV-084",
+  "index_row": 600,
+  "role": "DEV",
+  "line": "DS",
+  "title": "测试夹具解耦-078实盘断言",
+  "state": "pm-review",
+  "created_at": "2026-12-08T08:15:43Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T08:15:43Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T08:16:18Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T08:27:32Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T08:33:35Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T08:33:45Z",
+      "who": "pm",
+      "reason": "受理：交付件三必答齐 validate=(True,[])；取证 data/dsdev084/ 在案",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T08:33:35Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796718452.5071585
+  },
+  "pm_step": "review"
+}

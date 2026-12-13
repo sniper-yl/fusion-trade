@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DEV-076",
+  "index_row": 591,
+  "role": "DEV",
+  "line": "DS",
+  "title": "UI全量对齐原型返工",
+  "state": "done",
+  "created_at": "2026-12-07T08:47:30Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-07T08:47:30Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-07T09:31:57Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-07T15:25:23Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T06:00:15Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1796635917.439095
+  }
+}

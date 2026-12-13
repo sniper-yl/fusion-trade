@@ -1,0 +1,101 @@
+{
+  "task_id": "DS-DEV-079",
+  "index_row": 595,
+  "role": "DEV",
+  "line": "DS",
+  "title": "架构线交付件受理/校验类型分流（DS-AR-071 裁定 Path A）",
+  "state": "done",
+  "created_at": "2026-12-08T04:35:07Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T04:35:07Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T04:40:20Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T05:28:48Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T05:37:22Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T05:52:34Z",
+      "who": "pm",
+      "reason": "受理检查：交付件三必答齐（validate=(True,[])，line=DS 交付分流）；J1/J2/J4 取证在 data/dsdev079/",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-08T05:56:50Z",
+      "who": "pm",
+      "reason": "粗评 FAIL：cmd_sign 传线别(DS/SL)而判据比角色段(AR)，裁定分流生产路径死代码，AR-071 受理实证打回；14 测硬编码 line=AR 测不到接线（粗评-DS-DEV-079-*.md，PM-1145）",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T06:12:43Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T06:14:29Z",
+      "who": "pm",
+      "reason": "受理检查：交付件三必答齐 validate=(True,[])；修复记录段+取证 data/dsdev079/ 在案",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-08T06:14:29Z",
+      "who": "pm",
+      "reason": "复评 PASS（粗评件复评段，PM-1150）：三处统一 role_segment、接线集成测补齐、红绿双向自证、PM 沙箱 77 测全绿、真入口 e2e EXIT=0、零越权",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-08T06:14:29Z",
+      "who": "pm",
+      "reason": "改受理判定层（accept 分流），05 §四 必派 R11 DS-QA-241",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-08T06:26:17Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-08T06:26:27Z",
+      "who": "pm",
+      "reason": "R11 DS-QA-241 PASS_WITH_CAVEAT（CAVEAT 属并发快照差异非缺陷）；结案回合 PM-1133（预取号）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-13T06:00:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "dev": 1796707779.2874782,
+    "test": 1796710469.5877206
+  },
+  "pm_step": null
+}

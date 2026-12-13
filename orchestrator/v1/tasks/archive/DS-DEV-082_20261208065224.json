@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-DEV-082",
+  "index_row": 598,
+  "role": "DEV",
+  "line": "DS",
+  "title": "术语表协议格式前缀标注docsync",
+  "state": "pm-review",
+  "created_at": "2026-12-08T06:47:22Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T06:47:22Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T06:50:53Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T06:52:14Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T06:52:23Z",
+      "who": "pm",
+      "reason": "受理：交付件三必答齐 validate=(True,[])；取证 data/dsdev082/ 在案",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T06:52:14Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796712653.429719
+  },
+  "pm_step": "review"
+}

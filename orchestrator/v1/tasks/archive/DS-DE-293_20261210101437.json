@@ -1,0 +1,54 @@
+{
+  "task_id": "DS-DE-293",
+  "index_row": 614,
+  "role": "DE",
+  "line": "DS",
+  "title": "",
+  "state": "pm-review",
+  "created_at": "2026-12-10T02:55:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:55:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:58:21Z",
+      "who": "pm",
+      "reason": "PM-1240 立派发"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:18Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发确认·三读证据匹配(level1=已派发)·task card sync"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T09:28:30Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T10:11:30Z",
+      "who": "pm",
+      "reason": "PM-1263 受理检查通过：交付件 首行为「# 交付：<单号> · 六大数据源补齐」非拷贝，§三必答齐（数据口径声明 L18 / 指标来源声明 L28 / 未成交·未执行记录 L32，param_scan_results 的 n_unfilled 原样留档）；E5 六张件（变更清单+魔改补偿+审计留痕+日志规范+布防方案+数据源补齐）逐件在位；取证 data/dsde293/ 11 件零空 + 写前快照 4.4GB 备份在位；流程合规：DONE 由执行方自落盘、卡片 dev→pm-review/accept，PM 未代写。流程合规性通过，交粗评。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T10:10:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796880776.160367
+  },
+  "pm_step": "review"
+}

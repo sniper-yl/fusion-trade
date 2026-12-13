@@ -1,0 +1,71 @@
+{
+  "task_id": "DS-DEV-079",
+  "index_row": 595,
+  "role": "DEV",
+  "line": "DS",
+  "title": "架构线交付件受理/校验类型分流（DS-AR-071 裁定 Path A）",
+  "state": "pm-review",
+  "created_at": "2026-12-08T04:35:07Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T04:35:07Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T04:40:20Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T05:28:48Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T05:37:22Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T05:52:34Z",
+      "who": "pm",
+      "reason": "受理检查：交付件三必答齐（validate=(True,[])，line=DS 交付分流）；J1/J2/J4 取证在 data/dsdev079/",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-08T05:56:50Z",
+      "who": "pm",
+      "reason": "粗评 FAIL：cmd_sign 传线别(DS/SL)而判据比角色段(AR)，裁定分流生产路径死代码，AR-071 受理实证打回；14 测硬编码 line=AR 测不到接线（粗评-DS-DEV-079-*.md，PM-1145）",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T06:12:43Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T06:14:29Z",
+      "who": "pm",
+      "reason": "受理检查：交付件三必答齐 validate=(True,[])；修复记录段+取证 data/dsdev079/ 在案",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T06:13:55Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796707779.2874782
+  },
+  "pm_step": "review"
+}

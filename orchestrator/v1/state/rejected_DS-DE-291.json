@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-10T08:45:04Z",
+  "task": "DS-DE-291",
+  "stage": "test",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "角色自证不符：投于 sessions/de/，本阶段期望 qa/",
+    "署名角色段不符：fm.role='de' ≠ 期望 'qa'"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DE-291_20261210084504.md",
+  "meta": {
+    "task_id": "DS-DE-291",
+    "stage": "test",
+    "role_dir": "de",
+    "fm_role": "de",
+    "fm": {
+      "task_id": "DS-DE-291",
+      "stage": "dev",
+      "role": "de"
+    },
+    "done_mtime": "2026-12-10T08:44:02Z"
+  }
+}

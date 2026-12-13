@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-DEV-077",
+  "index_row": 593,
+  "role": "DEV",
+  "line": "DS",
+  "title": "三读一核四项修正",
+  "state": "pm-review",
+  "created_at": "2026-12-08T02:05:33Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-08T02:05:33Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-08T02:09:06Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-08T04:30:52Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-08T04:40:21Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-08T04:41:43Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件《交付-DS-DEV-077-三读一核四项修正-开发.md》首行 # 交付 + 三必答齐全，取证在案；执行方 DONE 回执校验通过（真独立开发会话自落盘，非代写）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-08T04:41:07Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796704252.6368594
+  },
+  "pm_step": "review"
+}

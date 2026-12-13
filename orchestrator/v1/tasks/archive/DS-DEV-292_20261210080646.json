@@ -1,0 +1,67 @@
+{
+  "task_id": "DS-DEV-292",
+  "index_row": 612,
+  "role": "DEV",
+  "line": "DS",
+  "title": "",
+  "state": "pm-review",
+  "created_at": "2026-12-10T02:55:54Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T02:55:54Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T02:58:21Z",
+      "who": "pm",
+      "reason": "PM-1240 立派发"
+    },
+    {
+      "event": "advance",
+      "to": "dev",
+      "at": "2026-12-10T03:16:18Z",
+      "who": "pm",
+      "reason": "PM-1240 已派发确认·三读证据匹配(level1=已派发)·task card sync"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T04:00:02Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-10T05:58:40Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-10T06:14:15Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T07:57:47Z",
+      "who": "pm",
+      "reason": "三必答补全（数据口径声明/指标来源声明/未成交记录）已按 PM-1247 后交；E1/E2/E4/E5 证据均通过，accept 进入 close 闸",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-10T08:06:07Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "dev": 1796874928.9086382
+  },
+  "pm_step": "review"
+}

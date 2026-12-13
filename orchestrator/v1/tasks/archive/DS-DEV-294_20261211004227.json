@@ -1,0 +1,124 @@
+{
+  "task_id": "DS-DEV-294",
+  "index_row": 617,
+  "role": "DEV",
+  "line": "DS",
+  "title": "强势池/次新/板块资金流三视图（前端接线+后端接口只读分钟库）→开发，P1",
+  "state": "pm-review",
+  "created_at": "2026-12-10T15:28:39Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T15:28:39Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T15:30:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T15:40:11Z",
+      "who": "pm",
+      "reason": "受理检查：派单件齐全（§零核实+§一至§五三必答）+R11不适用免复核通道+编号无撞号"
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T15:40:11Z",
+      "who": "pm",
+      "reason": "PM粗评PASS：三视图范围清晰（强势池/次新/板块资金流，只读分钟库无新建表不写库），验收J2三视图口径+E4 build通过+视图标注「5m近似·非逐笔派生」；R11不适用",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_exempt",
+      "to": "test-review",
+      "at": "2026-12-10T15:40:19Z",
+      "who": "pm",
+      "reason": "PM派R11（验收门槛R1~R5同源DS-DEV-292先例：写库R1/R3不适用、并发R5、禁mock正确值；交付件后QA复核通过）",
+      "back_to": null,
+      "exempt_basis": "索引备注命中免复核关键词「核对闭环」"
+    },
+    {
+      "event": "pm_review_reopened_after_r11_exempt_rollback",
+      "to": "pm-review",
+      "at": "2026-12-10T15:44:44Z",
+      "who": "pm",
+      "reason": "回退至PM审查：#617索引备注误含免复核触发词「核对闭环」已修正→R11适用·QA复核；本单DEV标准R11流程"
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T15:44:44Z",
+      "who": "pm",
+      "reason": "PM粗评PASS：三视图范围清晰（强势池/次新/板块资金流，只读分钟库无新建表不写库），验收J2三视图口径+E4 build通过+视图标注「5m近似·非逐笔派生」；R11适用·QA复核",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_exempt",
+      "to": "test-review",
+      "at": "2026-12-10T15:44:54Z",
+      "who": "pm",
+      "reason": "PM派R11（Dev标准R11非免复核；验收门槛R1~R5同源DS-DEV-292先例：写库R1/R3不适用、并发R5、禁mock正确值；交付件后QA复核）",
+      "back_to": null,
+      "exempt_basis": "索引备注命中免复核关键词「核对闭环」"
+    },
+    {
+      "event": "pm_review_reopened_after_r11_exempt_rollback",
+      "to": "pm-review",
+      "at": "2026-12-10T15:46:03Z",
+      "who": "pm",
+      "reason": "回退至PM审查：索引备注误含免复核触发词已修正→R11适用·QA复核"
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T15:46:23Z",
+      "who": "pm",
+      "reason": "PM粗评PASS（重申）：三视图范围清晰（强势池/次新/板块资金流，只读分钟库无新建表不写库），验收J2三视图口径+E4 build通过+视图标注「5m近似·非逐笔派生」；R11适用·QA复核",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-10T15:46:23Z",
+      "who": "pm",
+      "reason": "PM派R11（Dev标准R11非免复核；验收门槛R1~R5同源DS-DEV-292先例：写库R1/R3不适用、并发R5、禁mock正确值；交付件后QA复核）",
+      "back_to": null
+    },
+    {
+      "event": "corrective_revert_test_to_check_no_real_delivery",
+      "to": "check",
+      "at": "2026-12-10T16:25:02Z",
+      "who": "pm",
+      "reason": "PM-1280纠正：无真实交付/DONE/复核；索引与卡片回退已派发/check；drift hold保留；R11 todo与QA PENDING不作交付证据"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-11T00:25:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-11T00:31:48Z",
+      "who": "pm",
+      "reason": "交付件齐全+三必答通过；真实交付已落盘并已通过DONE收取",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-11T00:40:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "test": 1796917583.9034214,
+    "check": 1796945102.30737
+  },
+  "pm_step": "review"
+}

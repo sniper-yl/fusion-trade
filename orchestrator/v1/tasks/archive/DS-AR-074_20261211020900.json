@@ -1,0 +1,84 @@
+{
+  "task_id": "DS-AR-074",
+  "index_row": 616,
+  "role": "AR",
+  "line": "DS",
+  "title": "#482收窄后架构重裁（资金流口径重建+视图层归属+边界）→架构，P2",
+  "state": "pm-review",
+  "created_at": "2026-12-10T15:28:38Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-10T15:28:38Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-10T15:28:48Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-10T15:38:09Z",
+      "who": "pm",
+      "reason": "受理检查通过：派单件齐全+R11不适用免复核通道+编号无撞号"
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-10T15:38:37Z",
+      "who": "pm",
+      "reason": "PM粗评PASS：纯四段式裁定（口径重建有效性判定/视图归属与接口分离/verification边界/策略线边界）定稿；与DS-DE-294实测（门①④）口径一致、不改库不改代码、R11不适用免复核通道",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_exempt",
+      "to": "test-review",
+      "at": "2026-12-10T15:39:18Z",
+      "who": "pm",
+      "reason": "R11不适用：单号段DS-AR-前缀免复核，纯文档裁定不改库不改代码，05§四PM核对闭环",
+      "back_to": null,
+      "exempt_basis": "单号段 DS-AR-（架构裁定线，05 §四 归 PM 核对闭环）"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-10T15:39:18Z",
+      "who": "pm",
+      "reason": "PM结案评审：对照R11不适用免复核+裁定四段式与DS-DE-294实测一致；交付件（待AR执行产出，裁定件=派单§一目标描述）已确立口径基准",
+      "back_to": null
+    },
+    {
+      "event": "corrective_revert_done_to_check_no_real_delivery",
+      "to": "check",
+      "at": "2026-12-10T16:25:02Z",
+      "who": "pm",
+      "reason": "PM-1280纠正：原PM-1278结案无真实交付/复核；索引与卡片回退已派发/check；drift hold保留；待真实交付"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-11T01:55:01Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-11T02:08:49Z",
+      "who": "pm",
+      "reason": "真实裁定件、派单对齐、DONE/AR-080、E1-E4、首行/输出名、R11当前口径冲突已核；受理流程条件通过，R11口径另行裁定",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-11T02:05:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1796945102.0101616
+  },
+  "pm_step": "review"
+}

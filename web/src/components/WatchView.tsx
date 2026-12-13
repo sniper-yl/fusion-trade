@@ -14,7 +14,8 @@ import {
 import { api, type TradeConfirmPayload } from '../api';
 import { useApp } from '../context/AppContext';
 import { LazyChart, tokenColor } from './common/LazyChart';
-import { DSH, SgGrid, Note, SectionLabel, ProtoTag, ProtoPill, ProtoChip, chgColor, fmtPct } from './common/Proto';
+import { DataTable, type DTCol } from './common/DataTable';
+import { DSH, SgGrid, Note, SectionLabel, ProtoTag, ProtoPill, ProtoChip, chgColor, fmtPct, BlankReason } from './common/Proto';
 
 const { Text } = Typography;
 
@@ -31,8 +32,8 @@ export const WatchView: React.FC = () => {
   const [equity, setEquity] = useState<any>(null);
   const [trades, setTrades] = useState<any[]>([]);
   const [review, setReview] = useState<any>(null);
-  // D1-C：/api/panorama → factor_validation_results / factors（只读真实源；R-C1 禁上前台数值）
-  const [panoramaData, setPanoramaData] = useState<any>(null);
+  // DS-DEV-308：因子表现改接 /api/factors/performance（按因子聚合的最新截面 IC 记录；不再依赖选中标的）
+  const [factorPerf, setFactorPerf] = useState<any>(null);
   const [namesMap, setNamesMap] = useState<Record<string, { name: string | null; industry: string | null }>>({});
   const [sigFilter, setSigFilter] = useState<string>('all');
   const [modalVisible, setModalVisible] = useState(false);
@@ -86,16 +87,14 @@ export const WatchView: React.FC = () => {
     void loadLive();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // D1-C：因子表现接 /api/panorama（factor_validation_results；R-C1：IC/ICIR 等研究结论数值不上前台）
-  const factorCode = ((state.selectedCode ?? '').trim() || (state.watchlist[0]?.code ?? '').trim());
+  // DS-DEV-308：因子表现改接 /api/factors/performance（只读研究视图；全新加载即有数据，不依赖 selectedCode/watchlist）
   useEffect(() => {
     let cancelled = false;
-    if (!factorCode) { setPanoramaData(null); return; }
-    api.panorama(factorCode)
-      .then((r: any) => { if (!cancelled) setPanoramaData(r); })
-      .catch(() => { if (!cancelled) setPanoramaData(null); });
+    api.factorsPerformance()
+      .then((r) => { if (!cancelled) setFactorPerf(r); })
+      .catch(() => { if (!cancelled) setFactorPerf(null); });
     return () => { cancelled = true; };
-  }, [factorCode]);
+  }, []);
 
   const loadLive = async () => {
     try {
@@ -190,30 +189,32 @@ export const WatchView: React.FC = () => {
 
         {/* ktbl 15 列（列名列序与原型一致；前向收益 join /api/signals DS-DE-287 实值，缺列如实 —） */}
         <Card size="small">
-          <Table
-            rowKey={(r: any) => r.id ?? `${r.code}-${r.rank}`} size="small" bordered
-            pagination={{ pageSize: 20, showSizeChanger: false }}
-            scroll={{ x: 'max-content', y: 480 }}
+          <DataTable
+            tableKey="watch.top"
+            rowKey={(r: any) => r.id ?? `${r.code}-${r.rank}`}
+            pageSize={20}
+            scrollY={480}
+            exportName="模型批次"
             dataSource={items}
             onRow={(r: any) => ({ onClick: () => openStock(r.code), style: { cursor: 'pointer' } })}
-            locale={{ emptyText: '暂无批次结果（如实空态，禁 mock）' }}
+            emptyText="暂无批次结果（如实空态，禁 mock）"
             columns={[
-              { title: '#', dataIndex: 'rank', width: 44, fixed: 'left' },
-              { title: '代码/名称', key: 'cn', width: 150, render: (_: any, r: any) => <span>{nm(r.code)} <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{r.code}</span></span> },
-              { title: '信号', key: 'sig', width: 64, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return s ? <ProtoTag tone={s.signal_type === 'buy' ? 'red' : s.signal_type === 'sell' ? 'green' : 'gray'}>{SIG_LABEL[s.signal_type] ?? s.signal_type}</ProtoTag> : DSH; } },
-              { title: '标签', key: 'tag', width: 64, render: () => DSH },
-              { title: '现价', key: 'cur', width: 76, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return s?.cur_price != null ? Number(s.cur_price).toFixed(2) : DSH; } },
-              { title: '涨跌幅', key: 'chg', width: 80, render: () => DSH },
-              { title: '模型分', dataIndex: 'score', width: 76, render: (v: number | null) => v != null ? Number(v).toFixed(3) : DSH },
-              { title: '20日K线', key: 'k20', width: 76, render: () => DSH },
-              { title: '1日', key: 'd1', width: 64, render: () => DSH },
-              { title: '3日', key: 'd3', width: 64, render: () => DSH },
-              { title: '5日', key: 'd5', width: 72, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return <span style={{ color: chgColor(s?.fwd_ret_5d) }}>{fmtPct(s?.fwd_ret_5d)}</span>; } },
-              { title: '10日', key: 'd10', width: 72, render: (_: any, r: any) => { const s = sigByCode.get(r.code); return <span style={{ color: chgColor(s?.fwd_ret_10d) }}>{fmtPct(s?.fwd_ret_10d)}</span>; } },
-              { title: '20日', key: 'd20', width: 64, render: () => DSH },
-              { title: '量比', key: 'lb', width: 64, render: (_: any, r: any) => { const m = (metrics?.items ?? []).find((x: any) => x.code === r.code); return m?.vol_ratio == null ? DSH : Number(m.vol_ratio).toFixed(2); } },
-              { title: '换手', key: 'to', width: 64, render: (_: any, r: any) => { const m = (metrics?.items ?? []).find((x: any) => x.code === r.code); return m?.turnover == null ? DSH : `${Number(m.turnover).toFixed(2)}%`; } },
-            ]}
+              { key: 'rank', title: '#', dataIndex: 'rank', width: 44, fixed: 'left', numeric: true },
+              { key: 'cn', title: '代码/名称', width: 150, render: (_: any, r: any) => <span>{nm(r.code)} <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{r.code}</span></span>, csvValue: (r: any) => `${nm(r.code)} ${r.code}` },
+              { key: 'sig', title: '信号', width: 64, filterOptions: [{ text: SIG_LABEL.buy, value: 'buy' }, { text: SIG_LABEL.sell, value: 'sell' }, { text: SIG_LABEL.hold, value: 'hold' }], filterValue: (r: any) => sigByCode.get(r.code)?.signal_type ?? '', csvValue: (r: any) => SIG_LABEL[sigByCode.get(r.code)?.signal_type] ?? sigByCode.get(r.code)?.signal_type, render: (_: any, r: any) => { const sg = sigByCode.get(r.code); return sg ? <ProtoTag tone={sg.signal_type === 'buy' ? 'red' : sg.signal_type === 'sell' ? 'green' : 'gray'}>{SIG_LABEL[sg.signal_type] ?? sg.signal_type}</ProtoTag> : DSH; } },
+              { key: 'tag', title: '标签', width: 64, render: () => DSH },
+              { key: 'cur', title: '现价', width: 76, numeric: true, sortValue: (r: any) => sigByCode.get(r.code)?.cur_price ?? null, render: (_: any, r: any) => { const sg = sigByCode.get(r.code); return sg?.cur_price != null ? Number(sg.cur_price).toFixed(2) : DSH; } },
+              { key: 'chg', title: '涨跌幅', width: 80, render: () => DSH },
+              { key: 'score', title: '模型分', dataIndex: 'score', width: 76, numeric: true, render: (v: number | null) => v != null ? Number(v).toFixed(3) : DSH },
+              { key: 'k20', title: '20日K线', width: 76, render: () => DSH },
+              { key: 'd1', title: '1日', width: 64, render: () => DSH },
+              { key: 'd3', title: '3日', width: 64, render: () => DSH },
+              { key: 'd5', title: '5日', width: 72, numeric: true, sortValue: (r: any) => sigByCode.get(r.code)?.fwd_ret_5d ?? null, render: (_: any, r: any) => { const sg = sigByCode.get(r.code); return <span style={{ color: chgColor(sg?.fwd_ret_5d) }}>{fmtPct(sg?.fwd_ret_5d)}</span>; } },
+              { key: 'd10', title: '10日', width: 72, numeric: true, sortValue: (r: any) => sigByCode.get(r.code)?.fwd_ret_10d ?? null, render: (_: any, r: any) => { const sg = sigByCode.get(r.code); return <span style={{ color: chgColor(sg?.fwd_ret_10d) }}>{fmtPct(sg?.fwd_ret_10d)}</span>; } },
+              { key: 'd20', title: '20日', width: 64, render: () => DSH },
+              { key: 'lb', title: '量比', width: 64, numeric: true, sortValue: (r: any) => (metrics?.items ?? []).find((x: any) => x.code === r.code)?.vol_ratio ?? null, render: (_: any, r: any) => { const m = (metrics?.items ?? []).find((x: any) => x.code === r.code); return m?.vol_ratio == null ? DSH : Number(m.vol_ratio).toFixed(2); } },
+              { key: 'to', title: '换手', width: 64, numeric: true, sortValue: (r: any) => (metrics?.items ?? []).find((x: any) => x.code === r.code)?.turnover ?? null, render: (_: any, r: any) => { const m = (metrics?.items ?? []).find((x: any) => x.code === r.code); return m?.turnover == null ? DSH : `${Number(m.turnover).toFixed(2)}%`; } },
+            ] as DTCol[]}
           />
           <Note text="前向收益 = 信号发出后真实区间收益（缺失显示 —，不填 0）。叠加列 = 已入库的新闻/资金流/龙虎榜数据标注候选。" />
         </Card>
@@ -223,13 +224,13 @@ export const WatchView: React.FC = () => {
 
   // ============ cmp：批次对比与因子 ============
   const renderCmp = () => {
-    const rawFactorValidationResults =
-      (panoramaData as any)?.factor_validation_results ??
-      (panoramaData as any)?.factors ??
-      [];
-    const factorValidationResults: any[] = Array.isArray(rawFactorValidationResults)
-      ? rawFactorValidationResults
-      : Object.entries(rawFactorValidationResults ?? {}).map(([name, value]) => ({ name, value }));
+    // DS-DEV-308：因子表现数据源改为 /api/factors/performance（按因子聚合的最新截面 IC 记录，只读研究视图）
+    const factorPerfItems: any[] = Array.isArray(factorPerf?.items) ? factorPerf.items : [];
+    const factorPerfAsOf: string | null = factorPerf?.as_of ?? null;
+    const factorNum = (v: any, digits: number): React.ReactNode =>
+      (v == null || !Number.isFinite(Number(v)) ? DSH : Number(v).toFixed(digits));
+    const factorPct = (v: any): React.ReactNode =>
+      (v == null || !Number.isFinite(Number(v)) ? DSH : `${(Number(v) * 100).toFixed(2)}%`);
     const factorName = (r: any): string => String(r?.factor ?? r?.name ?? r?.a ?? '').trim();
     const displayField = (r: any, keys: string[]): React.ReactNode => {
       for (const k of keys) {
@@ -265,7 +266,7 @@ export const WatchView: React.FC = () => {
               { title: '代码/名称', dataIndex: 'a', render: (_: any, r: any) => (typeof r?.name === 'string' && r.name.trim() !== '') ? r.name : ((typeof r?.code === 'string' && r.code.trim() !== '') ? r.code : DSH) },
               { title: '本期分', dataIndex: 'b', render: (_: any, r: any) => r?.current_score === null || r?.current_score === undefined ? DSH : r.current_score },
               { title: '上期排名', dataIndex: 'c', render: (_: any, r: any) => r?.prev_rank === null || r?.prev_rank === undefined ? DSH : r.prev_rank },
-              { title: '催化', dataIndex: 'd', render: () => DSH },   // 催化无源：不伪造
+              { title: '催化', dataIndex: 'd', render: () => <BlankReason code="no_source:catalyst" text="催化：无数据源（选股结果表无催化字段）。">{DSH}</BlankReason> },
             ]}
           />
         </Card>
@@ -281,7 +282,7 @@ export const WatchView: React.FC = () => {
               { title: '代码/名称', dataIndex: 'a', render: (_: any, r: any) => (typeof r?.name === 'string' && r.name.trim() !== '') ? r.name : ((typeof r?.code === 'string' && r.code.trim() !== '') ? r.code : DSH) },
               { title: '上期分', dataIndex: 'b', render: (_: any, r: any) => r?.prev_score === null || r?.prev_score === undefined ? DSH : r.prev_score },
               { title: '本期排名', dataIndex: 'c', render: (_: any, r: any) => r?.current_rank === null || r?.current_rank === undefined ? DSH : r.current_rank },
-              { title: '主因', dataIndex: 'd', render: () => DSH },   // 主因无源：不伪造
+              { title: '主因', dataIndex: 'd', render: () => <BlankReason code="no_source:main_reason" text="主因：无数据源（选股结果表无主因字段）。">{DSH}</BlankReason> },
             ]}
           />
         </Card>
@@ -295,34 +296,35 @@ export const WatchView: React.FC = () => {
       </Card>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 'calc(8px * var(--density))' }}>
-        {/* D1-C 因子表现 8 列：/api/panorama → factor_validation_results；R-C1：IC/ICIR 研究结论数值不上前台（显 —）；列结构及交互保留 */}
-        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>滚动 60 日 · 候选池口径</span>}>
+        {/* DS-DEV-308 因子表现 8 列：/api/factors/performance（按因子聚合的最新截面 IC 记录；研究视图，列名列序不变） */}
+        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>最新记录 · 记录于 {factorPerfAsOf ?? DSH} · 未验证 · 仅供研究参考</span>}>
           <Table
             rowKey={(r: any, i?: number) => String(r?.id ?? r?.factor ?? r?.name ?? r?.a ?? r?.k ?? i ?? '')} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }}
-            dataSource={factorValidationResults}
+            dataSource={factorPerfItems}
             onRow={(r: any) => ({ onClick: () => setDetail({ kind: 'factor', title: `因子明细 · ${factorName(r) || DSH}`, row: r }), style: { cursor: 'pointer' } })}
-            locale={{ emptyText: '暂无因子表现真实数据——如实空态（禁 mock）；IC/ICIR 数值按 R-C1 不上前台' }}
+            locale={{ emptyText: '暂无因子表现真实数据——如实空态（禁 mock）' }}
             columns={[
               { title: '因子', key: 'factor', render: (_: any, r: any) => factorName(r) || DSH },
               { title: '类别', key: 'category', render: (_: any, r: any) => displayField(r, ['category', 'factor_category', 'type', 'b']) },
-              { title: 'IC均值', key: 'ic_mean', render: () => DSH },      // R-C1：不展示研究结论数值；无后端放行 display 字段
-              { title: 'ICIR', key: 'icir', render: () => DSH },          // R-C1：不展示研究结论数值；不读取 icir 原始数值
-              { title: 'IC>0 占比', key: 'ic_positive', render: () => DSH },  // R-C1：不展示 IC 研究结论数值；不读取 ic_win_rate
-              { title: '覆盖率', key: 'coverage', render: (_: any, r: any) => displayField(r, ['coverage', 'coverage_rate', 'coverage_display', 'f']) },
-              { title: '延迟', key: 'lag', render: (_: any, r: any) => displayField(r, ['lag', 'lag_days', 'delay', 'delay_days', 'stale_trading_days', 'g']) },
-              { title: '数据源', key: 'source', render: (_: any, r: any) => displayField(r, ['source', 'data_source', 'h']) },
+              { title: 'IC均值', key: 'ic_mean', render: (_: any, r: any) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{factorNum(r?.ic, 4)}</span> },
+              { title: 'ICIR', key: 'icir', render: (_: any, r: any) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{factorNum(r?.icir, 4)}</span> },
+              { title: 'IC>0 占比', key: 'ic_positive', render: (_: any, r: any) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{factorPct(r?.ic_win_rate)}</span> },
+              { title: '覆盖率', key: 'coverage', render: () => DSH },
+              { title: '延迟', key: 'lag', render: () => DSH },
+              { title: '数据源', key: 'source', render: (_: any, r: any) => displayField(r, ['source']) },
             ]}
           />
+          <Note text="研究视图，仅供研究参考，不构成交易建议；IC均值/ICIR/IC>0 占比 为库内最新一条截面 IC 记录的原值（非滚动均值），样本数见行明细；覆盖率/延迟库内无对应字段，如实显 —，未用无关字段顶替。" />
         </Card>
 
         {/* 因子相关性 / 冗余 */}
         <Card size="small" title="因子相关性 / 冗余" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>|ρ|&gt;0.8 建议合并</span>}>
           <div style={{ minHeight: 120 }}>
-            <Note text="因子相关性矩阵属研究结论指标（R-C1 禁上前台）——如实 —，禁 mock" />
+            <Note text="因子相关性矩阵：无数据源（库内无因子相关性矩阵）。——如实 —，禁 mock" />
             {[0, 1, 2].map((i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(7px * var(--density)) calc(4px * var(--density))', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
-                <span style={{ color: 'var(--text-secondary)' }}>{DSH}</span>
-                <span style={{ color: 'var(--text-muted)' }}>{DSH}</span>
+                <BlankReason code="no_source:factor_corr" text="因子相关性矩阵：无数据源（库内无因子相关性矩阵）。"><span style={{ color: 'var(--text-secondary)' }}>{DSH}</span></BlankReason>
+                <BlankReason code="no_source:factor_corr" text="因子相关性矩阵：无数据源（库内无因子相关性矩阵）。"><span style={{ color: 'var(--text-muted)' }}>{DSH}</span></BlankReason>
               </div>
             ))}
           </div>
@@ -457,8 +459,8 @@ export const WatchView: React.FC = () => {
               <Note text="live 库只有成交/资金流水与 1 期权益快照，没有逐笔已实现盈亏与持有期分桶——按口径缺数据显 —，禁以 SIM 数据填充（派单 §六）。" />
               {[0, 1, 2].map((i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: 'calc(7px * var(--density)) calc(4px * var(--density))', borderBottom: '1px solid var(--border-light)', fontSize: 12 }}>
-                  <span style={{ color: 'var(--text-secondary)' }}>{DSH}</span>
-                  <span style={{ color: 'var(--text-muted)' }}>{DSH}</span>
+                  <BlankReason code="no_source:realized_pnl" text="收益归因：实盘库无逐笔已实现盈亏与持有期分桶数据。"><span style={{ color: 'var(--text-secondary)' }}>{DSH}</span></BlankReason>
+                  <BlankReason code="no_source:realized_pnl" text="收益归因：实盘库无逐笔已实现盈亏与持有期分桶数据。"><span style={{ color: 'var(--text-muted)' }}>{DSH}</span></BlankReason>
                 </div>
               ))}
             </div>
@@ -525,12 +527,12 @@ export const WatchView: React.FC = () => {
               rowKey={(r: any) => r.k} size="small" bordered pagination={false} dataSource={[]}
               locale={{ emptyText: '告警规则属风控配置（规则表未接入）——如实空态（禁 mock）' }}
               columns={[
-                { title: '规则', dataIndex: 'a', render: () => DSH },
-                { title: '对象', dataIndex: 'b', render: () => DSH },
-                { title: '条件', dataIndex: 'c', render: () => DSH },
-                { title: '通道', dataIndex: 'd', render: () => DSH },
-                { title: '今日触发', dataIndex: 'e', render: () => DSH },
-                { title: '状态', dataIndex: 'f', render: () => DSH },
+                { title: <BlankReason code="not_built:alert_rules" text="告警规则：规则引擎未接入、规则表未设计，本表暂无数据可展示。">规则</BlankReason>, dataIndex: 'a', render: () => DSH },
+                { title: <BlankReason code="not_built:alert_rules" text="告警规则：规则引擎未接入、规则表未设计，本表暂无数据可展示。">对象</BlankReason>, dataIndex: 'b', render: () => DSH },
+                { title: <BlankReason code="not_built:alert_rules" text="告警规则：规则引擎未接入、规则表未设计，本表暂无数据可展示。">条件</BlankReason>, dataIndex: 'c', render: () => DSH },
+                { title: <BlankReason code="not_built:alert_rules" text="告警规则：规则引擎未接入、规则表未设计，本表暂无数据可展示。">通道</BlankReason>, dataIndex: 'd', render: () => DSH },
+                { title: <BlankReason code="not_built:alert_rules" text="告警规则：规则引擎未接入、规则表未设计，本表暂无数据可展示。">今日触发</BlankReason>, dataIndex: 'e', render: () => DSH },
+                { title: <BlankReason code="not_built:alert_rules" text="告警规则：规则引擎未接入、规则表未设计，本表暂无数据可展示。">状态</BlankReason>, dataIndex: 'f', render: () => DSH },
               ]}
             />
           </Card>
@@ -611,13 +613,30 @@ export const WatchView: React.FC = () => {
         )}
         {detail?.kind === 'factor' && (
           <div>
-            <Note text="因子 IC/ICIR/覆盖率等属研究结论指标（R-C1 禁上前台）；前端仅保留列结构，值如实 —。" />
+            <Note text="研究视图，仅供研究参考，不构成交易建议；数值为库内该因子最新一条截面 IC 记录原值，空字段如实显 —。" />
             <SgGrid cols={2} items={[
-              { k: '因子', v: detail.row?.factor ?? detail.row?.name ?? detail.row?.a ?? DSH },
-              { k: '类别', v: detail.row?.category ?? detail.row?.factor_category ?? detail.row?.type ?? detail.row?.b ?? DSH },
-              { k: 'IC均值', v: DSH },   // R-C1：不展示研究结论数值；不读取 value / ic / ic_mean
-              { k: 'ICIR', v: DSH },     // R-C1：不展示研究结论数值；不读取 icir
+              { k: '因子', v: detail.row?.factor ?? DSH },
+              { k: '记录时间', v: detail.row?.ts ?? DSH },
+              { k: 'IC', v: detail.row?.ic != null ? Number(detail.row.ic).toFixed(6) : DSH },
+              { k: 'RankIC', v: detail.row?.rankic != null ? Number(detail.row.rankic).toFixed(6) : DSH },
+              { k: 'ICIR', v: detail.row?.icir != null ? Number(detail.row.icir).toFixed(6) : DSH },
+              { k: 't 值', v: detail.row?.t_value != null ? Number(detail.row.t_value).toFixed(4) : DSH },
+              { k: 'IC>0 占比', v: detail.row?.ic_win_rate != null ? `${(Number(detail.row.ic_win_rate) * 100).toFixed(2)}%` : DSH },
+              { k: '样本数', v: detail.row?.n_samples ?? DSH },
+              { k: '窗口截止', v: detail.row?.window_end ?? DSH },
+              { k: '决策日', v: detail.row?.decision_date ?? DSH },
+              { k: '数据源', v: detail.row?.source ?? DSH },
+              { k: '评估方法', v: detail.row?.evaluation_method ?? DSH },
+              { k: '层级', v: detail.row?.level_tag ?? DSH },
+              { k: '持有期', v: detail.row?.holding_period ?? DSH },
+              { k: '是否通过', v: detail.row?.passed ?? DSH },
             ]} />
+            {detail.row?.monotonicity != null && (
+              <div style={{ marginTop: 'calc(8px * var(--density))' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>monotonicity（库内原始文本）</div>
+                <div style={{ fontFamily: 'monospace', fontSize: 11, maxHeight: 140, overflow: 'auto', padding: 'calc(6px * var(--density))', background: 'var(--bg-tertiary)', border: '1px solid var(--border-light)', borderRadius: 4, wordBreak: 'break-all' }}>{String(detail.row.monotonicity)}</div>
+              </div>
+            )}
           </div>
         )}
         {detail?.kind === 'attribution' && (

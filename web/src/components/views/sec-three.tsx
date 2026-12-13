@@ -9,7 +9,7 @@ import { tokenColor } from '../../components/common/LazyChart';
 const ANNOUNCE = '5 分钟 K 线近似·非逐笔派生';
 
 // 1. 强势池：5m K线 amount 加权 → 榜单+排序
-export const StrongPoolSection: React.FC = () => {
+export const StrongPoolSection: React.FC<{ anchorId?: string }> = ({ anchorId }) => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
@@ -18,7 +18,7 @@ export const StrongPoolSection: React.FC = () => {
   }, []);
   const items = data?.items ?? [];
   return (
-    <Card size="small" title="强势池" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ANNOUNCE}</span>}>
+    <Card size="small" title="强势池" data-anchor={anchorId} extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ANNOUNCE}</span>}>
       <Table
         rowKey={(r: any) => r.code ?? Math.random()} size="small" bordered pagination={false}
         dataSource={items}
@@ -38,7 +38,7 @@ export const StrongPoolSection: React.FC = () => {
 };
 
 // 2. 次新：5m K线 cumulative gain → Top榜+切换（涨>0）
-export const NewStocksSection: React.FC = () => {
+export const NewStocksSection: React.FC<{ anchorId?: string }> = ({ anchorId }) => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
@@ -47,7 +47,7 @@ export const NewStocksSection: React.FC = () => {
   }, []);
   const items = data?.items ?? [];
   return (
-    <Card size="small" title="次新榜" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ANNOUNCE}</span>}>
+    <Card size="small" title="次新榜" data-anchor={anchorId} extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ANNOUNCE}</span>}>
       <Table
         rowKey={(r: any) => r.code ?? Math.random()} size="small" bordered pagination={false}
         dataSource={items}
@@ -66,7 +66,7 @@ export const NewStocksSection: React.FC = () => {
 };
 
 // 3. 板块资金流：行业×主力净流入 热力图+进度条
-export const SectorFlowSection: React.FC = () => {
+export const SectorFlowSection: React.FC<{ anchorId?: string }> = ({ anchorId }) => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [industries, setIndustries] = useState<any[] | null>(null);
@@ -82,7 +82,7 @@ export const SectorFlowSection: React.FC = () => {
     return tokenColor('--color-green', '#2ea043');
   };
   return (
-    <Card size="small" title="板块资金流" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>as_of {data?.asof ?? DSH} · {ANNOUNCE}</span>}>
+    <Card size="small" title="板块资金流" data-anchor={anchorId} extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>as_of {data?.asof ?? DSH} · {ANNOUNCE}</span>}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 'calc(8px * var(--density))', marginBottom: 'calc(6px * var(--density))' }}>
         {items.map((it: any) => (
           <div key={it.industry} style={{ display: 'flex', alignItems: 'center', gap: 'calc(6px * var(--density))' }}>
