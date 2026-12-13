@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "回边白名单与打回通道（四方案之二）",
-  "state": "check",
+  "state": "test-review",
   "created_at": "2026-12-13T02:13:15Z",
   "history": [
     {
@@ -16,16 +16,22 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-13T02:13:16Z"
+    },
+    {
+      "event": "qa_complex_review",
+      "to": "test-review",
+      "at": "2026-12-13T16:45:00Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-13T06:55:02Z",
+    "at": "2026-12-13T16:45:02Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
     "index_word": "已派发"
   },
   "pending_at": {
-    "check": 1797127996.4533544
+    "check": 1797127996.4533544,
+    "test-review": 1797195502.0
   }
 }

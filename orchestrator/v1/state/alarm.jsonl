@@ -2138,3 +2138,73 @@
 {"at": "2026-12-13T06:55:04Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
 {"at": "2026-12-13T06:55:05Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
 {"at": "2026-12-13T06:55:05Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:00:03Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:00:03Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:00:04Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:00:04Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:00:04Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:00:04Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:00:05Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:05:02Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:05:03Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:05:03Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:05:03Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:05:03Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:05:04Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:05:04Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:10:02Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:10:03Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:10:03Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:10:03Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:10:04Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:10:04Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:10:05Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:15:03Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:15:04Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:15:04Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:15:04Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:15:04Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:15:04Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:15:05Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:20:02Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:20:02Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:20:02Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:20:03Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:20:03Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:20:03Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:20:03Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:02Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:03Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:03Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:03Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:03Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:04Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:04Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:34Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:34Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:35Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:35Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:35Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:35Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:25:36Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:30:02Z", "task": "DS-DEV-311", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-13T07:30:02Z", "task": "DS-DEV-312", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-13T07:30:03Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:30:03Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:30:03Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:30:03Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:30:03Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:30:04Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:30:04Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:02Z", "task": "DS-DEV-311", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:35:02Z", "task": "DS-DEV-312", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}
+{"at": "2026-12-13T07:35:03Z", "task": "DS-DEV-313", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1342 · 2026-12-13 · 六项待拍板事项落地（用户「采纳你的建议」）：文档单当回合执行 · DS-DEV-313 ）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-313*.md"]}
+{"at": "2026-12-13T07:35:03Z", "task": "DS-DEV-304", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:03Z", "task": "DS-DEV-305", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:04Z", "task": "DS-DEV-306", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:04Z", "task": "DS-DEV-307", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:04Z", "task": "DS-DEV-308", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:04Z", "task": "DS-DEV-309", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:04Z", "task": "DS-DEV-310", "reasons": ["await_sign@test-review/close"]}
+{"at": "2026-12-13T07:35:05Z", "task": "DS-DEV-311", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-311*.md"]}
+{"at": "2026-12-13T07:35:05Z", "task": "DS-DEV-312", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1341 · 2026-12-13 · DS-PM-002，DS-PM-003 立派并当回合执行结案（自动流转规则与打回回边表入）", "读③ 索引「复核通过」但流转区无 交付-/裁定-/架构判定-DS-DEV-312*.md"]}

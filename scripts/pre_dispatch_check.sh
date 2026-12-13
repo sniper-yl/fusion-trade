@@ -9,8 +9,6 @@ PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 INDEX_FILE="$PROJECT_ROOT/虚拟团队/流转/00-任务闭环索引.md"
 TAIACCOUNT_FILE="$PROJECT_ROOT/虚拟团队/05-台账.md"
 WHITELIST_FILE="$PROJECT_ROOT/虚拟团队/白名单.md"
-WHITELIST_RULES="$PROJECT_ROOT/.workbuddy/memory/WHITELIST_RULES.md"
-
 TASK_ID="${1:-}"
 if [ -z "$TASK_ID" ]; then
     echo "用法: $0 <任务编号>"
