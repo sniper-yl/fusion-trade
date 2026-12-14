@@ -1,0 +1,95 @@
+diff --git a/orchestrator/v1/tests/test_min_loop_contract.py b/orchestrator/v1/tests/test_min_loop_contract.py
+index 5aa4ce8..a45983a 100644
+--- a/orchestrator/v1/tests/test_min_loop_contract.py
++++ b/orchestrator/v1/tests/test_min_loop_contract.py
+@@ -182,7 +182,13 @@ class TestMinLoop(MinLoopSandbox):
+         # 执行方按真实契约落盘 DONE（front-matter + 晚于 PENDING）→ 必须推进到受理检查
+         done = self.root / "sessions" / "dev" / "DONE_DS-DEV-901.md"
+         done.write_text("---\ntask_id: DS-DEV-901\nrole: dev\n---\n# DONE\n", encoding="utf-8")
+-        os.utime(done, None)
++        # 317-C1（DS-DEV-324）：mtime 只有秒粒度，os.utime(done, None) 用当前时间会与
++        # PENDING 登记时刻 pending_at[check]（time.time() 亚秒）同秒截断 → 判据
++        # mtime < pending_epoch 偶发成立，1/10 概率「时序倒挂」误拒。显式设
++        # DONE mtime = pending_at + 1 秒，判据两侧精度对等，消除竞态。
++        # 仅测试侧修复；v1bridge 生产 mtime 判据不动（派单 §五.5）。
++        pending_at = self.card("DS-DEV-901")["pending_at"]["check"]
++        os.utime(done, (pending_at + 1, pending_at + 1))
+         out2 = io.StringIO()
+         with contextlib.redirect_stdout(out2):
+             orchestrator.cmd_advance(argparse.Namespace(only="DS-DEV-901"))
+diff --git a/orchestrator/v1/tests/test_writeback.py b/orchestrator/v1/tests/test_writeback.py
+index 5997aab..048ab7d 100644
+--- a/orchestrator/v1/tests/test_writeback.py
++++ b/orchestrator/v1/tests/test_writeback.py
+@@ -73,6 +73,7 @@ class Fixture(unittest.TestCase):
+             encoding="utf-8",
+         )
+         self.idx0, self.flow0 = md5(self.idx), md5(self.flow)
++        self.flow0_text = self.flow.read_text(encoding="utf-8")  # 写前基线（O1 前部对照用）
+         self.ledger0 = md5(REAL_LEDGER)
+ 
+     def tearDown(self):
+@@ -122,8 +123,9 @@ class Fixture(unittest.TestCase):
+         self.assertIn(TID, cells[1])
+         self.assertIn("待复核 → 结案", cells[2])
+         self.assertTrue(cells[3])  # 依据回合非空
+-        # 流水前部逐字节不变
+-        self.assertEqual(lines[:4], lines[:4])
++        # 流水前部逐字节不变（对照写前基线；O1 修复：原为 assertEqual(lines[:4], lines[:4]) 恒真）
++        self.assertEqual(lines[:-1], self.flow0_text.splitlines(),
++                         "流水前部（含历史行/表头）被改动")
+ 
+     def test_e3_idempotent_repeat(self):
+         writeback.writeback_close(TID, ROW, index_path=self.idx, flow_path=self.flow)
+@@ -167,10 +169,11 @@ class Fixture(unittest.TestCase):
+             f"| **5001** | **{TID}**（错配进策略区块） | **执行中** | 错配 |\n",
+             encoding="utf-8",
+         )
++        sl_idx0 = md5(sl_idx)  # 写前基线（O1 修复：原为 md5(sl_idx) vs md5(sl_idx) 恒真）
+         with self.assertRaises(writeback.WriteBackError) as cm2:
+             writeback.writeback_close(TID, 5001, index_path=sl_idx, flow_path=self.flow)
+         self.assertIn("策略线区块", str(cm2.exception))
+-        self.assertEqual(md5(sl_idx), md5(sl_idx))  # 拒绝后文件未写（md5 稳定）
++        self.assertEqual(md5(sl_idx), sl_idx0)  # 拒绝后文件未写（对照写前基线）
+ 
+     def test_r1_row_not_found(self):
+         with self.assertRaises(writeback.WriteBackError) as cm:
+diff --git a/orchestrator/v1/writeback.py b/orchestrator/v1/writeback.py
+index e0e0e0c..1347c3c 100644
+--- a/orchestrator/v1/writeback.py
++++ b/orchestrator/v1/writeback.py
+@@ -100,20 +100,29 @@ def _splice_status(line: str) -> str:
+ 
+ 
+ def _flow_row(tid: str, index_row: int, old_word: str, round_label: str) -> str:
++    """流水行五列。DS-DEV-324 O5：「日期」列取本地日期，与流水既有行口径一致
++    （旧实现用 UTC，UTC 与本地跨日时错位）；now_iso() 等 ISO 时间戳仍为 UTC 不变。"""
+     note = f"骨架 sign close 写回（DS-DEV-320）"
+-    return (f"| {datetime.now(timezone.utc).strftime('%Y-%m-%d')} | {tid} / #{index_row} "
++    return (f"| {datetime.now().astimezone().strftime('%Y-%m-%d')} | {tid} / #{index_row} "
+             f"| {old_word} → {CLOSE_WORD} | {round_label} | {note} |")
+ 
+ 
+ def _flow_last_done(ftext: str, tid: str) -> bool:
+-    """流水尾部已记该单结案 → 幂等跳过（不重复追加）。"""
+-    for ln in reversed(ftext.splitlines()):
++    """流水已记该单结案 → 幂等跳过（不重复追加）。
++
++    DS-DEV-324 O2 契约：**每单流水至多一行「→ 结案」行**（单号是幂等键，重开后再
++    结案属同一结案事实，不重复追加；索引状态列才是当前状态唯一查询入口）。
++    扫描本单全部流水行（不限末行——末行是他单/非结案行时旧实现误判未结案），
++    命中任一「单号列含 tid 且状态变化列以结案结尾」的行 → True。
++    回退行（结案 → 执行中）不结尾于结案，不会被误判为结案行。
++    """
++    for ln in ftext.splitlines():
+         s = ln.strip()
+         if not s.startswith("|") or "---" in s:
+             continue
+-        if tid in s and CLOSE_WORD in s:
++        cells = [c.strip() for c in s.strip("|").split("|")]
++        if len(cells) >= 3 and tid in cells[1] and cells[2].endswith(CLOSE_WORD):
+             return True
+-        break
+     return False
+ 
+ 
