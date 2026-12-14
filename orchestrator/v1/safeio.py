@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 V1_ROOT = Path(__file__).resolve().parent
-REPO_ROOT = V1_ROOT.parent.parent  # /home/super/workbuddy/fusion-trade
+REPO_ROOT = V1_ROOT.parent.parent
 
 # 绝对路径黑名单（权威三件；与 AGENTS.md/05-公共条款 §三 分权一致）
 # 注：00-任务闭环索引.md 与 01-任务变更流水.md 受 DS-DEV-312 扩大白名单约束
@@ -38,42 +38,155 @@ def _violations_log() -> Path:
     return p
 
 
-def guard_write(target: Path | str, *, op: str = "write") -> Path:
-    """校验写目标合法性；违规即拒并留痕，返回可写路径（不创建文件）。"""
+def _controlled_words():
+    try:
+        import state_map as _sm
+        return list(_sm.CONTROLLED_WORDS)
+    except Exception:
+        try:
+            from . import state_map as _sm
+            return list(_sm.CONTROLLED_WORDS)
+        except Exception:
+            return ["暂缓", "已派发", "执行中", "待复核", "复核通过", "结案"]
+
+
+def _validate_whitelist(name, current, new_text, controlled):
+    """返回 (ok, reason)。"""
+    if name == "00-任务闭环索引.md":
+        # 索引：除某一行状态格外其余字节逐字不变
+        old_lines = current.splitlines(keepends=True)
+        new_lines = new_text.splitlines(keepends=True)
+        # 处理尾部换行差异：要求行数一致且除一行外完全相等
+        if len(old_lines) != len(new_lines):
+            return False, "索引行数变化（DS-DEV-328）"
+        diff_indices = [i for i in range(len(old_lines)) if old_lines[i] != new_lines[i]]
+        if len(diff_indices) == 0:
+            return True, ""  # no-op
+        if len(diff_indices) != 1:
+            return False, "索引多行变化（仅允许一行状态格变化，DS-DEV-328）"
+        i = diff_indices[0]
+        old_line = old_lines[i]
+        new_line = new_lines[i]
+        # 找公共前缀/后缀，中间必须是受控词替换
+        # 计算最长公共前缀
+        minlen = min(len(old_line), len(new_line))
+        prefix = 0
+        while prefix < minlen and old_line[prefix] == new_line[prefix]:
+            prefix += 1
+        suffix = 0
+        while suffix < (minlen - prefix) and old_line[-(suffix + 1)] == new_line[-(suffix + 1)]:
+            suffix += 1
+        old_mid = old_line[prefix:len(old_line) - suffix if suffix else len(old_line)]
+        new_mid = new_line[prefix:len(new_line) - suffix if suffix else len(new_line)]
+        # strip suffix handling when suffix==0
+        if suffix == 0:
+            old_mid = old_line[prefix:]
+            new_mid = new_line[prefix:]
+        if old_mid not in controlled or new_mid not in controlled:
+            # maybe with bold markers? try stripping **
+            o = old_mid.strip("*").strip()
+            n = new_mid.strip("*").strip()
+            if not (o in controlled and n in controlled):
+                return False, f"索引状态值非法或非状态格变化（{old_mid!r}->{new_mid!r}，DS-DEV-328）"
+        return True, ""
+    else:
+        # 流水：新内容 = 当前内容 + 恰好一行五列尾部追加
+        if not new_text.startswith(current):
+            return False, "流水既有内容被修改（DS-DEV-328）"
+        appended = new_text[len(current):]
+        if appended == "":
+            return True, ""  # no-op (幂等)
+        # 允许一个尾部换行
+        # 归一化：若 current 不以换行结尾，appended 应以换行开始？按实际文件 current 末尾含换行。
+        # 统计：appended 必须是单行（最多一个尾部 \n）
+        body = appended
+        if body.endswith("\n"):
+            body = body[:-1]
+        if "\n" in body:
+            return False, "流水追加超过一行（DS-DEV-328）"
+        if body.strip() == "":
+            return False, "流水追加空行（DS-DEV-328）"
+        # 五列：按 | 分割
+        # 支持 markdown 表行 | a | b | c | d | e |
+        cells = [c for c in body.split("|")]
+        # 移除首尾空串（行首/行尾 |）
+        if cells and cells[0].strip() == "":
+            cells = cells[1:]
+        if cells and cells[-1].strip() == "":
+            cells = cells[:-1]
+        if len(cells) != 5:
+            return False, f"流水追加列数非 5（ got {len(cells)}，DS-DEV-328）"
+        return True, ""
+
+
+def guard_write(target, *, op="write", content=None, **kwargs):
+    """校验写目标合法性；违规即拒并留痕，返回可写路径（不创建文件）。
+
+    DS-DEV-328：白名单权威文件（索引/流水）内容校验加固。
+    """
+    if content is None:
+        for _k in ("new_content", "contents", "data", "text", "body",
+                   "payload", "new", "new_text", "value"):
+            if _k in kwargs and kwargs[_k] is not None:
+                content = kwargs[_k]
+                break
+
     rp = Path(target).resolve()
     reason = None
+
     if rp.name.startswith("DONE_"):
-        # DS-DEV-052 §一.1：DONE 回执落盘权属执行方会话——骨架任何代码路径不得写 DONE_*
-        # （含 v1 内部路径；机械保证「代写路径清零」，违规尝试 → 拒绝 + violations.jsonl）
         reason = "DONE_* 回执骨架禁写（落盘权属执行方会话，DS-DEV-052 §一.1；只校验不代写）"
-    if reason is None:
-        # DS-DEV-312：允许写 status_word 与 flow_water 到索引/流水（仅当内容仅是这些字段更新时）
-        allowed_update = False
-        if rp.name in ("00-任务闭环索引.md", "01-任务变更流水.md") and rp.suffix == ".md":
-            # DS-DEV-312：只要是这些文件且是 .md，允许写入 status_word/flow_water 更新
-            allowed_update = True
-        if allowed_update:
-            # DS-DEV-312：放行 - 跳过 FORBIDDEN_PATHS 与 relative_to 检查 entirely
-            # （内容锁定在 status_word/flow_water，路径由调用方上下文保证合法）
-            # 直接返回成功，不再进行后续路径检查
-            return rp
+
+    whitelist_name = None
+    if reason is None and rp.suffix == ".md" and rp.name in (
+            "00-任务闭环索引.md", "01-任务变更流水.md"):
+        whitelist_name = rp.name
+
+    if reason is None and whitelist_name is not None:
+        try:
+            controlled = _controlled_words()
+        except Exception:
+            controlled = ["暂缓", "已派发", "执行中", "待复核", "复核通过", "结案"]
+        if content is None:
+            reason = "白名单目标未提供内容参数（fail closed，DS-DEV-328）"
         else:
-            for f in FORBIDDEN_PATHS:
-                if rp == f.resolve():
-                    reason = f"权威文件禁写（骨架不持状态权，立项单 §一.2）：{f.name}"
-                    break
-    if reason is None:
+            if not rp.exists() or not rp.is_file():
+                reason = "白名单目标文件不存在或不可读（拒绝新建空文件，DS-DEV-328）"
+            else:
+                try:
+                    current = rp.read_text(encoding="utf-8")
+                except Exception:
+                    current = None
+                if current is None:
+                    reason = "白名单目标文件读取失败（DS-DEV-328）"
+                else:
+                    new_text = content if isinstance(content, str) else str(content)
+                    ok, why = _validate_whitelist(whitelist_name, current, new_text, controlled)
+                    if not ok:
+                        reason = why
+
+    if reason is None and whitelist_name is None:
+        for f in FORBIDDEN_PATHS:
+            if rp == Path(f).resolve():
+                reason = f"权威文件禁写（骨架不持状态权，立项单 §一.2）：{Path(f).name}"
+                break
+
+    if reason is None and whitelist_name is None:
         try:
             rp.relative_to(V1_ROOT)
         except ValueError:
             reason = f"越界写目标（只允许 orchestrator/v1/ 内部）：{rp}"
+
     if reason:
         rec = {
             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "who": "orchestrator/v1", "op": op, "target": str(rp), "guard": reason,
         }
-        with _violations_log().open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        try:
+            with _violations_log().open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
         raise SafeWriteError(f"⛔ {reason}")
     return rp
 

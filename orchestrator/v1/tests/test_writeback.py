@@ -51,6 +51,13 @@ class Fixture(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="wb320_"))
+        # DS-DEV-327：违规留痕也纳入沙箱——safeio / writeback 的 V1_ROOT
+        # 一并指向 self.tmp，违规留痕只落 self.tmp/state（真实 state 零写入）。
+        (self.tmp / "state").mkdir(parents=True, exist_ok=True)
+        for mod in (safeio, writeback):
+            p = mock.patch.object(mod, "V1_ROOT", self.tmp)
+            p.start()
+            self.addCleanup(p.stop)
         # 索引样例：系统线 + 策略线两区块，行结构与真实索引同构
         self.idx = self.tmp / "00-任务闭环索引.md"
         self.idx.write_text(
@@ -185,10 +192,10 @@ class Fixture(unittest.TestCase):
             writeback.writeback_close(TID, ROW,
                                       index_path=self.idx, flow_path=REAL_LEDGER)
         self.assertEqual(md5(REAL_LEDGER), self.ledger0)  # 台账零改动
-        vlog = BASE / "state" / "violations.jsonl"
-        if vlog.exists():
-            last = vlog.read_text(encoding="utf-8").splitlines()[-1]
-            self.assertIn("台账", last)
+        vlog = self.tmp / "state" / "violations.jsonl"
+        self.assertTrue(vlog.exists(), "违规留痕未落沙箱")
+        last = vlog.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertIn("台账", last)
 
     def test_r5_replace_fails_target_intact(self):
         with mock.patch.object(writeback.os, "replace", side_effect=OSError("disk on fire")):
@@ -281,6 +288,9 @@ class SignCloseIntegration(unittest.TestCase):
             mock.patch.object(orchestrator, "SESSIONS", self.tmp / "sessions"),
             mock.patch.object(orchestrator, "v1_write",
                               lambda rel, content, append=False: _sb_write(rel, content, append)),
+            # DS-DEV-327：失败路径 safeio_violation 的 V1_ROOT 也归沙箱。
+            mock.patch.object(safeio, "V1_ROOT", self.tmp),
+            mock.patch.object(writeback, "V1_ROOT", self.tmp),
         ]
         for pt in self._patches:
             pt.start()

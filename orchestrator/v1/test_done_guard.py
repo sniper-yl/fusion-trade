@@ -75,9 +75,10 @@ def write_done_as_executor(role_dir: str, fm_role: str, fm_task: str = TID,
     return p
 
 
-class TestDoneWriteBan(unittest.TestCase):
+class TestDoneWriteBan(SandboxCase):
     """§一.1/C1：骨架写 DONE 的代码路径=0（safeio 机械拒绝，含 v1 内部路径）。
-    这些用例只触发拒绝，不落盘，安全。"""
+    DS-DEV-327：拒绝路径也会写 violations.jsonl，必须继承 SandboxCase 把
+    safeio.V1_ROOT 指向 tempfile 沙箱——真实 state/violations.jsonl 零写入。"""
 
     def test_v1_write_refuses_done_name(self):
         with self.assertRaises(SafeWriteError):

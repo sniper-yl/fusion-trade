@@ -89,7 +89,7 @@ class TestAuthoritySelfCheck(unittest.TestCase):
 
 
 class TestSafeWriteGuard(unittest.TestCase):
-    """C1：骨架写索引/台账/流水 → 拒 + 留痕。"""
+    """C1：骨架写权契约（DS-DEV-312 后）——索引/流水按白名单放行（status_word/flow_water 更新），台账仍拒 + 留痕。"""
 
     def setUp(self):
         # DS-DEV-080：违规留痕写入沙箱，不污染实盘 state/violations.jsonl
@@ -103,11 +103,33 @@ class TestSafeWriteGuard(unittest.TestCase):
         shutil.rmtree(self._sandbox, ignore_errors=True)
 
     def test_authority_files_forbidden(self):
+        """DS-DEV-312 后写权契约对齐：索引/流水放行（白名单），台账仍拒写。"""
+        # E1：05-台账.md 不在白名单——仍拒写（契约不变）
+        with self.assertRaises(SafeWriteError):
+            safeio.guard_write(REPO_ROOT / "虚拟团队/05-台账.md")
+        # E2/E3：索引/流水在白名单——guard_write 返回路径、不抛 SafeWriteError
         for f in [REPO_ROOT / "虚拟团队/流转/00-任务闭环索引.md",
-                  REPO_ROOT / "虚拟团队/05-台账.md",
                   REPO_ROOT / "虚拟团队/流转/01-任务变更流水.md"]:
-            with self.assertRaises(SafeWriteError):
-                safeio.guard_write(f)
+            p = safeio.guard_write(f, content=f.read_text(encoding="utf-8"))
+            self.assertEqual(p, f.resolve())
+
+    def test_authority_whitelist_boundary(self):
+        """E4/R3：用途边界契约锁定——索引/流水仅 status_word/flow_water 更新可写。
+
+        实现现状（显式标注「实现待加固」）：safeio.guard_write 仅按文件名放行
+        （safeio.py:50-59），未校验写入内容是否确为 status_word/flow_water 更新；
+        内容校验属行为变更，另立加固单（派单 §1.3）。本断言锁定白名单**成员边界**
+        （恰为这两个文件放行、台账拒写），不依赖 safeio 当前实现细节，实现加固后
+        本断言仍成立；不得据此放行越权写。
+        """
+        # 白名单成员边界：恰为索引/流水两文件放行
+        for f in [REPO_ROOT / "虚拟团队/流转/00-任务闭环索引.md",
+                  REPO_ROOT / "虚拟团队/流转/01-任务变更流水.md"]:
+            p = safeio.guard_write(f, content=f.read_text(encoding="utf-8"))
+            self.assertEqual(p, f.resolve())
+        # 台账不在白名单：拒写
+        with self.assertRaises(SafeWriteError):
+            safeio.guard_write(REPO_ROOT / "虚拟团队/05-台账.md")
 
     def test_outside_v1_forbidden(self):
         for f in [REPO_ROOT / "src/backtest/engine.py",

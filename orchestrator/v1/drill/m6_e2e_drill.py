@@ -798,9 +798,9 @@ def main() -> int:
                          for i, s in enumerate(d.stages)],
                         widths=[2, 20, 4, 12, 60])
             print()
-            delivered = d.jsonl("state/wakeup.jsonl")
-            print(f"wakeup.jsonl delivered={len(delivered)} 条："
-                  f" {[(r['task_id'], r['stage'], r['channel']) for r in delivered]}")
+            records = d.jsonl("state/wakeup.jsonl")  # 全部记录（含 skipped，字段可缺失）
+            print(f"wakeup.jsonl delivered={len(records)} 条："
+                  f" {[(r.get('task_id'), r.get('stage'), r.get('channel')) for r in records]}")
             print()
 
     # ---------- 门 ----------------------------------------------------
