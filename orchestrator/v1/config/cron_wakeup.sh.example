@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# orchestrator/v1/config/cron_wakeup.sh.example —— M6 薄壳样例（非可执行安装）
+#
+# 用途：说明仓库外定时脚本（如 ~/.orca/wb-sign-notify/advance_cron.sh）如何改为
+#       调用 orchestrator/v1/wakeup.py，旧脚本退化为薄壳。
+# 本文件是说明性样例，不是安装脚本：不含本机绝对路径、不含真实会话标识、
+#       不做 git 操作、不写 DONE、不改卡片。真实部署见
+#       接线说明-DS-DEV-319-M6定时器切换wakeup-开发.md §2。
+#
+# 调用约定（wakeup.py --help）：
+#   --now   注入时钟（UTC ISO8601，测试/回放；缺省=当前时间）
+#   --config agents.yaml 路径（缺省=config/agents.yaml）
+#   --runtime 运行时注册表路径（缺省=state/agents_runtime.json）
+#
+# 退出码：0 = 扫描完成（适配器全部失败也是 0，不变量 4）；2 = --now 非法。
+
+set -u
+
+# ---- 环境变量（由启动环境注入，yaml 只写变量名，密钥不进仓库） ----
+# 真实值由 crontab 头部或 shell profile 提供，本文件不硬编码。
+# : "${FUSION_ROOT:?请设置 FUSION_ROOT 为仓库根路径}"
+# : "${FT_DEV_SESSION:?请设置 FT_DEV_SESSION}"
+# : "${FT_QA_SESSION:?请设置 FT_QA_SESSION}"
+# : "${FT_PM_SESSION:?请设置 FT_PM_SESSION}"
+
+# ---- 薄壳主体：仅三行 ----
+cd "${FUSION_ROOT}/orchestrator/v1" \
+  || { echo "⛔ 无法进入 ${FUSION_ROOT}/orchestrator/v1" >&2; exit 1; }
+
+# 1) 推进数据面（原 advance_cron.sh 职责，幂等对齐索引）
+# 2) 扫 hold 并唤醒（M6 新增：旧 hold_wakeup.py 的逻辑已迁入 wakeup.py）
+python3 wakeup.py --config config/agents.yaml --runtime state/agents_runtime.json \
+  >> cron_wakeup.log 2>&1
+
+# 日志重定向（cron 无 tty，stderr 必须落文件；logrotate 由用户侧配置）
+exit 0
