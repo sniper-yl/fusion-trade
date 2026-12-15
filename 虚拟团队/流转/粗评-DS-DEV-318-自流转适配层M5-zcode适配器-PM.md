@@ -31,7 +31,7 @@
 
 ### 非阻断项（caveat）
 
-- **C1 `loader.py::_make` 改动超出派单 ≤15 行约束**：派单 §1.4 要求 `_make` 注册两类型 ≤15 行；实际 loader.py diff **+34/−8（42 行）**。根因：交付件为满足派单 §1.4「loader 内零平台专名」（E8 静态 grep 只允许命中 `zcode_*.py`）与 §1.2「新增通道 = 同名模块导出 `ADAPTER_CLASS`」，抽出 `_adapter_class()` 动态导入辅助函数（含 importlib/inspect 导入、类型名正则、动态导入兜底），`_make` 本体仍仅注册 + binary 透传。**功能与零越权判据全过，属设计权衡，非功能缺陷**；但字面超出派单行数约束，如实登记，建议后续在纲领/派单模板把「≤15 行」放宽为「`_make` 本体 ≤15 行 + 辅助函数单独计」或由 PM 裁定接受。
+- **C1 `loader.py::_make` 改动超出派单 ≤15 行约束**：派单 §1.4 要求 `_make` 注册两类型 ≤15 行；实际 loader.py diff **+30/−4（34 行变动）**。根因：交付件为满足派单 §1.4「loader 内零平台专名」（E8 静态 grep 只允许命中 `zcode_*.py`）与 §1.2「新增通道 = 同名模块导出 `ADAPTER_CLASS`」，抽出 `_adapter_class()` 动态导入辅助函数（含 importlib/inspect 导入、类型名正则、动态导入兜底），`_make` 本体仍仅注册 + binary 透传。**功能与零越权判据全过，属设计权衡，非功能缺陷**；但字面超出派单行数约束，如实登记，建议后续在纲领/派单模板把「≤15 行」放宽为「`_make` 本体 ≤15 行 + 辅助函数单独计」或由 PM 裁定接受。
 - **C2 真实投递 E2E 缺证（L3，开发已登记）**：真实会话是活体 agent，投递即触发其读派单开工、副作用不可控，故真实侧仅做只读探测（`session/list` + `zcode version` + `probe` 真/假会话），未向真实会话投递指针消息。离线假 CLI / 假 app-server 已覆盖 argv 四项、协议序列、降级、超时收尸。**符合派单 §三「真实平台 E2E 若环境不可用可标 PASS_WITH_CAVEAT」**，是否降档由 R11 与 PM 结案裁定。
 - **C3 真实审批方法名未查证（L2，开发已登记）**：真实探明回合未观察到权限/审批类反向请求，审批分支仅由假服务按方法名 `interaction/requestPermission` 验证；真实方法名与参数结构标 **未查证·待核**。适配器按关键词 + `session/list` 状态集合 + `pendingPermissions` 兜底，非阻断。
 - **C4 基线既有失败（L1）**：顶层 discover 49 项中 `test_state_map.TestSafeWriteGuard.test_authority_files_forbidden` 失败，在基线 `c0b5b8d` 干净 worktree 同败（开发 `baseline-state_map.log` 复证），与 DS-DEV-316/317/320 同一事项，非本单引入。

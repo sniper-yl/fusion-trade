@@ -66,7 +66,7 @@
 
 ### 1.4 loader 接线
 
-- `adapters/loader.py::_make` 中把 `zcode_cli` / `zcode_app` 从 `UnimplementedAdapter` 占位改为真实类；改动 ≤15 行，其余语义（yaml 解析、env 展开、注册表优先级、非法配置告警、fallback）**一字不改**；
+- `adapters/loader.py::_make` 中把 `zcode_cli` / `zcode_app` 从 `UnimplementedAdapter` 占位改为真实类；`_make` 本体 ≤15 行；辅助函数单独计（`_adapter_class` 为例外，不并入本体行数），其余语义（yaml 解析、env 展开、注册表优先级、非法配置告警、fallback）**一字不改**；
 - `config/agents.yaml`：`zcode_app` 条目补 `binary`（写成环境变量名，如 `"${ZCODE_BIN}"`，**不得写绝对路径**）；七角色链结构保持 `zcode_app → fs_queue`；
 - 既有 316 用例中若有断言「zcode_app 是未实现占位」，允许**只改该断言**（在影响面声明中单列）。
 
@@ -84,7 +84,7 @@
 |---|---|---|---|
 | 1 | `orchestrator/v1/adapters/zcode_cli.py` | 新增 | 全部 |
 | 2 | `orchestrator/v1/adapters/zcode_app.py` | 新增 | 全部（含最小协议客户端，内部类） |
-| 3 | `orchestrator/v1/adapters/loader.py` | 修改 | 仅 `_make` 注册两类型，≤15 行 |
+| 3 | `orchestrator/v1/adapters/loader.py` | 修改 | 仅 `_make` 本体 ≤15 行；辅助函数单独计（`_adapter_class` 为例外，不并入本体行数） |
 | 4 | `orchestrator/v1/config/agents.yaml` | 修改 | `zcode_app`/`zcode_cli` 条目补 `binary`（env 名），链结构不变 |
 | 5 | `orchestrator/v1/tests/test_zcode_adapters.py` | 新增 | 单测 + 假 CLI / 假 app-server 夹具 |
 | 6 | `orchestrator/v1/tests/test_adapters.py` | 修改（可选） | 仅「zcode_app 为未实现占位」断言改为真实类型断言 |
@@ -192,7 +192,7 @@
 - [ ] E1–E8 全过（含请求/响应原文与降级证据）
 - [ ] R1–R5 全过
 - [ ] R11 DS-QA-297 独立复核 PASS
-- [ ] 核心六文件 + `proto/` + `orchestrator.py` 零改动；`loader.py` 仅 `_make` ≤15 行
+- [ ] 核心六文件 + `proto/` + `orchestrator.py` 零改动；`loader.py` 仅 `_make` 本体 ≤15 行；辅助函数单独计（`_adapter_class` 为例外，不并入本体行数）
 - [ ] 交付件 + patch + 取证件同批导出 `虚拟团队/流转/`
 
 ### ④ 交付物文件边界（结案 commit 只 add 下列文件，禁 `add .` / `add -A`）

@@ -19,7 +19,7 @@
 |---|---|---|---|---|
 | 1 | `orchestrator/v1/adapters/zcode_cli.py` | 新增 | 155 | `80573de1348e893ad6f71f8925296b26` |
 | 2 | `orchestrator/v1/adapters/zcode_app.py` | 新增 | 298 | `dfaa04a583d0c0b1dd702a7c985e0b17` |
-| 3 | `orchestrator/v1/adapters/loader.py` | 修改（+34/−8） | 255 | `1d2d57c4e9c66bb78c120778e7d3ab42` |
+| 3 | `orchestrator/v1/adapters/loader.py` | 修改（+30/−4） | 255 | `1d2d57c4e9c66bb78c120778e7d3ab42` |
 | 4 | `orchestrator/v1/config/agents.yaml` | 修改（+10/−8） | 49 | `2b81e27f54eb32dec5614f76d574d05f` |
 | 5 | `orchestrator/v1/tests/test_zcode_adapters.py` | 新增 | 455 | `93e894db3d77b9e855a9c5c8de66c24d` |
 | 6 | `orchestrator/v1/tests/test_adapters.py` | 修改（仅 `test_normal_chain` 两条断言） | — | `32ffc2e26e35f2fe9827196112a3a31f` |
