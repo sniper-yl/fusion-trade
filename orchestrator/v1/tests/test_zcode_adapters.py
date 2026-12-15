@@ -130,6 +130,18 @@ while True:
                   "params": {"sessionId": SID, "toolName": "Bash"}})
             wait_answer("server-2")
         send({"id": mid, "result": {"accepted": True, "sessionId": SID, "stateRevision": 1}})
+        if MODE == "hold":
+            # 模拟回合生命期：先 running，短暂运行后回到 idle（触发投递后存活窗口收尸）
+            send({"method": "state.updated", "params": {
+                "patch": {"status": "running"}, "reason": "prompt_started", "revision": 1,
+                "scope": "session", "sessionId": SID}})
+            time.sleep(0.6)
+            send({"method": "state.updated", "params": {
+                "patch": {"status": "idle"}, "reason": "prompt_completed", "revision": 2,
+                "scope": "session", "sessionId": SID}})
+            if MARKER:
+                with open(MARKER, "a", encoding="utf-8") as fh:
+                    fh.write("idle\n")
         continue
     send({"id": mid, "error": {"code": -32601, "message": "Method not found: " + str(method)}})
 if MARKER:
@@ -342,6 +354,38 @@ class TestZcodeApp(_Tmp):
             elapsed = time.monotonic() - t0
         self.assertEqual((r.ok, r.retryable), (False, True), r.detail)
         self.assertLess(elapsed, 8.0, f"超时未按时终止：{elapsed:.2f}s")
+
+    def test_hold_after_delivery_waits_for_idle(self):
+        """投递后存活窗口应等到回合跑完（idle）再收尸，而不是 accepted 即关。"""
+        marker = self.root / "app_marker.txt"
+        with mock.patch.dict(os.environ, {"FT_FAKE_MARKER": str(marker)}):
+            ad = self.make(mode="hold")
+            r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
+        self.assertTrue(r.ok, r.detail)
+        self.assertIn("session/send accepted", r.detail)
+        self.assertIn("存活", r.detail)
+        self.assertTrue(marker.exists(), "投递后存活窗口未等到回合结束，子进程被提前收尸")
+        self.assertEqual(marker.read_text(encoding="utf-8").strip(), "idle")
+
+    def test_hold_after_delivery_short_circuit_on_exit(self):
+        """回合若秒完、进程已退出，存活窗口不得空等 HOLD_AFTER_DELIVERY_MAX。"""
+        ad = self.make(mode="sendcrash")
+        t0 = time.monotonic()
+        r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
+        elapsed = time.monotonic() - t0
+        self.assertFalse(r.ok, r.detail)
+        self.assertLess(elapsed, 3.0, f"存活窗口未短路：{elapsed:.2f}s")
+
+    def test_hold_after_delivery_max_is_bounded(self):
+        """最长存活不得超过 HOLD_AFTER_DELIVERY_MAX，不阻塞 cron 周期。"""
+        marker = self.root / "app_marker.txt"
+        with mock.patch.dict(os.environ, {"FT_FAKE_MARKER": str(marker)}):
+            ad = self.make(mode="hold")
+            t0 = time.monotonic()
+            ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
+            elapsed = time.monotonic() - t0
+        self.assertLess(elapsed, ZcodeAppAdapter.HOLD_AFTER_DELIVERY_MAX + 2.0,
+                        f"存活窗口超上限：{elapsed:.2f}s")
 
     def test_no_session_or_binary_permanent(self):
         ad = ZcodeAppAdapter(session=None, timeout=2, cwd=self.root)

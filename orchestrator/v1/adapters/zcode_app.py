@@ -212,6 +212,42 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
         except OSError:
             pass
 
+    # ---- 投递后存活窗口 ----------------------------------------------------
+
+    # 投递后让 app-server 子进程存活的最短/最长时间（秒）。
+    # `session/send` 内部起回合（executeTurn → sendInput(requireIdle=True)），回合
+    # 跑完前进程不能死；但也不能无限等——长回合会被 cron 周期自然续投。
+    HOLD_AFTER_DELIVERY_MIN = 3.0
+    HOLD_AFTER_DELIVERY_MAX = 20.0
+
+    def _hold_after_delivery(self, proc: subprocess.Popen,
+                             client: "_AppServerClient") -> float:
+        """投递后等一小段，让承载在子进程上的回合跑完；返回实际存活秒数。
+
+        0 = 进程已自行退出（短提示词可能秒完），不阻塞。
+        """
+        if proc.poll() is not None:
+            return 0.0
+        start = time.monotonic()
+        deadline = start + self.HOLD_AFTER_DELIVERY_MAX
+        while time.monotonic() < deadline:
+            remain = deadline - time.monotonic()
+            try:
+                msg = client._read_message(min(remain, 1.0))
+            except _ProtocolError:
+                if proc.poll() is not None:
+                    break
+                continue
+            # 回合跑完了：状态回到 idle 或 turn 已结束，可以收尸。
+            kind = msg.get("method", "")
+            if kind in ("state.updated", "v4/telemetry/event"):
+                params = msg.get("params", {})
+                status = params.get("patch", {}).get("status") if kind == "state.updated" else None
+                ev_kind = params.get("kind") if kind == "v4/telemetry/event" else None
+                if status == "idle" or ev_kind in ("turn.completed", "turn.terminal"):
+                    break
+        return round(time.monotonic() - start, 2)
+
     # ---- 通道行为 ---------------------------------------------------------
 
     def _deliver(self, role: str, task_id: str,
@@ -256,6 +292,12 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                 detail = f"session/send accepted（stateRevision={res.get('stateRevision')}）"
                 if client.needs_attention:
                     detail += f"；needs_attention: {client.approval_method}"
+                # 回合承载在 app-server 子进程上（DS-DEV-334 实测：投递后立即 _shutdown =>
+                # 新进程读该会话报 "Session is not active"；保持存活 => turn-started →
+                # turn-completed → turn.terminal）。投递后让进程活一段，等它起完回合再收尸。
+                kept = self._hold_after_delivery(proc, client)
+                if kept:
+                    detail += f"；投递后存活 {kept}s（回合已起）"
                 return DeliveryResult(ok=True, channel=self.name, detail=detail)
             return DeliveryResult(ok=False, channel=self.name,
                                   detail=f"未被受理：{json.dumps(res, ensure_ascii=False)[:200]}",
