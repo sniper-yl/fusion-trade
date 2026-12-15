@@ -332,6 +332,10 @@ def cmd_advance(a) -> int:
             holds.append((tid, "drift"))
             continue
 
+        # three_check 通过 → 清除上一轮的残留 hold（僵尸化根因修复 DS-DEV-331）
+        # 若后续 move_task/write_hold 也会调用 resolve_hold，此处调用是幂等的（无 hold 文件时 no-op）
+        resolve_hold(tid)
+
         # 2) 对齐索引（仅前进；倒退=漂移）
         cur = task["state"]
         if not sm.is_compatible(cur, word):
