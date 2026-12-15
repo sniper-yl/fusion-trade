@@ -1,18 +1,8 @@
 #!/usr/bin/env python3
 """DS-DEV-040 验证原型 · zcode_bridge.py —— 投递器/唤醒器（PENDING → zcode 会话 → DONE）
 
-机制：
-  扫 sessions/<role>/PENDING_*.md（排除 *.result.json，保留行为）→ 对每张待办：
-    1. 校验 front-matter `target_session` 前缀（保留行为）；非法即拒投并留痕
-    2. 10 秒内同一单只投递一次（state/last_deliver.json，保留行为）
-    3. 唤醒 zcode 会话执行（--resume 已有会话；无则新建并登记会话 id）
-    4. 会话写回 sessions/<role>/DONE_<id>.md；bridge 收 DONE：
-       - role 自证不符 → 归档 tasks/rejected/（补强：dev 回执丢进 test/ 必拒）
-       - 相符 → DONE 加时间戳归档 state/receipts/（不覆盖），usage 从 stream-json
-         `result` 事件读取写入回执（补强三：usage 以编排器读数为准），
-         落 state/done_inbox/<id>.json 供 orchestrator advance 消费
-
---once：跑一轮即退（§三 改动1）。默认 while True + sleep 循环。
+DEPRECATED DS-DEV-330 P2：bridge 不再代写 DONE_*.md，不再调 collect_done。
+回执落盘权属执行方会话（设计 §4.1 不变量 3；safeio.guard_write 亦机械拒绝该文件名）。
 """
 from __future__ import annotations
 
@@ -154,32 +144,15 @@ def deliver(pending: Path) -> None:
         {"usage": res.get("usage"), "sessionId": sid, "raw": raw.name,
          "duration_s": None, "response_head": str(res.get("response"))[:400]},
         ensure_ascii=False, indent=2), encoding="utf-8")
-    # 关键：bridge 自己写 DONE 文件（绕开 zcode CLI tool permission 默认 deny 的阻塞）
-    # zcode result.response 就是执行结果文本；role 来自 PENDING front-matter（保留行为）
-    response_text = str(res.get("response") or "").strip() or f"已完成（{sid or 'new'}）"
-    done_path = SESSIONS / role / f"DONE_{task_id}.md"
-    done_path.parent.mkdir(parents=True, exist_ok=True)
-    if not done_path.exists():
-        fm_lines = ["---", f"task_id: {task_id}", f"role: {role}", f"session: {sid or ''}",
-                    f"usage: {res.get('usage')}", "---", "", "# 执行回执", ""]
-        fm_lines.append(response_text)
-        done_path.write_text("\n".join(fm_lines), encoding="utf-8")
-        log("done_written_by_bridge", task=task_id, role=role, session=sid or "(new)")
-    # 关键：bridge 自己写 DONE 文件（绕开 zcode CLI tool permission 默认 deny 的阻塞）
-    # zcode result.response 就是执行结果文本；role 来自 PENDING front-matter（保留行为）
-    response_text = str(res.get("response") or "").strip() or f"已完成（{sid or 'new'}）"
-    done_path = SESSIONS / role / f"DONE_{task_id}.md"
-    done_path.parent.mkdir(parents=True, exist_ok=True)
-    if not done_path.exists():
-        fm_lines = ["---", f"task_id: {task_id}", f"role: {role}", f"session: {sid or ''}",
-                    f"usage: {res.get('usage')}", "---", "", "# 执行回执", ""]
-        fm_lines.append(response_text)
-        done_path.write_text("\n".join(fm_lines), encoding="utf-8")
-        log("done_written_by_bridge", task=task_id, role=role, session=sid or "(new)")
+    # DEPRECATED DS-DEV-330 P2：bridge 不再代写 DONE_*.md（设计 §4.1 不变量 3）。
+    # 回执落盘权属执行方会话，safeio.guard_write 亦机械拒绝该文件名。
+    # 原 lines 157-178 DONE 写入代码已删除（含重复块）。保留 call_zcode 其余行为不变。
 
 
 def collect_done() -> None:
-    """收 DONE：role 自证校验→归档回执（含编排器读到的 usage）→落 done_inbox。"""
+    """DEPRECATED DS-DEV-330 P2：bridge 不再代写 DONE_*.md，本函数不再被调用。
+    收 DONE：role 自证校验→归档回执（含编排器读到的 usage）→落 done_inbox。
+    """
     for role_dir in sorted(SESSIONS.iterdir()):
         if not role_dir.is_dir():
             continue
@@ -217,7 +190,7 @@ def run_once() -> None:
                          if not p.name.endswith(".result.json")]
     for p in pendings:
         deliver(p)
-    collect_done()
+    # DEPRECATED DS-DEV-330 P2：collect_done() 不再被调用（bridge 不代写 DONE）
 
 
 def main() -> int:

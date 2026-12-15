@@ -31,6 +31,7 @@ sys.path.insert(0, str(BASE))
 from adapters import loader  # noqa: E402
 from adapters.base import UnimplementedAdapter  # noqa: E402
 from adapters.fs_queue import FsQueueAdapter  # noqa: E402
+from adapters.orca_cli import OrcaCliAdapter  # noqa: E402
 from adapters.zcode_app import ZcodeAppAdapter  # noqa: E402
 from adapters.zcode_cli import ZcodeCliAdapter  # noqa: E402
 import safeio  # noqa: E402
@@ -394,16 +395,27 @@ class TestLoaderWiring(_Tmp):
         self.assertEqual(warns, [])
 
     def test_e7_real_config_file(self):
+        """DS-DEV-330 P1-1（PM-1382 白名单授权）：pm/dev/qa 链 = zcode_app→orca_cli→fs_queue，
+        其余四角色仍双段；binary 透传不展开。"""
         real = BASE / "config" / "agents.yaml"
         env = {f"FT_{r.upper()}_SESSION": f"sess_{r}"
                for r in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor")}
+        env.update({f"FT_{r.upper()}_ORCA_SESSION": f"orca_{r}"
+                    for r in ("pm", "dev", "qa")})
+        env["ORCA_BIN"] = "orca-ide"
+        three = ["zcode_app", "orca_cli", "fs_queue"]
+        two = ["zcode_app", "fs_queue"]
         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
+            expect = three if role in ("pm", "dev", "qa") else two
             ch, warns = loader.load_chain(role, config_path=real,
                                           runtime_path=self.reg, env=env)
-            self.assertEqual([a.name for a in ch], ["zcode_app", "fs_queue"], role)
+            self.assertEqual([a.name for a in ch], expect, role)
             self.assertIsInstance(ch[0], ZcodeAppAdapter)
             self.assertEqual(warns, [], (role, warns))
             self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
+            if role in ("pm", "dev", "qa"):
+                self.assertIsInstance(ch[1], OrcaCliAdapter)
+                self.assertEqual(ch[1]._binary, "${ORCA_BIN}")
 
     def test_e7_missing_binary_falls_to_fs_queue(self):
         ch, _w = self.chain(
@@ -432,17 +444,31 @@ class TestLoaderWiring(_Tmp):
         self.assertTrue(any("FT_NOPE" in w and "未定义" in w for w in warns), warns)
 
     def test_unknown_type_still_placeholder(self):
+        """未注册且无同名模块的类型仍回落占位。DS-DEV-330 P1-1 起 orca_cli 已是
+        真实注册通道（PM-1382），换用 never_registered 作未知样本。"""
         ch, _w = self.chain(
-            "roles:\n  dev:\n    adapters:\n      - {type: orca_cli}\nfallback: fs_queue\n")
-        self.assertEqual([a.name for a in ch], ["unimplemented:orca_cli", "fs_queue"])
+            "roles:\n  dev:\n    adapters:\n      - {type: never_registered}\nfallback: fs_queue\n")
+        self.assertEqual([a.name for a in ch], ["unimplemented:never_registered", "fs_queue"])
 
     def test_e8_platform_names_only_in_zcode_modules(self):
-        """静态面：adapters/ 下除 zcode_*.py 外，平台专名零命中（含 loader.py）。"""
+        """静态面：adapters/ 下除 zcode_*.py 与 orca_cli.py 外，平台专名零命中（含 loader.py）。
+
+        PM-1382 白名单授权：orca_cli 是合法注册通道（DS-DEV-330 P1-1），
+        其模块含 "orca" 属预期；trae/workbuddy/mira/dsh 零命中守卫强度不降。
+        """
+        allow = {"zcode_cli.py", "zcode_app.py", "orca_cli.py"}
         for p in sorted(ADAPTERS_DIR.glob("*.py")):
-            if p.name.startswith("zcode_"):
+            if p.name in allow:
                 continue
             low = p.read_text(encoding="utf-8").lower()
             for w in PLATFORM_WORDS:
+                self.assertNotIn(w, low, f"{p.name} 含平台专名 {w}")
+        # 白名单模块仍须零命中其余平台专名（orca_cli.py 不得出现 trae 等）
+        for p in (ADAPTERS_DIR / "orca_cli.py",):
+            low = p.read_text(encoding="utf-8").lower()
+            for w in PLATFORM_WORDS:
+                if w == "orca":
+                    continue
                 self.assertNotIn(w, low, f"{p.name} 含平台专名 {w}")
 
     def test_e8_no_absolute_paths_in_adapters(self):

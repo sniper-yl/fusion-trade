@@ -408,14 +408,27 @@ class TestLoader(unittest.TestCase):
         self.assertEqual(self.types_of(ch)[-1], "fs_queue")
 
     def test_real_config_file_loads(self):
-        """本单交付的 config/agents.yaml：七角色齐、全 env 形式、链尾 fs_queue。"""
+        """本单交付的 config/agents.yaml：七角色齐、全 env 形式、链尾 fs_queue。
+
+        DS-DEV-330 P1-1 起 pm/dev/qa 链中段注册 orca_cli（PM-1382 白名单授权：
+        守卫断言按 zcode_* + orca_cli 扩展，强度不降）。
+        """
         real = BASE / "config" / "agents.yaml"
         env = {f"FT_{r.upper()}_SESSION": f"sess_{r}"
                for r in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor")}
-        for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
+        env.update({f"FT_{r.upper()}_ORCA_SESSION": f"orca_{r}"
+                    for r in ("pm", "dev", "qa")})
+        env["ORCA_BIN"] = "orca-ide"
+        for role, expect in (("pm", ["zcode_app", "orca_cli", "fs_queue"]),
+                             ("dev", ["zcode_app", "orca_cli", "fs_queue"]),
+                             ("qa", ["zcode_app", "orca_cli", "fs_queue"]),
+                             ("ar", ["zcode_app", "fs_queue"]),
+                             ("de", ["zcode_app", "fs_queue"]),
+                             ("guardian", ["zcode_app", "fs_queue"]),
+                             ("supervisor", ["zcode_app", "fs_queue"])):
             ch, warns = loader.load_chain(role, config_path=real,
                                           runtime_path=self.reg, env=env)
-            self.assertEqual(self.types_of(ch), ["zcode_app", "fs_queue"], role)
+            self.assertEqual(self.types_of(ch), expect, role)
             self.assertEqual(warns, [], (role, warns))
         wk, _ = loader.load_wakeup(config_path=real)
         self.assertEqual(wk, dict(loader.DEFAULT_WAKEUP))

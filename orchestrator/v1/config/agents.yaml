@@ -13,14 +13,17 @@ roles:
   pm:
     adapters:
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_PM_SESSION}"}
+      - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_PM_ORCA_SESSION}"}
       - {type: fs_queue}
   dev:
     adapters:
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
+      - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_DEV_ORCA_SESSION}"}
       - {type: fs_queue}
   qa:
     adapters:
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
+      - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_QA_ORCA_SESSION}"}
       - {type: fs_queue}
   ar:
     adapters:

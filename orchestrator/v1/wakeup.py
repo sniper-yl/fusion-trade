@@ -374,6 +374,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="wakeup.py(v1)")
     ap.add_argument("--now", default=None,
                     help="注入时钟（UTC ISO8601，测试/回放；缺省=当前时间）")
+    ap.add_argument("--once", action="store_true",
+                    help="只跑一轮即退出（默认行为；显式声明用于 cron 调用方明确单次语义）")
     ap.add_argument("--config", default=None, help="agents.yaml 路径（缺省=config/agents.yaml）")
     ap.add_argument("--runtime", default=None,
                     help="运行时注册表路径（缺省=state/agents_runtime.json）")
