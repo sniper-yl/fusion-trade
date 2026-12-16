@@ -1,0 +1,77 @@
+{
+  "task_id": "DS-DEV-337",
+  "index_row": 662,
+  "role": "DEV",
+  "line": "DS",
+  "title": "全自动流转剩余需求收口（G1–G8）",
+  "state": "pm-review",
+  "created_at": "2026-12-16T03:47:06Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-16T03:47:06Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-16T03:49:20Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-16T05:10:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-16T05:25:33Z",
+      "who": "pm",
+      "reason": "三读一核不一致：①交付件与 DONE 回执声明 patch SHA256=f8b2684e… 与实测落地 patch SHA256=a3f85a9b… 不符（MD5 9cbe6f6b… 三方一致、git apply --check rc=0 通过，判为算错对象非内容篡改，但声明值必须更正）；②台账缺 dev 交付回合（## 回合 DEV-…337 无记录）。退回 dev 补齐后重新交付。",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T05:45:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-16T06:40:43Z",
+      "who": "pm",
+      "reason": "粗评 J1 判据失真（时钟条件性真）：全量 247 OK×3 依赖 test_delivery_watch 夹具 t0=2026-12-16 00:00 UTC + 6h 判龄（336 遗留日期炸弹），真实时钟越 14:00 CST 必现 11F+1E；交付时点 13:37 属实、受理时点已失真。退回更正交付件 L61/L71/L149/L159 与 DONE 回执 tests 字段口径；时钟炸弹另立 DS-DEV-338 处置",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T07:20:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-16T07:35:43Z",
+      "who": "pm",
+      "reason": "受理 E5 不过：交付件缺 06-协议格式 §七 三个必答字段（数据口径声明/指标来源声明/未成交记录），sign_gate.ACCEPT_REQUIRED_MARKERS 精确匹配零命中；实质核验已 PASS（SHA256 a3f85a9b 一致、1475301 apply --check rc=0、247 OK），仅需补三行声明，patch 不动",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T08:25:03Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-16T08:30:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1797392960.4687655,
+    "dev": 1797406801.702632
+  },
+  "pm_step": "accept"
+}

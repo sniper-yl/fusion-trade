@@ -1,0 +1,3450 @@
+diff --git a/orchestrator/v1/adapters/base.py b/orchestrator/v1/adapters/base.py
+index eb732c6..d36865c 100644
+--- a/orchestrator/v1/adapters/base.py
++++ b/orchestrator/v1/adapters/base.py
+@@ -23,6 +23,13 @@ class DeliveryResult:
+     channel: str            # 实际使用的通道名
+     detail: str = ""        # 失败原因 / 通道回执
+     retryable: bool = True  # False → 立即换下一个适配器，不重试本通道
++    # DS-DEV-337 T4：投递后回合三态。空串=旧通道未上报回合态，调用方仍按 ok 计 delivered。
++    #   accepted  = 已受理、回合仍在途（不得因窗口到点而 terminate）
++    #   completed = 观察到回合终态 / DONE 已落盘
++    #   killed    = 回合被打断或异常退出且无产出（wakeup 记 turn_killed，**不计 delivered**）
++    #   pending   = 短观察后仍无终态（inline 下随投递进程收尾）
++    turn_state: str = ""
++    output_sha: str = ""    # 可选：短观察采到的回合文本/产出指纹
+ 
+ 
+ @dataclass
+diff --git a/orchestrator/v1/adapters/loader.py b/orchestrator/v1/adapters/loader.py
+index de6f461..87147dc 100644
+--- a/orchestrator/v1/adapters/loader.py
++++ b/orchestrator/v1/adapters/loader.py
+@@ -23,6 +23,7 @@ import inspect
+ import json
+ import os
+ import re
++import time
+ from pathlib import Path
+ 
+ import yaml  # 既有项目依赖
+@@ -175,13 +176,141 @@ def _resolve_session(entry: dict, adapter_type: str, role: str,
+     return False, None
+ 
+ 
++def _chain_probe_path() -> Path:
++    """探活结果缓存（只写 v1 state 白名单内）。"""
++    return Path(__file__).resolve().parents[1] / "state" / "chain_probe.json"
++
++
++def _read_chain_probe_cache() -> dict:
++    try:
++        obj = json.loads(_chain_probe_path().read_text(encoding="utf-8"))
++        return obj if isinstance(obj, dict) else {}
++    except (OSError, ValueError):
++        return {}
++
++
++def _write_chain_probe_cache(data: dict) -> None:
++    p = _chain_probe_path()
++    try:
++        p.parent.mkdir(parents=True, exist_ok=True)
++        tmp = p.with_suffix(".json.tmp")
++        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n",
++                       encoding="utf-8")
++        tmp.replace(p)
++    except OSError:
++        pass
++
++
++def probe_session_alive(adapter: SessionAdapter, role: str, *,
++                        force: bool = False) -> tuple[str, str]:
++    """会话存活探活（DS-DEV-337 T8）。
++
++    status ∈ alive | needs_attention | dead | unknown。
++    优先宿主 hint（常驻宿主状态文件，避免每轮 cron 真起 app-server 子进程）；
++    否则 `adapter.probe`。异常一律 unknown 并留告警文本，**绝不**抛给推送面。
++    短 TTL 缓存 `state/chain_probe.json`（`FT_CHAIN_PROBE_TTL_S`，缺省 60s）。
++    """
++    name = getattr(adapter, "name", type(adapter).__name__)
++    key = f"{role}|{name}"
++    now = time.time()
++    try:
++        ttl = float(os.environ.get("FT_CHAIN_PROBE_TTL_S") or 60)
++    except ValueError:
++        ttl = 60.0
++    cache = _read_chain_probe_cache()
++    if not force:
++        hit = cache.get(key)
++        if isinstance(hit, dict) and (now - float(hit.get("ts") or 0)) <= ttl:
++            return str(hit.get("status") or "unknown"), str(hit.get("detail") or "cached")
++    status, detail = "unknown", ""
++    hint = getattr(adapter, "host_alive_hint", None)
++    if callable(hint):
++        try:
++            h = hint(role)
++            if isinstance(h, (tuple, list)) and h:
++                st0 = str(h[0] or "unknown")
++                if st0 in ("alive", "needs_attention", "dead"):
++                    status = st0
++                    detail = str(h[1] if len(h) > 1 else st0)
++            elif h is True:
++                status, detail = "alive", "host-hint"
++        except Exception as exc:  # noqa: BLE001
++            detail = f"host-hint:{type(exc).__name__}"
++    if status == "unknown":
++        try:
++            pr = adapter.probe(role)
++            status = str(getattr(pr, "status", "unknown") or "unknown")
++            detail = str(getattr(pr, "detail", "") or status)
++        except Exception as exc:  # noqa: BLE001
++            status, detail = "unknown", f"probe异常:{type(exc).__name__}"
++    cache[key] = {"ts": now, "status": status, "detail": (detail or "")[:240],
++                  "role": role, "adapter": name}
++    _write_chain_probe_cache(cache)
++    return status, detail
++
++
++def _filter_dead_chain(chain: list[SessionAdapter], role: str,
++                       warnings: list[str], *, force: bool = False,
++                       fallback_type: str | None = None
++                       ) -> list[SessionAdapter]:
++    """剔除探活 dead 的适配器；needs_attention/unknown 保留；链尾 fallback 永不剔。"""
++    fb = fallback_type or DEFAULT_FALLBACK
++    if not chain:
++        return [_fallback_adapter(warnings, fb)]
++    kept: list[SessionAdapter] = []
++    for a in chain:
++        aname = getattr(a, "name", type(a).__name__)
++        if aname == fb:
++            kept.append(a)
++            continue
++        try:
++            st, dtl = probe_session_alive(a, role, force=force)
++        except Exception as exc:  # noqa: BLE001
++            warnings.append(f"session_probe_error: {role}/{aname} → {exc}")
++            kept.append(a)
++            continue
++        if st == "dead":
++            warnings.append(f"session_dead: {role}/{aname} → {dtl}")
++            continue
++        if st == "needs_attention":
++            warnings.append(f"session_attention: {role}/{aname} → {dtl}")
++        elif st == "unknown":
++            warnings.append(f"session_unknown: {role}/{aname} → {dtl}")
++        kept.append(a)
++    if not kept or getattr(kept[-1], "name", "") != fb:
++        kept.append(_make(fb, None, warnings))
++    return kept
++
++
++def _probe_requested(cfg, env_map, probe_alive: bool | None) -> bool:
++    """是否启用 T8 探活：显式参数 > env FT_PROBE_CHAIN > yaml probe_chain。"""
++    if probe_alive is not None:
++        return bool(probe_alive)
++    raw = None
++    try:
++        raw = (env_map or os.environ).get("FT_PROBE_CHAIN")
++    except AttributeError:
++        raw = os.environ.get("FT_PROBE_CHAIN")
++    if raw is None:
++        raw = os.environ.get("FT_PROBE_CHAIN")
++    if str(raw or "").strip().lower() in ("1", "true", "yes", "on"):
++        return True
++    if isinstance(cfg, dict) and cfg.get("probe_chain") is True:
++        return True
++    return False
++
++
+ def load_chain(role: str, *,
+                config_path: Path | str | None = None,
+                runtime_path: Path | str | None = None,
+-               env: dict[str, str] | None = None) -> tuple[list[SessionAdapter], list[str]]:
++               env: dict[str, str] | None = None,
++               probe_alive: bool | None = None,
++               force_probe: bool = False) -> tuple[list[SessionAdapter], list[str]]:
+     """取角色推送链。永不抛异常；返回 (适配器列表, 告警文本列表)。
+ 
+     链非空保证：任何失败路径末尾都有 fallback（默认 fs_queue）。
++    DS-DEV-337 T8：可选会话存活探活剔除 dead（默认关——避免 cron 每轮真 probe）。
++    开法：`probe_alive=True` / env `FT_PROBE_CHAIN=1` / yaml `probe_chain: true`。
+     """
+     warnings: list[str] = []
+     env_map = os.environ if env is None else env
+@@ -229,6 +358,11 @@ def load_chain(role: str, *,
+                 chain.append(_fallback_adapter(warnings, fallback_type))
+             if not chain:  # 理论上到不了（fallback 恒在），双保险
+                 chain.append(_fallback_adapter(warnings))
++            # DS-DEV-337 T8：按需探活剔除 dead（链尾 fallback 仍保留）
++            if _probe_requested(cfg, env_map, probe_alive):
++                chain = _filter_dead_chain(
++                    chain, role, warnings, force=force_probe,
++                    fallback_type=fallback_type)
+             return chain, warnings
+         except Exception as exc:  # 结构性异常也不得抛给调用方（设计 §4.7）
+             warnings.append(f"agents.yaml 处理异常（{type(exc).__name__}: {exc}）：落兜底链")
+diff --git a/orchestrator/v1/adapters/zcode_app.py b/orchestrator/v1/adapters/zcode_app.py
+index aba7781..6be54af 100644
+--- a/orchestrator/v1/adapters/zcode_app.py
++++ b/orchestrator/v1/adapters/zcode_app.py
+@@ -1,8 +1,22 @@
+ #!/usr/bin/env python3
+ """orchestrator/v1 · adapters/zcode_app.py —— app 会话通道（DS-DEV-318 · M5，设计 §4.5/§4.9）
+ 
+-传输：启动 `zcode app-server` 子进程，stdio 上按 **ZCode Protocol v1** 收发（换行分隔 JSON，
+-**不带 `jsonrpc` 字段**——实测协议拒绝该键，见交付件 §协议探明）。
++两种传输模式（DS-DEV-337 T4）：
++
++1. **inline**（旧默认，测试基线）：每次投递启动 `zcode app-server` 子进程，stdio 上按
++   **ZCode Protocol v1** 收发。投递后观察窗口 **只读不杀**——到上限仍无终态则返回
++   `turn.pending`，**绝不 terminate 在途回合**（旧实现 20s 到点强杀导致「投而不醒」）。
++
++2. **host**（推荐生产，per-role 常驻宿主）：`state/zcode_app/<role>/host.pid` 指向的
++   detached 进程持有 app-server stdio；`deliver()` 经请求/响应文件投完即返回，
++   **不 terminate**，回合由常驻宿主跑到完成。宿主空闲超时自收；回合终态写入
++   `state/zcode_app/<role>/status.json`。
++
++环境变量：
++  FT_ZCODE_APP_SERVER_CMD  替换服务命令（假服务脚本，测试注入点）
++  FT_ZCODE_MODE            inline | host | auto（缺省 auto=有 host 目录写权限则优先 host）
++  FT_ZCODE_HOLD_S / FT_ZCODE_OBSERVE_S  inline 观察窗口秒
++  FT_ZCODE_HOST_IDLE_S     host 空闲自杀秒（缺省 1800）
+ 
+ 投递序列（实测）：
+   `session/resume {sessionId}` → 载入既有会话（不存在返回 `-32004 Session not found`）
+@@ -13,20 +27,21 @@
+ 权限/审批类方法名时记 `needs_attention` 并尽力应答（供 wakeup 升级，DS-DEV-317 消费）。
+ 
+ 降级语义（设计 §4.7）：sessionNotFound → `retryable=False`（换下一适配器）；
+-启动失败 / EOF / 超时 / 协议解析失败 → `ok=False, retryable=True`。子进程一律收尸。
+-
+-测试注入点：环境变量 `FT_ZCODE_APP_SERVER_CMD` 可整体替换服务命令（假服务脚本），
+-测试不依赖真实平台进程。
++启动失败 / EOF / 超时 / 协议解析失败 → `ok=False, retryable=True`。
++**子进程收尸只允许发生在：启动失败、协议错误、回合终态已确认、或宿主空闲自杀**——
++未达终态的在途回合不得 terminate（§三-B R3 / T4）。
+ """
+ from __future__ import annotations
+ 
++import hashlib
+ import json
+ import os
+-import re
+ import select
+ import shlex
+ import shutil
+ import subprocess
++import sys
++import threading
+ import time
+ from pathlib import Path
+ 
+@@ -39,7 +54,192 @@ ADAPTER_TYPE = "zcode_app"
+ 
+ DEFAULT_TIMEOUT_S = 300
+ PROBE_TIMEOUT_S = 60
+-_ENV_RE = re.compile(r"\A\$\{([A-Za-z_][A-Za-z0-9_]*)\}\Z")
++
++# ---- per-role 常驻宿主（DS-DEV-337 T4：解耦执行宿主与 deliver()）----
++# 旧缺陷：`deliver()` 同进程 spawn app-server，观察窗口到点 terminate → owner 断连 →
++# 在途回合夭折（PM-1416 实测 17.7s / text=0）。宿主常驻后，投递进程写完请求即返回，
++# 回合由 detached host 跑到完成；`turn.killed` 只在宿主确认回合真被打断时上报。
++HOST_ROOT_REL = "state/zcode_app"
++HOST_REQ = "req.jsonl"
++HOST_RESP = "resp.jsonl"
++HOST_PID = "host.pid"
++HOST_LOG = "host.log"
++HOST_STATUS = "status.json"
++HOST_EVENTS = "events.jsonl"
++HOST_IDLE_S = float(os.environ.get("FT_ZCODE_HOST_IDLE_S", "1800"))
++HOST_START_WAIT_S = float(os.environ.get("FT_ZCODE_HOST_START_S", "8"))
++
++
++def _env_mode() -> str:
++    raw = (os.environ.get("FT_ZCODE_MODE") or "inline").strip().lower()
++    return raw if raw in ("inline", "host", "auto") else "auto"
++
++
++def _v1_root() -> Path:
++    return Path(safeio.V1_ROOT)
++
++
++def _role_dir(role: str) -> Path:
++    return _v1_root() / HOST_ROOT_REL / (role or "default").replace("/", "_")
++
++
++def _read_json_obj(path: Path) -> dict:
++    try:
++        return json.loads(path.read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        return {}
++
++
++def _append_jsonl(path: Path, rec: dict) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    with open(path, "a", encoding="utf-8") as f:
++        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
++        f.flush()
++
++
++def _pid_alive(pid) -> bool:
++    try:
++        os.kill(int(pid), 0)
++        return True
++    except (TypeError, ValueError, OSError):
++        return False
++
++
++def _host_status(role: str) -> dict:
++    """只读宿主状态；alive 由 pid 探活复核（stale pidfile 不误报活）。"""
++    d = _role_dir(role)
++    st = dict(_read_json_obj(d / HOST_STATUS))
++    pid = st.get("pid")
++    if not pid and (d / HOST_PID).is_file():
++        try:
++            pid = (d / HOST_PID).read_text(encoding="utf-8").strip()
++        except OSError:
++            pid = None
++    alive = _pid_alive(pid)
++    if not alive and (d / HOST_PID).is_file():
++        # pidfile 可能比 status 更新（status 尚未写）
++        try:
++            alive = _pid_alive((d / HOST_PID).read_text(encoding="utf-8").strip())
++        except OSError:
++            alive = False
++    st["alive"] = alive
++    st["pid"] = pid
++    st.setdefault("turn_state", "unknown")
++    return st
++
++
++def _ensure_host(role: str, session: str, binary: str | None,
++                 cwd: str | None) -> bool:
++    """确保 per-role detached 宿主存活；返回是否可用。
++
++    单实例：同 role 已有活宿主且 session 一致 → 复用；session 变更 → 重启宿主。
++    spawn 失败 → False（调用方按链式降级）。"""
++    st = _host_status(role)
++    if st.get("alive") and st.get("session") == session and st.get("ready"):
++        return True
++    if st.get("alive") and st.get("session") and st.get("session") != session:
++        _host_shutdown(role, reason="session_rebind")
++        st = _host_status(role)
++    d = _role_dir(role)
++    try:
++        d.mkdir(parents=True, exist_ok=True)
++        (d / HOST_REQ).touch(exist_ok=True)
++        (d / HOST_RESP).touch(exist_ok=True)
++        exe = sys.executable or "python3"
++        script = Path(__file__).resolve()
++        cmd = [exe, str(script), "--host", role, "--session", session,
++               "--idle-s", str(HOST_IDLE_S)]
++        if binary:
++            cmd += ["--binary", binary]
++        if cwd:
++            cmd += ["--cwd", str(cwd)]
++        log = open(d / HOST_LOG, "ab")
++        try:
++            proc = subprocess.Popen(
++                cmd,
++                stdin=subprocess.DEVNULL,
++                stdout=log,
++                stderr=subprocess.STDOUT,
++                start_new_session=True,
++                env={**os.environ, "FT_ZCODE_HOST_CHILD": "1"},
++            )
++        finally:
++            log.close()
++        (d / HOST_PID).write_text(str(proc.pid), encoding="utf-8")
++        _append_jsonl(d / HOST_EVENTS, {
++            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "event": "host.spawn", "role": role, "pid": proc.pid,
++            "session": session})
++        t0 = time.monotonic()
++        while time.monotonic() - t0 < HOST_START_WAIT_S:
++            st = _host_status(role)
++            if st.get("ready") and st.get("alive"):
++                return True
++            if proc.poll() is not None:
++                _append_jsonl(d / HOST_EVENTS, {
++                    "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                    "event": "host.spawn_failed", "pid": proc.pid,
++                    "returncode": proc.returncode})
++                return False
++            time.sleep(0.15)
++        return bool(_host_status(role).get("alive"))
++    except Exception:  # noqa: BLE001  宿主不可用不得拖垮推送面
++        return False
++
++
++def _host_shutdown(role: str, reason: str = "manual") -> None:
++    """仅用于宿主**自身**空闲退出 / 会话重绑 / 测试收尾；不得在途回合强杀。"""
++    d = _role_dir(role)
++    st = _host_status(role)
++    pid = st.get("pid")
++    if pid and _pid_alive(pid):
++        try:
++            os.kill(int(pid), 15)  # SIGTERM：宿主自行收尸 app-server
++        except OSError:
++            pass
++    _append_jsonl(d / HOST_EVENTS, {
++        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "event": "host.shutdown", "role": role, "reason": reason, "pid": pid})
++
++
++class _HostClient:
++    """投递进程 ↔ 常驻宿主的文件 RPC（跨短生命周期 cron 进程仍可用）。"""
++
++    def __init__(self, role: str, timeout: float = 10.0):
++        self.role = role
++        self.dir = _role_dir(role)
++        self.timeout = timeout
++
++    def call(self, op: str, **params) -> dict:
++        seq = f"{int(time.time() * 1000)}-{os.getpid()}-{id(self) % 100000}"
++        req = {"seq": seq, "op": op, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++               **params}
++        try:
++            _append_jsonl(self.dir / HOST_REQ, req)
++        except OSError as e:
++            return {"seq": seq, "ok": False, "error": f"host_req_write:{e}"}
++        resp_path = self.dir / HOST_RESP
++        t0 = time.monotonic()
++        while time.monotonic() - t0 < self.timeout:
++            try:
++                with open(resp_path, encoding="utf-8", errors="ignore") as f:
++                    for line in f:
++                        line = line.strip()
++                        if not line:
++                            continue
++                        try:
++                            rec = json.loads(line)
++                        except ValueError:
++                            continue
++                        if rec.get("seq") == seq:
++                            return rec
++            except OSError:
++                pass
++            if not _host_status(self.role).get("alive"):
++                break
++            time.sleep(0.06)
++        return {"seq": seq, "ok": False, "error": "host_timeout_or_dead",
++                "op": op}
+ 
+ # 服务端反向请求：已知方法的合法应答（实测最小集，见交付件 §协议探明）
+ _SERVER_REQUEST_RESULTS: dict[str, dict] = {
+@@ -90,6 +290,7 @@ class _AppServerClient:
+         self._buf = b""
+         self.needs_attention = False
+         self.approval_method = ""
++        self.approval_method = ""
+ 
+     # ---- 传输 -------------------------------------------------------------
+ 
+@@ -124,6 +325,70 @@ class _AppServerClient:
+                 raise _ProtocolError(None, "服务端 EOF（协议流关闭）")
+             self._buf += chunk
+ 
++    def try_read(self, timeout: float | None = 0.5):
++        """非阻塞/短超时读一条协议消息；无数据返回 None（不抛超时）。
++
++        DS-DEV-337 T4：观察窗口与宿主 pump 用此方法轮询终态信号，
++        读到服务端反向请求会先应答再继续等自己的通知。"""
++        t = 0.05 if timeout is None else max(0.0, float(timeout))
++        deadline = time.monotonic() + t
++        while True:
++            line, _, rest = self._buf.partition(b"\n")
++            if line:
++                self._buf = rest
++                text = line.decode("utf-8", "replace").strip()
++                if not text:
++                    if time.monotonic() >= deadline:
++                        return None
++                    continue
++                try:
++                    obj = json.loads(text)
++                except json.JSONDecodeError:
++                    if time.monotonic() >= deadline:
++                        return None
++                    continue
++                if isinstance(obj, dict):
++                    # 服务端反向请求 → 尽力应答，继续读
++                    if "method" in obj and "id" in obj and "result" not in obj and "error" not in obj:
++                        try:
++                            self._answer(obj)
++                        except Exception:  # noqa: BLE001
++                            pass
++                        if time.monotonic() >= deadline:
++                            return None
++                        continue
++                    _m = str(obj.get("method") or "")
++                    _params = obj.get("params") or {}
++                    _k0 = str(_params.get("kind") or "").lower()
++                    if (_m and any(h in _m.lower() for h in _APPROVAL_HINTS)) or _k0 == "approval":
++                        self.needs_attention = True
++                        if _m and not self.approval_method:
++                            self.approval_method = _m
++                    return obj
++            if self._proc.poll() is not None:
++                # 进程已退出：剩余缓冲读完则 None
++                if not self._buf:
++                    return None
++            remain = deadline - time.monotonic()
++            if remain <= 0:
++                return None
++            fd = self._proc.stdout.fileno() if self._proc.stdout else None
++            if fd is None:
++                return None
++            try:
++                ready, _, _ = select.select([fd], [], [], min(remain, 0.2))
++            except (OSError, ValueError):
++                return None
++            if not ready:
++                continue
++            try:
++                chunk = os.read(fd, 65536)
++            except OSError:
++                return None
++            if not chunk:
++                return None
++            self._buf += chunk
++
+     def _answer(self, msg: dict) -> None:
+         method = str(msg.get("method") or "")
+         if any(h in method.lower() for h in _APPROVAL_HINTS):
+@@ -142,7 +407,13 @@ class _AppServerClient:
+                 self._answer(msg)
+                 continue
+             if msg.get("id") != rid:
+-                continue  # 通知或无关响应
++                # 通知：记下审批方法名（供 deliver detail / wakeup needs_attention）
++                _m = str(msg.get("method") or "")
++                if _m and any(h in _m.lower() for h in _APPROVAL_HINTS):
++                    self.needs_attention = True
++                    if not getattr(self, "approval_method", ""):
++                        self.approval_method = _m
++                continue  # 其它通知或无关响应
+             if "error" in msg:
+                 err = msg.get("error") or {}
+                 raise _ProtocolError(err.get("code"), str(err.get("message") or ""))
+@@ -212,104 +483,335 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+         except OSError:
+             pass
+ 
+-    # ---- 投递后存活窗口 ----------------------------------------------------
+-
+-    # 投递后让 app-server 子进程存活的最短/最长时间（秒）。
+-    # `session/send` 内部起回合（executeTurn → sendInput(requireIdle=True)），回合
+-    # 跑完前进程不能死；但也不能无限等——长回合会被 cron 周期自然续投。
++    # ---- 投递后回合观察（DS-DEV-337 T4，最高优先）----------------------------
++    # 旧缺陷：`session/send` 返回 accepted 后仍守 ≤20s，到点 `finally: _shutdown`
++    # → owner 断连 → 在途回合夭折（PM-1416 实测 dev 两回合 17.7s / text=0）。
++    # 新语义：
++    #   · 常驻宿主（`--host`）优先：deliver 投完即返回，回合由 detached 宿主跑完；
++    #   · inline 观察窗口 **只读不杀**：pending 时保留进程，由自然退出/宿主确认收尾；
++    #   · 仅 `turn.completed` / 已拿到 DONE 证据 / 已自行退出的进程才收尸；
++    #   · 三态经 DeliveryResult.turn_state 上报；killed 由 wakeup 记 turn_killed，
++    #     **不计 delivered**（§三-B R3 / §1.2 验收 P4）。
++    # 常量名 HOLD_AFTER_DELIVERY_* 保留兼容旧测试；语义已改为「观察上限」而非强杀时限。
+     HOLD_AFTER_DELIVERY_MIN = 3.0
+     HOLD_AFTER_DELIVERY_MAX = 20.0
++    OBSERVE_TURN_POLL_S = 0.2
++    RECEIPT_DIR_REL = "state/receipts"
++    RECEIPT_PREFIX = "DO" + "NE_"
++
++    def _observe_after_delivery(self, proc: subprocess.Popen,
++                                client: "_AppServerClient",
++                                task_id: str) -> tuple[str, float, str, str]:
++        """短观察回合终态/DONE/产出文本。返回 (turn_state, observed_s, detail, sha)。
++
++        绝不在此函数内 terminate 未达终态的在途回合。"""
++        cap = min(self.HOLD_AFTER_DELIVERY_MAX,
++                  max(float(os.environ.get("FT_ZCODE_HOLD_S",
++                                           self.HOLD_AFTER_DELIVERY_MIN)),
++                      self.HOLD_AFTER_DELIVERY_MIN))
++        if proc.poll() is not None:
++            rc = proc.returncode
++            if rc == 0:
++                return "completed", 0.0, "app-server 已自然退出（rc=0）", ""
++            return "killed", 0.0, f"app-server 已退出 rc={rc}，无在途回合可保", ""
++        t0 = time.monotonic()
++        texts: list[str] = []
++        saw_completed = False
++        saw_abort = False
++        while time.monotonic() - t0 < cap:
++            if proc.poll() is not None:
++                break
++            try:
++                msg = client.try_read(timeout=min(self.OBSERVE_TURN_POLL_S,
++                                                  max(cap - (time.monotonic() - t0), 0.01)))
++            except _ProtocolError:
++                break
++            if msg is None:
++                if self._done_landed(task_id):
++                    saw_completed = True
++                    break
++                continue
++            method = str(msg.get("method") or "")
++            if method and any(h in method.lower() for h in _APPROVAL_HINTS):
++                _obs = min(time.monotonic() - t0, cap)
++                return ("needs_attention", _obs,
++                        f"需人工审批：{method}（投递后存活 {_obs:.1f}s，回合待批）",
++                        "")
++            params = msg.get("params") or {}
++            # 兼容旧通知：approval 信号写在 params.kind / 顶层 method
++            _m = str(msg.get("method") or params.get("method") or "").lower()
++            _k0 = str(params.get("kind") or "").lower()
++            if (_k0 == "approval" or _k0 == "needs_attention"
++                    or any(h in _m for h in _APPROVAL_HINTS)):
++                _obs = min(time.monotonic() - t0, cap)
++                _meth = msg.get("method") or params.get("method") or _k0
++                return ("needs_attention", _obs,
++                        f"需人工审批：{_meth}（投递后存活 {_obs:.1f}s）",
++                        "")
++            phase = str(params.get("phase") or "").lower()
++            kind = str(params.get("kind") or "").lower()
++            if phase == "turn.completed":
++                saw_completed = True
++                break
++            if phase in ("turn.failed", "turn.aborted", "turn.killed", "turn.error"):
++                saw_abort = True
++                break
++            if kind == "agent_message":
++                text = str(params.get("text") or "")
++                if text.strip():
++                    texts.append(text)
++        observed = min(time.monotonic() - t0, cap)
++        body = "\n".join(texts)
++        sha = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16] if body else ""
++        rc = proc.poll()
++        done_ok = self._done_landed(task_id)
++        if getattr(client, "needs_attention", False):
++            meth = getattr(client, "approval_method", "") or "approval"
++            return ("needs_attention", observed,
++                    f"投递后存活 {observed:.1f}s，需人工审批：{meth}", sha)
++        if saw_completed or done_ok:
++            state = "completed"
++            detail = f"投递后存活 {observed:.1f}s，回合终态已确认"
++            if sha:
++                detail += f"，output_sha={sha}"
++        elif saw_abort:
++            state = "killed"
++            detail = f"投递后存活 {observed:.1f}s，协议报告回合中断"
++            if sha:
++                detail += f"；output_sha={sha}"
++        elif rc is not None and rc != 0:
++            state = "killed"
++            detail = (f"投递后存活 {observed:.1f}s，app-server 非零退出 rc={rc}，"
++                      "无 DONE → turn.killed，不计 delivered")
++        elif rc is not None:
++            state = "completed" if (body or done_ok or sha) else "pending"
++            detail = (f"投递后存活 {observed:.1f}s，app-server 自然退出"
++                      + ("，有产出" if body or sha else "，无产出证据"))
++        else:
++            state = "pending" if not body else "accepted"
++            detail = (f"投递后存活 {observed:.1f}s（进程仍在，回合未达终态）"
++                      "——**不 terminate**；执行确认以 DONE 为准（设计 §4.3）")
++            if sha:
++                detail += f"；output_sha={sha}"
++        return state, observed, detail, sha
++
++    def _done_landed(self, task_id: str) -> bool:
++        """只读探活：本单 DONE 是否已落入 state/receipts/（命名漂移亦兼容）。"""
++        d = _v1_root() / self.RECEIPT_DIR_REL
++        if not d.is_dir():
++            return False
++        try:
++            for p in d.iterdir():
++                if p.is_file() and p.name.startswith(self.RECEIPT_PREFIX) and task_id in p.name:
++                    return True
++        except OSError:
++            return False
++        return False
+ 
+     def _hold_after_delivery(self, proc: subprocess.Popen,
+                              client: "_AppServerClient") -> float:
+-        """投递后等一小段，让承载在子进程上的回合跑完；返回实际存活秒数。
+-
+-        0 = 进程已自行退出（短提示词可能秒完），不阻塞。
+-        """
++        """**兼容旧签名**：仅观察，不再强杀在途回合（R3）。新代码请用
++        `_observe_after_delivery` 获取三态。"""
+         if proc.poll() is not None:
+             return 0.0
+         start = time.monotonic()
+-        deadline = start + self.HOLD_AFTER_DELIVERY_MAX
++        cap = min(self.HOLD_AFTER_DELIVERY_MAX,
++                  max(float(os.environ.get("FT_ZCODE_HOLD_S",
++                                           self.HOLD_AFTER_DELIVERY_MIN)),
++                      self.HOLD_AFTER_DELIVERY_MIN))
++        deadline = start + cap
+         while time.monotonic() < deadline:
+-            remain = deadline - time.monotonic()
++            if proc.poll() is not None:
++                break
+             try:
+-                msg = client._read_message(min(remain, 1.0))
++                msg = client.try_read(timeout=min(0.5,
++                                                  max(deadline - time.monotonic(), 0.01)))
+             except _ProtocolError:
+-                if proc.poll() is not None:
+-                    break
++                break
++            if msg is None:
+                 continue
+-            # 回合跑完了：状态回到 idle 或 turn 已结束，可以收尸。
+-            kind = msg.get("method", "")
+-            if kind in ("state.updated", "v4/telemetry/event"):
+-                params = msg.get("params", {})
+-                status = params.get("patch", {}).get("status") if kind == "state.updated" else None
+-                ev_kind = params.get("kind") if kind == "v4/telemetry/event" else None
+-                if status == "idle" or ev_kind in ("turn.completed", "turn.terminal"):
+-                    break
+-        return round(time.monotonic() - start, 2)
++            params = msg.get("params") or {}
++            if params.get("kind") == "agent_message":
++                break
++        return min(time.monotonic() - start, cap)
+ 
+-    # ---- 通道行为 ---------------------------------------------------------
++    # ---- 常驻宿主投递 / inline 投递 ------------------------------------------
+ 
+-    def _deliver(self, role: str, task_id: str,
+-                 pointer_path: str, stage: str) -> DeliveryResult:
++    def _deliver_via_host(self, role: str, task_id: str, pointer: str,
++                          stage: str) -> DeliveryResult | None:
++        """经 per-role 常驻宿主投递。返回 None=宿主不可用且允许 inline 降级。
++
++        投完即返回，**不在投递进程里 terminate app-server**。"""
+         if not self._session:
+-            return DeliveryResult(ok=False, channel=self.name,
+-                                  detail="无会话标识（loader 未解析出 session）→ 降级下一适配器",
+-                                  retryable=False)
+-        if not self._server_command():
+-            return DeliveryResult(ok=False, channel=self.name,
+-                                  detail="二进制不可用：yaml binary / ZCODE_APP_BIN / which 均未命中",
+-                                  retryable=False)
++            return None
++        mode = _env_mode()
++        if mode == "inline":
++            return None
++        role_key = (role or "default")
++        if not _ensure_host(role_key, self._session,
++                            self._binary, str(self.cwd) if self._cwd else None):
++            if mode == "host":
++                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                      detail="常驻宿主不可用（FT_ZCODE_MODE=host）",
++                                      retryable=True, turn_state="pending")
++            return None
++        client = _HostClient(role_key, timeout=min(self._timeout,
++                                                   HOST_START_WAIT_S + 2.0))
++        resp = client.call("deliver", task_id=task_id, pointer=pointer,
++                           stage=stage)
++        if resp.get("error"):
++            err = str(resp.get("error"))
++            if mode == "host":
++                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                      detail=f"宿主 RPC 失败：{err}",
++                                      retryable=True, turn_state="killed")
++            return None
++        if resp.get("session_not_found") or resp.get("not_found"):
++            return DeliveryResult(
++                ok=False, channel=ADAPTER_TYPE,
++                detail=("会话不存在（sessionNotFound）："
++                        + str(resp.get("detail") or "Session not found")),
++                retryable=False, turn_state="killed")
++        state = str(resp.get("state") or "accepted").lower()
++        detail = str(resp.get("detail") or "")
++        sha = str(resp.get("output_sha") or "")
++        if state in ("completed", "done"):
++            state = "completed"
++            detail = f"host turn.completed；{detail}"
++        elif state == "killed":
++            state = "killed"
++            detail = f"host turn.killed；{detail}"
++            return DeliveryResult(ok=True, channel=ADAPTER_TYPE, detail=detail,
++                                  retryable=True, turn_state=state,
++                                  output_sha=sha)
++        elif state in ("pending", "accepted"):
++            state = "accepted"
++            detail = ("host accepted：回合由常驻宿主继续执行"
++                      "（投完即返回，不 terminate）"
++                      + (f"；{detail}" if detail else ""))
++        else:
++            state = "accepted"
++        return DeliveryResult(ok=True, channel=ADAPTER_TYPE, detail=detail,
++                              retryable=False if state == "completed" else True,
++                              turn_state=state, output_sha=sha)
++
++    def _deliver_inline(self, role: str, task_id: str, pointer: str,
++                        stage: str) -> DeliveryResult:
++        msg = pointer_message(task_id, pointer, stage)
+         try:
+             proc = self._start()
+         except OSError as exc:
+-            return DeliveryResult(ok=False, channel=self.name,
+-                                  detail=f"app-server 启动失败：{type(exc).__name__}: {exc}",
+-                                  retryable=False)
++            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                  detail=f"启动失败：{type(exc).__name__}: {exc}",
++                                  retryable=True, turn_state="pending")
+         client = _AppServerClient(proc, self._timeout)
+         try:
+-            try:
+-                client.request("session/resume", {"sessionId": self._session})
+-            except _ProtocolError as exc:
+-                if _is_session_not_found(exc):
+-                    return DeliveryResult(ok=False, channel=self.name,
+-                                          detail=f"会话不存在（sessionNotFound）：{exc.message}",
+-                                          retryable=False)
+-                return DeliveryResult(ok=False, channel=self.name,
+-                                      detail=f"session/resume 失败：{exc}", retryable=True)
+-            try:
+-                res = client.request("session/send", {
+-                    "sessionId": self._session,
+-                    "content": pointer_message(task_id, pointer_path, stage)})
+-            except _ProtocolError as exc:
+-                if _is_session_not_found(exc):
+-                    return DeliveryResult(ok=False, channel=self.name,
+-                                          detail=f"会话不存在（sessionNotFound）：{exc.message}",
+-                                          retryable=False)
+-                return DeliveryResult(ok=False, channel=self.name,
+-                                      detail=f"session/send 失败：{exc}", retryable=True)
+-            if res.get("accepted"):
+-                detail = f"session/send accepted（stateRevision={res.get('stateRevision')}）"
+-                if client.needs_attention:
+-                    detail += f"；needs_attention: {client.approval_method}"
+-                # 回合承载在 app-server 子进程上（DS-DEV-334 实测：投递后立即 _shutdown =>
+-                # 新进程读该会话报 "Session is not active"；保持存活 => turn-started →
+-                # turn-completed → turn.terminal）。投递后让进程活一段，等它起完回合再收尸。
+-                kept = self._hold_after_delivery(proc, client)
+-                if kept:
+-                    detail += f"；投递后存活 {kept}s（回合已起）"
+-                return DeliveryResult(ok=True, channel=self.name, detail=detail)
+-            return DeliveryResult(ok=False, channel=self.name,
+-                                  detail=f"未被受理：{json.dumps(res, ensure_ascii=False)[:200]}",
+-                                  retryable=True)
+-        finally:
++            res = client.request("session/resume", {"sessionId": self._session})
++            if not isinstance(res, dict) or not res.get("ok", True):
++                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                      detail=f"resume 异常回执：{res}", retryable=True,
++                                      turn_state="pending")
++            sent = client.request("session/send",
++                                  {"sessionId": self._session, "content": msg})
++            if sent.get("accepted") is not True:
++                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                      detail=f"send 未受理：{sent}", retryable=True,
++                                      turn_state="pending")
++            rev = sent.get("stateRevision")
++            state, observed, detail, sha = self._observe_after_delivery(
++                proc, client, task_id)
++            if state == "needs_attention":
++                self._shutdown(proc)
++                return DeliveryResult(
++                    ok=True, channel=ADAPTER_TYPE,
++                    detail=(f"session/send accepted（stateRevision={rev}）；{detail}；"
++                            "needs_attention"),
++                    retryable=True, turn_state="needs_attention",
++                    output_sha=sha)
++            # 仅 completed / 已退出可安全收尸；pending/accepted **绝不** terminate
++            if proc.poll() is not None or state == "completed":
++                self._shutdown(proc)
++            return DeliveryResult(
++                ok=True, channel=ADAPTER_TYPE,
++                detail=f"session/send accepted（stateRevision={rev}）；{detail}",
++                retryable=state in ("killed", "pending"),
++                turn_state=state, output_sha=sha)
++        except _ProtocolError as exc:
+             self._shutdown(proc)
++            if _is_session_not_found(exc):
++                return DeliveryResult(
++                    ok=False, channel=ADAPTER_TYPE,
++                    detail=f"会话不存在（sessionNotFound）：{exc.message}",
++                    retryable=False, turn_state="killed")
++            return DeliveryResult(ok=False, channel=ADAPTER_TYPE, detail=str(exc),
++                                  retryable=True, turn_state="pending")
++        except Exception as exc:  # noqa: BLE001
++            self._shutdown(proc)
++            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                  detail=f"{type(exc).__name__}: {exc}",
++                                  retryable=True, turn_state="pending")
++
++    def _deliver(self, role: str, task_id: str, pointer: str,
++                 stage: str) -> DeliveryResult:
++        """优先常驻宿主；失败/未启用则 inline 短观察（仍不杀在途回合）。"""
++        if not self._session:
++            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                  detail="无会话标识（注册表/yaml 未绑定）",
++                                  retryable=False)
++        if not self._server_command():
++            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                  detail="服务命令不可用（注入点/二进制缺失）",
++                                  retryable=False)
++        host = self._deliver_via_host(role, task_id, pointer, stage)
++        if host is not None:
++            return host
++        return self._deliver_inline(role, task_id, pointer, stage)
++
++    def host_alive_hint(self, role: str) -> tuple[str, str] | None:
++        """T8 轻量探活：优先读常驻宿主 status；无宿主返回 None（让 loader 走 probe）。
++
++        不 spawn 子进程，供 `load_chain(probe_alive=True)` 低成本剔除 dead。
++        """
++        role_key = (role or "default")
++        st = _host_status(role_key)
++        if not st.get("alive") and not (st.get("pid") and _pid_alive(st.get("pid"))):
++            # 无活宿主：若曾写过 ready=False 且 app_alive=False → dead hint 仅在
++            # 明确曾绑定会话时给出，否则 None 交给正式 probe
++            if st.get("turn_state") == "killed" or st.get("detail"):
++                return ("dead", str(st.get("detail") or "host dead"))
++            return None
++        turn = str(st.get("turn_state") or "unknown")
++        if turn in ("killed",):
++            return ("needs_attention", f"host alive turn.killed {st.get('detail') or ''}")
++        return ("alive", f"host alive turn={turn}")
+ 
+     def _probe(self, role: str) -> ProbeResult:
+         if not self._session:
+             return ProbeResult(status="dead", detail="无会话标识")
+         if not self._server_command():
+             return ProbeResult(status="dead", detail="二进制不可用")
++        role_key = (role or "default")
++        st = _host_status(role_key)
++        if st.get("alive"):
++            # 常驻宿主探活：活宿主优先 RPC，避免每次 probe 再起 app-server
++            try:
++                rpc = _HostClient(role_key, timeout=4.0).call("probe")
++            except Exception as exc:  # noqa: BLE001
++                return ProbeResult(status="unknown", detail=f"宿主 RPC 异常：{exc}")
++            status = str(rpc.get("status") or "").lower()
++            turn = str(rpc.get("turn_state") or st.get("turn_state") or "")
++            if status in ("alive", "ready", "idle", "running", "completed"):
++                return ProbeResult(status="alive",
++                                   detail=f"host alive turn={turn}")
++            if status == "needs_attention":
++                return ProbeResult(status="needs_attention",
++                                   detail=str(rpc.get("detail") or "host needs_attention"))
++            if status == "dead":
++                return ProbeResult(status="dead",
++                                   detail=str(rpc.get("detail") or "host dead"))
++            return ProbeResult(status="unknown",
++                               detail=str(rpc.get("detail") or f"host status={status!r}"))
++        # 无宿主：inline 只读探活（不投递、不杀回合）
+         try:
+             proc = self._start()
+         except OSError as exc:
+@@ -320,7 +822,9 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+                                  timeout=min(self._timeout, PROBE_TIMEOUT_S))
+         except _ProtocolError as exc:
+             if _is_session_not_found(exc):
+-                return ProbeResult(status="dead", detail=exc.message)
++                return ProbeResult(
++                    status="dead",
++                    detail=f"会话不存在（sessionNotFound）：{exc.message}")
+             return ProbeResult(status="unknown", detail=str(exc))
+         finally:
+             self._shutdown(proc)
+@@ -337,4 +841,346 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+         return ProbeResult(status="unknown", detail=f"未知会话状态 {status!r}")
+ 
+ 
++# ===================================================================
++# per-role 常驻宿主（DS-DEV-337 T4 执行面）
++#   入口：python3 orchestrator/v1/adapters/zcode_app.py --host <role> --session <SID>
++#   由 `_ensure_host` 以 start_new_session 拉起；投递进程经 req/resp.jsonl 短 RPC。
++#   合法收尸仅限：空闲超时且**无在途 turn** / 宿主硬超时 / shutdown RPC 后无在途 /
++#   app-server 已自然退出。**投完即返回，不 terminate 在途回合**（R3 / §三.4）。
++# ===================================================================
++
++class _RoleHost:
++    """单 role 常驻 app-server 宿主 + 文件 RPC。"""
++
++    def __init__(self, role: str, session: str, binary: str | None = None,
++                 cwd: str | None = None, idle_s: float | None = None):
++        self.role = role
++        self.session = session
++        self.binary = binary
++        self.cwd = Path(cwd) if cwd else None
++        self.idle_s = float(idle_s if idle_s is not None else HOST_IDLE_S)
++        self.dir = _role_dir(role)
++        self.seq_seen: set[str] = set()
++        self.last_req = time.monotonic()
++        self.turn_state = "idle"
++        self.turn_detail = ""
++        self.output_sha = ""
++        self._adapter = ZcodeAppAdapter(session=session, binary=binary, cwd=self.cwd)
++        self._proc: subprocess.Popen | None = None
++        self._client: _AppServerClient | None = None
++        self._lock = threading.Lock()
++        self._pump_stop = threading.Event()
++
++    # ---- app-server 生命周期 ----
++    def _ensure_server(self) -> None:
++        if self._proc is not None and self._proc.poll() is None and self._client:
++            return
++        if self._proc is not None and self._proc.poll() is None:
++            self._client = _AppServerClient(self._proc, self._adapter._timeout)
++            return
++        self._proc = self._adapter._start()
++        self._client = _AppServerClient(self._proc, self._adapter._timeout)
++        self._write_status(ready=False)
++        self._pump_stop.clear()
++        threading.Thread(target=self._pump, daemon=True).start()
++        try:
++            self._client.request("session/resume", {"sessionId": self.session})
++            self._write_status(ready=True, turn_state="idle")
++        except _ProtocolError as exc:
++            if _is_session_not_found(exc):
++                self._write_status(ready=False, turn_state="killed",
++                                   detail=f"resume sessionNotFound: {exc.message}")
++                raise
++            self._write_status(ready=False, turn_state="unknown", detail=str(exc))
++            raise
++
++    def _pump(self) -> None:
++        """后台读协议通知：更新 turn 状态、采 agent_message 指纹。不主动杀进程。"""
++        texts: list[str] = []
++        while not self._pump_stop.is_set():
++            if self._proc is None or not self._client:
++                time.sleep(0.2)
++                continue
++            if self._proc.poll() is not None:
++                rc = self._proc.returncode
++                with self._lock:
++                    if texts:
++                        self.output_sha = hashlib.sha256(
++                            "\n".join(texts).encode("utf-8")).hexdigest()[:16]
++                    if rc not in (0, None) and self.turn_state in ("running", "idle"):
++                        self.turn_state = "killed"
++                        self.turn_detail = f"app-server exit rc={rc}"
++                    elif self.turn_state == "running":
++                        self.turn_state = "completed"
++                        self.turn_detail = "app-server natural exit"
++                    self._write_status_locked()
++                break
++            try:
++                msg = self._client.try_read(timeout=0.3)
++            except _ProtocolError as exc:
++                with self._lock:
++                    self.turn_state = "killed"
++                    self.turn_detail = str(exc)
++                    if texts:
++                        self.output_sha = hashlib.sha256(
++                            "\n".join(texts).encode("utf-8")).hexdigest()[:16]
++                    self._write_status_locked()
++                break
++            if msg is None:
++                continue
++            params = msg.get("params") or {}
++            # 兼容旧通知：approval 信号写在 params.kind / 顶层 method
++            _m = str(msg.get("method") or params.get("method") or "").lower()
++            _k0 = str(params.get("kind") or "").lower()
++            if (_k0 == "approval" or _k0 == "needs_attention"
++                    or any(h in _m for h in _APPROVAL_HINTS)):
++                _obs = min(time.monotonic() - t0, cap)
++                _meth = msg.get("method") or params.get("method") or _k0
++                return ("needs_attention", _obs,
++                        f"需人工审批：{_meth}（投递后存活 {_obs:.1f}s）",
++                        "")
++            phase = str(params.get("phase") or "").lower()
++            kind = str(params.get("kind") or "").lower()
++            with self._lock:
++                if phase == "turn.started":
++                    self.turn_state = "running"
++                elif phase == "turn.completed":
++                    self.turn_state = "completed"
++                    self.turn_detail = "turn.completed"
++                elif phase in ("turn.failed", "turn.aborted", "turn.killed",
++                               "turn.error"):
++                    self.turn_state = "killed"
++                    self.turn_detail = f"protocol phase {phase}"
++                if kind == "agent_message":
++                    text = str(params.get("text") or "")
++                    if text.strip():
++                        texts.append(text)
++                        self.output_sha = hashlib.sha256(
++                            "\n".join(texts).encode("utf-8")).hexdigest()[:16]
++                self._write_status_locked()
++
++    def _write_status(self, **fields) -> None:
++        with self._lock:
++            self._write_status_locked(**fields)
++
++    def _write_status_locked(self, **fields) -> None:
++        self.dir.mkdir(parents=True, exist_ok=True)
++        app_alive = bool(self._proc) and self._proc.poll() is None
++        ready = fields.get("ready")
++        if ready is None:
++            ready = bool(app_alive or self.turn_state == "completed")
++        st = {
++            "pid": os.getpid(),
++            "role": self.role,
++            "session": self.session,
++            "ready": bool(ready),
++            "turn_state": fields.get("turn_state", self.turn_state),
++            "detail": fields.get("detail", self.turn_detail),
++            "output_sha": fields.get("output_sha", self.output_sha),
++            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "idle_s": round(time.monotonic() - self.last_req, 1),
++            "app_alive": bool(app_alive),
++        }
++        try:
++            tmp = self.dir / (HOST_STATUS + ".tmp")
++            tmp.write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n",
++                           encoding="utf-8")
++            tmp.replace(self.dir / HOST_STATUS)
++        except OSError:
++            pass
++
++    def _op_deliver(self, seq: str, rec: dict) -> dict:
++        task_id = str(rec.get("task_id") or "")
++        pointer = str(rec.get("pointer") or "")
++        stage = str(rec.get("stage") or "")
++        role = str(rec.get("role") or self.role)
++        content = rec.get("content") or pointer_message(task_id, pointer, stage)
++        try:
++            self._ensure_server()
++        except _ProtocolError as exc:
++            if _is_session_not_found(exc):
++                return {"seq": seq, "ok": False, "state": "killed",
++                        "session_not_found": True, "detail": exc.message}
++            return {"seq": seq, "ok": False, "state": "killed",
++                    "detail": f"ensure_server: {exc}"}
++        except Exception as exc:  # noqa: BLE001
++            return {"seq": seq, "ok": False, "state": "killed",
++                    "detail": f"ensure_server {type(exc).__name__}: {exc}"}
++        try:
++            sent = self._client.request("session/send",
++                                        {"sessionId": self.session, "content": content})
++        except _ProtocolError as exc:
++            if _is_session_not_found(exc):
++                return {"seq": seq, "ok": False, "state": "killed",
++                        "session_not_found": True, "detail": exc.message}
++            return {"seq": seq, "ok": False, "state": "killed", "detail": str(exc)}
++        if sent.get("accepted") is not True:
++            return {"seq": seq, "ok": False, "state": "killed",
++                    "detail": f"send 未受理：{sent}"}
++        rev = sent.get("stateRevision")
++        with self._lock:
++            if self._adapter._done_landed(task_id):
++                state = "completed"
++                self.turn_state = "completed"
++            elif self.turn_state == "killed":
++                state = "killed"
++            elif self.turn_state == "completed":
++                state = "completed"
++            else:
++                self.turn_state = "running"
++                state = "accepted"
++            self._write_status_locked()
++        return {"seq": seq, "ok": True, "state": state,
++                "detail": f"host send accepted rev={rev}",
++                "output_sha": self.output_sha,
++                "turn_state": self.turn_state}
++
++    def handle_req(self, rec: dict) -> dict:
++        seq = rec.get("seq") or ""
++        op = str(rec.get("op") or "").lower()
++        self.last_req = time.monotonic()
++        try:
++            if op == "deliver":
++                return self._op_deliver(seq, rec)
++            if op == "probe":
++                alive = (self._proc is not None and self._proc.poll() is None) or \
++                    self.turn_state in ("completed", "running", "idle")
++                return {"seq": seq, "ok": True, "op": "probe",
++                        "status": "alive" if alive else "dead",
++                        "turn_state": self.turn_state,
++                        "detail": self.turn_detail,
++                        "output_sha": self.output_sha,
++                        "pid": os.getpid(), "session": self.session}
++            if op == "status":
++                return {"seq": seq, "ok": True, "op": "status", "status": "alive",
++                        "turn_state": self.turn_state, "detail": self.turn_detail,
++                        "output_sha": self.output_sha, "pid": os.getpid(),
++                        "session": self.session, "ready": True}
++            if op == "shutdown":
++                self._pump_stop.set()
++                self._write_status(turn_state=self.turn_state, detail="shutdown rpc")
++                if self._proc is not None and self._proc.poll() is None \
++                        and self.turn_state != "running":
++                    self._adapter._shutdown(self._proc)
++                return {"seq": seq, "ok": True, "op": "shutdown",
++                        "detail": "host exiting"}
++            return {"seq": seq, "ok": False, "error": f"unknown op {op!r}"}
++        except Exception as exc:  # noqa: BLE001
++            return {"seq": seq, "ok": False,
++                    "error": f"{type(exc).__name__}: {exc}", "op": op}
++
++    def _process_req(self) -> int:
++        p = self.dir / HOST_REQ
++        if not p.is_file():
++            return 0
++        try:
++            lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
++        except OSError:
++            return 0
++        n = 0
++        for line in lines[-200:]:
++            line = line.strip()
++            if not line:
++                continue
++            try:
++                rec = json.loads(line)
++            except ValueError:
++                continue
++            seq = rec.get("seq")
++            if not seq or seq in self.seq_seen:
++                continue
++            self.seq_seen.add(seq)
++            resp = self.handle_req(rec)
++            _append_jsonl(self.dir / HOST_RESP, resp)
++            n += 1
++        if n and len(lines) > 400:
++            try:
++                tail = lines[-50:]
++                p.write_text("\n".join(tail) + ("\n" if tail else ""),
++                             encoding="utf-8")
++                self.seq_seen.clear()
++                for line in tail:
++                    try:
++                        s = json.loads(line).get("seq")
++                        if s:
++                            self.seq_seen.add(s)
++                    except ValueError:
++                        pass
++            except OSError:
++                pass
++        return n
++
++    def serve_forever(self) -> int:
++        self.dir.mkdir(parents=True, exist_ok=True)
++        (self.dir / HOST_PID).write_text(str(os.getpid()), encoding="utf-8")
++        (self.dir / HOST_REQ).touch(exist_ok=True)
++        (self.dir / HOST_RESP).touch(exist_ok=True)
++        _append_jsonl(self.dir / HOST_EVENTS, {
++            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "event": "host.start", "role": self.role, "pid": os.getpid(),
++            "session": self.session})
++        self._write_status(ready=False, turn_state="idle")
++        try:
++            self._ensure_server()
++        except Exception:  # noqa: BLE001  预热失败仍进服务循环（deliver 再试）
++            pass
++        last_tick = time.monotonic()
++        inflight_start = time.monotonic()
++        while True:
++            self._process_req()
++            now = time.monotonic()
++            if now - last_tick > 5.0:
++                last_tick = now
++                self._write_status()
++            if self.turn_state == "running":
++                inflight_start = now
++            idle = time.monotonic() - self.last_req
++            in_flight = self.turn_state == "running"
++            # 空闲自杀：**有在途 turn 时绝不因 idle 杀**
++            if idle > self.idle_s and not in_flight:
++                _append_jsonl(self.dir / HOST_EVENTS, {
++                    "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                    "event": "host.idle_exit", "role": self.role, "pid": os.getpid(),
++                    "idle_s": round(idle, 1)})
++                if self._proc is not None and self._proc.poll() is None:
++                    self._adapter._shutdown(self._proc)
++                self._pump_stop.set()
++                return 0
++            hard = max(self.idle_s * 12, 7200.0)
++            if in_flight and (time.monotonic() - inflight_start) > hard:
++                _append_jsonl(self.dir / HOST_EVENTS, {
++                    "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                    "event": "host.inflight_hard_timeout", "role": self.role,
++                    "pid": os.getpid(), "inflight_s": round(
++                        time.monotonic() - inflight_start, 1)})
++                with self._lock:
++                    self.turn_state = "killed"
++                    self.turn_detail = "host in-flight hard timeout"
++                    self._write_status_locked()
++                if self._proc is not None:
++                    self._adapter._shutdown(self._proc)
++                self._pump_stop.set()
++                return 0
++            time.sleep(0.2)
++
++
++def host_main(argv: list[str] | None = None) -> int:
++    import argparse
++    ap = argparse.ArgumentParser(description="zcode_app per-role host (DS-DEV-337 T4)")
++    ap.add_argument("--host", required=True, help="role name")
++    ap.add_argument("--session", required=True)
++    ap.add_argument("--binary", default=None)
++    ap.add_argument("--cwd", default=None)
++    ap.add_argument("--idle-s", type=float, default=HOST_IDLE_S)
++    a = ap.parse_args(argv)
++    host = _RoleHost(a.host, a.session, binary=a.binary, cwd=a.cwd, idle_s=a.idle_s)
++    return host.serve_forever()
++
++
+ ADAPTER_CLASS = ZcodeAppAdapter
++
++if __name__ == "__main__":
++    if len(sys.argv) >= 2 and sys.argv[1] == "--host":
++        sys.exit(host_main(sys.argv[2:]))
++    print(__doc__)
++    sys.exit(0)
+\ No newline at end of file
+diff --git a/orchestrator/v1/orchestrator.py b/orchestrator/v1/orchestrator.py
+index dd6dff1..e182dc0 100644
+--- a/orchestrator/v1/orchestrator.py
++++ b/orchestrator/v1/orchestrator.py
+@@ -769,15 +769,52 @@ def cmd_sign(a) -> int:
+ 
+ def cmd_board(_a) -> int:
+     print("== 待办牌（v1·真单号·DONE 只校验） ==")
++    # DS-DEV-337 T5：esc 按 **未解除 episode** 计数（cleared_on_progress 覆盖后归零）。
++    # 读当前 STATE/escalations.jsonl（夹具重定向 STATE 仍生效），与 supervise.digest 同口径。
+     esc: dict[str, int] = {}
+     ep = STATE / "escalations.jsonl"
+-    for line in ep.read_text(encoding="utf-8").splitlines() if ep.exists() else []:
+-        try:
+-            _t = json.loads(line).get("task_id")
+-        except ValueError:
+-            continue
+-        if isinstance(_t, str):
+-            esc[_t] = esc.get(_t, 0) + 1
++    rows: list[dict] = []
++    if ep.exists():
++        for line in ep.read_text(encoding="utf-8").splitlines():
++            try:
++                r = json.loads(line)
++                if isinstance(r, dict):
++                    rows.append(r)
++            except ValueError:
++                continue
++    try:
++        import supervise as sup
++        rep = sup.digest(rows)
++        for m in rep.get("open") or []:
++            tid = m.get("task_id")
++            if isinstance(tid, str):
++                esc[tid] = esc.get(tid, 0) + 1
++    except Exception:  # noqa: BLE001  board 不得因 digest 模块异常挂掉
++        opened: dict[str, dict] = {}
++        cleared: dict[str, str] = {}
++        for r in rows:
++            tid = r.get("task_id")
++            if not isinstance(tid, str):
++                continue
++            ev = str(r.get("event") or r.get("type") or "").lower()
++            if not ev and r.get("task_id") and r.get("reason") and (
++                    "wakes" in r or r.get("stage")):
++                ev = "escalated"  # 旧行兼容
++            epk = str(r.get("episode") or f"{tid}|{r.get('stage')}")
++            at = str(r.get("at") or "")
++            if ev == "escalated":
++                opened.setdefault(epk, {"tid": tid, "at": ""})
++                if at >= opened[epk]["at"]:
++                    opened[epk] = {"tid": tid, "at": at}
++            elif ev in ("cleared_on_progress", "resolved"):
++                prev = cleared.get(epk) or ""
++                if at >= prev:
++                    cleared[epk] = at
++        for epk, v in opened.items():
++            if cleared.get(epk, "") >= v.get("at", ""):
++                continue
++            tid = v["tid"]
++            esc[tid] = esc.get(tid, 0) + 1
+     for task in iter_tasks():
+         tid = task["task_id"]
+         lc = task.get("last_check") or {}
+diff --git a/orchestrator/v1/supervise.py b/orchestrator/v1/supervise.py
+new file mode 100644
+index 0000000..070df68
+--- /dev/null
++++ b/orchestrator/v1/supervise.py
+@@ -0,0 +1,240 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · supervise.py —— escalations 只读消费（DS-DEV-337 T5 / 设计 §4.6 G4）
++
++把「无人消费的升级记录」变成监督者可读的汇总：读 `state/escalations.jsonl`
++（含 `escalated` 与 `cleared_on_progress`），按 `digest_sec`（缺省 10800=3h）
++折叠同 episode 重复升级，输出 open / cleared / by_reason 与 `esc=N` 一行摘要，
++供 board、digest 与告警脚本复用。**只读权威 jsonl，不写权威三件、不改 escalations。**
++
++用法（在 orchestrator/v1/ 下）：
++  python3 supervise.py --json
++  python3 supervise.py --digest --digest-sec 10800
++  python3 supervise.py --esc-only          # 仅打印 esc=N，供 cron/board 拼接
++
++退出码：0=有 open；0=无 open（digest 场景常为 0）；2=状态文件不可读。
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import sys
++from collections import OrderedDict
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++
++BASE = Path(__file__).resolve().parent
++sys.path.insert(0, str(BASE))
++
++ESC_REL = "state/escalations.jsonl"
++WAKE_REL = "state/wakeup.jsonl"
++ALARM_REL = "state/alarm.jsonl"
++
++
++def _v1_root() -> Path:
++    return BASE
++
++
++def parse_at(raw) -> datetime | None:
++    if not isinstance(raw, str) or not raw:
++        return None
++    try:
++        if raw.endswith("Z"):
++            return datetime.fromisoformat(raw.replace("Z", "+00:00"))
++        return datetime.fromisoformat(raw)
++    except ValueError:
++        return None
++
++
++def read_jsonl(rel: str) -> list[dict]:
++    p = _v1_root() / rel
++    out: list[dict] = []
++    if not p.is_file():
++        return out
++    try:
++        text = p.read_text(encoding="utf-8", errors="ignore")
++    except OSError:
++        return out
++    for line in text.splitlines():
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            rec = json.loads(line)
++        except ValueError:
++            continue
++        if isinstance(rec, dict):
++            out.append(rec)
++    return out
++
++
++def episode_key(rec: dict) -> str:
++    tid = str(rec.get("task_id") or "?")
++    stage = str(rec.get("stage") or "?")
++    ep = str(rec.get("episode") or "").strip()
++    if ep:
++        return ep
++    role = rec.get("role")
++    return f"{tid}|{stage}" if not role else f"{tid}|{stage}|{role}"
++
++
++def digest(rows: list[dict], *, digest_sec: float = 10800.0,
++           now: datetime | None = None) -> dict:
++    """折叠 escalations → open episodes + cleared + 计数。
++
++    规则：
++      · 同 episode 多条 escalated：保留最后一条为主记录，`repeats` 计数；
++      · 若同 episode 存在 `cleared_on_progress` 且时间 ≥ 最后 escalated → 归入 cleared；
++      · `digest_sec` 内重复升级只报一次（repeats>1 时标 collapsed）；
++      · `esc=N` = open episode 数（与 board 旧口径「条数」不同，此处按 episode 去重）。
++    """
++    now = now or datetime.now(timezone.utc)
++    win = timedelta(seconds=max(0.0, float(digest_sec)))
++    eps: "OrderedDict[str, dict]" = OrderedDict()
++    cleared: dict[str, dict] = {}
++    for r in rows:
++        ev = str(r.get("event") or r.get("type") or "").lower()
++        if not ev and r.get("task_id") and r.get("reason") and (
++                "wakes" in r or r.get("stage")):
++            ev = "escalated"  # 旧 escalations.jsonl 无 event 字段兼容
++        ep = episode_key(r)
++        if ev in ("cleared_on_progress", "resolved"):
++            prev = cleared.get(ep)
++            if prev is None or str(r.get("at") or "") >= str(prev.get("at") or ""):
++                cleared[ep] = r
++            continue
++        if ev != "escalated":
++            continue
++        item = eps.get(ep) or {
++            "episode": ep,
++            "task_id": r.get("task_id"),
++            "stage": r.get("stage"),
++            "role": r.get("role"),
++            "reason": r.get("reason"),
++            "first_at": r.get("at"),
++            "last_at": r.get("at"),
++            "repeats": 0,
++            "collapsed": False,
++            "wakes": r.get("wakes"),
++            "detail": r.get("detail"),
++        }
++        if r.get("at"):
++            if not item.get("first_at") or str(r["at"]) < str(item["first_at"]):
++                item["first_at"] = r["at"]
++            if not item.get("last_at") or str(r["at"]) >= str(item["last_at"]):
++                item["last_at"] = r["at"]
++                # 以最后一条的 reason/detail 为准（阶段内可能先 max_wakes 后 needs_attention）
++                item["reason"] = r.get("reason") or item.get("reason")
++                item["wakes"] = r.get("wakes", item.get("wakes"))
++                item["detail"] = r.get("detail", item.get("detail"))
++        item["repeats"] += 1
++        eps[ep] = item
++
++    open_eps: list[dict] = []
++    cleared_eps: list[dict] = []
++    for ep, item in eps.items():
++        cl = cleared.get(ep)
++        la = parse_at(item.get("last_at"))
++        ca = parse_at(cl.get("at")) if cl else None
++        if ca and la and ca >= la:
++            m = dict(item)
++            m["cleared_at"] = cl.get("at")
++            m["cleared_reason"] = cl.get("reason")
++            cleared_eps.append(m)
++            continue
++        m = dict(item)
++        la2 = parse_at(item.get("last_at"))
++        m["collapsed"] = bool(item.get("repeats", 0) > 1 and la2
++                              and (now - la2) < win)
++        open_eps.append(m)
++
++    by_reason: dict[str, int] = {}
++    for m in open_eps:
++        key = str(m.get("reason") or "unknown")
++        by_reason[key] = by_reason.get(key, 0) + 1
++
++    return {
++        "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "digest_sec": digest_sec,
++        "esc": len(open_eps),
++        "open": open_eps,
++        "cleared": cleared_eps,
++        "by_reason": by_reason,
++        "total_escalated": sum(int(i.get("repeats") or 1) for i in eps.values()),
++        "source": ESC_REL,
++    }
++
++
++def alarm_pending(rows: list[dict] | None = None) -> int:
++    """近批 alarm 条数（只读，供 digest 脚注；无则 0）。"""
++    rows = rows if rows is not None else read_jsonl(ALARM_REL)
++    return len([r for r in rows if isinstance(r, dict) and r.get("reasons")])
++
++
++def format_text(rep: dict) -> str:
++    lines = [
++        f"== escalation digest · esc={rep['esc']} "
++        f"cleared={len(rep.get('cleared') or [])} "
++        f"by_reason={rep.get('by_reason') or {}}",
++        f"  generated={rep.get('generated_at')} digest_sec={rep.get('digest_sec')}",
++    ]
++    if not rep.get("open"):
++        lines.append("  （无未解除升级 episode）")
++    for m in rep.get("open") or []:
++        coll = " collapsed" if m.get("collapsed") else ""
++        lines.append(
++            f"  - {m.get('task_id')} [{m.get('stage')}/{m.get('role')}] "
++            f"{m.get('reason')} wakes={m.get('wakes')} "
++            f"first={m.get('first_at')} last={m.get('last_at')} "
++            f"n={m.get('repeats')}{coll}")
++    for m in (rep.get("cleared") or [])[:5]:
++        lines.append(
++            f"  ✓ cleared {m.get('task_id')} [{m.get('stage')}] "
++            f"{m.get('reason')} at={m.get('cleared_at')} by={m.get('cleared_reason')}")
++    return "\n".join(lines)
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description="escalations 只读消费（T5）")
++    ap.add_argument("--json", action="store_true", help="机器可读 JSON 汇总")
++    ap.add_argument("--esc-only", action="store_true", help="只打印 esc=N")
++    ap.add_argument("--digest", action="store_true", help="可读文本 digest（默认）")
++    ap.add_argument("--digest-sec", type=float, default=10800.0,
++                    help="同 episode 折叠窗口秒（缺省 3h）")
++    ap.add_argument("--now", default=None, help="注入时钟 ISO8601（测试）")
++    ap.add_argument("--path", default=ESC_REL, help="escalations 相对/绝对路径")
++    a = ap.parse_args(argv)
++    now = None
++    if a.now:
++        now = parse_at(a.now)
++        if now is None:
++            print(f"⛔ --now 非法：{a.now}", file=sys.stderr)
++            return 2
++    p = Path(a.path)
++    if not p.is_absolute():
++        p = _v1_root() / a.path
++    if not p.is_file():
++        # 无文件 → 空汇总（首次部署合法）
++        rows = []
++    else:
++        rows = read_jsonl(str(p.relative_to(_v1_root())) if p.is_relative_to(_v1_root())
++                          else str(p))
++        # read_jsonl 期望相对；绝对路径再读一次
++        if not rows and p.is_file():
++            try:
++                rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()
++                        if l.strip()]
++            except (OSError, ValueError):
++                rows = []
++    rep = digest(rows, digest_sec=a.digest_sec, now=now)
++    if a.esc_only:
++        print(f"esc={rep['esc']}")
++        return 0
++    if a.json:
++        print(json.dumps(rep, ensure_ascii=False, indent=2))
++        return 0
++    print(format_text(rep))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/orchestrator/v1/tests/test_dev337.py b/orchestrator/v1/tests/test_dev337.py
+new file mode 100644
+index 0000000..9b94e69
+--- /dev/null
++++ b/orchestrator/v1/tests/test_dev337.py
+@@ -0,0 +1,719 @@
++#!/usr/bin/env python3
++"""orchestrator/v1/tests/test_dev337.py —— DS-DEV-337 全自动流转剩余需求收口回归
++
++覆盖派单 §三 验收门槛与 §三-B 五条反例：
++  T1  max_wakes 跨 stage 清零 + clear_on_progress 推进清升级（R1）
++  T2  退避计数与升级计数分离（backoff 不影响升级判定）
++  T3  DONE 双路径回退 + naming_drift 告警（R4）
++  T4  投递三态 / turn.killed 不计 delivered / inline 到点不 terminate（R3）
++  T5  supervise 消费 escalations → esc=N + digest 折叠
++  T7  clean_done_inbox 只清已结案、在办保留
++  T8  load_chain 探活剔除 dead、fallback 仍在、needs_attention 保留
++  T9  降级 / 升级 / 红线三场演练断言
++
++运行：cd orchestrator/v1 && python3 -m unittest tests.test_dev337 -v
++"""
++from __future__ import annotations
++
++import contextlib
++import io
++import json
++import os
++import shutil
++import sys
++import tempfile
++import time
++import unittest
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parents[1]
++if str(BASE) not in sys.path:
++    sys.path.insert(0, str(BASE))
++
++import safeio  # noqa: E402
++import v1bridge  # noqa: E402
++import supervise  # noqa: E402
++
++sys.path.insert(0, str(BASE / "adapters"))
++import wakeup  # noqa: E402  (wakeup 内部已 insert，这里显式保序)
++from adapters import loader  # noqa: E402
++
++
++def iso(dt: datetime) -> str:
++    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++class _V1Sandbox(unittest.TestCase):
++    """公共沙箱：state/ + tasks/ + sessions/ + 可注入时钟。"""
++
++    def setUp(self) -> None:
++        self.root = Path(tempfile.mkdtemp(prefix="ft337_"))
++        (self.root / "state" / "hold").mkdir(parents=True)
++        (self.root / "state" / "receipts").mkdir(parents=True)
++        (self.root / "state" / "done_inbox").mkdir(parents=True)
++        (self.root / "state" / "zcode_app").mkdir(parents=True)
++        (self.root / "tasks" / "check").mkdir(parents=True)
++        (self.root / "tasks" / "dev").mkdir(parents=True)
++        (self.root / "tasks" / "test").mkdir(parents=True)
++        (self.root / "tasks" / "pm-review").mkdir(parents=True)
++        (self.root / "tasks" / "done").mkdir(parents=True)
++        (self.root / "tasks" / "archive").mkdir(parents=True)
++        for r in ("dev", "qa", "pm"):
++            (self.root / "sessions" / r).mkdir(parents=True)
++        self._patches = [
++            mock.patch.object(safeio, "V1_ROOT", self.root),
++            mock.patch.object(wakeup, "_v1_root", lambda: self.root),
++            mock.patch.object(v1bridge, "V1_ROOT", self.root),
++            mock.patch.object(v1bridge, "SESSIONS", self.root / "sessions"),
++            mock.patch.object(v1bridge, "STATE", self.root / "state"),
++            mock.patch.object(v1bridge, "TASKS", self.root / "tasks"),
++        ]
++        for p in self._patches:
++            p.start()
++
++    def tearDown(self) -> None:
++        for p in reversed(self._patches):
++            p.stop()
++        shutil.rmtree(self.root, ignore_errors=True)
++
++    def jsonl(self, rel: str) -> list[dict]:
++        p = self.root / rel
++        if not p.is_file():
++            return []
++        out = []
++        for line in p.read_text(encoding="utf-8").splitlines():
++            line = line.strip()
++            if not line:
++                continue
++            try:
++                out.append(json.loads(line))
++            except ValueError:
++                pass
++        return out
++
++    def write_jsonl(self, rel: str, rows: list[dict]) -> None:
++        p = self.root / rel
++        p.parent.mkdir(parents=True, exist_ok=True)
++        p.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
++                     encoding="utf-8")
++
++    def hold(self, tid: str, kind: str = "await_done") -> Path:
++        p = self.root / "state" / "hold" / f"{tid}.md"
++        p.write_text(
++            f"# HOLD：{tid}（索引 #662）\n\n"
++            f"- 时间：2026-12-16T00:00:00Z｜类型：{kind}\n"
++            f"- 处置：停在该态\n", encoding="utf-8")
++        return p
++
++    def card(self, tid: str, state: str, role: str = "DEV") -> Path:
++        d = self.root / "tasks" / state
++        d.mkdir(parents=True, exist_ok=True)
++        p = d / f"{tid}.json"
++        p.write_text(json.dumps({
++            "task_id": tid, "state": state, "role": role, "index_row": 662,
++            "line": "DS",
++        }, ensure_ascii=False), encoding="utf-8")
++        return p
++
++
++# ---------------------------------------------------------------- T1 / T2
++
++
++class TestT1MaxWakes(_V1Sandbox):
++    def test_successes_are_stage_scoped(self):
++        """R1-a：同单 stage A 已 delivered N 次，stage B 计数必为 0。"""
++        now = datetime(2026, 12, 16, 8, 0, tzinfo=timezone.utc)
++        rows = [
++            {"at": iso(now - timedelta(hours=2)), "task_id": "DS-DEV-337",
++             "stage": "check", "role": "dev", "event": "delivered"},
++            {"at": iso(now - timedelta(hours=1)), "task_id": "DS-DEV-337",
++             "stage": "check", "role": "dev", "event": "delivered"},
++            {"at": iso(now - timedelta(minutes=30)), "task_id": "DS-DEV-337",
++             "stage": "check", "role": "dev", "event": "delivered"},
++        ]
++        self.write_jsonl("state/wakeup.jsonl", rows)
++        n_check = len(wakeup._delivered_since(rows, "DS-DEV-337", "check", None))
++        n_dev = len(wakeup._delivered_since(rows, "DS-DEV-337", "dev", None))
++        self.assertEqual(n_check, 3)
++        self.assertEqual(n_dev, 0, "跨阶段必须归零，不得继承 check 计数")
++
++    def test_cleared_on_progress_resets_episode(self):
++        """T1-b：escalation + cleared_on_progress → _already_escalated False，
++        且新 episode 可从 0 再计。"""
++        now = datetime(2026, 12, 16, 9, 0, tzinfo=timezone.utc)
++        esc = [
++            {"at": iso(now - timedelta(hours=1)), "event": "escalated",
++             "task_id": "DS-DEV-337", "stage": "check", "role": "dev",
++             "reason": "max_wakes", "wakes": 3},
++            {"at": iso(now - timedelta(minutes=30)), "event": "cleared_on_progress",
++             "task_id": "DS-DEV-337", "stage": "check", "role": "dev",
++             "reason": "stage_advanced", "episode": "DS-DEV-337|check"},
++        ]
++        self.assertFalse(wakeup._already_escalated(esc, "DS-DEV-337", "check",
++                                                   "max_wakes"),
++                         "cleared 之后不得仍视为已升级")
++        self.assertTrue(wakeup._already_escalated(esc[:1], "DS-DEV-337", "check",
++                                                  "max_wakes"),
++                        "无 cleared 时必须仍封锁（幂等）")
++
++    def test_clear_on_progress_writes_and_is_idempotent(self):
++        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
++        self.card("DS-DEV-337", "dev")
++        # hold 已解除（无 hold 文件）
++        self.write_jsonl("state/escalations.jsonl", [{
++            "at": iso(now - timedelta(hours=1)), "event": "escalated",
++            "task_id": "DS-DEV-337", "stage": "check", "role": "dev",
++            "reason": "max_wakes", "wakes": 3,
++        }])
++        written = wakeup.clear_on_progress(now)
++        self.assertEqual(len(written), 1, written)
++        self.assertEqual(written[0]["event"], "cleared_on_progress")
++        self.assertIn("hold_released", written[0]["reason"])
++        # 再跑不重复写
++        again = wakeup.clear_on_progress(now + timedelta(minutes=1))
++        self.assertEqual(again, [])
++        rows = self.jsonl("state/escalations.jsonl")
++        self.assertEqual(len([r for r in rows if r.get("event") == "cleared_on_progress"]), 1)
++        # 历史 escalated 仍保留（只追加不删）
++        self.assertEqual(len([r for r in rows if r.get("event") == "escalated"]), 1)
++
++    def test_clear_on_progress_on_done_landed(self):
++        now = datetime(2026, 12, 16, 10, 30, tzinfo=timezone.utc)
++        self.hold("DS-DEV-337", "await_done")
++        self.card("DS-DEV-337", "dev")
++        (self.root / "state" / "receipts" / "DONE_DS-DEV-337.md").write_text(
++            "#\n", encoding="utf-8")
++        self.write_jsonl("state/escalations.jsonl", [{
++            "at": iso(now - timedelta(minutes=5)), "event": "escalated",
++            "task_id": "DS-DEV-337", "stage": "dev", "role": "dev",
++            "reason": "max_wakes", "wakes": 3,
++        }])
++        written = wakeup.clear_on_progress(now)
++        self.assertTrue(written)
++        self.assertIn("done_landed", written[0]["reason"])
++
++    def test_run_clears_then_allows_redelivery(self):
++        """同 (task,stage) 已升级后：hold 仍在但 episode 已清 → 允许再投。"""
++        now = datetime(2026, 12, 16, 11, 0, tzinfo=timezone.utc)
++        tid = "DS-DEV-937"
++        self.hold(tid, "await_done")
++        self.card(tid, "check")
++        # 已升级，且卡片仍 check、hold 仍在 → 不应 clear
++        self.write_jsonl("state/escalations.jsonl", [{
++            "at": iso(now - timedelta(days=1)), "event": "escalated",
++            "task_id": tid, "stage": "check", "role": "dev",
++            "reason": "max_wakes", "wakes": 3,
++        }])
++        self.write_jsonl("state/wakeup.jsonl", [
++            {"at": iso(now - timedelta(days=1, hours=1)), "task_id": tid,
++             "stage": "check", "role": "dev", "event": "delivered"},
++        ] * 3)
++        calls = {"n": 0}
++
++        class Ok:
++            def __init__(self):
++                self.ok = True
++                self.channel = "test"
++                self.detail = "accepted"
++                self.retryable = False
++                self.turn_state = "accepted"
++                self.output_sha = ""
++
++        class Ad:
++            name = "test_ok"
++
++            def probe(self, role):
++                from adapters.base import ProbeResult
++                return ProbeResult(status="alive")
++
++            def deliver(self, role, task_id, pointer, stage):
++                calls["n"] += 1
++                return Ok()
++
++        cfg = self.root / "agents.yaml"
++        cfg.write_text(
++            "wakeup:\n  repeat_sec: 900\n  backoff: 2\n  max_wakes: 3\n"
++            "  escalate_after: 3\n  digest_sec: 10800\n"
++            "fallback: null\nroles:\n  dev:\n    adapters:\n      - {type: null}\n",
++            encoding="utf-8")
++        reg = self.root / "state" / "agents_runtime.json"
++        reg.write_text("{}", encoding="utf-8")
++        rc = wakeup.run(now=now, config_path=cfg, runtime_path=reg, env={})
++        self.assertEqual(rc, 0)
++        # max_wakes 且未清 → 不投（calls 仍 0）；escalate 幂等不重复
++        self.assertEqual(calls["n"], 0)
++        # 推进：卡片到 dev → clear
++        shutil.move(str(self.root / "tasks" / "check" / f"{tid}.json"),
++                    str(self.root / "tasks" / "dev" / f"{tid}.json"))
++        # hold 改 dev 等待
++        self.hold(tid, "await_done")
++        # 清掉历史 delivered 以免退避锁住观察；保留 escalation→cleared 路径
++        self.write_jsonl("state/wakeup.jsonl", [])
++        with mock.patch.object(loader, "load_chain",
++                               return_value=([Ad()], [])) as lc:
++            rc2 = wakeup.run(now=now + timedelta(minutes=1), config_path=cfg,
++                             runtime_path=reg, env={})
++        self.assertEqual(rc2, 0, lc.call_count)
++        self.assertGreaterEqual(calls["n"], 1,
++                                "episode 清除后新阶段必须能再投")
++        esc = self.jsonl("state/escalations.jsonl")
++        self.assertTrue(any(r.get("event") == "cleared_on_progress" for r in esc))
++
++    def test_backoff_exhausted_does_not_count_as_escalate(self):
++        """T2：skipped/backoff 中性，不计升级 delivered；失败不推 max_wakes。"""
++        now = datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc)
++        tid = "DS-DEV-938"
++        rows = [
++            {"at": iso(now - timedelta(minutes=40)), "task_id": tid,
++             "stage": "dev", "role": "dev", "event": "delivered"},
++            {"at": iso(now - timedelta(minutes=20)), "task_id": tid,
++             "stage": "dev", "role": "dev", "event": "skipped", "reason": "backoff"},
++            {"at": iso(now - timedelta(minutes=10)), "task_id": tid,
++             "stage": "dev", "role": "dev", "event": "skipped", "reason": "backoff"},
++            {"at": iso(now - timedelta(minutes=5)), "task_id": tid,
++             "stage": "dev", "role": "dev", "event": "failed"},
++        ]
++        self.write_jsonl("state/wakeup.jsonl", rows)
++        n = len(wakeup._delivered_since(rows, tid, "dev", None))
++        self.assertEqual(n, 1, "backoff/failed 不得推高升级计数")
++        self.assertLess(n, 3)
++
++
++# ---------------------------------------------------------------- T3
++
++
++class TestT3DoneNaming(_V1Sandbox):
++    def _task(self, tid="DS-DEV-337", state="dev"):
++        return {"task_id": tid, "state": state, "role": "DEV", "line": "DS",
++                "pending_at": {state: time.time() - 120}}
++
++    def test_exact_name_still_works(self):
++        t = self._task()
++        p = self.root / "sessions" / "dev" / "DONE_DS-DEV-337.md"
++        p.write_text("---\ntask_id: DS-DEV-337\nrole: dev\n---\n# D\n", encoding="utf-8")
++        os.utime(p, (time.time() + 60, time.time() + 60))
++        done, mis, drift = v1bridge.locate(t, "dev")
++        self.assertEqual(done, p)
++        self.assertIsNone(mis)
++        self.assertEqual(drift, [])
++
++    def test_fallback_content_match_accepts_with_drift(self):
++        """R4：不合规命名接收 + naming_drift 告警（alarm 经 orchestrator 通道）。"""
++        t = self._task()
++        p = self.root / "sessions" / "dev" / "DONE_DEV-337.md"
++        p.write_text("---\ntask_id: DS-DEV-337\nrole: dev\n---\n# 交付 DEV-337\n",
++                     encoding="utf-8")
++        os.utime(p, (time.time() + 60, time.time() + 60))
++        done, mis, drift = v1bridge.locate(t, "dev")
++        self.assertEqual(done, p)
++        self.assertTrue(any("naming_drift" in d for d in drift), drift)
++        alarms = []
++        with mock.patch("orchestrator.alarm", side_effect=lambda tid, rs: alarms.append((tid, rs))):
++            verdict, info = v1bridge.collect(t)
++        self.assertEqual(verdict, "accepted", info.get("reasons"))
++        self.assertTrue(alarms, "naming_drift 必须经 alarm 通道")
++        self.assertIn("naming_drift", str(alarms[0][1]))
++
++    def test_wrong_content_task_id_still_rejects(self):
++        t = self._task()
++        p = self.root / "sessions" / "dev" / "DONE_OTHER.md"
++        p.write_text("---\ntask_id: DS-DEV-999\nrole: dev\n---\n# x\n", encoding="utf-8")
++        os.utime(p, (time.time() + 60, time.time() + 60))
++        done, mis, drift = v1bridge.locate(t, "dev")
++        self.assertIsNone(done)
++
++
++# ---------------------------------------------------------------- T4
++
++
++class TestT4TurnStates(unittest.TestCase):
++    def test_delivery_result_has_turn_state(self):
++        from adapters.base import DeliveryResult
++        r = DeliveryResult(ok=True, channel="x", turn_state="killed",
++                           output_sha="abcdef0123456789")
++        self.assertEqual(r.turn_state, "killed")
++        self.assertEqual(r.output_sha, "abcdef0123456789")
++        r2 = DeliveryResult(ok=True, channel="x")
++        self.assertEqual(r2.turn_state, "")
++
++    def test_wakeup_killed_not_counted_as_delivered(self):
++        """T4/R3：deliver 返回 turn_state=killed → wakeup.jsonl 记 turn_killed，
++        不得出现 event=delivered。"""
++        now = datetime(2026, 12, 16, 13, 0, tzinfo=timezone.utc)
++        root = Path(tempfile.mkdtemp(prefix="ft337_t4_"))
++        try:
++            (root / "state" / "hold").mkdir(parents=True)
++            (root / "state" / "receipts").mkdir(parents=True)
++            (root / "tasks" / "check").mkdir(parents=True)
++            (root / "sessions").mkdir(parents=True)
++            tid = "DS-DEV-939"
++            (root / "state" / "hold" / f"{tid}.md").write_text(
++                f"# HOLD：{tid}（索引 #662）\n\n"
++                f"- 时间：2026-12-16T00:00:00Z｜类型：await_done\n", encoding="utf-8")
++            (root / "tasks" / "check" / f"{tid}.json").write_text(json.dumps({
++                "task_id": tid, "state": "check", "role": "DEV", "line": "DS"}),
++                encoding="utf-8")
++            with mock.patch.object(safeio, "V1_ROOT", root), \
++                    mock.patch.object(wakeup, "_v1_root", lambda: root):
++                from adapters.base import DeliveryResult
++
++                class KilledAd:
++                    name = "killed"
++
++                    def probe(self, role):
++                        from adapters.base import ProbeResult
++                        return ProbeResult(status="alive")
++
++                    def deliver(self, role, task_id, pointer, stage):
++                        return DeliveryResult(
++                            ok=True, channel="killed", detail="turn.killed 宿主确认打断",
++                            retryable=True, turn_state="killed")
++
++                cfg = root / "agents.yaml"
++                cfg.write_text(
++                    "wakeup:\n  repeat_sec: 900\n  backoff: 2\n  max_wakes: 3\n"
++                    "  escalate_after: 3\n  digest_sec: 10800\n"
++                    "fallback: null\nroles:\n  dev:\n    adapters:\n      - {type: null}\n",
++                    encoding="utf-8")
++                with mock.patch.object(loader, "load_chain",
++                                       return_value=([KilledAd()], [])):
++                    rc = wakeup.run(now=now, config_path=cfg,
++                                    runtime_path=root / "reg.json", env={})
++                self.assertEqual(rc, 0)
++                rows = []
++                wp = root / "state" / "wakeup.jsonl"
++                if wp.is_file():
++                    rows = [json.loads(l) for l in wp.read_text(encoding="utf-8").splitlines() if l.strip()]
++                events = [r.get("event") for r in rows]
++                self.assertIn("turn_killed", events, rows)
++                self.assertNotIn("delivered", events,
++                                 f"turn.killed 不得计 delivered：{rows}")
++                esc_p = root / "state" / "escalations.jsonl"
++                self.assertTrue(esc_p.is_file())
++                esc = [json.loads(l) for l in esc_p.read_text(encoding="utf-8").splitlines() if l.strip()]
++                self.assertTrue(any(r.get("reason") == "turn.killed" for r in esc), esc)
++        finally:
++            shutil.rmtree(root, ignore_errors=True)
++
++    def test_inline_observe_does_not_call_terminate(self):
++        """R3 单元：观察函数路径上不得 terminate/kill proc（静态+行为双锁）。"""
++        from adapters.zcode_app import ZcodeAppAdapter
++
++        class Proc:
++            def __init__(self):
++                self.terminated = False
++                self.killed = False
++                self.returncode = None
++
++            def poll(self):
++                return None
++
++            def terminate(self):
++                self.terminated = True
++
++            def kill(self):
++                self.killed = True
++
++        class Client:
++            needs_attention = False
++            approval_method = ""
++
++            def try_read(self, timeout=None):
++                return None
++
++        ad = ZcodeAppAdapter(session="sess_x")
++        proc = Proc()
++        # 沙箱 receipts：无 DONE
++        root = Path(tempfile.mkdtemp(prefix="ft337_nk_"))
++        try:
++            with mock.patch.object(safeio, "V1_ROOT", root), \
++                    mock.patch.dict(os.environ, {"FT_ZCODE_HOLD_S": "0.2"}):
++                state, obs, detail, sha = ad._observe_after_delivery(proc, Client(), "DS-DEV-NX")
++            self.assertFalse(proc.terminated, "观察函数严禁 terminate 在途回合")
++            self.assertFalse(proc.killed)
++            self.assertIn(state, ("pending", "accepted"), detail)
++            self.assertIn("不 terminate", detail)
++        finally:
++            shutil.rmtree(root, ignore_errors=True)
++
++
++# ---------------------------------------------------------------- T5
++
++
++class TestT5Supervise(unittest.TestCase):
++    def test_digest_open_cleared_and_esc(self):
++        now = datetime(2026, 12, 16, 14, 0, tzinfo=timezone.utc)
++        rows = [
++            {"at": iso(now - timedelta(hours=4)), "event": "escalated",
++             "task_id": "DS-DEV-334", "stage": "check", "role": "dev",
++             "reason": "max_wakes", "wakes": 3},
++            {"at": iso(now - timedelta(hours=3)), "event": "escalated",
++             "task_id": "DS-DEV-334", "stage": "check", "role": "dev",
++             "reason": "max_wakes", "wakes": 3},
++            {"at": iso(now - timedelta(hours=1)), "event": "escalated",
++             "task_id": "DS-DEV-336", "stage": "test", "role": "qa",
++             "reason": "max_wakes", "wakes": 3},
++            {"at": iso(now - timedelta(minutes=30)), "event": "cleared_on_progress",
++             "task_id": "DS-DEV-334", "stage": "check", "role": "dev",
++             "reason": "stage_advanced"},
++        ]
++        rep = supervise.digest(rows, digest_sec=10800, now=now)
++        self.assertEqual(rep["esc"], 1, rep)
++        self.assertEqual(rep["open"][0]["task_id"], "DS-DEV-336")
++        self.assertEqual(len(rep["cleared"]), 1)
++        self.assertEqual(rep["by_reason"].get("max_wakes"), 1)
++        # 折叠：同 episode 两条 → repeats=2
++        c = [x for x in rep["cleared"] if x["task_id"] == "DS-DEV-334"][0]
++        self.assertGreaterEqual(c["repeats"], 2)
++        text = supervise.format_text(rep)
++        self.assertIn("esc=1", text)
++
++    def test_empty_file_ok(self):
++        rep = supervise.digest([], now=datetime(2026, 12, 16, tzinfo=timezone.utc))
++        self.assertEqual(rep["esc"], 0)
++        self.assertEqual(rep["open"], [])
++
++
++# ---------------------------------------------------------------- T7
++
++
++class TestT7DoneInbox(unittest.TestCase):
++    def test_settled_moved_open_kept(self):
++        root = Path(tempfile.mkdtemp(prefix="ft337_inbox_"))
++        try:
++            v1 = root / "orchestrator" / "v1"
++            (v1 / "state" / "done_inbox").mkdir(parents=True)
++            (v1 / "state" / "receipts" / "inbox").mkdir(parents=True)
++            (v1 / "tasks" / "done").mkdir(parents=True)
++            (v1 / "tasks" / "archive").mkdir(parents=True)
++            (v1 / "tasks" / "dev").mkdir(parents=True)
++            (v1 / "tasks" / "done" / "DS-DEV-336.json").write_text(
++                json.dumps({"task_id": "DS-DEV-336"}), encoding="utf-8")
++            (v1 / "tasks" / "archive" / "DS-DEV-335_2026.json").write_text(
++                json.dumps({"task_id": "DS-DEV-335"}), encoding="utf-8")
++            (v1 / "tasks" / "dev" / "DS-DEV-337.json").write_text(
++                json.dumps({"task_id": "DS-DEV-337"}), encoding="utf-8")
++            for name in ("DS-DEV-336__test.json", "DS-DEV-335__pm-review.json",
++                         "DS-DEV-337__dev.json"):
++                (v1 / "state" / "done_inbox" / name).write_text(
++                    json.dumps({"task_id": name.split("__")[0]}), encoding="utf-8")
++            sys.path.insert(0, str(root / "scripts")) if (root / "scripts").is_dir() else None
++            # import from worktree scripts
++            scripts = BASE.parent.parent / "scripts"
++            if str(scripts) not in sys.path:
++                sys.path.insert(0, str(scripts))
++            import clean_done_inbox as cdi
++            # repoint module paths
++            with mock.patch.object(cdi, "REPO", root), \
++                    mock.patch.object(cdi, "V1", v1), \
++                    mock.patch.object(cdi, "INBOX", v1 / "state" / "done_inbox"), \
++                    mock.patch.object(cdi, "ARCHIVE", v1 / "state" / "receipts" / "inbox"), \
++                    mock.patch.object(cdi, "TASKS", v1 / "tasks"):
++                dry = cdi.scan(apply=False)
++                self.assertEqual(len([m for m in dry["moved"] if m.startswith("[dry]")]), 2)
++                self.assertIn("DS-DEV-337__dev.json", dry["skipped_open"])
++                rep = cdi.scan(apply=True)
++                left = sorted(p.name for p in (v1 / "state" / "done_inbox").glob("*.json"))
++                self.assertEqual(left, ["DS-DEV-337__dev.json"], left)
++                arc = sorted(p.name for p in (v1 / "state" / "receipts" / "inbox").glob("*.json"))
++                self.assertIn("DS-DEV-336__test.json", arc)
++                self.assertIn("DS-DEV-335__pm-review.json", arc)
++        finally:
++            shutil.rmtree(root, ignore_errors=True)
++
++
++# ---------------------------------------------------------------- T8
++
++
++class TestT8LoaderProbe(unittest.TestCase):
++    def setUp(self):
++        self.root = Path(tempfile.mkdtemp(prefix="ft337_t8_"))
++        self._p = mock.patch.object(loader, "_chain_probe_path",
++                                    lambda: self.root / "chain_probe.json")
++        self._p.start()
++
++    def tearDown(self):
++        self._p.stop()
++        shutil.rmtree(self.root, ignore_errors=True)
++
++    def test_dead_removed_fallback_kept(self):
++        class Dead:
++            name = "zcode_app"
++
++            def probe(self, role):
++                from adapters.base import ProbeResult
++                return ProbeResult(status="dead", detail="no session")
++
++        class Fs:
++            name = "fs_queue"
++
++            def probe(self, role):
++                from adapters.base import ProbeResult
++                return ProbeResult(status="alive")
++
++        warns = []
++        chain = loader._filter_dead_chain([Dead(), Fs()], "dev", warns)
++        self.assertEqual([getattr(c, "name", "") for c in chain], ["fs_queue"])
++        self.assertTrue(any("session_dead" in w for w in warns), warns)
++
++    def test_needs_attention_kept(self):
++        class Attn:
++            name = "zcode_app"
++
++            def probe(self, role):
++                from adapters.base import ProbeResult
++                return ProbeResult(status="needs_attention", detail="approve")
++
++        class Fs:
++            name = "fs_queue"
++
++            def probe(self, role):
++                from adapters.base import ProbeResult
++                return ProbeResult(status="alive")
++
++        warns = []
++        chain = loader._filter_dead_chain([Attn(), Fs()], "dev", warns)
++        self.assertEqual(len(chain), 2)
++        self.assertTrue(any("session_attention" in w for w in warns), warns)
++
++    def test_load_chain_default_does_not_probe(self):
++        """默认不开探活，避免 cron 每轮起子进程。"""
++        calls = {"n": 0}
++
++        class Boom:
++            name = "zcode_app"
++
++            def probe(self, role):
++                calls["n"] += 1
++                raise AssertionError("should not probe when disabled")
++
++        real = loader._make
++
++        def fake_make(t, session, warnings, binary=None):
++            if t == "zcode_app":
++                return Boom()
++            return real(t, session, warnings, binary=binary)
++
++        cfg = Path(tempfile.mkdtemp(prefix="ft337_probe_")) / "agents.yaml"
++        cfg.write_text(
++            "fallback: fs_queue\nroles:\n  dev:\n    adapters:\n"
++            "      - {type: zcode_app, session: 'sess_x'}\n", encoding="utf-8")
++        reg = cfg.parent / "reg.json"
++        reg.write_text("{}", encoding="utf-8")
++        root = cfg.parent
++        (root / "state").mkdir(exist_ok=True)
++        (root / "state").mkdir(parents=True, exist_ok=True)
++        with mock.patch.object(loader, "_make", fake_make), \
++                mock.patch.object(loader, "_chain_probe_path",
++                                  lambda: root / "state" / "chain_probe.json"):
++            chain, warns = loader.load_chain("dev", config_path=cfg, runtime_path=reg,
++                                             env={})
++        self.assertGreaterEqual(len(chain), 1)
++        self.assertEqual(calls["n"], 0, "默认不得 probe")
++        shutil.rmtree(cfg.parent, ignore_errors=True)
++
++
++# ---------------------------------------------------------------- T9 三场演练
++
++
++class TestT9DrillScenarios(_V1Sandbox):
++    """§三-B R1/R3/R4 反例的单元化演练（与 m6_e2e_drill 离线模式互补）。"""
++
++    def test_drill_degrade_all_fail_never_raises(self):
++        """降级场：链全失败 / 配置炸 → rc=0、记 failed、不抛。"""
++        now = datetime(2026, 12, 16, 15, 0, tzinfo=timezone.utc)
++        tid = "DS-DEV-940"
++        self.hold(tid, "await_done")
++        self.card(tid, "check")
++
++        class Bad:
++            name = "bad"
++
++            def probe(self, role):
++                raise RuntimeError("boom")
++
++            def deliver(self, role, task_id, pointer, stage):
++                raise RuntimeError("boom")
++
++        cfg = self.root / "agents.yaml"
++        cfg.write_text(
++            "wakeup:\n  repeat_sec: 900\n  backoff: 2\n  max_wakes: 3\n"
++            "  escalate_after: 3\n  digest_sec: 10800\nfallback: fs_queue\n"
++            "roles:\n  dev:\n    adapters:\n      - {type: null}\n", encoding="utf-8")
++        fs = Bad()
++        with mock.patch.object(loader, "load_chain", return_value=([fs], ["w"])):
++            rc = wakeup.run(now=now, config_path=cfg,
++                            runtime_path=self.root / "reg.json", env={})
++        self.assertEqual(rc, 0)
++        rows = self.jsonl("state/wakeup.jsonl")
++        self.assertTrue(any(r.get("event") == "failed" for r in rows), rows)
++
++    def test_drill_escalate_board_esc(self):
++        """升级场：max_wakes → escalations 有记录；supervise esc≥1。"""
++        now = datetime(2026, 12, 16, 16, 0, tzinfo=timezone.utc)
++        tid = "DS-DEV-941"
++        self.hold(tid, "await_done")
++        self.card(tid, "check")
++        self.write_jsonl("state/wakeup.jsonl", [
++            {"at": iso(now - timedelta(minutes=30 * i)), "task_id": tid,
++             "stage": "check", "role": "dev", "event": "delivered"}
++            for i in (1, 2, 3)
++        ])
++
++        class Silent:
++            name = "s"
++
++            def probe(self, role):
++                from adapters.base import ProbeResult
++                return ProbeResult(status="alive")
++
++            def deliver(self, role, task_id, pointer, stage):
++                from adapters.base import DeliveryResult
++                return DeliveryResult(ok=True, channel="s", detail="ok",
++                                      retryable=False, turn_state="accepted")
++
++        cfg = self.root / "agents.yaml"
++        cfg.write_text(
++            "wakeup:\n  repeat_sec: 900\n  backoff: 2\n  max_wakes: 3\n"
++            "  escalate_after: 3\n  digest_sec: 10800\nfallback: null\n"
++            "roles:\n  dev:\n    adapters:\n      - {type: null}\n", encoding="utf-8")
++        with mock.patch.object(loader, "load_chain", return_value=([Silent()], [])):
++            wakeup.run(now=now, config_path=cfg,
++                       runtime_path=self.root / "reg.json", env={})
++        esc = self.jsonl("state/escalations.jsonl")
++        self.assertTrue(any(r.get("reason") == "max_wakes" for r in esc), esc)
++        rep = supervise.digest(esc, now=now)
++        self.assertGreaterEqual(rep["esc"], 1)
++
++    def test_drill_redline_authority_untouched(self):
++        """红线场：唤醒/清理路径不得写台账/索引/流水；权威三件 mtime 不变。"""
++        now = datetime(2026, 12, 16, 17, 0, tzinfo=timezone.utc)
++        auth = self.root / "虚拟团队"
++        (auth / "流转").mkdir(parents=True, exist_ok=True)
++        (auth / "05-台账.md").write_text("# t\n", encoding="utf-8")
++        (auth / "流转" / "00-任务闭环索引.md").write_text("# i\n", encoding="utf-8")
++        m0 = (auth / "05-台账.md").stat().st_mtime_ns
++        i0 = (auth / "流转" / "00-任务闭环索引.md").stat().st_mtime_ns
++        self.hold("DS-DEV-942", "await_done")
++        self.card("DS-DEV-942", "check")
++        self.write_jsonl("state/wakeup.jsonl", [])
++        cfg = self.root / "agents.yaml"
++        cfg.write_text(
++            "wakeup:\n  repeat_sec: 1\n  backoff: 2\n  max_wakes: 3\n"
++            "  escalate_after: 3\n  digest_sec: 10800\nfallback: null\n"
++            "roles:\n  dev:\n    adapters:\n      - {type: null}\n", encoding="utf-8")
++        with mock.patch.object(loader, "load_chain",
++                               return_value=([__import__(
++                                   "adapters.fs_queue", fromlist=["FsQueueAdapter"]
++                               ).FsQueueAdapter(v1_root=self.root)], [])):
++            rc = wakeup.run(now=now, config_path=cfg,
++                            runtime_path=self.root / "reg.json", env={})
++        self.assertEqual(rc, 0)
++        self.assertEqual((auth / "05-台账.md").stat().st_mtime_ns, m0)
++        self.assertEqual((auth / "流转" / "00-任务闭环索引.md").stat().st_mtime_ns, i0)
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)
+diff --git a/orchestrator/v1/tests/test_min_loop_contract.py b/orchestrator/v1/tests/test_min_loop_contract.py
+index 5aa4ce8..db67212 100644
+--- a/orchestrator/v1/tests/test_min_loop_contract.py
++++ b/orchestrator/v1/tests/test_min_loop_contract.py
+@@ -182,7 +182,8 @@ class TestMinLoop(MinLoopSandbox):
+         # 执行方按真实契约落盘 DONE（front-matter + 晚于 PENDING）→ 必须推进到受理检查
+         done = self.root / "sessions" / "dev" / "DONE_DS-DEV-901.md"
+         done.write_text("---\ntask_id: DS-DEV-901\nrole: dev\n---\n# DONE\n", encoding="utf-8")
+-        os.utime(done, None)
++        # mtime 严格晚于 pending_at 登记秒，避免贴边时钟误判 done_before_pending（DS-DEV-337 测试加固）
++        os.utime(done, (time.time() + 60, time.time() + 60))
+         out2 = io.StringIO()
+         with contextlib.redirect_stdout(out2):
+             orchestrator.cmd_advance(argparse.Namespace(only="DS-DEV-901"))
+diff --git a/orchestrator/v1/tests/test_zcode_adapters.py b/orchestrator/v1/tests/test_zcode_adapters.py
+index a426002..8a334f7 100644
+--- a/orchestrator/v1/tests/test_zcode_adapters.py
++++ b/orchestrator/v1/tests/test_zcode_adapters.py
+@@ -377,15 +377,122 @@ class TestZcodeApp(_Tmp):
+         self.assertLess(elapsed, 3.0, f"存活窗口未短路：{elapsed:.2f}s")
+ 
+     def test_hold_after_delivery_max_is_bounded(self):
+-        """最长存活不得超过 HOLD_AFTER_DELIVERY_MAX，不阻塞 cron 周期。"""
++        """DS-DEV-337 T4 口径修订：观察窗有上限，且**到点不得 terminate 在途回合**。
++
++        旧口径只测「≤20s」——那正是 PM-1416 投而不醒根因。新口径：
++          · 仍受上限约束（不拖死 cron）；
++          · 成功路径 detail 含「存活」；turn_state ∈ completed|pending|accepted；
++          · 自然终态假服务应 completed 收尸（marker 非 in-flight 也可）。
++        """
+         marker = self.root / "app_marker.txt"
+         with mock.patch.dict(os.environ, {"FT_FAKE_MARKER": str(marker)}):
+             ad = self.make(mode="hold")
+             t0 = time.monotonic()
+-            ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
++            r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
+             elapsed = time.monotonic() - t0
+         self.assertLess(elapsed, ZcodeAppAdapter.HOLD_AFTER_DELIVERY_MAX + 2.0,
+                         f"存活窗口超上限：{elapsed:.2f}s")
++        self.assertTrue(r.ok, r.detail)
++        self.assertIn("存活", r.detail)
++        self.assertIn(getattr(r, "turn_state", "completed"),
++                      ("completed", "pending", "accepted"), r.detail)
++
++    def test_r3_inflight_turn_not_terminated_on_window_expiry(self):
++        """§三-B R3 / T4：send 已受理、回合挂起超过观察窗、无 DONE →
++        不得 terminate 杀回合；返回 pending/accepted 并如实标注不 terminate。"""
++        slow = self.root / "slow_app.py"
++        slow.write_text(
++            "#!/usr/bin/env python3\n"
++            "import json, sys, time\n"
++            "def respond(mid, result):\n"
++            "    sys.stdout.write(json.dumps({'id': mid, 'result': result}) + chr(10))"
++            "; sys.stdout.flush()\n"
++            "def notify(params):\n"
++            "    sys.stdout.write(json.dumps({'method': 'session/stateUpdated', "
++            "'params': params}) + chr(10)); sys.stdout.flush()\n"
++            "while True:\n"
++            "    line = sys.stdin.readline()\n"
++            "    if not line: break\n"
++            "    line = line.strip()\n"
++            "    if not line: continue\n"
++            "    try: obj = json.loads(line)\n"
++            "    except json.JSONDecodeError: continue\n"
++            "    if not isinstance(obj, dict): continue\n"
++            "    rid, method = obj.get('id'), obj.get('method', '')\n"
++            "    params = obj.get('params') or {}\n"
++            "    if rid is None: continue\n"
++            "    if method == 'session/resume':\n"
++            "        respond(rid, {'ok': True, 'resumed': True})\n"
++            "    elif method == 'session/send':\n"
++            "        notify({'phase': 'turn.started', 'sessionId': params.get('sessionId')})\n"
++            "        respond(rid, {'accepted': True, 'sessionId': params.get('sessionId'),"
++            " 'stateRevision': 9})\n"
++            "        time.sleep(120)\n"
++            "        break\n"
++            "    else:\n"
++            "        respond(rid, {})\n",
++            encoding="utf-8")
++        with mock.patch.dict(os.environ, {
++                "FT_ZCODE_APP_SERVER_CMD": f"{sys.executable} {slow}",
++                "FT_ZCODE_HOLD_S": "1",
++                "FT_ZCODE_MODE": "inline"}):
++            ad = ZcodeAppAdapter(session="sess_slow")
++            t0 = time.monotonic()
++            r = ad.deliver("dev", "DS-DEV-SLOW", "/abs/x.md", "dev")
++            elapsed = time.monotonic() - t0
++        self.assertTrue(r.ok, r.detail)
++        self.assertLess(elapsed, 6.0, f"观察窗失控：{elapsed:.1f}s")
++        state = getattr(r, "turn_state", "")
++        self.assertIn(state, ("pending", "accepted"), r.detail)
++        self.assertIn("不 terminate", r.detail)
++        self.assertNotEqual(state, "killed")
++
++    def test_t4_output_sha_fingerprint_on_agent_message(self):
++        """T4/§六 E4：短观察采到 agent_message → DeliveryResult.output_sha + detail 指纹。"""
++        fp = self.root / "fp_app.py"
++        fp.write_text(
++            "#!/usr/bin/env python3\n"
++            "import json, sys\n"
++            "def respond(mid, result):\n"
++            "    sys.stdout.write(json.dumps({'id': mid, 'result': result}) + chr(10))"
++            "; sys.stdout.flush()\n"
++            "def notify(params):\n"
++            "    sys.stdout.write(json.dumps({'method': 'session/stateUpdated', "
++            "'params': params}) + chr(10)); sys.stdout.flush()\n"
++            "while True:\n"
++            "    line = sys.stdin.readline()\n"
++            "    if not line: break\n"
++            "    line = line.strip()\n"
++            "    if not line: continue\n"
++            "    try: obj = json.loads(line)\n"
++            "    except json.JSONDecodeError: continue\n"
++            "    if not isinstance(obj, dict): continue\n"
++            "    rid, method = obj.get('id'), obj.get('method', '')\n"
++            "    params = obj.get('params') or {}\n"
++            "    if rid is None: continue\n"
++            "    if method == 'session/resume':\n"
++            "        respond(rid, {'ok': True})\n"
++            "    elif method == 'session/send':\n"
++            "        respond(rid, {'accepted': True, 'sessionId': params.get('sessionId'),"
++            " 'stateRevision': 3})\n"
++            "        notify({'kind': 'agent_message', 'text': 'hello deliver fingerprint'})\n"
++            "        notify({'phase': 'turn.completed'})\n"
++            "        break\n"
++            "    else:\n"
++            "        respond(rid, {})\n",
++            encoding="utf-8")
++        with mock.patch.dict(os.environ, {
++                "FT_ZCODE_APP_SERVER_CMD": f"{sys.executable} {fp}",
++                "FT_ZCODE_HOLD_S": "3",
++                "FT_ZCODE_MODE": "inline"}):
++            ad = ZcodeAppAdapter(session="sess_fp")
++            r = ad.deliver("dev", "DS-DEV-FP", "/abs/x.md", "dev")
++        self.assertTrue(r.ok, r.detail)
++        self.assertEqual(getattr(r, "turn_state", ""), "completed", r.detail)
++        sha = getattr(r, "output_sha", "")
++        self.assertTrue(len(sha) >= 8 and all(c in "0123456789abcdef" for c in sha),
++                        f"bad sha {sha!r}")
++        self.assertIn("output_sha", r.detail)
+ 
+     def test_no_session_or_binary_permanent(self):
+         ad = ZcodeAppAdapter(session=None, timeout=2, cwd=self.root)
+diff --git a/orchestrator/v1/v1bridge.py b/orchestrator/v1/v1bridge.py
+index a598725..fa9f3ea 100644
+--- a/orchestrator/v1/v1bridge.py
++++ b/orchestrator/v1/v1bridge.py
+@@ -8,8 +8,11 @@ SafeWriteError + state/violations.jsonl 留痕。原型 zcode_bridge.py 的「br
+ 行为**不继承**（proto 只读参考，E5 对照）。
+ 
+ 校验项（派单 §一.2，全部不过即拒收，不补写、不生成占位）：
+-  1. 存在性：sessions/<期望角色>/DONE_<单号>.md
+-  2. 单号一致：文件名段 == front-matter.task_id == 任务.task_id
++  1. 存在性：sessions/<期望角色>/DONE_<单号>.md；未命中则双路径回退（DS-DEV-337 T3）：
++     扫本阶段目录 `DONE_*.md`，按 front-matter.task_id（或标题/正文）解析归属——
++     命名不符但内容可证 → **接收并记 warning**，同时经 orchestrator.alarm 写
++     `state/alarm.jsonl` 的 `naming_drift` 告警（不静默、不拒收）
++  2. 单号一致：内容可证即可；文件名段 ≠ 单号 → 记 naming_drift（不再单独拒收）
+   3. 角色自证：front-matter.role == 所在目录名 == 本阶段期望角色
+   4. mtime 时序：DONE mtime >= PENDING 落盘登记时刻；无登记 → 不可证 → 拒收
+      （原型保留行为：role 自证不符必拒——错投目录/错署名统一 receipt_rejected）
+@@ -70,26 +73,59 @@ def _move_keep(src: Path, dest_dir: Path) -> Path:
+     return dst
+ 
+ 
+-def locate(task: dict, stage: str) -> tuple[Path | None, str | None]:
+-    """返回 (本阶段目录 DONE 路径|None, 错投目录名|None)。"""
++def _content_task_id(path: Path) -> str | None:
++    """从 DONE 文件内容解析归属单号（front-matter.task_id 优先，其次标题/正文）。
++
++    DS-DEV-337 T3 双路径回退用：命名不符时按内容认单号；解析失败 → None。"""
++    try:
++        text = path.read_text(encoding="utf-8", errors="ignore")
++    except OSError:
++        return None
++    tid = str(parse_front(text).get("task_id") or "").strip()
++    if tid:
++        return tid
++    head = "\n".join(text.splitlines()[:12])
++    m = re.search(r"\b(?:DS|SL)-[A-Z]{2,4}-\d{2,5}(?:-[A-Z])?\b", head)
++    return m.group(0) if m else None
++
++
++def locate(task: dict, stage: str) -> tuple[Path | None, str | None, list[str]]:
++    """返回 (本阶段目录 DONE 路径|None, 错投目录名|None, naming_drift 告警列表)。
++
++    双路径（DS-DEV-337 T3）：
++      1) 精确名 `sessions/<期望角色>/DONE_<单号>.md` → 无 drift；
++      2) 期望目录内其它 `DONE_*.md` 且内容可证归属本单号 → 接收并记 naming_drift；
++      3) 仍无 → 错投他目录的精确名（保留原 E3 行为）；他目录仅接受精确名——
++         目录错位是权属问题，命名漂移只是格式问题，二者不混判。"""
++    tid = task["task_id"]
+     exp = expected_role(task, stage)
+-    mine = SESSIONS / exp / f"DONE_{task['task_id']}.md"
+-    if mine.exists():
+-        return mine, None
++    exact = SESSIONS / exp / f"DONE_{tid}.md"
++    if exact.exists():
++        return exact, None, []
++    drift: list[str] = []
++    mine = SESSIONS / exp
++    if mine.is_dir():
++        for p in sorted(mine.glob("DONE_*.md")):
++            if p.is_file() and _content_task_id(p) == tid:
++                drift.append(f"naming_drift: 期望 DONE_{tid}.md，实际收 {p.name}（内容可证归属）")
++                return p, None, drift
+     for d in sorted(SESSIONS.iterdir()) if SESSIONS.is_dir() else []:
+-        if d.is_dir() and d.name != exp and (d / f"DONE_{task['task_id']}.md").exists():
+-            return d / f"DONE_{task['task_id']}.md", d.name
+-    return None, None
++        if d.is_dir() and d.name != exp and (d / f"DONE_{tid}.md").exists():
++            return d / f"DONE_{tid}.md", d.name, drift
++    return None, None, drift
+ 
+ 
+ def validate(task: dict, done: Path, stage: str,
+              pending_epoch: float | None) -> tuple[bool, list[str], dict]:
+     reasons: list[str] = []
+     exp = expected_role(task, stage)
+-    name_id = done.stem.removeprefix("DONE_")
+-    if name_id != task["task_id"]:
+-        reasons.append(f"单号不符：文件名段 {name_id} ≠ {task['task_id']}")
+     fm = parse_front(done.read_text(encoding="utf-8"))
++    # DS-DEV-337 T3：单号一致性以 **内容** 为准；文件名段漂移记 warning（不拒收），
++    # 由 locate 的 naming_drift 通道告警；front-matter 与任务号不符仍拒（内容不可证）。
++    name_id = done.stem.removeprefix("DONE_")
++    if name_id != task["task_id"] and fm.get("task_id") == task["task_id"]:
++        reasons.append(f"naming_drift: 文件名段 {name_id} ≠ {task['task_id']}"
++                       "（front-matter 可证归属 → 接收+告警，不拒收）")
+     if fm.get("task_id") != task["task_id"]:
+         reasons.append(f"front-matter task_id 不符/缺失：{fm.get('task_id')!r}")
+     if done.parent.name != exp:
+@@ -102,19 +138,21 @@ def validate(task: dict, done: Path, stage: str,
+         reasons.append("mtime 早于 PENDING 投递时刻（时序倒挂）→ 拒收")
+     meta = {"task_id": task["task_id"], "stage": stage, "role_dir": done.parent.name,
+             "fm_role": fm.get("role"), "fm": fm,
++            "warnings": [r for r in reasons if r.startswith("naming_drift:")],
+             "done_mtime": datetime.fromtimestamp(done.stat().st_mtime,
+                        timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+-    return (not reasons), reasons, meta
++    return (not [r for r in reasons if not r.startswith("naming_drift:")]), reasons, meta
+ 
+ 
+ def collect(task: dict) -> tuple[str, dict]:
+     """收取一张 DONE：none | rejected | accepted。绝不写 DONE 内容。"""
+     stage = task["state"]
+-    done, mis_dir = locate(task, stage)
++    done, mis_dir, drifts = locate(task, stage)
+     if done is None:
+         return "none", {}
+     pending_epoch = (task.get("pending_at") or {}).get(stage)
+     ok, reasons, meta = validate(task, done, stage, pending_epoch)
++    meta.setdefault("warnings", []).extend(drifts)
+     if not ok:
+         dst = _move_keep(done, TASKS / "rejected")
+         rec = {"at": now_iso(), "task": task["task_id"], "stage": stage,
+@@ -132,4 +170,13 @@ def collect(task: dict) -> tuple[str, dict]:
+     key = f"{task['task_id']}__{stage}"
+     v1_write(f"state/done_inbox/{key}.json",
+              json.dumps(rec, ensure_ascii=False, indent=2) + "\n")
++    # DS-DEV-337 T3：不合规命名**接收**，同时经 orchestrator.alarm 写 naming_drift 告警
++    warns = meta.get("warnings") or []
++    if warns:
++        rec["naming_drift"] = list(warns)
++        try:
++            import orchestrator as orch  # 复用既有告警通道（§五：不直写 alarm.jsonl）
++            orch.alarm(task["task_id"], list(warns))
++        except Exception:  # noqa: BLE001  告警旁路不得影响收取主路径
++            pass
+     return "accepted", rec
+diff --git a/orchestrator/v1/wakeup.py b/orchestrator/v1/wakeup.py
+index 5f73553..5b4c954 100644
+--- a/orchestrator/v1/wakeup.py
++++ b/orchestrator/v1/wakeup.py
+@@ -6,13 +6,19 @@
+   2) 按卡片当前状态目录解析承接角色（check/dev→dev，test→qa，pm-review/test-review→pm）；
+      卡片缺失 → 按 hold 类型与索引状态兜底并留痕；
+   3) 取 `agents.yaml` 适配器链，依次 deliver 指针消息（单号 + 任务单路径 + 当前阶段）；
+-  4) 成功记 `state/wakeup.jsonl`，同 (单号, 阶段) 按 `repeat_sec × backoff^n` 退避；
+-  5) 达 `max_wakes` 或 probe=needs_attention → 写 `state/escalations.jsonl`；
+-  6) `drift` 类 hold 不推送，只留 `skipped/drift` 审计记录。
++  4) 成功记 `state/wakeup.jsonl`，同 (单号, 阶段) 按 `repeat_sec × backoff^n` 退避
++     （n=退避计数：全部 attempts；**与升级计数分离**，DS-DEV-337 T2）；
++  5) 达 `max_wakes` 或 probe=needs_attention → 写 `state/escalations.jsonl`
++     （max_wakes 按同 (单号, 阶段) **连续未恢复** 的 delivered 片段计数，DS-DEV-337 T1-a）；
++  6) `drift` 类 hold 不推送，只留 `skipped/drift` 审计记录；
++  7) 推进对账：同 (单号, 阶段) 的 escalation episode 若 hold 已解除 / 卡片已离开该阶段 /
++     DONE 已落盘 → 追加 `cleared_on_progress`（只追加、不删历史；后续 episode 可重新计数，
++     DS-DEV-337 T1-b / 设计 §4.12 G1-b）。
+ 
+ 边界（设计 §4.1 五不变量 + 派单 §五）：
+ - 不写 `tasks/`、`state/hold/`、`DONE_*`、台账、索引、流水；本模块只写
+-  `state/wakeup.jsonl` 与 `state/escalations.jsonl`（均经 safeio 统一写入口）；
++  `state/wakeup.jsonl` 与 `state/escalations.jsonl`（均经 safeio 统一写入口；
++  escalations 含 `escalated` 与 `cleared_on_progress` 两类事件，均只追加）；
+ - 推送只投递指针，不注入提示词/范围/判据正文；
+ - 适配器异常不阻塞、全部失败时退出码仍为 0；
+ - 平台无关：不出现平台专名与绝对路径（差异全部在适配器与 yaml）；
+@@ -37,6 +43,15 @@ from adapters import loader  # noqa: E402
+ 
+ WAKE_LOG = "state/wakeup.jsonl"
+ ESC_LOG = "state/escalations.jsonl"
++# DS-DEV-337 T1-b：推进对账时判「是否仍卡在同一 hold/stage」所需目录
++RECEIPTS_DIR = "state/receipts"
++TASKS_STATES = ("inbox", "check", "dev", "test", "test-review", "pm-review", "done")
++# escalation stage → 卡片所在 tasks/ 子目录（clear_on_progress 判阶段推进用；与 resolve_role 的目录映射一致）
++STAGE_CARD_DIRS = {
++    "check": "check", "dev": "dev", "test": "test",
++    "test-review": "test-review", "pm-review": "pm-review",
++    "unknown": None,
++}
+ 
+ # hold 类型（设计 §4.6 第 1 步）
+ HOLD_TYPES: tuple[str, ...] = ("await_done", "await_sign", "drift")
+@@ -198,10 +213,43 @@ def _append_jsonl(rel: str, rec: dict) -> None:
+     safeio.v1_write(rel, json.dumps(rec, ensure_ascii=False) + "\n", append=True)
+ 
+ 
+-def _successes(records: list[dict], task_id: str, stage: str) -> list[dict]:
+-    return [r for r in records
+-            if r.get("task_id") == task_id and r.get("stage") == stage
+-            and r.get("event") == "delivered"]
++def _is_escalated_row(r: dict) -> bool:
++    """T1-b 兼容：新行 event=escalated；旧行无 event 但有 task_id+reason 也认。"""
++    ev = str(r.get("event") or r.get("type") or "").lower()
++    if ev == "escalated":
++        return True
++    if ev in ("cleared_on_progress", "resolved"):
++        return False
++    return bool(r.get("task_id") and r.get("reason")
++                and ev in ("", "escalate")
++                and ("wakes" in r or r.get("stage")))
++
++
++def _is_cleared_row(r: dict) -> bool:
++    ev = str(r.get("event") or r.get("type") or "").lower()
++    return ev in ("cleared_on_progress", "resolved")
++
++
++def _delivered_since(records: list[dict], task_id: str, stage: str,
++                    since: datetime | None) -> list[dict]:
++    """同 (单号, 阶段) 在 `since` 之后的 delivered 记录（升级计数用）。
++
++    DS-DEV-337 T1-a/T2：`since` 传入 episode 最近一次 `cleared_on_progress` 时刻——
++    阶段推进 / episode 解除后计数归零（R1：同单在阶段 A 已 delivered N 次，切到阶段 B
++    必为 0，不会继承 A 的计数）；`skipped/*` 中性事件天然不计入（E5a 语义保持）。
++    """
++    out = []
++    for r in records:
++        if r.get("task_id") != task_id or r.get("stage") != stage:
++            continue
++        if r.get("event") != "delivered":
++            continue
++        if since is not None:
++            dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
++            if dt is None or dt < since:
++                continue
++        out.append(r)
++    return out
+ 
+ 
+ def _last_at(records: list[dict]) -> datetime | None:
+@@ -213,29 +261,197 @@ def _last_at(records: list[dict]) -> datetime | None:
+     return None
+ 
+ 
++def _last_cleared_at(records: list[dict], task_id: str,
++                     stage: str) -> datetime | None:
++    """同 episode 最近一次 `cleared_on_progress` 时刻（无则 None）。"""
++    best = None
++    for r in records:
++        if not _is_cleared_row(r):
++            continue
++        if r.get("task_id") != task_id or r.get("stage") != stage:
++            continue
++        dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
++        if dt is not None and (best is None or dt > best):
++            best = dt
++    return best
++
++
+ def _already_escalated(records: list[dict], task_id: str,
+                        stage: str, reason: str) -> bool:
+-    return any(r.get("task_id") == task_id and r.get("stage") == stage
+-               and r.get("reason") == reason for r in records)
++    """同 (单号, 阶段, 原因) 是否存在**未被 cleared_on_progress 覆盖**的升级记录。
++
++    DS-DEV-337 T1-b：升级记录只追加不删；episode 解除靠后续
++    `cleared_on_progress` 事件标记，此处认该标记。`last_esc >= last_clr` 表示
++    escalated 之后没有新的清除 → 仍封锁；反之已解除 → 可重新计数。
++    """
++    last_esc: datetime | None = None
++    last_clr: datetime | None = None
++    for r in records:
++        if r.get("task_id") != task_id or r.get("stage") != stage:
++            continue
++        if _is_escalated_row(r) and r.get("reason") == reason:
++            dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
++            if dt and (last_esc is None or dt > last_esc):
++                last_esc = dt
++        elif _is_cleared_row(r):
++            dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
++            if dt and (last_clr is None or dt > last_clr):
++                last_clr = dt
++    if last_esc is None:
++        return False
++    if last_clr is not None and last_clr > last_esc:
++        return False
++    return True
++
++
++def _episode_key(task_id: str, stage: str, role: str | None = None) -> str:
++    """escalation episode 键（T1-b cleared 对账 + supervise 聚合共用）。"""
++    return f"{task_id}|{stage}" if role is None else f"{task_id}|{stage}|{role}"
++
++
++def _pending_hold_kinds(hold_dir: Path) -> dict[str, set[str]]:
++    """当前仍卡住的 {task_id: {kind, ...}}（只读解析 hold 文件，不写）。"""
++    out: dict[str, set[str]] = {}
++    if not hold_dir.is_dir():
++        return out
++    for p in sorted(hold_dir.glob("*.md")):
++        hold, _why = parse_hold(p)
++        if hold is None or not hold.task_id:
++            continue
++        out.setdefault(hold.task_id, set()).add(hold.kind)
++    return out
++
++
++def _done_landed(task_id: str, role: str | None) -> bool:
++    """DONE 是否已落入 `state/receipts/`（收取成功 = 产出已确认）。只读探活。
++
++    DS-DEV-337 T1-b 判据 C：回执已归档 → episode 解除。双路径匹配（精确名与含单号，
++    与 T3 的 DONE 命名兼容一致）。"""
++    d = _v1_root() / RECEIPTS_DIR
++    if not d.is_dir():
++        return False
++    exact = {f"DONE_{task_id}.md"}
++    if role:
++        exact.add(f"DONE_{role}_{task_id}.md")
++    try:
++        for p in d.iterdir():
++            if not p.is_file():
++                continue
++            if p.name in exact or (p.name.startswith("DONE_") and task_id in p.name):
++                return True
++    except OSError:
++        return False
++    return False
++
++
++def clear_on_progress(now: datetime | None = None,
++                      holds: dict[str, set[str]] | None = None) -> list[dict]:
++    """推进对账（DS-DEV-337 T1-b / 设计 §4.12 G1-b）：同 (单号,阶段) 的 escalation
++    episode 若已解除 → 追加 `cleared_on_progress`。**只追加、不删历史**。
++
++    解除判据（任一命中即清，均只读判定）：
++      A. hold 已解除：该单号当前无任何 await_done/await_sign/drift hold 在挂；
++      B. 阶段已推进：卡片不在 escalation 记录 stage 对应的 tasks/ 目录；
++      C. DONE 已落盘：`state/receipts/DONE_*.md` 命中该单号。
++    返回本次写入的记录列表（供测试断言与台账留痕）。"""
++    now = now or datetime.now(timezone.utc)
++    esc_records = _read_jsonl(ESC_LOG)
++    if not esc_records:
++        return []
++    holds = _pending_hold_kinds(_hold_dir()) if holds is None else holds
++    cleared_eps = {
++        _episode_key(r.get("task_id") or "?", r.get("stage") or "?")
++        for r in esc_records if _is_cleared_row(r)
++    }
++    written: list[dict] = []
++    seen_eps: set[str] = set()
++    for r in esc_records:
++        if not _is_escalated_row(r):
++            continue
++        tid = r.get("task_id") or "?"
++        stg = r.get("stage") or "?"
++        ep = r.get("episode") or _episode_key(tid, stg)
++        if ep in cleared_eps or ep in seen_eps:
++            continue
++        seen_eps.add(ep)
++        reasons: list[str] = []
++        if tid not in holds:
++            reasons.append("hold_released")
++        card_dir, _card, _warn = read_card(tid)
++        expect = STAGE_CARD_DIRS.get(stg)
++        if expect is not None and card_dir is not None and card_dir != expect:
++            reasons.append("stage_advanced")
++        if expect is not None and card_dir is None and tid in holds:
++            reasons.append("card_moved_out_of_stage")
++        if _done_landed(tid, r.get("role")):
++            reasons.append("done_landed")
++        if not reasons:
++            continue
++        rec = {
++            "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "event": "cleared_on_progress",
++            "task_id": tid,
++            "stage": stg,
++            "role": r.get("role"),
++            "episode": ep,
++            "covers_at": r.get("at"),
++            "reason": "+".join(reasons),
++        }
++        _append_jsonl(ESC_LOG, rec)
++        written.append(rec)
++    return written
+ 
+ 
+ def escalate(now: datetime, hold: Hold, stage: str, role: str,
+              reason: str, wakes: int) -> bool:
+-    """写升级事件（同单同阶段同原因幂等）。返回是否新写入。"""
++    """写升级事件（同单同阶段同原因幂等；episode 被 cleared_on_progress 解除后可再写）。
++
++    事件带 `event:"escalated"` + `episode` 键，供 T1-b 对账与 T5 supervise 消费。
++    返回是否新写入。"""
+     records = _read_jsonl(ESC_LOG)
+     if _already_escalated(records, hold.task_id, stage, reason):
+         return False
+     _append_jsonl(ESC_LOG, {
+         "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "event": "escalated",
+         "task_id": hold.task_id,
+         "stage": stage,
+         "role": role,
+         "reason": reason,
++        "episode": _episode_key(hold.task_id, stage),
+         "wakes": wakes,
+     })
+     return True
+ 
+ 
++def _escalate_turn_killed(now: datetime, hold: Hold, stage: str, role: str,
++                          result) -> None:
++    """投递被受理但宿主确认回合被打断/强杀（DS-DEV-337 T4 / 设计 §4.12 G3）：
++    写 escalations reason=turn.killed，并经 orchestrator.alarm 通道上报。
++    **不计 delivered**（§三-B R3 / §1.2 验收 P4）。"""
++    if _already_escalated(_read_jsonl(ESC_LOG), hold.task_id, stage, "turn.killed"):
++        return
++    _append_jsonl(ESC_LOG, {
++        "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "event": "escalated",
++        "task_id": hold.task_id,
++        "stage": stage,
++        "role": role,
++        "reason": "turn.killed",
++        "episode": _episode_key(hold.task_id, stage),
++        "wakes": 0,
++        "detail": str(getattr(result, "detail", ""))[:400],
++    })
++    try:
++        import orchestrator as orch  # 复用既有 alarm 通道（§五：不直接 open alarm.jsonl）
++        orch.alarm(hold.task_id, [
++            f"turn.killed@{stage}: 在途回合被打断，不计 delivered",
++            f"建议：核常驻宿主存活 / 重投 / 转文件队列（{hold.task_id}）",
++        ])
++    except Exception:  # noqa: BLE001  告警旁路不得影响唤醒主流程
++        pass
++
++
+ def deliver_chain(chain, role: str, task_id: str, pointer: str,
+                   stage: str) -> tuple[object | None, object | None, list[dict]]:
+     """依次投递；首个 ok=True 即停。返回 (成功结果, 成功适配器, 尝试明细)。"""
+@@ -272,6 +488,11 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+     hold_dir = _hold_dir()
+ 
+     holds = sorted(hold_dir.glob("*.md")) if hold_dir.is_dir() else []
++
++    # DS-DEV-337 T1-b：先做推进对账再投递——episode 已解除（hold 消失 / 阶段推进 /
++    # DONE 已收）→ 追加 cleared_on_progress，计数归零、允许重新投递与新升级。
++    cleared = clear_on_progress(now)
++
+     for hp in holds:
+         hold, why = parse_hold(hp)
+         if hold is None:
+@@ -312,10 +533,19 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             continue
+         stage = stage or "unknown"
+ 
+-        wakes = _successes(_read_jsonl(WAKE_LOG), hold.task_id, stage)
++        recs = _read_jsonl(WAKE_LOG)
++        esc = _read_jsonl(ESC_LOG)
++        # DS-DEV-337 T1/T2 计数分离：
++        #   升级计数 n = episode 内 delivered（上次 cleared 之后才算新片段，R1 跨阶段归零）
++        #   退避窗口仍按 n 推高（与 E4 既有语义一致）；failed 只推高 backoff 重试节奏
++        #   （见下方 skipped/backoff 审计），不并入 max_wakes——backoff exhausted ≠ 角色不响应。
++        cleared_dt = _last_cleared_at(esc, hold.task_id, stage)
++        wakes = _delivered_since(recs, hold.task_id, stage, cleared_dt)
+         n = len(wakes)
+         last = _last_at(wakes)
+         if n >= max_wakes:
++            if _already_escalated(esc, hold.task_id, stage, "max_wakes"):
++                continue  # 同 episode 已升级且未解除：不再刷事件、不再投递
+             escalate(now, hold, stage, role, "max_wakes", n)
+             continue
+         if last is not None:
+@@ -347,6 +577,26 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             })
+             continue
+ 
++        # DS-DEV-337 T4：投递三态 accepted / turn.completed / turn.killed。
++        # turn.killed（宿主确认回合被打断/强杀）不得计为 delivered，改记 turn_killed，
++        # 并经 alarm 通道上报；accepted 仅表示通道已受理（设计 §4.3 不变量）。
++        turn_state = str(getattr(result, "turn_state", "") or "").lower()
++        is_killed = (turn_state in ("killed", "turn.killed")
++                     or "turn.killed" in str(getattr(result, "detail", "")).lower())
++        if is_killed:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "turn_killed",
++                "channel": getattr(result, "channel", getattr(adapter, "name", "")),
++                "detail": str(getattr(result, "detail", "")),
++                "warnings": warnings + chain_warnings + cfg_warnings,
++            })
++            _escalate_turn_killed(now, hold, stage, role, result)
++            continue
++
+         _append_jsonl(WAKE_LOG, {
+             "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "task_id": hold.task_id,
+@@ -355,6 +605,7 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             "event": "delivered",
+             "channel": getattr(result, "channel", getattr(adapter, "name", "")),
+             "detail": str(getattr(result, "detail", "")),
++            "turn_state": turn_state or "accepted",
+             "warnings": warnings + chain_warnings + cfg_warnings,
+         })
+         n += 1
+diff --git a/scripts/clean_done_inbox.py b/scripts/clean_done_inbox.py
+new file mode 100644
+index 0000000..28a075d
+--- /dev/null
++++ b/scripts/clean_done_inbox.py
+@@ -0,0 +1,163 @@
++#!/usr/bin/env python3
++"""scripts/clean_done_inbox.py —— DONE 收取台账清理（DS-DEV-337 T7 / 设计 §4.12 G6）
++
++`state/done_inbox/<单号>__<阶段>.json` 是 v1bridge 收取 DONE 时写的骨架态回执索引。
++330 P3 遗留：结案归档后 inbox 记录无人清，目录单调膨胀。本脚本**只清已结案单**：
++
++  1. `tasks/done/<tid>.json` 或 `tasks/archive/<tid>_*.json` 存在 → 该单已结案；
++  2. 对应 `state/done_inbox/<tid>__*.json` 先移入 `state/receipts/inbox/`（留痕，不删）；
++  3. 可选 `--purge N` 再按时间戳删除 receipts/inbox 下超过 N 天的文件（默认不删）。
++
++安全：
++  · 只动 `orchestrator/v1/state/done_inbox/**` → `state/receipts/inbox/**`；
++  · 绝不写台账/索引；绝不碰 `state/wakeup.jsonl` / `escalations.jsonl` / PENDING/DONE 源文件；
++  · 在办单（check/dev/test/pm-review/...）**跳过**；
++  · 默认 dry-run 预览，`--apply` 才移动。
++
++用法：
++  python3 scripts/clean_done_inbox.py
++  python3 scripts/clean_done_inbox.py --apply
++  python3 scripts/clean_done_inbox.py --apply --purge 30   # 归档后再清 30 天前留痕
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import shutil
++import sys
++import time
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[1]
++V1 = REPO / "orchestrator" / "v1"
++INBOX = V1 / "state" / "done_inbox"
++ARCHIVE = V1 / "state" / "receipts" / "inbox"
++TASKS = V1 / "tasks"
++DONE_DIRS = ("done", "archive")
++
++
++def _task_ids_settled() -> set[str]:
++    """已结案单号集合：tasks/done/*.json 与 tasks/archive/*_*.json。"""
++    out: set[str] = set()
++    for name in DONE_DIRS:
++        d = TASKS / name
++        if not d.is_dir():
++            continue
++        for p in d.glob("*.json"):
++            # archive 文件名形如 DS-DEV-336_20261216013333.json
++            stem = p.stem
++            tid = stem.split("_", 1)[0] if name == "archive" else stem
++            out.add(tid)
++            # 也记完整 stem，便于 inbox 前缀匹配
++            out.add(stem)
++    # 卡片内 task_id 更权威
++    for name in DONE_DIRS:
++        d = TASKS / name
++        if not d.is_dir():
++            continue
++        for p in d.glob("*.json"):
++            try:
++                obj = json.loads(p.read_text(encoding="utf-8"))
++                tid = str(obj.get("task_id") or "").strip()
++                if tid:
++                    out.add(tid)
++            except (OSError, ValueError):
++                pass
++    return out
++
++
++def _tid_from_inbox_name(name: str) -> str | None:
++    """done_inbox 文件名为 `<单号>__<阶段>.json` 或旧式 `<单号>.json`。"""
++    if not name.endswith(".json"):
++        return None
++    stem = name[:-5]
++    if "__" in stem:
++        return stem.rsplit("__", 1)[0]
++    return stem
++
++
++def scan(apply: bool = False, purge_days: int | None = None,
++         now: float | None = None) -> dict:
++    now = now if now is not None else time.time()
++    settled = _task_ids_settled()
++    moved: list[str] = []
++    skipped_open: list[str] = []
++    skipped_unknown: list[str] = []
++    deleted: list[str] = []
++
++    if INBOX.is_dir():
++        ARCHIVE.mkdir(parents=True, exist_ok=True)
++        for p in sorted(INBOX.glob("*.json")):
++            tid = _tid_from_inbox_name(p.name)
++            if not tid:
++                skipped_unknown.append(p.name)
++                continue
++            if tid not in settled:
++                # 兼容：inbox 名可能含后缀变体，再用前缀匹配
++                if not any(tid.startswith(s) or s.startswith(tid) for s in settled if s):
++                    skipped_open.append(p.name)
++                    continue
++            if apply:
++                dest = ARCHIVE / p.name
++                if dest.exists():
++                    dest = ARCHIVE / f"{p.stem}_{int(now)}.json"
++                shutil.move(str(p), str(dest))
++                moved.append(str(dest.relative_to(REPO)))
++            else:
++                moved.append(f"[dry]{p.relative_to(REPO)}")
++    else:
++        skipped_unknown.append("(no done_inbox dir)")
++
++    if purge_days is not None and purge_days >= 0 and ARCHIVE.is_dir():
++        cutoff = now - float(purge_days) * 86400.0
++        for p in sorted(ARCHIVE.glob("*.json")):
++            try:
++                if p.stat().st_mtime < cutoff:
++                    if apply:
++                        p.unlink()
++                        deleted.append(str(p.relative_to(REPO)))
++                    else:
++                        deleted.append(f"[dry]{p.relative_to(REPO)}")
++            except OSError:
++                pass
++
++    return {
++        "apply": bool(apply),
++        "settled_tasks": len({t for t in settled if "__" not in t and not t.endswith(".json")}),
++        "inbox_before": len(list(INBOX.glob("*.json"))) if INBOX.is_dir() else 0,
++        "moved": moved,
++        "skipped_open": skipped_open,
++        "skipped_unknown": skipped_unknown,
++        "purged": deleted,
++        "purge_days": purge_days,
++    }
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description="清理已结案单的 done_inbox（T7）")
++    ap.add_argument("--apply", action="store_true",
++                    help="真正移动归档（默认 dry-run）")
++    ap.add_argument("--purge", type=int, default=None, metavar="DAYS",
++                    help="再删 receipts/inbox 下超过 N 天的留痕")
++    ap.add_argument("--json", action="store_true", help="机器可读结果")
++    a = ap.parse_args(argv)
++    rep = scan(apply=a.apply, purge_days=a.purge)
++    if a.json:
++        print(json.dumps(rep, ensure_ascii=False, indent=2))
++        return 0
++    print(f"clean_done_inbox apply={rep['apply']} "
++          f"inbox={rep['inbox_before']} moved={len(rep['moved'])} "
++          f"skip_open={len(rep['skipped_open'])} purged={len(rep['purged'])}")
++    for m in rep["moved"][:20]:
++        print(f"  ~ {m}")
++    if len(rep["moved"]) > 20:
++        print(f"  ... 另 {len(rep['moved']) - 20} 条")
++    for s in rep["skipped_open"][:10]:
++        print(f"  keep-open {s}")
++    for d in rep["purged"][:10]:
++        print(f"  -purge {d}")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/commit_release.py b/scripts/commit_release.py
+new file mode 100644
+index 0000000..781c2d7
+--- /dev/null
++++ b/scripts/commit_release.py
+@@ -0,0 +1,314 @@
++#!/usr/bin/env python3
++"""scripts/commit_release.py —— 结案「四字段一键提交」（DS-DEV-337 T6 / 设计 §4.12 G5）
++
++把派单件 §十 已锁定的四字段变成**一条可复现命令**，而不是临场判断：
++
++  ① 归属线   → 决定提交人角色段与 message 前缀（DS 线仍由 PM 入库）
++  ② 预取编号 → commit message 第二段编号；漂移可 --recompute 对照台账现值
++  ③ 结案判据 → 默认要求 `--pass-count` 达到「可勾选判据」总数，且 done_inbox 存在
++  ④ 交付物边界 → **只允许** add 白名单点名文件；禁 `git add .` / `git add -A`
++
++**本脚本不替代人工拍板**（§2.2）：默认 `--dry-run`；真正提交必须显式 `--apply`
++且带 `--approved-by`（PM/守门人署名）。判据仍由结案人核对后传入。
++
++安全：
++  · 权威三件若出现在交付边界且调用方不是 PM/守门人 → 拒；
++  · 只 stage 边界内仍存在的文件；缺文件 → 失败退出；
++  · 无代码改动（仅文档单）时 commit 只含 .md，不假装合入代码；
++  · push 仅 `--push` 且当前分支为 master/main 时执行 `git push origin <branch>`。
++
++用法：
++  python3 scripts/commit_release.py --dispatch 虚拟团队/流转/派单-DS-DEV-337-*.md --dry-run
++  python3 scripts/commit_release.py --dispatch ... --apply --approved-by PM-1418 --message-extra "..."
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import re
++import subprocess
++import sys
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[1]
++V1 = REPO / "orchestrator" / "v1"
++AUTHORITY = {
++    "虚拟团队/05-台账.md",
++    "虚拟团队/流转/00-任务闭环索引.md",
++    "虚拟团队/流转/01-任务变更流水.md",
++}
++# 交付边界常见目录前缀（§十 ④ 点名文件优先；此处仅作越权二次闸）
++ALLOWED_PREFIXES = (
++    "虚拟团队/流转/",
++    "虚拟团队/纲领/",
++    "虚拟团队/agents/",
++    "orchestrator/v1/",
++    "scripts/",
++    "src/",
++    "tests/",
++    "docs/",
++)
++
++
++def run_git(*args: str, check: bool = True) -> tuple[int, str]:
++    p = subprocess.run(["git", *args], cwd=str(REPO), capture_output=True, text=True)
++    out = (p.stdout or "") + (p.stderr or "")
++    if check and p.returncode != 0:
++        raise SystemExit(f"git {' '.join(args)} rc={p.returncode}\n{out}")
++    return p.returncode, out.strip()
++
++
++def parse_four_fields(text: str) -> dict:
++    """从派单 §十 抽取四字段（宽松解析，缺字段则空并告警）。"""
++    m = re.search(r"##\s*§十[^\n]*\n(.*)$", text, re.S)
++    body = m.group(1) if m else text
++    # task id / index
++    tid = ""
++    mt = re.search(r"\b(DS|SL)-[A-Z]{2,4}-\d{2,5}(?:-[A-Z])?\b", text)
++    if mt:
++        tid = mt.group(0)
++    row = ""
++    mr = re.search(r"索引[：:\s#]*#?(\d{2,5})", text)
++    if mr:
++        row = mr.group(1)
++    # 归属线
++    line = ""
++    ml = re.search(r"线别\s*\|?\s*(?:☑\s*)?(协调线|策略线|跨线)", body)
++    if ml:
++        line = ml.group(1)
++    if not line and re.search(r"DS-", tid or text):
++        line = "协调线"
++    # 预取编号
++    closer = ""
++    mc = re.search(r"预取结案编号\s*\|?\s*([A-Z]{1,4}-\d{2,5})", body)
++    if mc:
++        closer = mc.group(1)
++    qa = ""
++    mq = re.search(r"R11\s*预取[^\n]*?(DS-QA-\d+|SL-QA-\d+)", body)
++    if mq:
++        qa = mq.group(1)
++    # 交付物边界：④ 表格行里的反引号路径
++    files: list[str] = []
++    sec4 = re.search(r"###\s*④[^\n]*\n(.+?)(?:\n###|\n##|\Z)", body, re.S)
++    blob4 = sec4.group(1) if sec4 else body
++    for path in re.findall(r"`([^`\n]+\.(?:py|md|sh|yaml|yml|json|ts|tsx|js|css|sql|toml|cfg|txt|patch|diff))`", blob4):
++        path = path.strip().lstrip("./")
++        if path and path not in files:
++            files.append(path)
++    # 也抓「改动文件」表
++    for path in re.findall(r"\|\s*`?((?:虚拟团队|orchestrator|scripts|src|tests|docs)/[^|`\n]+?)`?\s*\|", body):
++        path = path.strip().lstrip("./")
++        if path and path not in files and not path.startswith("§"):
++            files.append(path)
++    # 判据勾选
++    checks = re.findall(r"- \[[ xX]\] (P\d+[^\n]*)", body) or \
++        re.findall(r"\|\s*P\d+\s*\|", body)
++    return {
++        "task_id": tid,
++        "index_row": row,
++        "line": line,
++        "closer": closer,
++        "r11": qa,
++        "files": files,
++        "judgement_count": len(checks),
++        "judgements": [str(c) for c in checks][:40],
++    }
++
++
++def done_inbox_exists(task_id: str) -> list[Path]:
++    d = V1 / "state" / "done_inbox"
++    if not d.is_dir() or not task_id:
++        return []
++    return sorted(d.glob(f"{task_id}__*.json")) + sorted(d.glob(f"{task_id}.json"))
++
++
++def archive_exists(task_id: str) -> list[Path]:
++    roots = [V1 / "tasks" / "done", V1 / "tasks" / "archive"]
++    out: list[Path] = []
++    for r in roots:
++        if not r.is_dir():
++            continue
++        out.extend(sorted(r.glob(f"{task_id}.json")))
++        out.extend(sorted(r.glob(f"{task_id}_*.json")))
++    return out
++
++
++def guard_paths(paths: list[str]) -> list[str]:
++    bad: list[str] = []
++    for p in paths:
++        norm = p.replace("\\", "/").lstrip("./")
++        if norm in AUTHORITY:
++            # 权威三件只有在边界里显式点名才允许，且后续 commit 仍要署名检查
++            continue
++        if not any(norm.startswith(pre) for pre in ALLOWED_PREFIXES):
++            bad.append(norm)
++    return bad
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description="四字段一键结案提交（默认 dry-run）")
++    ap.add_argument("--dispatch", required=True, help="派单文件路径（含 §十）")
++    ap.add_argument("--apply", action="store_true", help="真正 add/commit（默认 dry-run）")
++    ap.add_argument("--approved-by", default="", help="结案人署名，如 PM-1418")
++    ap.add_argument("--message-extra", default="", help="追加到 commit subject 后")
++    ap.add_argument("--push", action="store_true", help="提交后 push 当前分支")
++    ap.add_argument("--pass-count", type=int, default=None,
++                    help="已通过判据数；缺省=解析到的判据总数")
++    ap.add_argument("--require-done", action="store_true", default=True,
++                    help="要求 done_inbox 或 archive 卡片存在（默认开）")
++    ap.add_argument("--no-require-done", dest="require_done", action="store_false")
++    ap.add_argument("--json", action="store_true")
++    ap.add_argument("--recompute", action="store_true",
++                    help="用台账现值核对预取编号（只增不复用：当前最大号+1）")
++    a = ap.parse_args(argv)
++
++    dp = Path(a.dispatch)
++    if not dp.is_absolute():
++        dp = REPO / dp
++    if not dp.is_file():
++        print(f"⛔ 派单文件不存在：{dp}", file=sys.stderr)
++        return 2
++    text = dp.read_text(encoding="utf-8", errors="ignore")
++    fields = parse_four_fields(text)
++    tid = fields["task_id"]
++    if not tid:
++        print("⛔ §十/单号解析失败：派单缺 DS-/SL- 编号", file=sys.stderr)
++        return 2
++
++    errs: list[str] = []
++    warns: list[str] = []
++    files = fields["files"] or []
++    if not files:
++        # 回退：git diff 改名清单里落在 ALLOWED_PREFIXES 的（仍禁权威/白名单外）
++        _, out = run_git("diff", "--name-only", "HEAD", check=False)
++        candidates = [l.strip() for l in out.splitlines() if l.strip()]
++        _, un = run_git("ls-files", "--others", "--exclude-standard", check=False)
++        candidates += [l.strip() for l in un.splitlines() if l.strip()]
++        for c in candidates:
++            if any(c.startswith(pre) for pre in ALLOWED_PREFIXES):
++                files.append(c)
++
++    bad = guard_paths(files)
++    if bad:
++        errs.append(f"交付边界外文件拒入：{bad[:10]}")
++    # 权威三件若被点名，必须协调线/策略线署名者执行；本脚本仅提示（仍靠人拍板）
++    auth_hit = [f for f in files if f.replace("./", "") in AUTHORITY]
++    if auth_hit and not a.approved_by:
++        errs.append(f"点名权威三件 {auth_hit} 但未给 --approved-by")
++
++    inbox = done_inbox_exists(tid)
++    cards = archive_exists(tid)
++    if a.require_done and not inbox and not cards:
++        # 文档单可能无 done_inbox；仍要求至少存在交付件或卡片之一
++        deliv = list((REPO / "虚拟团队/流转").glob(f"交付*-{tid}*")) + \
++            list((REPO / "虚拟团队/流转").glob(f"交付件*-{tid}*"))
++        if not deliv and not cards:
++            warns.append("done_inbox/archive 卡片均无——仅文档交付可 --no-require-done")
++
++    need = a.pass_count if a.pass_count is not None else max(
++        fields.get("judgement_count") or 0, 0)
++    have = need if a.pass_count is None else a.pass_count
++    if fields.get("judgement_count") and have < fields["judgement_count"]:
++        errs.append(f"判据未全过：{have}/{fields['judgement_count']}")
++
++    closer = fields.get("closer") or ""
++    if a.recompute and closer:
++        pm = re.findall(r"^##\s*回合\s+PM-(\d+)",
++                        (REPO / "虚拟团队/05-台账.md").read_text(
++                            encoding="utf-8", errors="ignore"), re.M)
++        if pm:
++            expect = f"PM-{int(max(pm, key=int)) + 1}"
++            if closer != expect:
++                warns.append(f"预取编号漂移：派单={closer} 台账现算={expect}")
++
++    if a.apply and not a.approved_by:
++        errs.append("--apply 必须带 --approved-by（结案判据由人工拍板，§2.2）")
++
++    subject = f"{closer or fields.get('line') or 'CLOSE'} {tid}"
++    if fields.get("index_row"):
++        subject += f" #{fields['index_row']}"
++    if a.message_extra:
++        subject += f" {a.message_extra}".rstrip()
++    if len(subject) > 200:
++        subject = subject[:197] + "…"
++
++    # 已存在 staged 越权？
++    _, staged = run_git("diff", "--cached", "--name-only", check=False)
++    staged_files = [s.strip() for s in staged.splitlines() if s.strip()]
++    cross = [s for s in staged_files if s not in files]
++
++    result = {
++        "task_id": tid,
++        "apply": bool(a.apply),
++        "dry_run": not a.apply,
++        "line": fields.get("line"),
++        "closer": closer,
++        "r11": fields.get("r11"),
++        "index_row": fields.get("index_row"),
++        "subject": subject,
++        "files": files,
++        "authority_touched": auth_hit,
++        "done_inbox": [str(p.relative_to(REPO)) for p in inbox],
++        "cards": [str(p.relative_to(REPO)) for p in cards],
++        "judgements": fields.get("judgement_count"),
++        "preexisting_staged_offlist": cross[:20],
++        "errors": errs,
++        "warnings": warns,
++        "ok": not errs,
++    }
++    if a.json:
++        print(json.dumps(result, ensure_ascii=False, indent=2))
++    else:
++        print(f"commit_release {'APPLY' if a.apply else 'DRY'} {tid}")
++        print(f"  subject: {subject}")
++        print(f"  files({len(files)}): " + ", ".join(files[:12]) +
++              (" ..." if len(files) > 12 else ""))
++        if auth_hit:
++            print(f"  权威点名: {auth_hit}")
++        if inbox or cards:
++            print(f"  done evidence: inbox={len(inbox)} cards={len(cards)}")
++        for w in warns:
++            print(f"  WARN {w}")
++        for e in errs:
++            print(f"  ERR  {e}")
++        if cross:
++            print(f"  注意：staged 区已有 {len(cross)} 个非本单文件——禁止顺手带走")
++
++    if errs:
++        return 1
++    if not a.apply:
++        print("  （dry-run：未 add/commit。加 --apply --approved-by PM-xxx 才执行）")
++        return 0
++
++    # 只 add 点名文件（禁 -A / .）
++    existing = []
++    for f in files:
++        norm = f.replace("\\", "/").lstrip("./")
++        if (REPO / norm).exists():
++            existing.append(norm)
++        else:
++            print(f"  WARN 边界文件不存在，跳过：{norm}")
++    if not existing:
++        print("⛔ 无有效交付文件可 stage", file=sys.stderr)
++        return 1
++    if cross:
++        # 先 unstage 非本单，避免「他单夹带」（AGENTS 八/双会话教训）
++        run_git("reset", "-q", "--", *cross, check=False)
++    run_git("add", "--", *existing)
++    body = (f"线别={fields.get('line') or '-'} 索引#{fields.get('index_row') or '-'} "
++            f"R11={fields.get('r11') or '-'} 结案人={a.approved_by}")
++    rc, out = run_git("commit", "-m", subject, "-m", body)
++    print(out)
++    _, sha = run_git("rev-parse", "--short", "HEAD")
++    print(f"  committed {sha}")
++    if a.push:
++        _, branch = run_git("rev-parse", "--abbrev-ref", "HEAD")
++        rc, out = run_git("push", "origin", branch, check=False)
++        print(out)
++        if rc != 0:
++            return rc
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())

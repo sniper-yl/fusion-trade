@@ -1,0 +1,172 @@
+diff --git a/orchestrator/v1/tests/test_delivery_watch.py b/orchestrator/v1/tests/test_delivery_watch.py
+index 727afb2..ce88e1c 100644
+--- a/orchestrator/v1/tests/test_delivery_watch.py
++++ b/orchestrator/v1/tests/test_delivery_watch.py
+@@ -48,16 +48,41 @@ def ev(task, event, at, *, stage="check", role="dev", reason=None, detail=None,
+     return row
+ 
+ 
++class _FrozenDateTime(datetime):
++    """冻结 datetime.now() —— DS-DEV-338 去日期炸弹。
++
++    scan()/main() 未传 now 时走 datetime.now(timezone.utc)，夹具却把
++    事件钉在硬编码 t0，于是测试在 t0+6h 后必红。统一把时钟钉在
++    t0+1h：默认片段可告警，W7 陈旧护栏测试仍各自传显式 now 判龄。
++    """
++
++    frozen = None
++
++    @classmethod
++    def now(cls, tz=None):
++        base = cls.frozen or datetime.now(timezone.utc)
++        return base if tz is None else base.astimezone(tz)
++
++
+ class WatchSandbox(unittest.TestCase):
+     def setUp(self):
+         self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_dwatch_")
+         self.root = Path(self._tmp.name)
+         (self.root / "state").mkdir(parents=True, exist_ok=True)
++        self.t0 = datetime(2026, 12, 16, 0, 0, 0, tzinfo=timezone.utc)
++        _FrozenDateTime.frozen = self.t0 + timedelta(hours=1)
++        self._orig_datetime = dw.datetime
++        dw.datetime = _FrozenDateTime
++        self.addCleanup(setattr, _FrozenDateTime, "frozen", None)
++        self.addCleanup(setattr, dw, "datetime", self._orig_datetime)
+         p = mock.patch.object(safeio, "V1_ROOT", self.root)
+         p.start()
+         self.addCleanup(p.stop)
+         self.addCleanup(self._tmp.cleanup)
+-        self.t0 = datetime(2026, 12, 16, 0, 0, 0, tzinfo=timezone.utc)
++
++    def now(self):
++        """统一判龄时钟：t0+1h（落在 6h 窗口内，与 _FrozenDateTime 一致）。"""
++        return self.t0 + timedelta(hours=1)
+ 
+     def fail_run(self, task, k, *, start=None, **kw):
+         """k 连败（每 5 分钟一轮）。"""
+@@ -81,7 +106,7 @@ class TestDeliveryWatch(WatchSandbox):
+     def test_w1_threshold_three(self):
+         for k, expect in ((1, 0), (2, 0), (3, 1), (5, 1)):
+             with self.subTest(k=k):
+-                got = dw.scan(self.fail_run("DS-DEV-900", k), n=3, alarm_rows=[])
++                got = dw.scan(self.fail_run("DS-DEV-900", k), n=3, alarm_rows=[], now=self.now())
+                 self.assertEqual(len(got), expect, f"{k} 连败应命中 {expect}")
+                 if expect:
+                     self.assertEqual(got[0]["count"], k)
+@@ -92,13 +117,13 @@ class TestDeliveryWatch(WatchSandbox):
+         for i, reason in enumerate(["backoff", "drift", "not_push_type", "dry_run"]):
+             rows.append(ev("DS-DEV-901", "skipped", self.t0 + timedelta(minutes=5 * (3 + i)),
+                            reason=reason))
+-        got = dw.scan(rows, n=3, alarm_rows=[])
++        got = dw.scan(rows, n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(got, [], "中性 skipped 不得计入连续失败（backoff 实测占 74.7%）")
+ 
+     def test_w2b_pure_backoff_never_alerts(self):
+         rows = [ev("DS-DEV-902", "skipped", self.t0 + timedelta(minutes=5 * i), reason="backoff")
+                 for i in range(12)]
+-        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[]), [])
++        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[], now=self.now()), [])
+ 
+     def test_w2c_neutral_does_not_break_streak(self):
+         """backoff 夹在失败之间时不切断片段（片段身份仍按首条失败）。"""
+@@ -106,7 +131,7 @@ class TestDeliveryWatch(WatchSandbox):
+                 ev("DS-DEV-903", "skipped", self.t0 + timedelta(minutes=5), reason="drift"),
+                 ev("DS-DEV-903", "failed", self.t0 + timedelta(minutes=10), detail="y"),
+                 ev("DS-DEV-903", "failed", self.t0 + timedelta(minutes=15), detail="z")]
+-        got = dw.scan(rows, n=3, alarm_rows=[])
++        got = dw.scan(rows, n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(len(got), 1)
+         self.assertEqual(got[0]["count"], 3)
+ 
+@@ -115,7 +140,7 @@ class TestDeliveryWatch(WatchSandbox):
+         rows = self.fail_run("DS-DEV-904", 4)
+         rows.append(ev("DS-DEV-904", "delivered", self.t0 + timedelta(minutes=20),
+                        channel="zcode_app"))
+-        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[]), [], "恢复后不得再告警")
++        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[], now=self.now()), [], "恢复后不得再告警")
+ 
+     def test_w3b_new_episode_after_recovery_alerts_again(self):
+         rows = self.fail_run("DS-DEV-905", 3)
+@@ -123,30 +148,30 @@ class TestDeliveryWatch(WatchSandbox):
+                        channel="zcode_app"))
+         again = self.fail_run("DS-DEV-905", 3, start=self.t0 + timedelta(minutes=20))
+         rows += again
+-        first_pass = dw.scan(rows[:3], n=3, alarm_rows=[])
++        first_pass = dw.scan(rows[:3], n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(len(first_pass), 1)
+         # 把第一次告警记入 alarm_rows（模拟已落盘），第二次应报「新片段」
+         emitted = [{"task": first_pass[0]["task_id"], "reasons": first_pass[0]["reasons"]}]
+-        second = dw.scan(rows, n=3, alarm_rows=emitted)
++        second = dw.scan(rows, n=3, alarm_rows=emitted, now=self.now())
+         self.assertEqual(len(second), 1, "恢复后再劣化应产生新片段告警")
+         self.assertNotEqual(second[0]["episode"], first_pass[0]["episode"])
+ 
+     # ---- W4 幂等 ----------------------------------------------------------
+     def test_w4_idempotent_single_alert(self):
+         rows = self.fail_run("DS-DEV-906", 3)
+-        first = dw.scan(rows, n=3, alarm_rows=[])
++        first = dw.scan(rows, n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(len(first), 1)
+         emitted = [{"task": "DS-DEV-906", "reasons": first[0]["reasons"]}]
+         for extra in range(4):
+             more = self.fail_run("DS-DEV-906", 3 + extra)
+-            got = dw.scan(more, n=3, alarm_rows=emitted)
++            got = dw.scan(more, n=3, alarm_rows=emitted, now=self.now())
+             self.assertEqual(got, [], f"第 {extra} 次重跑不得重复告警")
+ 
+     # ---- W5 告警内容 ------------------------------------------------------
+     def test_w5_reason_fields(self):
+         rows = self.fail_run("DS-DEV-907", 3,
+                              detail="sessionNotFound：Session not found: sess_deadbeef")
+-        got = dw.scan(rows, n=3, alarm_rows=[])
++        got = dw.scan(rows, n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(len(got), 1)
+         blob = "\n".join(got[0]["reasons"])
+         for needle in ("DS-DEV-907", "role=dev", "连续无delivered≥3轮", "实测连续 3 轮",
+@@ -156,19 +181,20 @@ class TestDeliveryWatch(WatchSandbox):
+         self.assertIn("@", got[0]["reasons"][0])
+         self.assertEqual(got[0]["reasons"][0].split("@")[0], "delivery_stalled")
+         # 且片段身份必须落在前 80 字内（alarm_notify 按首因前 80 字去重且永不过期）
+-        self.assertIn("20261216T000000Z", got[0]["reasons"][0][:80],
++        # DS-DEV-338：身份串由 t0 推导，不再硬编码日期（去日期炸弹，断言语义不变）
++        self.assertIn(self.t0.strftime("%Y%m%dT%H%M%SZ"), got[0]["reasons"][0][:80],
+                       "片段身份超出 80 字会被内容去重吞掉后续事故")
+ 
+     def test_w5b_first_reason_unique_per_episode(self):
+         """同一片段首因稳定；不同片段首因必须不同（否则被 notify 永久去重吞掉）。"""
+-        a = dw.scan(self.fail_run("DS-DEV-908", 3), n=3, alarm_rows=[])
+-        a2 = dw.scan(self.fail_run("DS-DEV-908", 6), n=3, alarm_rows=[])
++        a = dw.scan(self.fail_run("DS-DEV-908", 3), n=3, alarm_rows=[], now=self.now())
++        a2 = dw.scan(self.fail_run("DS-DEV-908", 6), n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(a[0]["reasons"][0], a2[0]["reasons"][0],
+                          "同一片段（同一起点）首因必须一致，避免重复轰炸")
+         later = self.fail_run("DS-DEV-908", 3)
+         later += [ev("DS-DEV-908", "delivered", self.t0 + timedelta(minutes=15), channel="zcode_app")]
+         later += self.fail_run("DS-DEV-908", 3, start=self.t0 + timedelta(minutes=20))
+-        b = dw.scan(later, n=3, alarm_rows=[])
++        b = dw.scan(later, n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(len(b), 1)
+         self.assertNotEqual(a[0]["reasons"][0], b[0]["reasons"][0],
+                             "不同片段首因必须不同，否则第二次事故被永久去重吞掉")
+@@ -178,7 +204,7 @@ class TestDeliveryWatch(WatchSandbox):
+         rows = [ev("DS-DEV-909", "skipped", self.t0, reason="no_adapter"),
+                 ev("DS-DEV-909", "skipped", self.t0 + timedelta(minutes=5), reason="no_role"),
+                 ev("DS-DEV-909", "failed", self.t0 + timedelta(minutes=10), detail="boom")]
+-        got = dw.scan(rows, n=3, alarm_rows=[])
++        got = dw.scan(rows, n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(len(got), 1)
+         self.assertEqual(got[0]["count"], 3)
+ 
+@@ -195,9 +221,9 @@ class TestDeliveryWatch(WatchSandbox):
+ 
+     def test_w7b_grouping_is_per_task_stage_role(self):
+         rows = self.fail_run("DS-DEV-911", 2) + self.fail_run("DS-DEV-912", 2)
+-        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[]), [], "跨单不得累加")
++        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[], now=self.now()), [], "跨单不得累加")
+         rows2 = self.fail_run("DS-DEV-911", 3) + self.fail_run("DS-DEV-911", 2, stage="test")
+-        got = dw.scan(rows2, n=3, alarm_rows=[])
++        got = dw.scan(rows2, n=3, alarm_rows=[], now=self.now())
+         self.assertEqual(len(got), 1, "同单不同 stage 应分别计")
+ 
+     # ---- W8 只读性 --------------------------------------------------------

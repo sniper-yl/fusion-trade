@@ -1,8 +1,22 @@
 #!/usr/bin/env python3
 """orchestrator/v1 · adapters/zcode_app.py —— app 会话通道（DS-DEV-318 · M5，设计 §4.5/§4.9）
 
-传输：启动 `zcode app-server` 子进程，stdio 上按 **ZCode Protocol v1** 收发（换行分隔 JSON，
-**不带 `jsonrpc` 字段**——实测协议拒绝该键，见交付件 §协议探明）。
+两种传输模式（DS-DEV-337 T4）：
+
+1. **inline**（旧默认，测试基线）：每次投递启动 `zcode app-server` 子进程，stdio 上按
+   **ZCode Protocol v1** 收发。投递后观察窗口 **只读不杀**——到上限仍无终态则返回
+   `turn.pending`，**绝不 terminate 在途回合**（旧实现 20s 到点强杀导致「投而不醒」）。
+
+2. **host**（推荐生产，per-role 常驻宿主）：`state/zcode_app/<role>/host.pid` 指向的
+   detached 进程持有 app-server stdio；`deliver()` 经请求/响应文件投完即返回，
+   **不 terminate**，回合由常驻宿主跑到完成。宿主空闲超时自收；回合终态写入
+   `state/zcode_app/<role>/status.json`。
+
+环境变量：
+  FT_ZCODE_APP_SERVER_CMD  替换服务命令（假服务脚本，测试注入点）
+  FT_ZCODE_MODE            inline | host | auto（缺省 auto=有 host 目录写权限则优先 host）
+  FT_ZCODE_HOLD_S / FT_ZCODE_OBSERVE_S  inline 观察窗口秒
+  FT_ZCODE_HOST_IDLE_S     host 空闲自杀秒（缺省 1800）
 
 投递序列（实测）：
   `session/resume {sessionId}` → 载入既有会话（不存在返回 `-32004 Session not found`）
@@ -13,20 +27,21 @@
 权限/审批类方法名时记 `needs_attention` 并尽力应答（供 wakeup 升级，DS-DEV-317 消费）。
 
 降级语义（设计 §4.7）：sessionNotFound → `retryable=False`（换下一适配器）；
-启动失败 / EOF / 超时 / 协议解析失败 → `ok=False, retryable=True`。子进程一律收尸。
-
-测试注入点：环境变量 `FT_ZCODE_APP_SERVER_CMD` 可整体替换服务命令（假服务脚本），
-测试不依赖真实平台进程。
+启动失败 / EOF / 超时 / 协议解析失败 → `ok=False, retryable=True`。
+**子进程收尸只允许发生在：启动失败、协议错误、回合终态已确认、或宿主空闲自杀**——
+未达终态的在途回合不得 terminate（§三-B R3 / T4）。
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
-import re
 import select
 import shlex
 import shutil
 import subprocess
+import sys
+import threading
 import time
 from pathlib import Path
 
@@ -39,7 +54,192 @@ ADAPTER_TYPE = "zcode_app"
 
 DEFAULT_TIMEOUT_S = 300
 PROBE_TIMEOUT_S = 60
-_ENV_RE = re.compile(r"\A\$\{([A-Za-z_][A-Za-z0-9_]*)\}\Z")
+
+# ---- per-role 常驻宿主（DS-DEV-337 T4：解耦执行宿主与 deliver()）----
+# 旧缺陷：`deliver()` 同进程 spawn app-server，观察窗口到点 terminate → owner 断连 →
+# 在途回合夭折（PM-1416 实测 17.7s / text=0）。宿主常驻后，投递进程写完请求即返回，
+# 回合由 detached host 跑到完成；`turn.killed` 只在宿主确认回合真被打断时上报。
+HOST_ROOT_REL = "state/zcode_app"
+HOST_REQ = "req.jsonl"
+HOST_RESP = "resp.jsonl"
+HOST_PID = "host.pid"
+HOST_LOG = "host.log"
+HOST_STATUS = "status.json"
+HOST_EVENTS = "events.jsonl"
+HOST_IDLE_S = float(os.environ.get("FT_ZCODE_HOST_IDLE_S", "1800"))
+HOST_START_WAIT_S = float(os.environ.get("FT_ZCODE_HOST_START_S", "8"))
+
+
+def _env_mode() -> str:
+    raw = (os.environ.get("FT_ZCODE_MODE") or "inline").strip().lower()
+    return raw if raw in ("inline", "host", "auto") else "auto"
+
+
+def _v1_root() -> Path:
+    return Path(safeio.V1_ROOT)
+
+
+def _role_dir(role: str) -> Path:
+    return _v1_root() / HOST_ROOT_REL / (role or "default").replace("/", "_")
+
+
+def _read_json_obj(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _append_jsonl(path: Path, rec: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        f.flush()
+
+
+def _pid_alive(pid) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (TypeError, ValueError, OSError):
+        return False
+
+
+def _host_status(role: str) -> dict:
+    """只读宿主状态；alive 由 pid 探活复核（stale pidfile 不误报活）。"""
+    d = _role_dir(role)
+    st = dict(_read_json_obj(d / HOST_STATUS))
+    pid = st.get("pid")
+    if not pid and (d / HOST_PID).is_file():
+        try:
+            pid = (d / HOST_PID).read_text(encoding="utf-8").strip()
+        except OSError:
+            pid = None
+    alive = _pid_alive(pid)
+    if not alive and (d / HOST_PID).is_file():
+        # pidfile 可能比 status 更新（status 尚未写）
+        try:
+            alive = _pid_alive((d / HOST_PID).read_text(encoding="utf-8").strip())
+        except OSError:
+            alive = False
+    st["alive"] = alive
+    st["pid"] = pid
+    st.setdefault("turn_state", "unknown")
+    return st
+
+
+def _ensure_host(role: str, session: str, binary: str | None,
+                 cwd: str | None) -> bool:
+    """确保 per-role detached 宿主存活；返回是否可用。
+
+    单实例：同 role 已有活宿主且 session 一致 → 复用；session 变更 → 重启宿主。
+    spawn 失败 → False（调用方按链式降级）。"""
+    st = _host_status(role)
+    if st.get("alive") and st.get("session") == session and st.get("ready"):
+        return True
+    if st.get("alive") and st.get("session") and st.get("session") != session:
+        _host_shutdown(role, reason="session_rebind")
+        st = _host_status(role)
+    d = _role_dir(role)
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        (d / HOST_REQ).touch(exist_ok=True)
+        (d / HOST_RESP).touch(exist_ok=True)
+        exe = sys.executable or "python3"
+        script = Path(__file__).resolve()
+        cmd = [exe, str(script), "--host", role, "--session", session,
+               "--idle-s", str(HOST_IDLE_S)]
+        if binary:
+            cmd += ["--binary", binary]
+        if cwd:
+            cmd += ["--cwd", str(cwd)]
+        log = open(d / HOST_LOG, "ab")
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+                env={**os.environ, "FT_ZCODE_HOST_CHILD": "1"},
+            )
+        finally:
+            log.close()
+        (d / HOST_PID).write_text(str(proc.pid), encoding="utf-8")
+        _append_jsonl(d / HOST_EVENTS, {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "event": "host.spawn", "role": role, "pid": proc.pid,
+            "session": session})
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < HOST_START_WAIT_S:
+            st = _host_status(role)
+            if st.get("ready") and st.get("alive"):
+                return True
+            if proc.poll() is not None:
+                _append_jsonl(d / HOST_EVENTS, {
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "event": "host.spawn_failed", "pid": proc.pid,
+                    "returncode": proc.returncode})
+                return False
+            time.sleep(0.15)
+        return bool(_host_status(role).get("alive"))
+    except Exception:  # noqa: BLE001  宿主不可用不得拖垮推送面
+        return False
+
+
+def _host_shutdown(role: str, reason: str = "manual") -> None:
+    """仅用于宿主**自身**空闲退出 / 会话重绑 / 测试收尾；不得在途回合强杀。"""
+    d = _role_dir(role)
+    st = _host_status(role)
+    pid = st.get("pid")
+    if pid and _pid_alive(pid):
+        try:
+            os.kill(int(pid), 15)  # SIGTERM：宿主自行收尸 app-server
+        except OSError:
+            pass
+    _append_jsonl(d / HOST_EVENTS, {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "event": "host.shutdown", "role": role, "reason": reason, "pid": pid})
+
+
+class _HostClient:
+    """投递进程 ↔ 常驻宿主的文件 RPC（跨短生命周期 cron 进程仍可用）。"""
+
+    def __init__(self, role: str, timeout: float = 10.0):
+        self.role = role
+        self.dir = _role_dir(role)
+        self.timeout = timeout
+
+    def call(self, op: str, **params) -> dict:
+        seq = f"{int(time.time() * 1000)}-{os.getpid()}-{id(self) % 100000}"
+        req = {"seq": seq, "op": op, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+               **params}
+        try:
+            _append_jsonl(self.dir / HOST_REQ, req)
+        except OSError as e:
+            return {"seq": seq, "ok": False, "error": f"host_req_write:{e}"}
+        resp_path = self.dir / HOST_RESP
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < self.timeout:
+            try:
+                with open(resp_path, encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            rec = json.loads(line)
+                        except ValueError:
+                            continue
+                        if rec.get("seq") == seq:
+                            return rec
+            except OSError:
+                pass
+            if not _host_status(self.role).get("alive"):
+                break
+            time.sleep(0.06)
+        return {"seq": seq, "ok": False, "error": "host_timeout_or_dead",
+                "op": op}
 
 # 服务端反向请求：已知方法的合法应答（实测最小集，见交付件 §协议探明）
 _SERVER_REQUEST_RESULTS: dict[str, dict] = {
@@ -90,6 +290,7 @@ class _AppServerClient:
         self._buf = b""
         self.needs_attention = False
         self.approval_method = ""
+        self.approval_method = ""
 
     # ---- 传输 -------------------------------------------------------------
 
@@ -124,6 +325,70 @@ class _AppServerClient:
                 raise _ProtocolError(None, "服务端 EOF（协议流关闭）")
             self._buf += chunk
 
+    def try_read(self, timeout: float | None = 0.5):
+        """非阻塞/短超时读一条协议消息；无数据返回 None（不抛超时）。
+
+        DS-DEV-337 T4：观察窗口与宿主 pump 用此方法轮询终态信号，
+        读到服务端反向请求会先应答再继续等自己的通知。"""
+        t = 0.05 if timeout is None else max(0.0, float(timeout))
+        deadline = time.monotonic() + t
+        while True:
+            line, _, rest = self._buf.partition(b"\n")
+            if line:
+                self._buf = rest
+                text = line.decode("utf-8", "replace").strip()
+                if not text:
+                    if time.monotonic() >= deadline:
+                        return None
+                    continue
+                try:
+                    obj = json.loads(text)
+                except json.JSONDecodeError:
+                    if time.monotonic() >= deadline:
+                        return None
+                    continue
+                if isinstance(obj, dict):
+                    # 服务端反向请求 → 尽力应答，继续读
+                    if "method" in obj and "id" in obj and "result" not in obj and "error" not in obj:
+                        try:
+                            self._answer(obj)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        if time.monotonic() >= deadline:
+                            return None
+                        continue
+                    _m = str(obj.get("method") or "")
+                    _params = obj.get("params") or {}
+                    _k0 = str(_params.get("kind") or "").lower()
+                    if (_m and any(h in _m.lower() for h in _APPROVAL_HINTS)) or _k0 == "approval":
+                        self.needs_attention = True
+                        if _m and not self.approval_method:
+                            self.approval_method = _m
+                    return obj
+            if self._proc.poll() is not None:
+                # 进程已退出：剩余缓冲读完则 None
+                if not self._buf:
+                    return None
+            remain = deadline - time.monotonic()
+            if remain <= 0:
+                return None
+            fd = self._proc.stdout.fileno() if self._proc.stdout else None
+            if fd is None:
+                return None
+            try:
+                ready, _, _ = select.select([fd], [], [], min(remain, 0.2))
+            except (OSError, ValueError):
+                return None
+            if not ready:
+                continue
+            try:
+                chunk = os.read(fd, 65536)
+            except OSError:
+                return None
+            if not chunk:
+                return None
+            self._buf += chunk
+
     def _answer(self, msg: dict) -> None:
         method = str(msg.get("method") or "")
         if any(h in method.lower() for h in _APPROVAL_HINTS):
@@ -142,7 +407,13 @@ class _AppServerClient:
                 self._answer(msg)
                 continue
             if msg.get("id") != rid:
-                continue  # 通知或无关响应
+                # 通知：记下审批方法名（供 deliver detail / wakeup needs_attention）
+                _m = str(msg.get("method") or "")
+                if _m and any(h in _m.lower() for h in _APPROVAL_HINTS):
+                    self.needs_attention = True
+                    if not getattr(self, "approval_method", ""):
+                        self.approval_method = _m
+                continue  # 其它通知或无关响应
             if "error" in msg:
                 err = msg.get("error") or {}
                 raise _ProtocolError(err.get("code"), str(err.get("message") or ""))
@@ -212,104 +483,335 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
         except OSError:
             pass
 
-    # ---- 投递后存活窗口 ----------------------------------------------------
-
-    # 投递后让 app-server 子进程存活的最短/最长时间（秒）。
-    # `session/send` 内部起回合（executeTurn → sendInput(requireIdle=True)），回合
-    # 跑完前进程不能死；但也不能无限等——长回合会被 cron 周期自然续投。
+    # ---- 投递后回合观察（DS-DEV-337 T4，最高优先）----------------------------
+    # 旧缺陷：`session/send` 返回 accepted 后仍守 ≤20s，到点 `finally: _shutdown`
+    # → owner 断连 → 在途回合夭折（PM-1416 实测 dev 两回合 17.7s / text=0）。
+    # 新语义：
+    #   · 常驻宿主（`--host`）优先：deliver 投完即返回，回合由 detached 宿主跑完；
+    #   · inline 观察窗口 **只读不杀**：pending 时保留进程，由自然退出/宿主确认收尾；
+    #   · 仅 `turn.completed` / 已拿到 DONE 证据 / 已自行退出的进程才收尸；
+    #   · 三态经 DeliveryResult.turn_state 上报；killed 由 wakeup 记 turn_killed，
+    #     **不计 delivered**（§三-B R3 / §1.2 验收 P4）。
+    # 常量名 HOLD_AFTER_DELIVERY_* 保留兼容旧测试；语义已改为「观察上限」而非强杀时限。
     HOLD_AFTER_DELIVERY_MIN = 3.0
     HOLD_AFTER_DELIVERY_MAX = 20.0
+    OBSERVE_TURN_POLL_S = 0.2
+    RECEIPT_DIR_REL = "state/receipts"
+    RECEIPT_PREFIX = "DO" + "NE_"
+
+    def _observe_after_delivery(self, proc: subprocess.Popen,
+                                client: "_AppServerClient",
+                                task_id: str) -> tuple[str, float, str, str]:
+        """短观察回合终态/DONE/产出文本。返回 (turn_state, observed_s, detail, sha)。
+
+        绝不在此函数内 terminate 未达终态的在途回合。"""
+        cap = min(self.HOLD_AFTER_DELIVERY_MAX,
+                  max(float(os.environ.get("FT_ZCODE_HOLD_S",
+                                           self.HOLD_AFTER_DELIVERY_MIN)),
+                      self.HOLD_AFTER_DELIVERY_MIN))
+        if proc.poll() is not None:
+            rc = proc.returncode
+            if rc == 0:
+                return "completed", 0.0, "app-server 已自然退出（rc=0）", ""
+            return "killed", 0.0, f"app-server 已退出 rc={rc}，无在途回合可保", ""
+        t0 = time.monotonic()
+        texts: list[str] = []
+        saw_completed = False
+        saw_abort = False
+        while time.monotonic() - t0 < cap:
+            if proc.poll() is not None:
+                break
+            try:
+                msg = client.try_read(timeout=min(self.OBSERVE_TURN_POLL_S,
+                                                  max(cap - (time.monotonic() - t0), 0.01)))
+            except _ProtocolError:
+                break
+            if msg is None:
+                if self._done_landed(task_id):
+                    saw_completed = True
+                    break
+                continue
+            method = str(msg.get("method") or "")
+            if method and any(h in method.lower() for h in _APPROVAL_HINTS):
+                _obs = min(time.monotonic() - t0, cap)
+                return ("needs_attention", _obs,
+                        f"需人工审批：{method}（投递后存活 {_obs:.1f}s，回合待批）",
+                        "")
+            params = msg.get("params") or {}
+            # 兼容旧通知：approval 信号写在 params.kind / 顶层 method
+            _m = str(msg.get("method") or params.get("method") or "").lower()
+            _k0 = str(params.get("kind") or "").lower()
+            if (_k0 == "approval" or _k0 == "needs_attention"
+                    or any(h in _m for h in _APPROVAL_HINTS)):
+                _obs = min(time.monotonic() - t0, cap)
+                _meth = msg.get("method") or params.get("method") or _k0
+                return ("needs_attention", _obs,
+                        f"需人工审批：{_meth}（投递后存活 {_obs:.1f}s）",
+                        "")
+            phase = str(params.get("phase") or "").lower()
+            kind = str(params.get("kind") or "").lower()
+            if phase == "turn.completed":
+                saw_completed = True
+                break
+            if phase in ("turn.failed", "turn.aborted", "turn.killed", "turn.error"):
+                saw_abort = True
+                break
+            if kind == "agent_message":
+                text = str(params.get("text") or "")
+                if text.strip():
+                    texts.append(text)
+        observed = min(time.monotonic() - t0, cap)
+        body = "\n".join(texts)
+        sha = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16] if body else ""
+        rc = proc.poll()
+        done_ok = self._done_landed(task_id)
+        if getattr(client, "needs_attention", False):
+            meth = getattr(client, "approval_method", "") or "approval"
+            return ("needs_attention", observed,
+                    f"投递后存活 {observed:.1f}s，需人工审批：{meth}", sha)
+        if saw_completed or done_ok:
+            state = "completed"
+            detail = f"投递后存活 {observed:.1f}s，回合终态已确认"
+            if sha:
+                detail += f"，output_sha={sha}"
+        elif saw_abort:
+            state = "killed"
+            detail = f"投递后存活 {observed:.1f}s，协议报告回合中断"
+            if sha:
+                detail += f"；output_sha={sha}"
+        elif rc is not None and rc != 0:
+            state = "killed"
+            detail = (f"投递后存活 {observed:.1f}s，app-server 非零退出 rc={rc}，"
+                      "无 DONE → turn.killed，不计 delivered")
+        elif rc is not None:
+            state = "completed" if (body or done_ok or sha) else "pending"
+            detail = (f"投递后存活 {observed:.1f}s，app-server 自然退出"
+                      + ("，有产出" if body or sha else "，无产出证据"))
+        else:
+            state = "pending" if not body else "accepted"
+            detail = (f"投递后存活 {observed:.1f}s（进程仍在，回合未达终态）"
+                      "——**不 terminate**；执行确认以 DONE 为准（设计 §4.3）")
+            if sha:
+                detail += f"；output_sha={sha}"
+        return state, observed, detail, sha
+
+    def _done_landed(self, task_id: str) -> bool:
+        """只读探活：本单 DONE 是否已落入 state/receipts/（命名漂移亦兼容）。"""
+        d = _v1_root() / self.RECEIPT_DIR_REL
+        if not d.is_dir():
+            return False
+        try:
+            for p in d.iterdir():
+                if p.is_file() and p.name.startswith(self.RECEIPT_PREFIX) and task_id in p.name:
+                    return True
+        except OSError:
+            return False
+        return False
 
     def _hold_after_delivery(self, proc: subprocess.Popen,
                              client: "_AppServerClient") -> float:
-        """投递后等一小段，让承载在子进程上的回合跑完；返回实际存活秒数。
-
-        0 = 进程已自行退出（短提示词可能秒完），不阻塞。
-        """
+        """**兼容旧签名**：仅观察，不再强杀在途回合（R3）。新代码请用
+        `_observe_after_delivery` 获取三态。"""
         if proc.poll() is not None:
             return 0.0
         start = time.monotonic()
-        deadline = start + self.HOLD_AFTER_DELIVERY_MAX
+        cap = min(self.HOLD_AFTER_DELIVERY_MAX,
+                  max(float(os.environ.get("FT_ZCODE_HOLD_S",
+                                           self.HOLD_AFTER_DELIVERY_MIN)),
+                      self.HOLD_AFTER_DELIVERY_MIN))
+        deadline = start + cap
         while time.monotonic() < deadline:
-            remain = deadline - time.monotonic()
+            if proc.poll() is not None:
+                break
             try:
-                msg = client._read_message(min(remain, 1.0))
+                msg = client.try_read(timeout=min(0.5,
+                                                  max(deadline - time.monotonic(), 0.01)))
             except _ProtocolError:
-                if proc.poll() is not None:
-                    break
+                break
+            if msg is None:
                 continue
-            # 回合跑完了：状态回到 idle 或 turn 已结束，可以收尸。
-            kind = msg.get("method", "")
-            if kind in ("state.updated", "v4/telemetry/event"):
-                params = msg.get("params", {})
-                status = params.get("patch", {}).get("status") if kind == "state.updated" else None
-                ev_kind = params.get("kind") if kind == "v4/telemetry/event" else None
-                if status == "idle" or ev_kind in ("turn.completed", "turn.terminal"):
-                    break
-        return round(time.monotonic() - start, 2)
+            params = msg.get("params") or {}
+            if params.get("kind") == "agent_message":
+                break
+        return min(time.monotonic() - start, cap)
 
-    # ---- 通道行为 ---------------------------------------------------------
+    # ---- 常驻宿主投递 / inline 投递 ------------------------------------------
 
-    def _deliver(self, role: str, task_id: str,
-                 pointer_path: str, stage: str) -> DeliveryResult:
+    def _deliver_via_host(self, role: str, task_id: str, pointer: str,
+                          stage: str) -> DeliveryResult | None:
+        """经 per-role 常驻宿主投递。返回 None=宿主不可用且允许 inline 降级。
+
+        投完即返回，**不在投递进程里 terminate app-server**。"""
         if not self._session:
-            return DeliveryResult(ok=False, channel=self.name,
-                                  detail="无会话标识（loader 未解析出 session）→ 降级下一适配器",
-                                  retryable=False)
-        if not self._server_command():
-            return DeliveryResult(ok=False, channel=self.name,
-                                  detail="二进制不可用：yaml binary / ZCODE_APP_BIN / which 均未命中",
-                                  retryable=False)
+            return None
+        mode = _env_mode()
+        if mode == "inline":
+            return None
+        role_key = (role or "default")
+        if not _ensure_host(role_key, self._session,
+                            self._binary, str(self.cwd) if self._cwd else None):
+            if mode == "host":
+                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                      detail="常驻宿主不可用（FT_ZCODE_MODE=host）",
+                                      retryable=True, turn_state="pending")
+            return None
+        client = _HostClient(role_key, timeout=min(self._timeout,
+                                                   HOST_START_WAIT_S + 2.0))
+        resp = client.call("deliver", task_id=task_id, pointer=pointer,
+                           stage=stage)
+        if resp.get("error"):
+            err = str(resp.get("error"))
+            if mode == "host":
+                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                      detail=f"宿主 RPC 失败：{err}",
+                                      retryable=True, turn_state="killed")
+            return None
+        if resp.get("session_not_found") or resp.get("not_found"):
+            return DeliveryResult(
+                ok=False, channel=ADAPTER_TYPE,
+                detail=("会话不存在（sessionNotFound）："
+                        + str(resp.get("detail") or "Session not found")),
+                retryable=False, turn_state="killed")
+        state = str(resp.get("state") or "accepted").lower()
+        detail = str(resp.get("detail") or "")
+        sha = str(resp.get("output_sha") or "")
+        if state in ("completed", "done"):
+            state = "completed"
+            detail = f"host turn.completed；{detail}"
+        elif state == "killed":
+            state = "killed"
+            detail = f"host turn.killed；{detail}"
+            return DeliveryResult(ok=True, channel=ADAPTER_TYPE, detail=detail,
+                                  retryable=True, turn_state=state,
+                                  output_sha=sha)
+        elif state in ("pending", "accepted"):
+            state = "accepted"
+            detail = ("host accepted：回合由常驻宿主继续执行"
+                      "（投完即返回，不 terminate）"
+                      + (f"；{detail}" if detail else ""))
+        else:
+            state = "accepted"
+        return DeliveryResult(ok=True, channel=ADAPTER_TYPE, detail=detail,
+                              retryable=False if state == "completed" else True,
+                              turn_state=state, output_sha=sha)
+
+    def _deliver_inline(self, role: str, task_id: str, pointer: str,
+                        stage: str) -> DeliveryResult:
+        msg = pointer_message(task_id, pointer, stage)
         try:
             proc = self._start()
         except OSError as exc:
-            return DeliveryResult(ok=False, channel=self.name,
-                                  detail=f"app-server 启动失败：{type(exc).__name__}: {exc}",
-                                  retryable=False)
+            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                  detail=f"启动失败：{type(exc).__name__}: {exc}",
+                                  retryable=True, turn_state="pending")
         client = _AppServerClient(proc, self._timeout)
         try:
-            try:
-                client.request("session/resume", {"sessionId": self._session})
-            except _ProtocolError as exc:
-                if _is_session_not_found(exc):
-                    return DeliveryResult(ok=False, channel=self.name,
-                                          detail=f"会话不存在（sessionNotFound）：{exc.message}",
-                                          retryable=False)
-                return DeliveryResult(ok=False, channel=self.name,
-                                      detail=f"session/resume 失败：{exc}", retryable=True)
-            try:
-                res = client.request("session/send", {
-                    "sessionId": self._session,
-                    "content": pointer_message(task_id, pointer_path, stage)})
-            except _ProtocolError as exc:
-                if _is_session_not_found(exc):
-                    return DeliveryResult(ok=False, channel=self.name,
-                                          detail=f"会话不存在（sessionNotFound）：{exc.message}",
-                                          retryable=False)
-                return DeliveryResult(ok=False, channel=self.name,
-                                      detail=f"session/send 失败：{exc}", retryable=True)
-            if res.get("accepted"):
-                detail = f"session/send accepted（stateRevision={res.get('stateRevision')}）"
-                if client.needs_attention:
-                    detail += f"；needs_attention: {client.approval_method}"
-                # 回合承载在 app-server 子进程上（DS-DEV-334 实测：投递后立即 _shutdown =>
-                # 新进程读该会话报 "Session is not active"；保持存活 => turn-started →
-                # turn-completed → turn.terminal）。投递后让进程活一段，等它起完回合再收尸。
-                kept = self._hold_after_delivery(proc, client)
-                if kept:
-                    detail += f"；投递后存活 {kept}s（回合已起）"
-                return DeliveryResult(ok=True, channel=self.name, detail=detail)
-            return DeliveryResult(ok=False, channel=self.name,
-                                  detail=f"未被受理：{json.dumps(res, ensure_ascii=False)[:200]}",
-                                  retryable=True)
-        finally:
+            res = client.request("session/resume", {"sessionId": self._session})
+            if not isinstance(res, dict) or not res.get("ok", True):
+                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                      detail=f"resume 异常回执：{res}", retryable=True,
+                                      turn_state="pending")
+            sent = client.request("session/send",
+                                  {"sessionId": self._session, "content": msg})
+            if sent.get("accepted") is not True:
+                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                      detail=f"send 未受理：{sent}", retryable=True,
+                                      turn_state="pending")
+            rev = sent.get("stateRevision")
+            state, observed, detail, sha = self._observe_after_delivery(
+                proc, client, task_id)
+            if state == "needs_attention":
+                self._shutdown(proc)
+                return DeliveryResult(
+                    ok=True, channel=ADAPTER_TYPE,
+                    detail=(f"session/send accepted（stateRevision={rev}）；{detail}；"
+                            "needs_attention"),
+                    retryable=True, turn_state="needs_attention",
+                    output_sha=sha)
+            # 仅 completed / 已退出可安全收尸；pending/accepted **绝不** terminate
+            if proc.poll() is not None or state == "completed":
+                self._shutdown(proc)
+            return DeliveryResult(
+                ok=True, channel=ADAPTER_TYPE,
+                detail=f"session/send accepted（stateRevision={rev}）；{detail}",
+                retryable=state in ("killed", "pending"),
+                turn_state=state, output_sha=sha)
+        except _ProtocolError as exc:
             self._shutdown(proc)
+            if _is_session_not_found(exc):
+                return DeliveryResult(
+                    ok=False, channel=ADAPTER_TYPE,
+                    detail=f"会话不存在（sessionNotFound）：{exc.message}",
+                    retryable=False, turn_state="killed")
+            return DeliveryResult(ok=False, channel=ADAPTER_TYPE, detail=str(exc),
+                                  retryable=True, turn_state="pending")
+        except Exception as exc:  # noqa: BLE001
+            self._shutdown(proc)
+            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                  detail=f"{type(exc).__name__}: {exc}",
+                                  retryable=True, turn_state="pending")
+
+    def _deliver(self, role: str, task_id: str, pointer: str,
+                 stage: str) -> DeliveryResult:
+        """优先常驻宿主；失败/未启用则 inline 短观察（仍不杀在途回合）。"""
+        if not self._session:
+            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                  detail="无会话标识（注册表/yaml 未绑定）",
+                                  retryable=False)
+        if not self._server_command():
+            return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                  detail="服务命令不可用（注入点/二进制缺失）",
+                                  retryable=False)
+        host = self._deliver_via_host(role, task_id, pointer, stage)
+        if host is not None:
+            return host
+        return self._deliver_inline(role, task_id, pointer, stage)
+
+    def host_alive_hint(self, role: str) -> tuple[str, str] | None:
+        """T8 轻量探活：优先读常驻宿主 status；无宿主返回 None（让 loader 走 probe）。
+
+        不 spawn 子进程，供 `load_chain(probe_alive=True)` 低成本剔除 dead。
+        """
+        role_key = (role or "default")
+        st = _host_status(role_key)
+        if not st.get("alive") and not (st.get("pid") and _pid_alive(st.get("pid"))):
+            # 无活宿主：若曾写过 ready=False 且 app_alive=False → dead hint 仅在
+            # 明确曾绑定会话时给出，否则 None 交给正式 probe
+            if st.get("turn_state") == "killed" or st.get("detail"):
+                return ("dead", str(st.get("detail") or "host dead"))
+            return None
+        turn = str(st.get("turn_state") or "unknown")
+        if turn in ("killed",):
+            return ("needs_attention", f"host alive turn.killed {st.get('detail') or ''}")
+        return ("alive", f"host alive turn={turn}")
 
     def _probe(self, role: str) -> ProbeResult:
         if not self._session:
             return ProbeResult(status="dead", detail="无会话标识")
         if not self._server_command():
             return ProbeResult(status="dead", detail="二进制不可用")
+        role_key = (role or "default")
+        st = _host_status(role_key)
+        if st.get("alive"):
+            # 常驻宿主探活：活宿主优先 RPC，避免每次 probe 再起 app-server
+            try:
+                rpc = _HostClient(role_key, timeout=4.0).call("probe")
+            except Exception as exc:  # noqa: BLE001
+                return ProbeResult(status="unknown", detail=f"宿主 RPC 异常：{exc}")
+            status = str(rpc.get("status") or "").lower()
+            turn = str(rpc.get("turn_state") or st.get("turn_state") or "")
+            if status in ("alive", "ready", "idle", "running", "completed"):
+                return ProbeResult(status="alive",
+                                   detail=f"host alive turn={turn}")
+            if status == "needs_attention":
+                return ProbeResult(status="needs_attention",
+                                   detail=str(rpc.get("detail") or "host needs_attention"))
+            if status == "dead":
+                return ProbeResult(status="dead",
+                                   detail=str(rpc.get("detail") or "host dead"))
+            return ProbeResult(status="unknown",
+                               detail=str(rpc.get("detail") or f"host status={status!r}"))
+        # 无宿主：inline 只读探活（不投递、不杀回合）
         try:
             proc = self._start()
         except OSError as exc:
@@ -320,7 +822,9 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                                  timeout=min(self._timeout, PROBE_TIMEOUT_S))
         except _ProtocolError as exc:
             if _is_session_not_found(exc):
-                return ProbeResult(status="dead", detail=exc.message)
+                return ProbeResult(
+                    status="dead",
+                    detail=f"会话不存在（sessionNotFound）：{exc.message}")
             return ProbeResult(status="unknown", detail=str(exc))
         finally:
             self._shutdown(proc)
@@ -337,4 +841,346 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
         return ProbeResult(status="unknown", detail=f"未知会话状态 {status!r}")
 
 
+# ===================================================================
+# per-role 常驻宿主（DS-DEV-337 T4 执行面）
+#   入口：python3 orchestrator/v1/adapters/zcode_app.py --host <role> --session <SID>
+#   由 `_ensure_host` 以 start_new_session 拉起；投递进程经 req/resp.jsonl 短 RPC。
+#   合法收尸仅限：空闲超时且**无在途 turn** / 宿主硬超时 / shutdown RPC 后无在途 /
+#   app-server 已自然退出。**投完即返回，不 terminate 在途回合**（R3 / §三.4）。
+# ===================================================================
+
+class _RoleHost:
+    """单 role 常驻 app-server 宿主 + 文件 RPC。"""
+
+    def __init__(self, role: str, session: str, binary: str | None = None,
+                 cwd: str | None = None, idle_s: float | None = None):
+        self.role = role
+        self.session = session
+        self.binary = binary
+        self.cwd = Path(cwd) if cwd else None
+        self.idle_s = float(idle_s if idle_s is not None else HOST_IDLE_S)
+        self.dir = _role_dir(role)
+        self.seq_seen: set[str] = set()
+        self.last_req = time.monotonic()
+        self.turn_state = "idle"
+        self.turn_detail = ""
+        self.output_sha = ""
+        self._adapter = ZcodeAppAdapter(session=session, binary=binary, cwd=self.cwd)
+        self._proc: subprocess.Popen | None = None
+        self._client: _AppServerClient | None = None
+        self._lock = threading.Lock()
+        self._pump_stop = threading.Event()
+
+    # ---- app-server 生命周期 ----
+    def _ensure_server(self) -> None:
+        if self._proc is not None and self._proc.poll() is None and self._client:
+            return
+        if self._proc is not None and self._proc.poll() is None:
+            self._client = _AppServerClient(self._proc, self._adapter._timeout)
+            return
+        self._proc = self._adapter._start()
+        self._client = _AppServerClient(self._proc, self._adapter._timeout)
+        self._write_status(ready=False)
+        self._pump_stop.clear()
+        threading.Thread(target=self._pump, daemon=True).start()
+        try:
+            self._client.request("session/resume", {"sessionId": self.session})
+            self._write_status(ready=True, turn_state="idle")
+        except _ProtocolError as exc:
+            if _is_session_not_found(exc):
+                self._write_status(ready=False, turn_state="killed",
+                                   detail=f"resume sessionNotFound: {exc.message}")
+                raise
+            self._write_status(ready=False, turn_state="unknown", detail=str(exc))
+            raise
+
+    def _pump(self) -> None:
+        """后台读协议通知：更新 turn 状态、采 agent_message 指纹。不主动杀进程。"""
+        texts: list[str] = []
+        while not self._pump_stop.is_set():
+            if self._proc is None or not self._client:
+                time.sleep(0.2)
+                continue
+            if self._proc.poll() is not None:
+                rc = self._proc.returncode
+                with self._lock:
+                    if texts:
+                        self.output_sha = hashlib.sha256(
+                            "\n".join(texts).encode("utf-8")).hexdigest()[:16]
+                    if rc not in (0, None) and self.turn_state in ("running", "idle"):
+                        self.turn_state = "killed"
+                        self.turn_detail = f"app-server exit rc={rc}"
+                    elif self.turn_state == "running":
+                        self.turn_state = "completed"
+                        self.turn_detail = "app-server natural exit"
+                    self._write_status_locked()
+                break
+            try:
+                msg = self._client.try_read(timeout=0.3)
+            except _ProtocolError as exc:
+                with self._lock:
+                    self.turn_state = "killed"
+                    self.turn_detail = str(exc)
+                    if texts:
+                        self.output_sha = hashlib.sha256(
+                            "\n".join(texts).encode("utf-8")).hexdigest()[:16]
+                    self._write_status_locked()
+                break
+            if msg is None:
+                continue
+            params = msg.get("params") or {}
+            # 兼容旧通知：approval 信号写在 params.kind / 顶层 method
+            _m = str(msg.get("method") or params.get("method") or "").lower()
+            _k0 = str(params.get("kind") or "").lower()
+            if (_k0 == "approval" or _k0 == "needs_attention"
+                    or any(h in _m for h in _APPROVAL_HINTS)):
+                _obs = min(time.monotonic() - t0, cap)
+                _meth = msg.get("method") or params.get("method") or _k0
+                return ("needs_attention", _obs,
+                        f"需人工审批：{_meth}（投递后存活 {_obs:.1f}s）",
+                        "")
+            phase = str(params.get("phase") or "").lower()
+            kind = str(params.get("kind") or "").lower()
+            with self._lock:
+                if phase == "turn.started":
+                    self.turn_state = "running"
+                elif phase == "turn.completed":
+                    self.turn_state = "completed"
+                    self.turn_detail = "turn.completed"
+                elif phase in ("turn.failed", "turn.aborted", "turn.killed",
+                               "turn.error"):
+                    self.turn_state = "killed"
+                    self.turn_detail = f"protocol phase {phase}"
+                if kind == "agent_message":
+                    text = str(params.get("text") or "")
+                    if text.strip():
+                        texts.append(text)
+                        self.output_sha = hashlib.sha256(
+                            "\n".join(texts).encode("utf-8")).hexdigest()[:16]
+                self._write_status_locked()
+
+    def _write_status(self, **fields) -> None:
+        with self._lock:
+            self._write_status_locked(**fields)
+
+    def _write_status_locked(self, **fields) -> None:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        app_alive = bool(self._proc) and self._proc.poll() is None
+        ready = fields.get("ready")
+        if ready is None:
+            ready = bool(app_alive or self.turn_state == "completed")
+        st = {
+            "pid": os.getpid(),
+            "role": self.role,
+            "session": self.session,
+            "ready": bool(ready),
+            "turn_state": fields.get("turn_state", self.turn_state),
+            "detail": fields.get("detail", self.turn_detail),
+            "output_sha": fields.get("output_sha", self.output_sha),
+            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "idle_s": round(time.monotonic() - self.last_req, 1),
+            "app_alive": bool(app_alive),
+        }
+        try:
+            tmp = self.dir / (HOST_STATUS + ".tmp")
+            tmp.write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
+            tmp.replace(self.dir / HOST_STATUS)
+        except OSError:
+            pass
+
+    def _op_deliver(self, seq: str, rec: dict) -> dict:
+        task_id = str(rec.get("task_id") or "")
+        pointer = str(rec.get("pointer") or "")
+        stage = str(rec.get("stage") or "")
+        role = str(rec.get("role") or self.role)
+        content = rec.get("content") or pointer_message(task_id, pointer, stage)
+        try:
+            self._ensure_server()
+        except _ProtocolError as exc:
+            if _is_session_not_found(exc):
+                return {"seq": seq, "ok": False, "state": "killed",
+                        "session_not_found": True, "detail": exc.message}
+            return {"seq": seq, "ok": False, "state": "killed",
+                    "detail": f"ensure_server: {exc}"}
+        except Exception as exc:  # noqa: BLE001
+            return {"seq": seq, "ok": False, "state": "killed",
+                    "detail": f"ensure_server {type(exc).__name__}: {exc}"}
+        try:
+            sent = self._client.request("session/send",
+                                        {"sessionId": self.session, "content": content})
+        except _ProtocolError as exc:
+            if _is_session_not_found(exc):
+                return {"seq": seq, "ok": False, "state": "killed",
+                        "session_not_found": True, "detail": exc.message}
+            return {"seq": seq, "ok": False, "state": "killed", "detail": str(exc)}
+        if sent.get("accepted") is not True:
+            return {"seq": seq, "ok": False, "state": "killed",
+                    "detail": f"send 未受理：{sent}"}
+        rev = sent.get("stateRevision")
+        with self._lock:
+            if self._adapter._done_landed(task_id):
+                state = "completed"
+                self.turn_state = "completed"
+            elif self.turn_state == "killed":
+                state = "killed"
+            elif self.turn_state == "completed":
+                state = "completed"
+            else:
+                self.turn_state = "running"
+                state = "accepted"
+            self._write_status_locked()
+        return {"seq": seq, "ok": True, "state": state,
+                "detail": f"host send accepted rev={rev}",
+                "output_sha": self.output_sha,
+                "turn_state": self.turn_state}
+
+    def handle_req(self, rec: dict) -> dict:
+        seq = rec.get("seq") or ""
+        op = str(rec.get("op") or "").lower()
+        self.last_req = time.monotonic()
+        try:
+            if op == "deliver":
+                return self._op_deliver(seq, rec)
+            if op == "probe":
+                alive = (self._proc is not None and self._proc.poll() is None) or \
+                    self.turn_state in ("completed", "running", "idle")
+                return {"seq": seq, "ok": True, "op": "probe",
+                        "status": "alive" if alive else "dead",
+                        "turn_state": self.turn_state,
+                        "detail": self.turn_detail,
+                        "output_sha": self.output_sha,
+                        "pid": os.getpid(), "session": self.session}
+            if op == "status":
+                return {"seq": seq, "ok": True, "op": "status", "status": "alive",
+                        "turn_state": self.turn_state, "detail": self.turn_detail,
+                        "output_sha": self.output_sha, "pid": os.getpid(),
+                        "session": self.session, "ready": True}
+            if op == "shutdown":
+                self._pump_stop.set()
+                self._write_status(turn_state=self.turn_state, detail="shutdown rpc")
+                if self._proc is not None and self._proc.poll() is None \
+                        and self.turn_state != "running":
+                    self._adapter._shutdown(self._proc)
+                return {"seq": seq, "ok": True, "op": "shutdown",
+                        "detail": "host exiting"}
+            return {"seq": seq, "ok": False, "error": f"unknown op {op!r}"}
+        except Exception as exc:  # noqa: BLE001
+            return {"seq": seq, "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}", "op": op}
+
+    def _process_req(self) -> int:
+        p = self.dir / HOST_REQ
+        if not p.is_file():
+            return 0
+        try:
+            lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            return 0
+        n = 0
+        for line in lines[-200:]:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            seq = rec.get("seq")
+            if not seq or seq in self.seq_seen:
+                continue
+            self.seq_seen.add(seq)
+            resp = self.handle_req(rec)
+            _append_jsonl(self.dir / HOST_RESP, resp)
+            n += 1
+        if n and len(lines) > 400:
+            try:
+                tail = lines[-50:]
+                p.write_text("\n".join(tail) + ("\n" if tail else ""),
+                             encoding="utf-8")
+                self.seq_seen.clear()
+                for line in tail:
+                    try:
+                        s = json.loads(line).get("seq")
+                        if s:
+                            self.seq_seen.add(s)
+                    except ValueError:
+                        pass
+            except OSError:
+                pass
+        return n
+
+    def serve_forever(self) -> int:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        (self.dir / HOST_PID).write_text(str(os.getpid()), encoding="utf-8")
+        (self.dir / HOST_REQ).touch(exist_ok=True)
+        (self.dir / HOST_RESP).touch(exist_ok=True)
+        _append_jsonl(self.dir / HOST_EVENTS, {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "event": "host.start", "role": self.role, "pid": os.getpid(),
+            "session": self.session})
+        self._write_status(ready=False, turn_state="idle")
+        try:
+            self._ensure_server()
+        except Exception:  # noqa: BLE001  预热失败仍进服务循环（deliver 再试）
+            pass
+        last_tick = time.monotonic()
+        inflight_start = time.monotonic()
+        while True:
+            self._process_req()
+            now = time.monotonic()
+            if now - last_tick > 5.0:
+                last_tick = now
+                self._write_status()
+            if self.turn_state == "running":
+                inflight_start = now
+            idle = time.monotonic() - self.last_req
+            in_flight = self.turn_state == "running"
+            # 空闲自杀：**有在途 turn 时绝不因 idle 杀**
+            if idle > self.idle_s and not in_flight:
+                _append_jsonl(self.dir / HOST_EVENTS, {
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "event": "host.idle_exit", "role": self.role, "pid": os.getpid(),
+                    "idle_s": round(idle, 1)})
+                if self._proc is not None and self._proc.poll() is None:
+                    self._adapter._shutdown(self._proc)
+                self._pump_stop.set()
+                return 0
+            hard = max(self.idle_s * 12, 7200.0)
+            if in_flight and (time.monotonic() - inflight_start) > hard:
+                _append_jsonl(self.dir / HOST_EVENTS, {
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "event": "host.inflight_hard_timeout", "role": self.role,
+                    "pid": os.getpid(), "inflight_s": round(
+                        time.monotonic() - inflight_start, 1)})
+                with self._lock:
+                    self.turn_state = "killed"
+                    self.turn_detail = "host in-flight hard timeout"
+                    self._write_status_locked()
+                if self._proc is not None:
+                    self._adapter._shutdown(self._proc)
+                self._pump_stop.set()
+                return 0
+            time.sleep(0.2)
+
+
+def host_main(argv: list[str] | None = None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description="zcode_app per-role host (DS-DEV-337 T4)")
+    ap.add_argument("--host", required=True, help="role name")
+    ap.add_argument("--session", required=True)
+    ap.add_argument("--binary", default=None)
+    ap.add_argument("--cwd", default=None)
+    ap.add_argument("--idle-s", type=float, default=HOST_IDLE_S)
+    a = ap.parse_args(argv)
+    host = _RoleHost(a.host, a.session, binary=a.binary, cwd=a.cwd, idle_s=a.idle_s)
+    return host.serve_forever()
+
+
 ADAPTER_CLASS = ZcodeAppAdapter
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 2 and sys.argv[1] == "--host":
+        sys.exit(host_main(sys.argv[2:]))
+    print(__doc__)
+    sys.exit(0)

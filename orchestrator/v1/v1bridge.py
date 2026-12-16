@@ -8,8 +8,11 @@ SafeWriteError + state/violations.jsonl 留痕。原型 zcode_bridge.py 的「br
 行为**不继承**（proto 只读参考，E5 对照）。
 
 校验项（派单 §一.2，全部不过即拒收，不补写、不生成占位）：
-  1. 存在性：sessions/<期望角色>/DONE_<单号>.md
-  2. 单号一致：文件名段 == front-matter.task_id == 任务.task_id
+  1. 存在性：sessions/<期望角色>/DONE_<单号>.md；未命中则双路径回退（DS-DEV-337 T3）：
+     扫本阶段目录 `DONE_*.md`，按 front-matter.task_id（或标题/正文）解析归属——
+     命名不符但内容可证 → **接收并记 warning**，同时经 orchestrator.alarm 写
+     `state/alarm.jsonl` 的 `naming_drift` 告警（不静默、不拒收）
+  2. 单号一致：内容可证即可；文件名段 ≠ 单号 → 记 naming_drift（不再单独拒收）
   3. 角色自证：front-matter.role == 所在目录名 == 本阶段期望角色
   4. mtime 时序：DONE mtime >= PENDING 落盘登记时刻；无登记 → 不可证 → 拒收
      （原型保留行为：role 自证不符必拒——错投目录/错署名统一 receipt_rejected）
@@ -70,26 +73,59 @@ def _move_keep(src: Path, dest_dir: Path) -> Path:
     return dst
 
 
-def locate(task: dict, stage: str) -> tuple[Path | None, str | None]:
-    """返回 (本阶段目录 DONE 路径|None, 错投目录名|None)。"""
+def _content_task_id(path: Path) -> str | None:
+    """从 DONE 文件内容解析归属单号（front-matter.task_id 优先，其次标题/正文）。
+
+    DS-DEV-337 T3 双路径回退用：命名不符时按内容认单号；解析失败 → None。"""
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    tid = str(parse_front(text).get("task_id") or "").strip()
+    if tid:
+        return tid
+    head = "\n".join(text.splitlines()[:12])
+    m = re.search(r"\b(?:DS|SL)-[A-Z]{2,4}-\d{2,5}(?:-[A-Z])?\b", head)
+    return m.group(0) if m else None
+
+
+def locate(task: dict, stage: str) -> tuple[Path | None, str | None, list[str]]:
+    """返回 (本阶段目录 DONE 路径|None, 错投目录名|None, naming_drift 告警列表)。
+
+    双路径（DS-DEV-337 T3）：
+      1) 精确名 `sessions/<期望角色>/DONE_<单号>.md` → 无 drift；
+      2) 期望目录内其它 `DONE_*.md` 且内容可证归属本单号 → 接收并记 naming_drift；
+      3) 仍无 → 错投他目录的精确名（保留原 E3 行为）；他目录仅接受精确名——
+         目录错位是权属问题，命名漂移只是格式问题，二者不混判。"""
+    tid = task["task_id"]
     exp = expected_role(task, stage)
-    mine = SESSIONS / exp / f"DONE_{task['task_id']}.md"
-    if mine.exists():
-        return mine, None
+    exact = SESSIONS / exp / f"DONE_{tid}.md"
+    if exact.exists():
+        return exact, None, []
+    drift: list[str] = []
+    mine = SESSIONS / exp
+    if mine.is_dir():
+        for p in sorted(mine.glob("DONE_*.md")):
+            if p.is_file() and _content_task_id(p) == tid:
+                drift.append(f"naming_drift: 期望 DONE_{tid}.md，实际收 {p.name}（内容可证归属）")
+                return p, None, drift
     for d in sorted(SESSIONS.iterdir()) if SESSIONS.is_dir() else []:
-        if d.is_dir() and d.name != exp and (d / f"DONE_{task['task_id']}.md").exists():
-            return d / f"DONE_{task['task_id']}.md", d.name
-    return None, None
+        if d.is_dir() and d.name != exp and (d / f"DONE_{tid}.md").exists():
+            return d / f"DONE_{tid}.md", d.name, drift
+    return None, None, drift
 
 
 def validate(task: dict, done: Path, stage: str,
              pending_epoch: float | None) -> tuple[bool, list[str], dict]:
     reasons: list[str] = []
     exp = expected_role(task, stage)
-    name_id = done.stem.removeprefix("DONE_")
-    if name_id != task["task_id"]:
-        reasons.append(f"单号不符：文件名段 {name_id} ≠ {task['task_id']}")
     fm = parse_front(done.read_text(encoding="utf-8"))
+    # DS-DEV-337 T3：单号一致性以 **内容** 为准；文件名段漂移记 warning（不拒收），
+    # 由 locate 的 naming_drift 通道告警；front-matter 与任务号不符仍拒（内容不可证）。
+    name_id = done.stem.removeprefix("DONE_")
+    if name_id != task["task_id"] and fm.get("task_id") == task["task_id"]:
+        reasons.append(f"naming_drift: 文件名段 {name_id} ≠ {task['task_id']}"
+                       "（front-matter 可证归属 → 接收+告警，不拒收）")
     if fm.get("task_id") != task["task_id"]:
         reasons.append(f"front-matter task_id 不符/缺失：{fm.get('task_id')!r}")
     if done.parent.name != exp:
@@ -102,19 +138,21 @@ def validate(task: dict, done: Path, stage: str,
         reasons.append("mtime 早于 PENDING 投递时刻（时序倒挂）→ 拒收")
     meta = {"task_id": task["task_id"], "stage": stage, "role_dir": done.parent.name,
             "fm_role": fm.get("role"), "fm": fm,
+            "warnings": [r for r in reasons if r.startswith("naming_drift:")],
             "done_mtime": datetime.fromtimestamp(done.stat().st_mtime,
                        timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-    return (not reasons), reasons, meta
+    return (not [r for r in reasons if not r.startswith("naming_drift:")]), reasons, meta
 
 
 def collect(task: dict) -> tuple[str, dict]:
     """收取一张 DONE：none | rejected | accepted。绝不写 DONE 内容。"""
     stage = task["state"]
-    done, mis_dir = locate(task, stage)
+    done, mis_dir, drifts = locate(task, stage)
     if done is None:
         return "none", {}
     pending_epoch = (task.get("pending_at") or {}).get(stage)
     ok, reasons, meta = validate(task, done, stage, pending_epoch)
+    meta.setdefault("warnings", []).extend(drifts)
     if not ok:
         dst = _move_keep(done, TASKS / "rejected")
         rec = {"at": now_iso(), "task": task["task_id"], "stage": stage,
@@ -132,4 +170,13 @@ def collect(task: dict) -> tuple[str, dict]:
     key = f"{task['task_id']}__{stage}"
     v1_write(f"state/done_inbox/{key}.json",
              json.dumps(rec, ensure_ascii=False, indent=2) + "\n")
+    # DS-DEV-337 T3：不合规命名**接收**，同时经 orchestrator.alarm 写 naming_drift 告警
+    warns = meta.get("warnings") or []
+    if warns:
+        rec["naming_drift"] = list(warns)
+        try:
+            import orchestrator as orch  # 复用既有告警通道（§五：不直写 alarm.jsonl）
+            orch.alarm(task["task_id"], list(warns))
+        except Exception:  # noqa: BLE001  告警旁路不得影响收取主路径
+            pass
     return "accepted", rec

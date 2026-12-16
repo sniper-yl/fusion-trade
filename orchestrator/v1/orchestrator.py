@@ -769,15 +769,52 @@ def cmd_sign(a) -> int:
 
 def cmd_board(_a) -> int:
     print("== 待办牌（v1·真单号·DONE 只校验） ==")
+    # DS-DEV-337 T5：esc 按 **未解除 episode** 计数（cleared_on_progress 覆盖后归零）。
+    # 读当前 STATE/escalations.jsonl（夹具重定向 STATE 仍生效），与 supervise.digest 同口径。
     esc: dict[str, int] = {}
     ep = STATE / "escalations.jsonl"
-    for line in ep.read_text(encoding="utf-8").splitlines() if ep.exists() else []:
-        try:
-            _t = json.loads(line).get("task_id")
-        except ValueError:
-            continue
-        if isinstance(_t, str):
-            esc[_t] = esc.get(_t, 0) + 1
+    rows: list[dict] = []
+    if ep.exists():
+        for line in ep.read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(line)
+                if isinstance(r, dict):
+                    rows.append(r)
+            except ValueError:
+                continue
+    try:
+        import supervise as sup
+        rep = sup.digest(rows)
+        for m in rep.get("open") or []:
+            tid = m.get("task_id")
+            if isinstance(tid, str):
+                esc[tid] = esc.get(tid, 0) + 1
+    except Exception:  # noqa: BLE001  board 不得因 digest 模块异常挂掉
+        opened: dict[str, dict] = {}
+        cleared: dict[str, str] = {}
+        for r in rows:
+            tid = r.get("task_id")
+            if not isinstance(tid, str):
+                continue
+            ev = str(r.get("event") or r.get("type") or "").lower()
+            if not ev and r.get("task_id") and r.get("reason") and (
+                    "wakes" in r or r.get("stage")):
+                ev = "escalated"  # 旧行兼容
+            epk = str(r.get("episode") or f"{tid}|{r.get('stage')}")
+            at = str(r.get("at") or "")
+            if ev == "escalated":
+                opened.setdefault(epk, {"tid": tid, "at": ""})
+                if at >= opened[epk]["at"]:
+                    opened[epk] = {"tid": tid, "at": at}
+            elif ev in ("cleared_on_progress", "resolved"):
+                prev = cleared.get(epk) or ""
+                if at >= prev:
+                    cleared[epk] = at
+        for epk, v in opened.items():
+            if cleared.get(epk, "") >= v.get("at", ""):
+                continue
+            tid = v["tid"]
+            esc[tid] = esc.get(tid, 0) + 1
     for task in iter_tasks():
         tid = task["task_id"]
         lc = task.get("last_check") or {}

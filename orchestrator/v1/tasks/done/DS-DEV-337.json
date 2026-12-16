@@ -1,0 +1,127 @@
+{
+  "task_id": "DS-DEV-337",
+  "index_row": 662,
+  "role": "DEV",
+  "line": "DS",
+  "title": "全自动流转剩余需求收口（G1–G8）",
+  "state": "done",
+  "created_at": "2026-12-16T03:47:06Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-16T03:47:06Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-16T03:49:20Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-16T05:10:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-16T05:25:33Z",
+      "who": "pm",
+      "reason": "三读一核不一致：①交付件与 DONE 回执声明 patch SHA256=f8b2684e… 与实测落地 patch SHA256=a3f85a9b… 不符（MD5 9cbe6f6b… 三方一致、git apply --check rc=0 通过，判为算错对象非内容篡改，但声明值必须更正）；②台账缺 dev 交付回合（## 回合 DEV-…337 无记录）。退回 dev 补齐后重新交付。",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T05:45:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-16T06:40:43Z",
+      "who": "pm",
+      "reason": "粗评 J1 判据失真（时钟条件性真）：全量 247 OK×3 依赖 test_delivery_watch 夹具 t0=2026-12-16 00:00 UTC + 6h 判龄（336 遗留日期炸弹），真实时钟越 14:00 CST 必现 11F+1E；交付时点 13:37 属实、受理时点已失真。退回更正交付件 L61/L71/L149/L159 与 DONE 回执 tests 字段口径；时钟炸弹另立 DS-DEV-338 处置",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T07:20:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-16T07:35:43Z",
+      "who": "pm",
+      "reason": "受理 E5 不过：交付件缺 06-协议格式 §七 三个必答字段（数据口径声明/指标来源声明/未成交记录），sign_gate.ACCEPT_REQUIRED_MARKERS 精确匹配零命中；实质核验已 PASS（SHA256 a3f85a9b 一致、1475301 apply --check rc=0、247 OK），仅需补三行声明，patch 不动",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T08:25:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-16T08:31:29Z",
+      "who": "pm",
+      "reason": "PM-1422 复签：PM-1421 E5 退回后补交付完成——交付件三必答三字面量字段就位，回执 DONE_DS-DEV-337（state/receipts 主件 16:25 更新）同口径，patch 零变化 MD5 9cbe6f6b/SHA256 a3f85a9b 复测一致；合入顺序 338 先 337 后",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-16T08:31:37Z",
+      "who": "pm",
+      "reason": "PM-1422 粗评 PASS（复用 PM-1421 实质核验：三读一核 PASS、patch 复测一致、apply --check rc=0；E5 形式缺口已补，实质零变化）→ 待复核，派 R11 DS-QA-313",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-16T08:35:02Z"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-16T09:05:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-16T09:31:01Z",
+      "who": "pm",
+      "reason": "PM-1425 结案评审：QA-313 R11 PASS 带注记（T4 per-role 宿主代码级+单测级证实，真实会话隔离实测不可行为注记非阻断；零夹带 338 确认；全量 247 OK + done_guard 12 OK）；338 先合入后本单落 02c4456 之上；QA 注记：12-22 观察期内手动 advance DS-DEV-336 走新宿主路径；scripts/commit_release+clean_done_inbox 启用时机 12-22 后另派",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-16T10:07:52Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-16T10:07:52Z",
+      "who": "pm",
+      "reason": "QA-313 R11 PASS（带注记，台账 QA-313 回合）+ Evidence Matrix PM-1425 补齐（E1 patch MD5 9cbe6f6b apply --check HEAD 树 / E2 合入态 247+12 全绿 / E3 QA-313 回执 / E4 T4 per-role 常驻宿主 _RoleHost / E5 dev 补交付回执）；合入顺序 337 后（叠于 338 之上）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-16T10:10:18Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797392960.4687655,
+    "dev": 1797406801.702632,
+    "test": 1797410102.7407215
+  },
+  "pm_step": null
+}

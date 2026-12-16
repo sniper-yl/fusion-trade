@@ -23,6 +23,7 @@ import inspect
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 import yaml  # 既有项目依赖
@@ -175,13 +176,141 @@ def _resolve_session(entry: dict, adapter_type: str, role: str,
     return False, None
 
 
+def _chain_probe_path() -> Path:
+    """探活结果缓存（只写 v1 state 白名单内）。"""
+    return Path(__file__).resolve().parents[1] / "state" / "chain_probe.json"
+
+
+def _read_chain_probe_cache() -> dict:
+    try:
+        obj = json.loads(_chain_probe_path().read_text(encoding="utf-8"))
+        return obj if isinstance(obj, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_chain_probe_cache(data: dict) -> None:
+    p = _chain_probe_path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n",
+                       encoding="utf-8")
+        tmp.replace(p)
+    except OSError:
+        pass
+
+
+def probe_session_alive(adapter: SessionAdapter, role: str, *,
+                        force: bool = False) -> tuple[str, str]:
+    """会话存活探活（DS-DEV-337 T8）。
+
+    status ∈ alive | needs_attention | dead | unknown。
+    优先宿主 hint（常驻宿主状态文件，避免每轮 cron 真起 app-server 子进程）；
+    否则 `adapter.probe`。异常一律 unknown 并留告警文本，**绝不**抛给推送面。
+    短 TTL 缓存 `state/chain_probe.json`（`FT_CHAIN_PROBE_TTL_S`，缺省 60s）。
+    """
+    name = getattr(adapter, "name", type(adapter).__name__)
+    key = f"{role}|{name}"
+    now = time.time()
+    try:
+        ttl = float(os.environ.get("FT_CHAIN_PROBE_TTL_S") or 60)
+    except ValueError:
+        ttl = 60.0
+    cache = _read_chain_probe_cache()
+    if not force:
+        hit = cache.get(key)
+        if isinstance(hit, dict) and (now - float(hit.get("ts") or 0)) <= ttl:
+            return str(hit.get("status") or "unknown"), str(hit.get("detail") or "cached")
+    status, detail = "unknown", ""
+    hint = getattr(adapter, "host_alive_hint", None)
+    if callable(hint):
+        try:
+            h = hint(role)
+            if isinstance(h, (tuple, list)) and h:
+                st0 = str(h[0] or "unknown")
+                if st0 in ("alive", "needs_attention", "dead"):
+                    status = st0
+                    detail = str(h[1] if len(h) > 1 else st0)
+            elif h is True:
+                status, detail = "alive", "host-hint"
+        except Exception as exc:  # noqa: BLE001
+            detail = f"host-hint:{type(exc).__name__}"
+    if status == "unknown":
+        try:
+            pr = adapter.probe(role)
+            status = str(getattr(pr, "status", "unknown") or "unknown")
+            detail = str(getattr(pr, "detail", "") or status)
+        except Exception as exc:  # noqa: BLE001
+            status, detail = "unknown", f"probe异常:{type(exc).__name__}"
+    cache[key] = {"ts": now, "status": status, "detail": (detail or "")[:240],
+                  "role": role, "adapter": name}
+    _write_chain_probe_cache(cache)
+    return status, detail
+
+
+def _filter_dead_chain(chain: list[SessionAdapter], role: str,
+                       warnings: list[str], *, force: bool = False,
+                       fallback_type: str | None = None
+                       ) -> list[SessionAdapter]:
+    """剔除探活 dead 的适配器；needs_attention/unknown 保留；链尾 fallback 永不剔。"""
+    fb = fallback_type or DEFAULT_FALLBACK
+    if not chain:
+        return [_fallback_adapter(warnings, fb)]
+    kept: list[SessionAdapter] = []
+    for a in chain:
+        aname = getattr(a, "name", type(a).__name__)
+        if aname == fb:
+            kept.append(a)
+            continue
+        try:
+            st, dtl = probe_session_alive(a, role, force=force)
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"session_probe_error: {role}/{aname} → {exc}")
+            kept.append(a)
+            continue
+        if st == "dead":
+            warnings.append(f"session_dead: {role}/{aname} → {dtl}")
+            continue
+        if st == "needs_attention":
+            warnings.append(f"session_attention: {role}/{aname} → {dtl}")
+        elif st == "unknown":
+            warnings.append(f"session_unknown: {role}/{aname} → {dtl}")
+        kept.append(a)
+    if not kept or getattr(kept[-1], "name", "") != fb:
+        kept.append(_make(fb, None, warnings))
+    return kept
+
+
+def _probe_requested(cfg, env_map, probe_alive: bool | None) -> bool:
+    """是否启用 T8 探活：显式参数 > env FT_PROBE_CHAIN > yaml probe_chain。"""
+    if probe_alive is not None:
+        return bool(probe_alive)
+    raw = None
+    try:
+        raw = (env_map or os.environ).get("FT_PROBE_CHAIN")
+    except AttributeError:
+        raw = os.environ.get("FT_PROBE_CHAIN")
+    if raw is None:
+        raw = os.environ.get("FT_PROBE_CHAIN")
+    if str(raw or "").strip().lower() in ("1", "true", "yes", "on"):
+        return True
+    if isinstance(cfg, dict) and cfg.get("probe_chain") is True:
+        return True
+    return False
+
+
 def load_chain(role: str, *,
                config_path: Path | str | None = None,
                runtime_path: Path | str | None = None,
-               env: dict[str, str] | None = None) -> tuple[list[SessionAdapter], list[str]]:
+               env: dict[str, str] | None = None,
+               probe_alive: bool | None = None,
+               force_probe: bool = False) -> tuple[list[SessionAdapter], list[str]]:
     """取角色推送链。永不抛异常；返回 (适配器列表, 告警文本列表)。
 
     链非空保证：任何失败路径末尾都有 fallback（默认 fs_queue）。
+    DS-DEV-337 T8：可选会话存活探活剔除 dead（默认关——避免 cron 每轮真 probe）。
+    开法：`probe_alive=True` / env `FT_PROBE_CHAIN=1` / yaml `probe_chain: true`。
     """
     warnings: list[str] = []
     env_map = os.environ if env is None else env
@@ -229,6 +358,11 @@ def load_chain(role: str, *,
                 chain.append(_fallback_adapter(warnings, fallback_type))
             if not chain:  # 理论上到不了（fallback 恒在），双保险
                 chain.append(_fallback_adapter(warnings))
+            # DS-DEV-337 T8：按需探活剔除 dead（链尾 fallback 仍保留）
+            if _probe_requested(cfg, env_map, probe_alive):
+                chain = _filter_dead_chain(
+                    chain, role, warnings, force=force_probe,
+                    fallback_type=fallback_type)
             return chain, warnings
         except Exception as exc:  # 结构性异常也不得抛给调用方（设计 §4.7）
             warnings.append(f"agents.yaml 处理异常（{type(exc).__name__}: {exc}）：落兜底链")

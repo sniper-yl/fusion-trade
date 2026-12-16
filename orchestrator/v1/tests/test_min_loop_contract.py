@@ -182,7 +182,8 @@ class TestMinLoop(MinLoopSandbox):
         # 执行方按真实契约落盘 DONE（front-matter + 晚于 PENDING）→ 必须推进到受理检查
         done = self.root / "sessions" / "dev" / "DONE_DS-DEV-901.md"
         done.write_text("---\ntask_id: DS-DEV-901\nrole: dev\n---\n# DONE\n", encoding="utf-8")
-        os.utime(done, None)
+        # mtime 严格晚于 pending_at 登记秒，避免贴边时钟误判 done_before_pending（DS-DEV-337 测试加固）
+        os.utime(done, (time.time() + 60, time.time() + 60))
         out2 = io.StringIO()
         with contextlib.redirect_stdout(out2):
             orchestrator.cmd_advance(argparse.Namespace(only="DS-DEV-901"))

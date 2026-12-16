@@ -377,15 +377,122 @@ class TestZcodeApp(_Tmp):
         self.assertLess(elapsed, 3.0, f"存活窗口未短路：{elapsed:.2f}s")
 
     def test_hold_after_delivery_max_is_bounded(self):
-        """最长存活不得超过 HOLD_AFTER_DELIVERY_MAX，不阻塞 cron 周期。"""
+        """DS-DEV-337 T4 口径修订：观察窗有上限，且**到点不得 terminate 在途回合**。
+
+        旧口径只测「≤20s」——那正是 PM-1416 投而不醒根因。新口径：
+          · 仍受上限约束（不拖死 cron）；
+          · 成功路径 detail 含「存活」；turn_state ∈ completed|pending|accepted；
+          · 自然终态假服务应 completed 收尸（marker 非 in-flight 也可）。
+        """
         marker = self.root / "app_marker.txt"
         with mock.patch.dict(os.environ, {"FT_FAKE_MARKER": str(marker)}):
             ad = self.make(mode="hold")
             t0 = time.monotonic()
-            ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
+            r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
             elapsed = time.monotonic() - t0
         self.assertLess(elapsed, ZcodeAppAdapter.HOLD_AFTER_DELIVERY_MAX + 2.0,
                         f"存活窗口超上限：{elapsed:.2f}s")
+        self.assertTrue(r.ok, r.detail)
+        self.assertIn("存活", r.detail)
+        self.assertIn(getattr(r, "turn_state", "completed"),
+                      ("completed", "pending", "accepted"), r.detail)
+
+    def test_r3_inflight_turn_not_terminated_on_window_expiry(self):
+        """§三-B R3 / T4：send 已受理、回合挂起超过观察窗、无 DONE →
+        不得 terminate 杀回合；返回 pending/accepted 并如实标注不 terminate。"""
+        slow = self.root / "slow_app.py"
+        slow.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, sys, time\n"
+            "def respond(mid, result):\n"
+            "    sys.stdout.write(json.dumps({'id': mid, 'result': result}) + chr(10))"
+            "; sys.stdout.flush()\n"
+            "def notify(params):\n"
+            "    sys.stdout.write(json.dumps({'method': 'session/stateUpdated', "
+            "'params': params}) + chr(10)); sys.stdout.flush()\n"
+            "while True:\n"
+            "    line = sys.stdin.readline()\n"
+            "    if not line: break\n"
+            "    line = line.strip()\n"
+            "    if not line: continue\n"
+            "    try: obj = json.loads(line)\n"
+            "    except json.JSONDecodeError: continue\n"
+            "    if not isinstance(obj, dict): continue\n"
+            "    rid, method = obj.get('id'), obj.get('method', '')\n"
+            "    params = obj.get('params') or {}\n"
+            "    if rid is None: continue\n"
+            "    if method == 'session/resume':\n"
+            "        respond(rid, {'ok': True, 'resumed': True})\n"
+            "    elif method == 'session/send':\n"
+            "        notify({'phase': 'turn.started', 'sessionId': params.get('sessionId')})\n"
+            "        respond(rid, {'accepted': True, 'sessionId': params.get('sessionId'),"
+            " 'stateRevision': 9})\n"
+            "        time.sleep(120)\n"
+            "        break\n"
+            "    else:\n"
+            "        respond(rid, {})\n",
+            encoding="utf-8")
+        with mock.patch.dict(os.environ, {
+                "FT_ZCODE_APP_SERVER_CMD": f"{sys.executable} {slow}",
+                "FT_ZCODE_HOLD_S": "1",
+                "FT_ZCODE_MODE": "inline"}):
+            ad = ZcodeAppAdapter(session="sess_slow")
+            t0 = time.monotonic()
+            r = ad.deliver("dev", "DS-DEV-SLOW", "/abs/x.md", "dev")
+            elapsed = time.monotonic() - t0
+        self.assertTrue(r.ok, r.detail)
+        self.assertLess(elapsed, 6.0, f"观察窗失控：{elapsed:.1f}s")
+        state = getattr(r, "turn_state", "")
+        self.assertIn(state, ("pending", "accepted"), r.detail)
+        self.assertIn("不 terminate", r.detail)
+        self.assertNotEqual(state, "killed")
+
+    def test_t4_output_sha_fingerprint_on_agent_message(self):
+        """T4/§六 E4：短观察采到 agent_message → DeliveryResult.output_sha + detail 指纹。"""
+        fp = self.root / "fp_app.py"
+        fp.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, sys\n"
+            "def respond(mid, result):\n"
+            "    sys.stdout.write(json.dumps({'id': mid, 'result': result}) + chr(10))"
+            "; sys.stdout.flush()\n"
+            "def notify(params):\n"
+            "    sys.stdout.write(json.dumps({'method': 'session/stateUpdated', "
+            "'params': params}) + chr(10)); sys.stdout.flush()\n"
+            "while True:\n"
+            "    line = sys.stdin.readline()\n"
+            "    if not line: break\n"
+            "    line = line.strip()\n"
+            "    if not line: continue\n"
+            "    try: obj = json.loads(line)\n"
+            "    except json.JSONDecodeError: continue\n"
+            "    if not isinstance(obj, dict): continue\n"
+            "    rid, method = obj.get('id'), obj.get('method', '')\n"
+            "    params = obj.get('params') or {}\n"
+            "    if rid is None: continue\n"
+            "    if method == 'session/resume':\n"
+            "        respond(rid, {'ok': True})\n"
+            "    elif method == 'session/send':\n"
+            "        respond(rid, {'accepted': True, 'sessionId': params.get('sessionId'),"
+            " 'stateRevision': 3})\n"
+            "        notify({'kind': 'agent_message', 'text': 'hello deliver fingerprint'})\n"
+            "        notify({'phase': 'turn.completed'})\n"
+            "        break\n"
+            "    else:\n"
+            "        respond(rid, {})\n",
+            encoding="utf-8")
+        with mock.patch.dict(os.environ, {
+                "FT_ZCODE_APP_SERVER_CMD": f"{sys.executable} {fp}",
+                "FT_ZCODE_HOLD_S": "3",
+                "FT_ZCODE_MODE": "inline"}):
+            ad = ZcodeAppAdapter(session="sess_fp")
+            r = ad.deliver("dev", "DS-DEV-FP", "/abs/x.md", "dev")
+        self.assertTrue(r.ok, r.detail)
+        self.assertEqual(getattr(r, "turn_state", ""), "completed", r.detail)
+        sha = getattr(r, "output_sha", "")
+        self.assertTrue(len(sha) >= 8 and all(c in "0123456789abcdef" for c in sha),
+                        f"bad sha {sha!r}")
+        self.assertIn("output_sha", r.detail)
 
     def test_no_session_or_binary_permanent(self):
         ad = ZcodeAppAdapter(session=None, timeout=2, cwd=self.root)

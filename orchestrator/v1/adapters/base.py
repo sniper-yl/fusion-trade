@@ -23,6 +23,13 @@ class DeliveryResult:
     channel: str            # 实际使用的通道名
     detail: str = ""        # 失败原因 / 通道回执
     retryable: bool = True  # False → 立即换下一个适配器，不重试本通道
+    # DS-DEV-337 T4：投递后回合三态。空串=旧通道未上报回合态，调用方仍按 ok 计 delivered。
+    #   accepted  = 已受理、回合仍在途（不得因窗口到点而 terminate）
+    #   completed = 观察到回合终态 / DONE 已落盘
+    #   killed    = 回合被打断或异常退出且无产出（wakeup 记 turn_killed，**不计 delivered**）
+    #   pending   = 短观察后仍无终态（inline 下随投递进程收尾）
+    turn_state: str = ""
+    output_sha: str = ""    # 可选：短观察采到的回合文本/产出指纹
 
 
 @dataclass

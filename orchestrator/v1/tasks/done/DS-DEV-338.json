@@ -1,0 +1,125 @@
+{
+  "task_id": "DS-DEV-338",
+  "index_row": 663,
+  "role": "DEV",
+  "line": "DS",
+  "title": "test_delivery_watch 日期炸弹修复（夹具真实时钟依赖消除）",
+  "state": "done",
+  "created_at": "2026-12-16T06:46:11Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-16T06:46:11Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-16T06:50:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-16T07:28:23Z"
+    },
+    {
+      "event": "pm_fix_pending_at[dev]",
+      "to": "dev",
+      "at": "2026-12-16T07:36:00Z",
+      "note": "PM-1421 定向补救（先例 PM-1408）：14:50:02 骨架在 check 态向 sessions/dev/ 投 PENDING，dev 15:08:25 交付 DONE；PM 补推索引 15:28 check→dev 时该文件被重写并登记 pending_at.dev=1797406201.661(15:30:01)，使 DONE 被判时序倒挂误拒。现按真实投递时刻 pending_at.check=1797403802.585(14:50:02) 更正；DONE 内容已经 PM 独立复验（哈希/apply/247 OK），非伪造"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T07:31:05Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-16T07:32:06Z",
+      "who": "pm",
+      "reason": "受理 PASS：patch 88d4b3da/34c930cf 实测与声明一致、02c4456 apply --check rc=0、338+337 同树全量 247 OK（过炸弹点）+隔离17+done_guard12、仅1文件44+/18−与337零交集；观察项 R5 字面口径留 DS-QA-314 判",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T07:33:45Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-16T07:34:12Z",
+      "who": "pm",
+      "reason": "受理 PASS：patch MD5 88d4b3da/SHA256 34c930cf 实测与声明一致、02c4456 独立树 apply --check rc=0、338+337 同树全量 247 OK(15:23 CST 过炸弹点)+隔离17+done_guard12、仅1文件44+/18- 与337零交集、生产 delivery_watch.py 零改动；观察项 R5 字面口径留 DS-QA-314 判",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T08:30:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-16T08:31:26Z",
+      "who": "pm",
+      "reason": "PM-1422 复签：PM-1421 E5 退回后补交付完成——交付件三必答三字面量字段（数据口径声明/指标来源声明/未成交记录）就位，回执 DONE_DS-DEV-338.md 同口径，patch 零变化 MD5 88d4b3da/SHA256 34c930cf 复测一致；合入顺序 338 先 337 后",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-16T08:31:37Z",
+      "who": "pm",
+      "reason": "PM-1422 粗评 PASS（复用 PM-1421 实质核验：三读一核 PASS、patch MD5/SHA256 复测一致、git apply --check rc=0；E5 形式缺口已补，实质零变化）→ 待复核，派 R11 DS-QA-314",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-16T08:35:03Z"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-16T09:05:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-16T09:31:01Z",
+      "who": "pm",
+      "reason": "PM-1425 结案评审：QA-314 R11 PASS（17/17 稳定绿、全量 224 OK、零生产代码、夹具等价性确认）；合入顺序 338 先（基线 02c4456）→ 337 后；合入后全量 247 OK 复验；§六.3 回执落点口径笔误随结案更正",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-16T10:06:46Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-16T10:07:44Z",
+      "who": "pm",
+      "reason": "QA-314 R11 PASS（台账 QA-314 回合）+ Evidence Matrix PM-1425 补齐（E1 patch apply --check HEAD 树 / E2 合入态 247+12 全绿 / E3 QA-314 回执 / E4 日期炸弹收口 19/19 now= / E5 dev 补交付回执）；合入顺序 338 先",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-16T10:10:18Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797403802.58537,
+    "dev": 1797406502.008137,
+    "test": 1797410103.024212
+  },
+  "pm_step": null
+}
