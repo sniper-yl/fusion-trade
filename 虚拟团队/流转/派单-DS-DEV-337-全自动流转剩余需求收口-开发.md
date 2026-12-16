@@ -6,7 +6,7 @@
 > **优先级**：P1　**R11 适用**：是（代码改动 + 告警/计数判据裁定，不属纯文档单）
 > **基线**：`1475301`（DS-DEV-336 结案后 HEAD）　**派单时间**：2026-12-16
 > **前置依赖**：DS-DEV-330（#655 结案，M1–M5 适配层）、DS-DEV-334（#659 投递可触发）、DS-DEV-336（#661 结案，兜底告警）
-> **预取 R11**：DS-QA-313（台账/流转真实最高为 DS-QA-312，313 空闲已核）　**预取结案编号**：PM-1417（派单回合 PM-1415、派单后实测修正回合 PM-1416 已占 1416，只增不复用故顺延）
+> **预取 R11**：DS-QA-313（台账/流转真实最高为 DS-QA-312，313 空闲已核）　**预取结案编号**：PM-1418（PM-1416 实测修正、PM-1417 范围修正已占 1416/1417，只增不复用故顺延）
 
 ---
 
@@ -56,7 +56,7 @@
 | T1 | `_successes` 阶段切换时清零；推进即清除 `escalations.jsonl` 同（单号,阶段）升级记录 | G1-a, G1-b |
 | T2 | 退避计数与升级计数分离（`backoff exhausted` ≠ 角色不响应） | G1-c |
 | T3 | `collect()` 双路径回退：先 `DONE_<task_id>.md`，未找到则扫 `sessions/<role>/DONE_*.md` 按内容解析 task_id；不合规命名记 warning 并接收、同时写 `naming_drift` 告警 | G2 |
-| T4 | **`_hold_after_delivery` 打断在途回合（本轮实测新证，最高优先）**：`HOLD_AFTER_DELIVERY_MAX=20s` 到点即由调用方 terminate app-server → 回合以 `ZCode Protocol owner disconnected` 被杀、`text_len=0`。真实开发单需数分钟，20s 上限在结构上保证打断。改为「产出落盘（DONE 出现）或回合终态」才收尸，未达成不得 terminate；并把投递结果细分三态 `accepted / turn.completed / turn.killed`，`turn.killed` 不得计为 `delivered` | G3 |
+| T4 | **`_hold_after_delivery` 打断在途回合（本轮实测新证，最高优先）**：`HOLD_AFTER_DELIVERY_MAX=20s` 到点即由调用方 terminate app-server → 回合以 `ZCode Protocol owner disconnected` 被杀、`text_len=0`。真实开发单需数分钟，20s 上限在结构上保证打断。改为「产出落盘（DONE 出现）或回合终态」才收尸，未达成不得 terminate；**但不得靠加长 `deliver()` 等待达成**——那会阻塞 cron 并违反既有不变量；正确解法是把执行宿主与 deliver() 解耦（per-role 常驻/detached app-server：deliver() 投完即返回、不 terminate，回合由常驻宿主跑到完成）；投递结果细分三态 `accepted / turn.completed / turn.killed`，`turn.killed` 不得计为 `delivered`；并同步修订 `test_hold_after_delivery_max_is_bounded` 口径（断言「不杀在途回合」而非「≤20s」） | G3 |
 | T5 | `supervisor` 角色按 `digest_sec=10800` 消费 `escalations.jsonl` 汇总写 `state/alarm.jsonl`；`board` 显示 `esc=N` | G4 |
 | T6 | `scripts/commit_release.py`：读 `state/done_inbox/<tid>__<stage>.json` 四字段锁定表，显式 `git add` 点名（**禁 `git add .`/`-A`**），生成带编号 commit message，`git push`；提交判据仍人工拍板 | G5 |
 | T7 | `loader.load_chain` 存活探活：目标会话无 live rollout 时自动落 `fs_queue` 并写 `session_dead` 告警，advance 不中断；探活判据用 **产出态**（rollout 存在 + 可 resume），不用进程态 | G7 |
@@ -74,7 +74,7 @@
 - 新增适配器（Trae / DeepSeek harness）——适配器契约已固化为 `adapters/base.py` 接口，新增只需实现接口 + 改 `agents.yaml`，属配置变更；
 - 策略线全自动（SL-*）——守门人线，PM 不越线；
 - `data/` 入库链（dsde155）——与任务流转无关；
-- 常驻 app-server 保活——336 已实证冷起可行，属运维优化；
+- ~~常驻 app-server 保活，属运维优化~~ **PM-1417 撤回本条排除**：实测证明「不杀在途回合」与「不阻塞 cron 周期」无法靠加长等待同时满足（`test_hold_after_delivery_max_is_bounded` 已把 20s 上限锁成不变量），唯一自洽解是让执行宿主脱离 `deliver()` 存活 → 常驻/detached 并入 T4，属本单核心而非范围外；
 - 第三套复权口径 / `adj_factor` 缺口——红线 R11 禁止引入第三套复权口径。
 
 ---
@@ -212,8 +212,8 @@
 ### ② 预取编号
 | 项 | 内容 |
 |---|---|
-| 本线当前最大号 | PM-1416（派单 PM-1415 + 派单后实测修正 PM-1416） |
-| 预取结案编号 | PM-1417（漂移则重算并说明；只增不复用） |
+| 本线当前最大号 | PM-1417（派单 PM-1415 + 实测修正 PM-1416 + T4 范围修正 PM-1417） |
+| 预取结案编号 | PM-1418（漂移则重算并说明；只增不复用） |
 | R11 预取 | DS-QA-313（流转目录真实最高 DS-QA-312，313 已核实空闲） |
 | 锁定时点 | 2026-12-16 |
 
