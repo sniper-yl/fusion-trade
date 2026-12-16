@@ -1,0 +1,545 @@
+diff --git a/orchestrator/v1/delivery_watch.py b/orchestrator/v1/delivery_watch.py
+new file mode 100644
+index 0000000..233ad83
+--- /dev/null
++++ b/orchestrator/v1/delivery_watch.py
+@@ -0,0 +1,270 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · delivery_watch.py —— 投递失败兜底告警旁路（DS-DEV-336）
++
++**只读 `state/wakeup.jsonl`**，判定「同一 `(task_id, stage, role)` 连续 N 轮无
++`delivered`」→ 复用既有告警通道 `orchestrator.alarm()` 写 `state/alarm.jsonl`。
++既有 `~/.orca/wb-sign-notify/alarm_notify.py`（每 5 分钟 cron）会把 alarm.jsonl 新增
++条目推给 PM 会话——**本模块不外发、不新造通道、不改投递主路径**，纯旁路。
++
++## 为什么是「连续 N 轮无 delivered」而不是错误率窗口 / 退避耗尽（05 §九）
++
++- 业界同型口径：Kubernetes 探针 `failureThreshold`「fails N times **in a row**」
++  **默认即 3**（`successThreshold` 默认 1，恢复即清）——与本场景同构：低频、
++  单次、串行重试的投递，关心的是「这条单子连续没送出去」，不是流量比例。
++  错误率窗口（SRE burn-rate 一族）面向高 QPS 请求流，这里每 5 分钟才 1 个样本，
++  窗口无统计意义。
++- 退避耗尽（backoff exhausted）在本项目**不是失败信号**：`wakeup.py` 的
++  `skipped/backoff` 只在**上一轮已 delivered** 时产生，属正常限速。实测
++  `state/wakeup.jsonl` 91 条里 68 条（74.7%）是 `skipped/backoff`——若把它计入
++  「无 delivered」，几乎每张在办单都会在 15 分钟内误报。
++- 本仓既有幂等惯例：`wakeup.escalate()` 靠 `_already_escalated()` 扫历史日志实现
++  「同单同阶段同原因只报一次」；`alarm_notify.py` v2 的注释记录了「按
++  (task, 首因) 内容去重」的轰炸教训。本模块沿用同一手法（扫 alarm.jsonl 去重），
++  **不新增状态文件**。
++
++## 判定口径（可复核）
++
++计数事件（视为「一轮没送出去」）：
++  - `event=failed`（链全失败 / 适配器异常）
++  - `event=skipped` 且 `reason ∈ {no_adapter, no_role}`（**送不出去**：无可用适配器 / 角色解析失败）
++中性事件（既不计数也不清零，直接忽略）：
++  - `skipped/backoff`（正常限速）、`skipped/drift`（漂移走人工裁决，非投递失败）、
++    `skipped/not_push_type`（该阶段本就无需投递）、`skipped/dry_run`（演练）、`escalated`
++清零事件：`event=delivered`
++
++连续计数 ≥ N（默认 3）→ 触发；**同一 stall 片段只告警一次**（片段以该轮首条计数
++事件的 `at` 为身份）；出现 `delivered` 后片段结束，之后的新片段可再次告警。
++
++用法：
++    python3 delivery_watch.py                # 扫一轮，按需告警（rc=0 无新告警 / rc=10 有新告警）
++    python3 delivery_watch.py --n 3 --dry-run  # 只报告不落盘
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import sys
++from datetime import datetime, timezone
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++import safeio  # noqa: E402
++
++WAKE_LOG = "state/wakeup.jsonl"
++ALARM_LOG = "state/alarm.jsonl"
++
++# 默认阈值：连续 3 轮无 delivered（cron 每 5 分钟 → 约 15 分钟）
++DEFAULT_N = 3
++# 陈旧护栏：片段最后一条计数事件超过该时长视为已不在活跃投递（防历史尾巴误报）
++DEFAULT_MAX_AGE_SEC = 6 * 3600
++
++FAILURE_EVENTS: frozenset[str] = frozenset({"failed"})
++FAILURE_SKIP_REASONS: frozenset[str] = frozenset({"no_adapter", "no_role"})
++NEUTRAL_SKIP_REASONS: frozenset[str] = frozenset(
++    {"backoff", "drift", "not_push_type", "dry_run", "corrupt_hold", "parse_error"})
++
++ALARM_TAG = "delivery_stalled"
++
++
++def _v1_root() -> Path:
++    return Path(getattr(safeio, "V1_ROOT", Path(__file__).resolve().parent))
++
++
++def read_jsonl(rel: str) -> list[dict]:
++    """只读载入（缺文件/坏行不抛，坏行跳过——与 wakeup._read_jsonl 同语义）。"""
++    p = _v1_root() / rel
++    if not p.is_file():
++        return []
++    rows = []
++    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            obj = json.loads(line)
++        except json.JSONDecodeError:
++            continue
++        if isinstance(obj, dict):
++            rows.append(obj)
++    return rows
++
++
++def parse_at(value: str | None) -> datetime | None:
++    if not value:
++        return None
++    try:
++        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
++    except ValueError:
++        return None
++
++
++def classify(row: dict) -> str:
++    """→ 'reset'（delivered） / 'fail'（计入连续失败） / 'ignore'（中性）。"""
++    if row.get("event") == "delivered":
++        return "reset"
++    if row.get("event") in FAILURE_EVENTS:
++        return "fail"
++    if row.get("event") == "skipped" and row.get("reason") in FAILURE_SKIP_REASONS:
++        return "fail"
++    return "ignore"
++
++
++def group_events(rows: list[dict]) -> dict[tuple, list[dict]]:
++    """按 (task_id, stage, role) 分组，并按时间戳稳定排序（同戳保持原序）。"""
++    groups: dict[tuple, list[dict]] = {}
++    for r in rows:
++        tid = r.get("task_id")
++        if not tid:
++            continue
++        key = (tid, r.get("stage"), r.get("role"))
++        groups.setdefault(key, []).append(r)
++    for key in groups:
++        groups[key] = sorted(groups[key],
++                             key=lambda e: parse_at(e.get("at")) or datetime.min.replace(tzinfo=timezone.utc))
++    return groups
++
++
++def streak(events: list[dict]) -> list[dict]:
++    """返回「最后一条 delivered 之后」的连续计数事件尾部片段。"""
++    tail: list[dict] = []
++    for e in reversed(events):
++        kind = classify(e)
++        if kind == "reset":
++            break
++        if kind == "fail":
++            tail.append(e)
++        # ignore → 跳过，继续向前看（不打断片段）
++    tail.reverse()
++    return tail
++
++
++def episode_id(task_id: str, stage, role, run: list[dict]) -> str:
++    return f"{task_id}|{stage}|{role}|{run[0].get('at')}"
++
++
++def already_alerted(alarm_rows: list[dict], ep: str) -> bool:
++    for a in alarm_rows:
++        for reason in a.get("reasons") or []:
++            if isinstance(reason, str) and reason.endswith(f"episode={ep}"):
++                return True
++    return False
++
++
++def _attempt_error_digest(run: list[dict]) -> str:
++    """从失败事件里摘一句错误摘要（取最后一条 failed 的 detail/attempts）。"""
++    for e in reversed(run):
++        if e.get("event") != "failed":
++            continue
++        det = (e.get("detail") or "").strip()
++        if det:
++            return det[:160]
++        atts = e.get("attempts") or []
++        if atts:
++            last = atts[-1] if isinstance(atts[-1], dict) else {}
++            bits = f"{last.get('channel', '?')}: {str(last.get('detail', ''))[:100]}"
++            return bits.strip()
++        return f"reason={e.get('reason', '?')}"
++    for e in reversed(run):
++        if e.get("reason"):
++            return f"reason={e['reason']}"
++    return "无错误摘要"
++
++
++def _compact(at: str | None) -> str:
++    """`2026-12-16T00:05:00Z` → `20261216T000500Z`（供首因内嵌，抗 alarm_notify 前 80 字截断）。"""
++    return (at or "?").replace("-", "").replace(":", "")
++
++
++def build_reasons(task_id: str, stage, role, run: list[dict], n: int, ep: str) -> list[str]:
++    """告警正文五要素：单号 / 角色 / 轮数 / 错误摘要 / 建议动作。
++
++    首因两条硬约束（都来自既有通道 `alarm_notify.py` 的真实行为，非拍脑袋）：
++    1) 必须含 `@`，使其 `kind = first.split("@")[0]` = `delivery_stalled`，
++       不落入 `ROUTINE_KINDS=("await_sign","await_done")` 而被静默跳过；
++    2) 必须**内嵌片段身份（首轮时间戳）且放在前 80 字内**——该通道按
++       `(task, 首因前 80 字)` 内容去重且**永不过期**，若首因不含片段身份，
++       同一单「恢复后再劣化」的第二次事故会被当成重复而吞掉；
++       反之同一片段只写一次（本模块 scan 已保证），所以首因稳定不会造成轰炸。
++    """
++    first = run[0].get("at")
++    last = run[-1].get("at")
++    # 首因只放「越线阈值」与片段身份，不放实测轮数——实测轮数随扫描时点变化，
++    # 一旦去重失效就会生成新的内容键造成重复轰炸；把它放正文第 2 条。
++    head = (f"{ALARM_TAG}@{task_id}:片段{_compact(first)}"
++            f" role={role} stage={stage} 连续无delivered≥{n}轮")
++    return [
++        head,
++        f"轮数：实测连续 {len(run)} 轮（{first} → {last}，阈值 N={n}）",
++        f"错误摘要：{_attempt_error_digest(run)}",
++        "建议动作：查该角色会话是否存活（session/resume 是否 sessionNotFound）"
++        "→ 必要时人工 start_now 激活 / 换通道 / 删除坏 hold 卡",
++        f"episode={ep}",
++    ]
++
++
++def scan(rows: list[dict], *, n: int = DEFAULT_N, now: datetime | None = None,
++         max_age_sec: int = DEFAULT_MAX_AGE_SEC,
++         alarm_rows: list[dict] | None = None) -> list[dict]:
++    """纯函数：给出应告警的片段（不含写副作用）。"""
++    now = now or datetime.now(timezone.utc)
++    alarm_rows = read_jsonl(ALARM_LOG) if alarm_rows is None else alarm_rows
++    out = []
++    for (task_id, stage, role), events in sorted(group_events(rows).items(),
++                                                 key=lambda kv: str(kv[0])):
++        run = streak(events)
++        if len(run) < n:
++            continue
++        last_at = parse_at(run[-1].get("at"))
++        if last_at and max_age_sec and (now - last_at).total_seconds() > max_age_sec:
++            continue
++        ep = episode_id(task_id, stage, role, run)
++        if already_alerted(alarm_rows, ep):
++            continue
++        out.append({"task_id": task_id, "stage": stage, "role": role,
++                    "count": len(run), "episode": ep,
++                    "reasons": build_reasons(task_id, stage, role, run, n, ep)})
++    return out
++
++
++def emit(alerts: list[dict], *, alarm_fn=None) -> int:
++    """经既有 alarm() 落 alarm.jsonl。返回实际写入条数。"""
++    if alarm_fn is None:
++        import orchestrator
++        alarm_fn = orchestrator.alarm
++    for a in alerts:
++        alarm_fn(a["task_id"], a["reasons"])
++    return len(alerts)
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(prog="delivery_watch.py",
++                                 description="投递失败兜底告警旁路（DS-DEV-336）")
++    ap.add_argument("--n", type=int, default=DEFAULT_N, help="连续无 delivered 阈值（默认 3）")
++    ap.add_argument("--max-age", type=int, default=DEFAULT_MAX_AGE_SEC,
++                    help="片段最后事件最大可容忍年龄（秒），0=不限制")
++    ap.add_argument("--dry-run", action="store_true", help="只报告不落 alarm.jsonl")
++    ap.add_argument("--json", action="store_true", help="机器可读输出")
++    args = ap.parse_args(argv)
++
++    rows = read_jsonl(WAKE_LOG)
++    alerts = scan(rows, n=args.n, max_age_sec=args.max_age)
++    if args.dry_run:
++        written = 0
++    else:
++        written = emit(alerts)
++    if args.json:
++        print(json.dumps({"events": len(rows), "threshold": args.n,
++                          "alerts": alerts, "written": written}, ensure_ascii=False, indent=2))
++    else:
++        print(f"wakeup.jsonl {len(rows)} 条｜阈值 N={args.n}｜命中 {len(alerts)} 张"
++              f"{'（dry-run 未落盘）' if args.dry_run else ''}")
++        for a in alerts:
++            print(f"  ⚠️ {a['task_id']} role={a['role']} stage={a['stage']} 连续 {a['count']} 轮")
++            for r in a["reasons"]:
++                print(f"     - {r}")
++    return 10 if (written and not args.dry_run) else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/orchestrator/v1/tests/test_delivery_watch.py b/orchestrator/v1/tests/test_delivery_watch.py
+new file mode 100644
+index 0000000..727afb2
+--- /dev/null
++++ b/orchestrator/v1/tests/test_delivery_watch.py
+@@ -0,0 +1,263 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_delivery_watch.py —— DS-DEV-336 投递失败兜底告警测试
++
++覆盖派单 §一.2.2 五项实现要求 + §三判据 3/4：
++  W1 连续 N=3 触发（2 轮不触发、3 轮触发）
++  W2 中性事件不误报（backoff / drift / not_push_type 占比实测 74.7% 的来源，必须排除）
++  W3 delivered 清零（恢复后旧片段不再告警；新片段可再告）
++  W4 幂等（同一片段只告警一次，多跑若干轮不重复写）
++  W5 告警内容五要素（单号/角色/轮数/错误摘要/建议动作）
++  W6 no_adapter / no_role 计入连续失败
++  W7 陈旧护栏（max_age 之外不告警）
++  W8 只读性（scan 不产生任何写；main --dry-run 不落 alarm.jsonl）
++  W9 端到端（临时根目录落 wakeup.jsonl → 非 dry-run 写 alarm.jsonl 恰 1 条）
++
++运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_delivery_watch
++"""
++from __future__ import annotations
++
++import contextlib
++import io
++import json
++import tempfile
++import unittest
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parent.parent
++import sys  # noqa: E402
++sys.path.insert(0, str(BASE))
++
++import safeio  # noqa: E402
++import delivery_watch as dw  # noqa: E402
++
++
++def ev(task, event, at, *, stage="check", role="dev", reason=None, detail=None,
++       channel=None, attempts=None):
++    row = {"at": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "task_id": task,
++           "stage": stage, "role": role, "event": event}
++    if reason is not None:
++        row["reason"] = reason
++    if detail is not None:
++        row["detail"] = detail
++    if channel is not None:
++        row["channel"] = channel
++    if attempts is not None:
++        row["attempts"] = attempts
++    return row
++
++
++class WatchSandbox(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_dwatch_")
++        self.root = Path(self._tmp.name)
++        (self.root / "state").mkdir(parents=True, exist_ok=True)
++        p = mock.patch.object(safeio, "V1_ROOT", self.root)
++        p.start()
++        self.addCleanup(p.stop)
++        self.addCleanup(self._tmp.cleanup)
++        self.t0 = datetime(2026, 12, 16, 0, 0, 0, tzinfo=timezone.utc)
++
++    def fail_run(self, task, k, *, start=None, **kw):
++        """k 连败（每 5 分钟一轮）。"""
++        start = start if start is not None else self.t0
++        return [ev(task, "failed", start + timedelta(minutes=5 * i), **kw) for i in range(k)]
++
++    def write_wake(self, rows):
++        (self.root / "state" / "wakeup.jsonl").write_text(
++            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
++
++    def read_alarm(self):
++        p = self.root / "state" / "alarm.jsonl"
++        if not p.is_file():
++            return []
++        return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
++
++
++class TestDeliveryWatch(WatchSandbox):
++
++    # ---- W1 阈值 ----------------------------------------------------------
++    def test_w1_threshold_three(self):
++        for k, expect in ((1, 0), (2, 0), (3, 1), (5, 1)):
++            with self.subTest(k=k):
++                got = dw.scan(self.fail_run("DS-DEV-900", k), n=3, alarm_rows=[])
++                self.assertEqual(len(got), expect, f"{k} 连败应命中 {expect}")
++                if expect:
++                    self.assertEqual(got[0]["count"], k)
++
++    # ---- W2 中性事件 ------------------------------------------------------
++    def test_w2_neutral_events_not_counted(self):
++        rows = self.fail_run("DS-DEV-901", 2)
++        for i, reason in enumerate(["backoff", "drift", "not_push_type", "dry_run"]):
++            rows.append(ev("DS-DEV-901", "skipped", self.t0 + timedelta(minutes=5 * (3 + i)),
++                           reason=reason))
++        got = dw.scan(rows, n=3, alarm_rows=[])
++        self.assertEqual(got, [], "中性 skipped 不得计入连续失败（backoff 实测占 74.7%）")
++
++    def test_w2b_pure_backoff_never_alerts(self):
++        rows = [ev("DS-DEV-902", "skipped", self.t0 + timedelta(minutes=5 * i), reason="backoff")
++                for i in range(12)]
++        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[]), [])
++
++    def test_w2c_neutral_does_not_break_streak(self):
++        """backoff 夹在失败之间时不切断片段（片段身份仍按首条失败）。"""
++        rows = [ev("DS-DEV-903", "failed", self.t0, detail="x"),
++                ev("DS-DEV-903", "skipped", self.t0 + timedelta(minutes=5), reason="drift"),
++                ev("DS-DEV-903", "failed", self.t0 + timedelta(minutes=10), detail="y"),
++                ev("DS-DEV-903", "failed", self.t0 + timedelta(minutes=15), detail="z")]
++        got = dw.scan(rows, n=3, alarm_rows=[])
++        self.assertEqual(len(got), 1)
++        self.assertEqual(got[0]["count"], 3)
++
++    # ---- W3 清零 ----------------------------------------------------------
++    def test_w3_delivered_resets(self):
++        rows = self.fail_run("DS-DEV-904", 4)
++        rows.append(ev("DS-DEV-904", "delivered", self.t0 + timedelta(minutes=20),
++                       channel="zcode_app"))
++        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[]), [], "恢复后不得再告警")
++
++    def test_w3b_new_episode_after_recovery_alerts_again(self):
++        rows = self.fail_run("DS-DEV-905", 3)
++        rows.append(ev("DS-DEV-905", "delivered", self.t0 + timedelta(minutes=15),
++                       channel="zcode_app"))
++        again = self.fail_run("DS-DEV-905", 3, start=self.t0 + timedelta(minutes=20))
++        rows += again
++        first_pass = dw.scan(rows[:3], n=3, alarm_rows=[])
++        self.assertEqual(len(first_pass), 1)
++        # 把第一次告警记入 alarm_rows（模拟已落盘），第二次应报「新片段」
++        emitted = [{"task": first_pass[0]["task_id"], "reasons": first_pass[0]["reasons"]}]
++        second = dw.scan(rows, n=3, alarm_rows=emitted)
++        self.assertEqual(len(second), 1, "恢复后再劣化应产生新片段告警")
++        self.assertNotEqual(second[0]["episode"], first_pass[0]["episode"])
++
++    # ---- W4 幂等 ----------------------------------------------------------
++    def test_w4_idempotent_single_alert(self):
++        rows = self.fail_run("DS-DEV-906", 3)
++        first = dw.scan(rows, n=3, alarm_rows=[])
++        self.assertEqual(len(first), 1)
++        emitted = [{"task": "DS-DEV-906", "reasons": first[0]["reasons"]}]
++        for extra in range(4):
++            more = self.fail_run("DS-DEV-906", 3 + extra)
++            got = dw.scan(more, n=3, alarm_rows=emitted)
++            self.assertEqual(got, [], f"第 {extra} 次重跑不得重复告警")
++
++    # ---- W5 告警内容 ------------------------------------------------------
++    def test_w5_reason_fields(self):
++        rows = self.fail_run("DS-DEV-907", 3,
++                             detail="sessionNotFound：Session not found: sess_deadbeef")
++        got = dw.scan(rows, n=3, alarm_rows=[])
++        self.assertEqual(len(got), 1)
++        blob = "\n".join(got[0]["reasons"])
++        for needle in ("DS-DEV-907", "role=dev", "连续无delivered≥3轮", "实测连续 3 轮",
++                       "sessionNotFound", "建议动作"):
++            self.assertIn(needle, blob, f"告警缺要素 {needle}：{blob}")
++        # 首因必须带 @kind（避开 alarm_notify 的 ROUTINE_KINDS 静默跳过）
++        self.assertIn("@", got[0]["reasons"][0])
++        self.assertEqual(got[0]["reasons"][0].split("@")[0], "delivery_stalled")
++        # 且片段身份必须落在前 80 字内（alarm_notify 按首因前 80 字去重且永不过期）
++        self.assertIn("20261216T000000Z", got[0]["reasons"][0][:80],
++                      "片段身份超出 80 字会被内容去重吞掉后续事故")
++
++    def test_w5b_first_reason_unique_per_episode(self):
++        """同一片段首因稳定；不同片段首因必须不同（否则被 notify 永久去重吞掉）。"""
++        a = dw.scan(self.fail_run("DS-DEV-908", 3), n=3, alarm_rows=[])
++        a2 = dw.scan(self.fail_run("DS-DEV-908", 6), n=3, alarm_rows=[])
++        self.assertEqual(a[0]["reasons"][0], a2[0]["reasons"][0],
++                         "同一片段（同一起点）首因必须一致，避免重复轰炸")
++        later = self.fail_run("DS-DEV-908", 3)
++        later += [ev("DS-DEV-908", "delivered", self.t0 + timedelta(minutes=15), channel="zcode_app")]
++        later += self.fail_run("DS-DEV-908", 3, start=self.t0 + timedelta(minutes=20))
++        b = dw.scan(later, n=3, alarm_rows=[])
++        self.assertEqual(len(b), 1)
++        self.assertNotEqual(a[0]["reasons"][0], b[0]["reasons"][0],
++                            "不同片段首因必须不同，否则第二次事故被永久去重吞掉")
++
++    # ---- W6 送不出去 ------------------------------------------------------
++    def test_w6_no_adapter_no_role_counted(self):
++        rows = [ev("DS-DEV-909", "skipped", self.t0, reason="no_adapter"),
++                ev("DS-DEV-909", "skipped", self.t0 + timedelta(minutes=5), reason="no_role"),
++                ev("DS-DEV-909", "failed", self.t0 + timedelta(minutes=10), detail="boom")]
++        got = dw.scan(rows, n=3, alarm_rows=[])
++        self.assertEqual(len(got), 1)
++        self.assertEqual(got[0]["count"], 3)
++
++    # ---- W7 陈旧护栏 ------------------------------------------------------
++    def test_w7_max_age_guard(self):
++        rows = self.fail_run("DS-DEV-910", 3)
++        self.assertEqual(dw.scan(rows, n=3, now=self.t0 + timedelta(hours=7),
++                                 max_age_sec=6 * 3600, alarm_rows=[]), [],
++                         "超龄片段不应告警")
++        self.assertEqual(len(dw.scan(rows, n=3, now=self.t0 + timedelta(hours=1),
++                                     max_age_sec=6 * 3600, alarm_rows=[])), 1)
++        self.assertEqual(len(dw.scan(rows, n=3, now=self.t0 + timedelta(days=9),
++                                     max_age_sec=0, alarm_rows=[])), 1, "max_age=0 表示不限制")
++
++    def test_w7b_grouping_is_per_task_stage_role(self):
++        rows = self.fail_run("DS-DEV-911", 2) + self.fail_run("DS-DEV-912", 2)
++        self.assertEqual(dw.scan(rows, n=3, alarm_rows=[]), [], "跨单不得累加")
++        rows2 = self.fail_run("DS-DEV-911", 3) + self.fail_run("DS-DEV-911", 2, stage="test")
++        got = dw.scan(rows2, n=3, alarm_rows=[])
++        self.assertEqual(len(got), 1, "同单不同 stage 应分别计")
++
++    # ---- W8 只读性 --------------------------------------------------------
++    def test_w8_scan_is_read_only(self):
++        self.write_wake(self.fail_run("DS-DEV-913", 3))
++        before = sorted(p.name for p in (self.root / "state").iterdir())
++        with contextlib.redirect_stdout(io.StringIO()):
++            rc = dw.main(["--dry-run"])
++        after = sorted(p.name for p in (self.root / "state").iterdir())
++        self.assertEqual(before, after, "dry-run 不得新增/改动任何文件")
++        self.assertEqual(self.read_alarm(), [])
++        self.assertEqual(rc, 0)
++
++    # ---- W9 端到端 --------------------------------------------------------
++    def test_w9_end_to_end_writes_alarm_once(self):
++        self.write_wake(self.fail_run("DS-DEV-914", 3, role="qa", stage="test",
++                                      detail="sessionNotFound"))
++        with contextlib.redirect_stdout(io.StringIO()):
++            rc = dw.main([])
++        self.assertEqual(rc, 10, "有新告警应返回 10 供看门狗识别")
++        alarm = self.read_alarm()
++        self.assertEqual(len(alarm), 1)
++        self.assertEqual(alarm[0]["task"], "DS-DEV-914")
++        self.assertIn("role=qa", "\n".join(alarm[0]["reasons"]))
++        self.assertIn("stage=test", "\n".join(alarm[0]["reasons"]))
++        # 再跑一轮（劣化到 4 轮）→ 不重复写
++        self.write_wake(self.fail_run("DS-DEV-914", 4, role="qa", stage="test",
++                                      detail="sessionNotFound"))
++        with contextlib.redirect_stdout(io.StringIO()):
++            rc2 = dw.main([])
++        self.assertEqual(rc2, 0)
++        self.assertEqual(len(self.read_alarm()), 1, "同片段只告警一次")
++
++    def test_w9b_real_alarm_channel_reuse(self):
++        """不注入 alarm_fn 时必须走 orchestrator.alarm（复用既有通道，不新造）。"""
++        self.write_wake(self.fail_run("DS-DEV-915", 3))
++        with mock.patch.object(safeio, "V1_ROOT", self.root):
++            import orchestrator
++            with contextlib.redirect_stdout(io.StringIO()):
++                rc = dw.main([])
++        self.assertEqual(rc, 10)
++        alarm = self.read_alarm()
++        self.assertEqual(len(alarm), 1)
++        # 与 alarm() 既有字段形状一致：{at, task, reasons}
++        self.assertEqual(sorted(alarm[0].keys()), ["at", "reasons", "task"])
++
++    def test_w9c_empty_and_missing_log(self):
++        with contextlib.redirect_stdout(io.StringIO()):
++            rc = dw.main([])
++        self.assertEqual(rc, 0, "无 wakeup.jsonl 时静默 rc=0")
++
++    def test_w9d_malformed_lines_skipped(self):
++        p = self.root / "state" / "wakeup.jsonl"
++        rows = self.fail_run("DS-DEV-916", 3)
++        p.write_text("\n".join([json.dumps(rows[0]), "{坏行", "[]", json.dumps(rows[1]),
++                                json.dumps(rows[2])]) + "\n", encoding="utf-8")
++        with contextlib.redirect_stdout(io.StringIO()):
++            rc = dw.main(["--json"])
++        self.assertEqual(rc, 10, "坏行不得影响判定")
++
++
++if __name__ == "__main__":
++    unittest.main()
