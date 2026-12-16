@@ -3921,3 +3921,539 @@
 {"at": "2026-12-13T22:42:24Z", "task": "DS-DEV-318", "event": "stage_done[test]", "to": "test-review"}
 {"at": "2026-12-13T22:42:29Z", "task": "DS-DEV-318", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1361 结案评审：R11 DS-QA-297 PASS_WITH_CAVEAT（E1-E8+R1-R5 独立全过、红线0/约束0/零越权、C1-C4 非阻断确认、O1-O6 登记）；PM 粗评 PASS_WITH_CAVEAT；证据矩阵七列齐；QA 回执已消费", "back_to": null}
 {"at": "2026-12-13T22:45:19Z", "task": "DS-DEV-318", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1361 · DS-DEV-318 粗评 PASS + 派 R11（自流转适配层 M5 zcode 适配器））"]}
+{"at": "2026-12-14T05:05:01Z", "task": "DS-DEV-317", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-15T03:15:05Z", "task": "DS-DE-272", "event": "hold_resolved"}
+{"at": "2026-12-15T03:15:19Z", "task": "DS-DEV-318", "event": "hold_resolved"}
+{"at": "2026-12-15T04:05:15Z", "task": "DS-DEV-067", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-15T04:10:11Z", "task": "DS-DEV-067", "event": "hold_resolved"}
+{"at": "2026-12-15T05:10:17Z", "task": "DS-DEV-308", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-15T05:15:17Z", "task": "DS-DEV-308", "event": "hold_resolved"}
+{"at": "2026-12-15T07:50:12Z", "task": "DS-DEV-333", "event": "create", "index_row": 658}
+{"at": "2026-12-15T07:50:20Z", "task": "DS-DEV-333", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-15T07:50:20Z", "task": "DS-DEV-333", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-15T08:06:42Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:08:06Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:10:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:15:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:20:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:25:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:30:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:35:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:40:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:45:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:48:29Z", "task": "DS-DEV-334", "event": "create", "index_row": 659}
+{"at": "2026-12-15T08:48:33Z", "task": "DS-DEV-334", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-15T08:48:34Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:49:27Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T08:49:27Z", "task": "DS-DEV-334", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-15T08:49:27Z", "task": "DS-DEV-334", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-15T08:49:27Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:50:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:55:01Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T08:55:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:00:01Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:00:01Z", "task": "DS-DEV-333", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-15T09:00:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:05:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:05:02Z", "task": "DS-DEV-333", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T09:10:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:10:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:10:02Z", "task": "DS-DEV-333", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T09:15:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:15:01Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:15:01Z", "task": "DS-DEV-333", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T09:20:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:20:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:20:02Z", "task": "DS-DEV-333", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-15T09:20:02Z", "task": "DS-DEV-333", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-15T09:25:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:30:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:30:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:35:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:35:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:40:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:40:01Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:45:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:45:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:50:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:50:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T09:55:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T09:55:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T10:00:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:00:02Z", "task": "DS-DEV-333", "event": "hold_resolved"}
+{"at": "2026-12-15T10:00:02Z", "task": "DS-DEV-333", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-15T10:05:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:10:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:15:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:20:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:25:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:30:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:35:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:40:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:45:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:50:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T10:55:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:00:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:05:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:05:02Z", "task": "DS-DEV-334", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-15T11:10:02Z", "task": "DS-DEV-334", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T11:15:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:15:02Z", "task": "DS-DEV-334", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-15T11:15:02Z", "task": "DS-DEV-334", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-15T11:25:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:30:01Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:35:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:40:02Z", "task": "DS-DEV-334", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-310 · 2026-12-15 · DS-QA-310 R11 独立复核 DS-DEV-334：PASS（C1 可归因实验直接）"]}
+{"at": "2026-12-15T11:45:02Z", "task": "DS-DEV-334", "event": "hold_resolved"}
+{"at": "2026-12-15T11:45:02Z", "task": "DS-DEV-334", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-15T13:21:46Z", "task": "DS-DEV-335", "event": "create", "index_row": 660}
+{"at": "2026-12-15T13:22:38Z", "task": "DS-DEV-335", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 5（末判回合：回合 PM-1398 · 2026-12-15 · DS-DEV-335 派单（subagent 唤醒方案验证 A3））"]}
+{"at": "2026-12-15T13:24:51Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T13:24:51Z", "task": "DS-DEV-335", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-15T13:24:51Z", "task": "DS-DEV-335", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-15T13:30:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T13:35:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T13:40:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T13:45:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T13:50:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T13:55:01Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:00:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:05:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:10:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:15:01Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:20:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:25:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:30:01Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:35:01Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:40:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:45:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:50:01Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T14:50:01Z", "task": "DS-DEV-335", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-15T14:55:02Z", "task": "DS-DEV-335", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T15:00:01Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:00:01Z", "task": "DS-DEV-335", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T15:05:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:05:02Z", "task": "DS-DEV-335", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T15:07:32Z", "task": "DS-DEV-335", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "粗评 PASS：判据1~6全过、E7命门直证、-32010守卫、推荐保留334+可选混合；转待复核派R11 DS-QA-311", "back_to": null}
+{"at": "2026-12-15T15:07:32Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:07:33Z", "task": "DS-DEV-335", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1398 · 2026-12-15 · DS-DEV-335 派单（subagent 唤醒方案验证 A3））"]}
+{"at": "2026-12-15T15:07:54Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:07:54Z", "task": "DS-DEV-335", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-15T15:07:54Z", "task": "DS-DEV-335", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-15T15:15:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:20:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:25:01Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:30:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:35:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:40:02Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:44:47Z", "task": "DS-DEV-335", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-15T15:44:47Z", "task": "DS-DEV-335", "event": "hold_resolved"}
+{"at": "2026-12-15T15:44:47Z", "task": "DS-DEV-335", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-15T15:50:37Z", "task": "DS-DEV-336", "event": "create", "index_row": 661}
+{"at": "2026-12-15T15:50:38Z", "task": "DS-DEV-336", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-15T15:50:38Z", "task": "DS-DEV-336", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-15T16:00:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:05:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:10:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:15:02Z", "task": "DS-DEV-336", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-15T16:20:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T16:25:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:25:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T16:30:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:30:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T16:35:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:35:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T16:40:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:40:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T16:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:45:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T16:50:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:50:01Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T16:55:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T16:55:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T17:00:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:00:01Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T17:05:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:05:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T17:10:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:10:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T17:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:15:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T17:20:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:20:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T17:25:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:25:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-15T17:29:16Z", "task": "DS-DEV-336", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "粗评 PASS：判据1~6全过、PM独立复跑38 passed、生产注入BOGUS session验证告警/幂等/清零闭环", "back_to": null}
+{"at": "2026-12-15T17:29:16Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:29:16Z", "task": "DS-DEV-336", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1401 · 2026-12-15 · DS-DEV-336 派单（投递失败兜底告警））"]}
+{"at": "2026-12-15T17:29:33Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:29:33Z", "task": "DS-DEV-336", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-15T17:29:33Z", "task": "DS-DEV-336", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-15T17:35:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:40:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:50:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T17:55:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:00:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:05:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:10:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:20:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:25:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:30:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:35:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:40:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:45:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:50:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T18:55:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:00:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:05:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:10:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:20:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:25:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:30:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:35:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:40:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:50:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T19:55:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:00:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:05:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:10:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:20:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:25:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:30:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:35:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:40:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:50:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T20:55:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:00:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:05:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:10:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:20:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:25:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:30:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:35:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:40:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:50:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T21:55:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:00:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:05:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:10:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:15:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:20:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:25:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:30:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:35:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:40:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:50:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T22:55:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:00:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:05:02Z", "task": "DS-DEV-336", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-312 · 2026-12-16 · DS-QA-312 R11 独立复核 DS-DEV-336：PASS（投递失败兜底告警，全）"]}
+{"at": "2026-12-15T23:05:15Z", "task": "DS-DEV-336", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-312 · 2026-12-16 · DS-QA-312 R11 独立复核 DS-DEV-336：PASS（投递失败兜底告警，全）"]}
+{"at": "2026-12-15T23:05:44Z", "task": "DS-DEV-336", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-15T23:05:45Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:05:45Z", "task": "DS-DEV-336", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-15T23:05:45Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:06:48Z", "task": "DS-DEV-336", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "结案放行：QA-312 PASS全量复跑一致，2新文件合入零主路径改动，定时挂接待观察期届满", "back_to": null}
+{"at": "2026-12-15T23:06:48Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:06:48Z", "task": "DS-DEV-336", "event": "rejected", "kind": "close_no_delivery", "reasons": ["证据矩阵不全：交付件缺 ## Evidence Matrix 表 → 打回 test"]}
+{"at": "2026-12-15T23:06:48Z", "task": "DS-DEV-336", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-15T23:06:48Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:10:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:10:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:15:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:20:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:20:01Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:25:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:25:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:26:51Z", "task": "DS-DEV-336", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "QA-312 R11 PASS 六项闭环：全量 233 passed/90.81s 与 dev 逐字一致、幂等 run1→run2 实测、CLI 零引用、观察期四源 md5 未变、合入仅新增 2 文件对 334/335 零影响；粗评 PM-1402 PASS；dev 回边补齐 Evidence Matrix（07:11，207 行 7 列齐）；PM 结案放行，合入 delivery_watch.py + test_delivery_watch.py，定时挂接列观察期 12-22 届满后运维动作", "back_to": null}
+{"at": "2026-12-15T23:26:51Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:26:51Z", "task": "DS-DEV-336", "event": "rejected", "kind": "close_no_delivery", "reasons": ["证据矩阵不全：证据矩阵缺 E 项：E1、E2、E3、E4、E5 → 打回 test"]}
+{"at": "2026-12-15T23:30:02Z", "task": "DS-DEV-336", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-15T23:30:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:33:23Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:33:23Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:35:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:35:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:40:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:40:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:45:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:45:01Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:48:04Z", "task": "DS-DEV-336", "event": "sign_back_to", "to": "dev", "who": "pm", "reason": "close 闸门证据矩阵 E 项格式打回：闸门要求 E 项列单元格精确等于 E1..E5（re.fullmatch(E\\d+)），交付件写为「E1 判据检索」「E2-a 全量（第一次）」等带后缀格式，E1-E5 全部不匹配 → 打回 dev 修正：E 项列只保留精确 E1..E5，描述性文字移入「命令」或「输出摘要」列，修正后重新落 DONE 并保持其余内容不变", "back_to": "dev"}
+{"at": "2026-12-15T23:48:04Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:48:16Z", "task": "DS-DEV-336", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-15T23:48:16Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-15T23:49:10Z", "task": "DS-DEV-336", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 QA-312 · 2026-12-16 · DS-QA-312 R11 独立复核 DS-DEV-336：PASS（投递失败兜底告警，全）"]}
+{"at": "2026-12-15T23:50:01Z", "task": "DS-DEV-336", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 QA-312 · 2026-12-16 · DS-QA-312 R11 独立复核 DS-DEV-336：PASS（投递失败兜底告警，全）"]}
+{"at": "2026-12-15T23:50:02Z", "task": "DS-DEV-336", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 4（末判回合：回合 QA-312 · 2026-12-16 · DS-QA-312 R11 独立复核 DS-DEV-336：PASS（投递失败兜底告警，全）"]}
+{"at": "2026-12-15T23:52:25Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:52:25Z", "task": "DS-DEV-336", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test-review（复核通过）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-15T23:53:09Z", "task": "DS-DEV-336", "event": "sign_back_to", "to": "dev", "who": "pm", "reason": "再次对齐打回：前次打回后 advance 索引对齐把状态机拉回 test-review（当时索引仍为复核通过），索引现已同步执行中，重新退回 dev 执行 E 项列格式修正（E 项须精确等于 E1..E5，描述移入命令/输出摘要列）", "back_to": "dev"}
+{"at": "2026-12-15T23:53:09Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-15T23:53:10Z", "task": "DS-DEV-336", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-16T00:00:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:05:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:10:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:15:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:20:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:25:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:30:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:35:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:40:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:50:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T00:55:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:00:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:05:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:10:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:12:49Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:12:49Z", "task": "DS-DEV-336", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-16T01:13:47Z", "task": "DS-DEV-336", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-16T01:15:02Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T01:20:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:20:01Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T01:25:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:25:01Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T01:30:01Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:30:01Z", "task": "DS-DEV-336", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T01:33:29Z", "task": "DS-DEV-336", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "受理检查通过：交付件 E 项列已修正为精确 E1..E5（描述移入命令/输出摘要列），三必答在位；QA-312 R11 PASS 结论复用（格式修正不涉代码与判据）", "back_to": null}
+{"at": "2026-12-16T01:33:29Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:33:33Z", "task": "DS-DEV-336", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "粗评 PASS（复用 PM-1402 结论+格式修正核验）：判据1~6全过不变；本次仅交付件 Evidence Matrix E 项列格式修正（E1..E5 精确匹配闸门 re.fullmatch(E\\d+)），描述移入命令/输出摘要列，内容零丢失；代码/patch/判据零改动，QA-312 R11 PASS（233 passed、幂等实测、CLI 零引用、观察期四源 md5 未变）结论复用有效", "back_to": null}
+{"at": "2026-12-16T01:33:38Z", "task": "DS-DEV-336", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "派 R11 DS-QA-312 复用：QA-312 报告与 DONE 仍在盘（07:04，结论 PASS 针对代码与判据），本次交付件修正仅涉 Evidence Matrix 格式（E1..E5 精确化），不涉代码/判据/patch → R11 结论复用有效，无需 QA 重跑；转 test 阶段由 advance 消费既有 QA DONE", "back_to": null}
+{"at": "2026-12-16T01:33:38Z", "task": "DS-DEV-336", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-16T01:33:39Z", "task": "DS-DEV-336", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 test（待复核）vs 索引「执行中」——视为漂移，停单"]}
+{"at": "2026-12-16T01:33:53Z", "task": "DS-DEV-336", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1405 · 2026-12-16 · DS-DEV-336 退回 dev（证据矩阵 E 项格式修正））"]}
+{"at": "2026-12-16T01:34:09Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:35:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:38:16Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:38:16Z", "task": "DS-DEV-336", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-16T01:45:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:50:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T01:55:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T02:00:02Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T02:04:12Z", "task": "DS-DEV-336", "event": "hold_resolved"}
+{"at": "2026-12-16T02:04:12Z", "task": "DS-DEV-336", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-16T02:04:19Z", "task": "DS-DEV-336", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案放行（QA-312 R11 PASS 复用+QA 补落回执闭环）：全量 233 passed/90.81s 与 dev 逐字一致、幂等实测、CLI 零引用、观察期四源 md5 未变；交付件 E 项格式已修正（E1..E5 精确匹配闸门）；QA 补落 DONE_DS-DEV-336.md（10:01，PM-1407 定向补救投递闭环）。合入 delivery_watch.py + test_delivery_watch.py，定时挂接待观察期 12-22 届满后运维动作", "back_to": null}
+{"at": "2026-12-16T03:47:06Z", "task": "DS-DEV-337", "event": "create", "index_row": 662}
+{"at": "2026-12-16T03:47:48Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2026-12-16T03:49:20Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T03:49:20Z", "task": "DS-DEV-337", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-16T03:49:20Z", "task": "DS-DEV-337", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-16T03:54:17Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T03:55:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:00:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:05:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:10:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:15:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:20:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:25:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:30:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:35:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:40:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:45:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:50:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T04:55:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:00:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:05:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:10:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:10:02Z", "task": "DS-DEV-337", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-16T05:15:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T05:20:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:20:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T05:25:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:25:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T05:25:33Z", "task": "DS-DEV-337", "event": "sign_back_to", "to": "dev", "who": "pm", "reason": "三读一核不一致：①交付件与 DONE 回执声明 patch SHA256=f8b2684e… 与实测落地 patch SHA256=a3f85a9b… 不符（MD5 9cbe6f6b… 三方一致、git apply --check rc=0 通过，判为算错对象非内容篡改，但声明值必须更正）；②台账缺 dev 交付回合（## 回合 DEV-…337 无记录）。退回 dev 补齐后重新交付。", "back_to": "dev"}
+{"at": "2026-12-16T05:25:33Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:30:02Z", "task": "DS-DEV-337", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-16T05:40:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:45:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:45:02Z", "task": "DS-DEV-337", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-16T05:50:01Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T05:55:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T05:55:01Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:00:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:00:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:05:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:05:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:10:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:10:01Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:15:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:15:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:20:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:20:01Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:25:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:25:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:30:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:30:01Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:35:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:35:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:40:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:40:01Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T06:40:36Z", "task": "DS-DEV-337", "event": "sign_rejected", "exit": 2, "detail": "⛔ 五步不可压缩/跳步：当前态 pm-review 应签子步「accept」，收到「review」（子步序 accept→review→r11→test→close）"}
+{"at": "2026-12-16T06:40:43Z", "task": "DS-DEV-337", "event": "sign_back_to", "to": "dev", "who": "pm", "reason": "粗评 J1 判据失真（时钟条件性真）：全量 247 OK×3 依赖 test_delivery_watch 夹具 t0=2026-12-16 00:00 UTC + 6h 判龄（336 遗留日期炸弹），真实时钟越 14:00 CST 必现 11F+1E；交付时点 13:37 属实、受理时点已失真。退回更正交付件 L61/L71/L149/L159 与 DONE 回执 tests 字段口径；时钟炸弹另立 DS-DEV-338 处置", "back_to": "dev"}
+{"at": "2026-12-16T06:40:43Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T06:45:02Z", "task": "DS-DEV-337", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-16T06:46:11Z", "task": "DS-DEV-338", "event": "create", "index_row": 663}
+{"at": "2026-12-16T06:50:02Z", "task": "DS-DEV-338", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-16T06:50:02Z", "task": "DS-DEV-338", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-16T06:55:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:00:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T07:00:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:05:03Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T07:05:04Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:10:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-085 · 2026-12-16 · DS-DEV-338 交付（test_delivery_watch 日期炸弹修复））"]}
+{"at": "2026-12-16T07:10:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:15:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-085 · 2026-12-16 · DS-DEV-338 交付（test_delivery_watch 日期炸弹修复））"]}
+{"at": "2026-12-16T07:15:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:20:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-085 · 2026-12-16 · DS-DEV-338 交付（test_delivery_watch 日期炸弹修复））"]}
+{"at": "2026-12-16T07:20:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:20:02Z", "task": "DS-DEV-337", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-16T07:25:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-085 · 2026-12-16 · DS-DEV-338 交付（test_delivery_watch 日期炸弹修复））"]}
+{"at": "2026-12-16T07:25:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T07:28:23Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T07:28:23Z", "task": "DS-DEV-338", "event": "sync_from_index[执行中]", "to": "dev"}
+{"at": "2026-12-16T07:28:23Z", "task": "DS-DEV-338", "event": "hold", "kind": "receipt_rejected", "reasons": ["无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"]}
+{"at": "2026-12-16T07:28:23Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:28:23Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T07:30:01Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T07:30:01Z", "task": "DS-DEV-338", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-16T07:30:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:30:01Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T07:31:05Z", "task": "DS-DEV-338", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-16T07:31:06Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:31:06Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T07:32:06Z", "task": "DS-DEV-338", "event": "reject_back_to_dev", "to": "dev", "who": "pm", "reason": "受理 PASS：patch 88d4b3da/34c930cf 实测与声明一致、02c4456 apply --check rc=0、338+337 同树全量 247 OK（过炸弹点）+隔离17+done_guard12、仅1文件44+/18−与337零交集；观察项 R5 字面口径留 DS-QA-314 判", "back_to": null}
+{"at": "2026-12-16T07:32:06Z", "task": "DS-DEV-338", "event": "rejected", "kind": "accept_failed", "reasons": ["流转区无 交付-*DS-DEV-338*.md（交付件缺失）→ 打回 dev"]}
+{"at": "2026-12-16T07:33:45Z", "task": "DS-DEV-338", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-16T07:33:46Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:33:46Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T07:34:12Z", "task": "DS-DEV-338", "event": "reject_back_to_dev", "to": "dev", "who": "pm", "reason": "受理 PASS：patch MD5 88d4b3da/SHA256 34c930cf 实测与声明一致、02c4456 独立树 apply --check rc=0、338+337 同树全量 247 OK(15:23 CST 过炸弹点)+隔离17+done_guard12、仅1文件44+/18- 与337零交集、生产 delivery_watch.py 零改动；观察项 R5 字面口径留 DS-QA-314 判", "back_to": null}
+{"at": "2026-12-16T07:34:12Z", "task": "DS-DEV-338", "event": "rejected", "kind": "accept_failed", "reasons": ["受理检查不过（交付-DS-DEV-338-test_delivery_watch日期炸弹修复-开发.md）：缺三必答字段「数据口径声明」", "受理检查不过（交付-DS-DEV-338-test_delivery_watch日期炸弹修复-开发.md）：缺三必答字段「指标来源声明」", "受理检查不过（交付-DS-DEV-338-test_delivery_watch日期炸弹修复-开发.md）：缺三必答字段「未成交」", "→ 打回 dev（派单 §三 E5）"]}
+{"at": "2026-12-16T07:35:02Z", "task": "DS-DEV-338", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-16T07:35:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:35:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T07:35:43Z", "task": "DS-DEV-337", "event": "sign_back_to", "to": "dev", "who": "pm", "reason": "受理 E5 不过：交付件缺 06-协议格式 §七 三个必答字段（数据口径声明/指标来源声明/未成交记录），sign_gate.ACCEPT_REQUIRED_MARKERS 精确匹配零命中；实质核验已 PASS（SHA256 a3f85a9b 一致、1475301 apply --check rc=0、247 OK），仅需补三行声明，patch 不动", "back_to": "dev"}
+{"at": "2026-12-16T07:35:43Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:40:01Z", "task": "DS-DEV-337", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-16T07:45:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T07:50:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:50:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T07:55:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T07:55:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:00:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:00:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:05:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:05:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:10:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:10:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:14:35Z", "task": "DS-DE-296", "event": "create", "index_row": 664}
+{"at": "2026-12-16T08:15:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:15:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:15:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:20:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:20:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:20:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:25:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:25:03Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:25:03Z", "task": "DS-DEV-337", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-16T08:25:03Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:30:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:30:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:30:02Z", "task": "DS-DEV-338", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-16T08:30:02Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-16T08:31:26Z", "task": "DS-DEV-338", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1422 复签：PM-1421 E5 退回后补交付完成——交付件三必答三字面量字段（数据口径声明/指标来源声明/未成交记录）就位，回执 DONE_DS-DEV-338.md 同口径，patch 零变化 MD5 88d4b3da/SHA256 34c930cf 复测一致；合入顺序 338 先 337 后", "back_to": null}
+{"at": "2026-12-16T08:31:29Z", "task": "DS-DEV-337", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1422 复签：PM-1421 E5 退回后补交付完成——交付件三必答三字面量字段就位，回执 DONE_DS-DEV-337（state/receipts 主件 16:25 更新）同口径，patch 零变化 MD5 9cbe6f6b/SHA256 a3f85a9b 复测一致；合入顺序 338 先 337 后", "back_to": null}
+{"at": "2026-12-16T08:31:29Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:31:37Z", "task": "DS-DEV-338", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1422 粗评 PASS（复用 PM-1421 实质核验：三读一核 PASS、patch MD5/SHA256 复测一致、git apply --check rc=0；E5 形式缺口已补，实质零变化）→ 待复核，派 R11 DS-QA-314", "back_to": null}
+{"at": "2026-12-16T08:31:37Z", "task": "DS-DEV-337", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1422 粗评 PASS（复用 PM-1421 实质核验：三读一核 PASS、patch 复测一致、apply --check rc=0；E5 形式缺口已补，实质零变化）→ 待复核，派 R11 DS-QA-313", "back_to": null}
+{"at": "2026-12-16T08:35:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:35:02Z", "task": "DS-DEV-337", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-16T08:35:02Z", "task": "DS-DEV-337", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-16T08:35:03Z", "task": "DS-DEV-338", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-16T08:35:03Z", "task": "DS-DEV-338", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-16T08:40:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:45:01Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:45:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:45:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:50:01Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:50:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:50:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T08:55:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T08:55:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T08:55:03Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T09:00:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:00:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T09:00:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T09:05:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:05:02Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T09:05:02Z", "task": "DS-DEV-337", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-16T09:05:02Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T09:05:02Z", "task": "DS-DEV-338", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-16T09:10:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:10:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:10:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:15:01Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:15:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:15:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:20:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:20:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:20:03Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:25:01Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:25:01Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:25:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:30:01Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:30:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:30:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:31:01Z", "task": "DS-DEV-338", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "PM-1425 结案评审：QA-314 R11 PASS（17/17 稳定绿、全量 224 OK、零生产代码、夹具等价性确认）；合入顺序 338 先（基线 02c4456）→ 337 后；合入后全量 247 OK 复验；§六.3 回执落点口径笔误随结案更正", "back_to": null}
+{"at": "2026-12-16T09:31:01Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T09:31:01Z", "task": "DS-DEV-338", "event": "rejected", "kind": "close_no_delivery", "reasons": ["证据矩阵不全：交付件缺 ## Evidence Matrix 表 → 打回 test"]}
+{"at": "2026-12-16T09:31:01Z", "task": "DS-DEV-337", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "PM-1425 结案评审：QA-313 R11 PASS 带注记（T4 per-role 宿主代码级+单测级证实，真实会话隔离实测不可行为注记非阻断；零夹带 338 确认；全量 247 OK + done_guard 12 OK）；338 先合入后本单落 02c4456 之上；QA 注记：12-22 观察期内手动 advance DS-DEV-336 走新宿主路径；scripts/commit_release+clean_done_inbox 启用时机 12-22 后另派", "back_to": null}
+{"at": "2026-12-16T09:31:01Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T09:31:01Z", "task": "DS-DEV-337", "event": "rejected", "kind": "close_no_delivery", "reasons": ["证据矩阵不全：交付件缺 ## Evidence Matrix 表 → 打回 test"]}
+{"at": "2026-12-16T09:35:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 状态列无效写法「**待派发**」（01 §二：受控六词之外一律视为无效）"]}
+{"at": "2026-12-16T09:35:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:35:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:40:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 任务表无行号 #664"]}
+{"at": "2026-12-16T09:40:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:40:03Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:45:02Z", "task": "DS-DE-296", "event": "hold", "kind": "drift", "reasons": ["读① 任务表无行号 #664"]}
+{"at": "2026-12-16T09:45:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:45:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:50:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:50:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:50:54Z", "task": "DS-DEV-338", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-16T09:53:44Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T09:55:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T09:55:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T10:00:01Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T10:00:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T10:05:02Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T10:05:02Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T10:06:46Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T10:06:46Z", "task": "DS-DEV-338", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-16T10:06:46Z", "task": "DS-DEV-338", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-16T10:07:44Z", "task": "DS-DEV-338", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "QA-314 R11 PASS（台账 QA-314 回合）+ Evidence Matrix PM-1425 补齐（E1 patch apply --check HEAD 树 / E2 合入态 247+12 全绿 / E3 QA-314 回执 / E4 日期炸弹收口 19/19 now= / E5 dev 补交付回执）；合入顺序 338 先", "back_to": null}
+{"at": "2026-12-16T10:07:44Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T10:07:52Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T10:07:52Z", "task": "DS-DEV-337", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-16T10:07:52Z", "task": "DS-DEV-337", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-16T10:07:52Z", "task": "DS-DEV-337", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "QA-313 R11 PASS（带注记，台账 QA-313 回合）+ Evidence Matrix PM-1425 补齐（E1 patch MD5 9cbe6f6b apply --check HEAD 树 / E2 合入态 247+12 全绿 / E3 QA-313 回执 / E4 T4 per-role 常驻宿主 _RoleHost / E5 dev 补交付回执）；合入顺序 337 后（叠于 338 之上）", "back_to": null}
+{"at": "2026-12-16T10:07:52Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T10:10:18Z", "task": "DS-DEV-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））"]}
+{"at": "2026-12-16T10:10:18Z", "task": "DS-DEV-338", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS）"]}
+{"at": "2026-12-16T10:15:22Z", "task": "DS-DEV-337", "event": "hold_resolved"}
+{"at": "2026-12-16T10:15:22Z", "task": "DS-DEV-338", "event": "hold_resolved"}
+{"at": "2026-12-16T12:24:11Z", "task": "DS-DE-296", "event": "create", "index_row": 664}
+{"at": "2026-12-16T12:24:37Z", "task": "DS-DE-296", "event": "hold_resolved"}
+{"at": "2026-12-16T12:24:37Z", "task": "DS-DE-296", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-16T12:24:37Z", "task": "DS-DE-296", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-16T12:28:34Z", "task": "DS-DE-296", "event": "hold_resolved"}
