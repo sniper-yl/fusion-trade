@@ -1,0 +1,51 @@
+{
+  "task_id": "DS-DEV-339",
+  "index_row": 665,
+  "role": "DEV",
+  "line": "DS",
+  "title": "zcode_app 适配器 ENV_RE 未定义致投递降级",
+  "state": "done",
+  "created_at": "2026-12-16T12:58:57Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-16T12:58:57Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-16T12:59:04Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-16T22:30:02Z"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-16T22:34:49Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-16T22:39:02Z",
+      "who": "pm",
+      "reason": "结案评审：对照 DS-QA-316 R11 PASS 报告（独立 worktree /tmp/qa316-wt @cb58091 亲跑，247 全绿零新增红）；交付件 # 交付：DS-DEV-339 首行合规 + Evidence Matrix 校验通过；全链条投递实证（zcode_app 投递→QA 唤醒→PASS→DONE 回执）；PM-1430 记录",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-17T07:50:19Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797425944.763219,
+    "test": 1797460202.4313614
+  },
+  "pm_step": null
+}
