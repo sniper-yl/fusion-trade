@@ -36,6 +36,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import queue
+import re
 import select
 import shlex
 import shutil
@@ -51,6 +53,8 @@ from .base import DeliveryResult, ExceptionSafeAdapter, ProbeResult
 from .zcode_cli import pointer_message
 
 ADAPTER_TYPE = "zcode_app"
+
+_ENV_RE = re.compile(r"\A\${([A-Za-z_][A-Za-z0-9_]*)}\Z")
 
 DEFAULT_TIMEOUT_S = 300
 PROBE_TIMEOUT_S = 60
@@ -146,8 +150,11 @@ def _ensure_host(role: str, session: str, binary: str | None,
         (d / HOST_REQ).touch(exist_ok=True)
         (d / HOST_RESP).touch(exist_ok=True)
         exe = sys.executable or "python3"
-        script = Path(__file__).resolve()
-        cmd = [exe, str(script), "--host", role, "--session", session,
+        # 修正：宿主必须以**包模块**方式启动（-m adapters.zcode_app）且 cwd=v1_root。
+        # 原 [exe, str(script), "--host", ...] 按绝对路径跑脚本 → sys.path[0]=adapters/，
+        # 既 `import safeio` 失败（safeio 在 v1_root），又 `from .base import` 相对导入失败，
+        # 宿主进程秒退（DS-DEV-340 宿主启动断点之一）。
+        cmd = [exe, "-m", "adapters.zcode_app", "--host", role, "--session", session,
                "--idle-s", str(HOST_IDLE_S)]
         if binary:
             cmd += ["--binary", binary]
@@ -161,6 +168,7 @@ def _ensure_host(role: str, session: str, binary: str | None,
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
+                cwd=str(_v1_root()),
                 env={**os.environ, "FT_ZCODE_HOST_CHILD": "1"},
             )
         finally:
@@ -281,145 +289,193 @@ def _is_session_not_found(err: _ProtocolError) -> bool:
 
 
 class _AppServerClient:
-    """最小 ZCode Protocol 客户端：一次连接内串行 request/response + 反向请求应答。"""
+    """ZCode Protocol 客户端：单读者分发架构（DS-DEV-340 root-cause fix）。
+
+    本类自己维护一个后台读者线程（_reader_loop），它是进程 stdout fd 的**唯一**
+    读者。request() 只发请求 + 等 Event，try_read() 只从通知队列取，两者都不
+    碰 fd。旧实现里 request()/_read_message 与 pump/try_read 同时 os.read 同
+    一个 fd，pump 抢走 session/send 的响应 → request() 等到 300s 超时 →
+    host_timeout_or_dead。本实现按 id 分发：
+      - result/error 响应 → _responses[id] + 唤醒等待的 request
+      - 反向请求(method+id 无 result) → _answer 应答
+      - 通知(phase/turn/approval) → 更新 needs_attention + 入队给 try_read
+    两个路径（inline 的 ZcodeAppAdapter.deliver、host 的 _RoleHost）都依赖它，
+    所以读者线程在 __init__ 里启动，不依赖 pump 是否存在。
+    """
 
     def __init__(self, proc: subprocess.Popen, timeout: float) -> None:
         self._proc = proc
         self._timeout = timeout
         self._next_id = 0
-        self._buf = b""
+        self._buf = b""                       # 仅 _reader_loop 线程访问
+        self._send_lock = threading.Lock()    # stdin 串行写（request + _answer）
+        self._resp_lock = threading.Lock()    # 保护 _pending/_responses/needs_attention/_notices
+        self._pending: dict[int, threading.Event] = {}
+        self._responses: dict[int, dict] = {}
+        self._notices: "queue.Queue[dict]" = queue.Queue()
+        self._reader_stop = threading.Event()
+        self._reader_dead = None              # 进程退出原因（读者线程设，request 读）
+        self._reader_thread = threading.Thread(target=self._reader_loop, name="zcode-reader",
+                                               daemon=True)
+        self._reader_thread.start()
         self.needs_attention = False
         self.approval_method = ""
-        self.approval_method = ""
+
+    def close(self) -> None:
+        """停止读者线程（宿主关闭时调用）。"""
+        self._reader_stop.set()
+        self._reader_thread.join(timeout=self._timeout)
 
     # ---- 传输 -------------------------------------------------------------
 
     def _send(self, obj: dict) -> None:
-        self._proc.stdin.write((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
-        self._proc.stdin.flush()
-
-    def _read_message(self, deadline: float) -> dict:
-        fd = self._proc.stdout.fileno()
-        while True:
-            while b"\n" in self._buf:
-                line, self._buf = self._buf.split(b"\n", 1)
-                text = line.decode("utf-8", "replace").strip()
-                if not text:
-                    continue
-                try:
-                    obj = json.loads(text)
-                except json.JSONDecodeError:
-                    continue  # 非协议行（平台日志）忽略
-                if isinstance(obj, dict):
-                    return obj
-            remain = deadline - time.monotonic()
-            if remain <= 0:
-                raise _ProtocolError(None, f"等待服务端响应超时（{self._timeout:.0f}s）")
-            ready, _, _ = select.select([fd], [], [], min(remain, 0.5))
-            if not ready:
-                if self._proc.poll() is not None:
-                    raise _ProtocolError(None, f"服务进程已退出（rc={self._proc.returncode}）")
-                continue
-            chunk = os.read(fd, 65536)
-            if not chunk:
-                raise _ProtocolError(None, "服务端 EOF（协议流关闭）")
-            self._buf += chunk
-
-    def try_read(self, timeout: float | None = 0.5):
-        """非阻塞/短超时读一条协议消息；无数据返回 None（不抛超时）。
-
-        DS-DEV-337 T4：观察窗口与宿主 pump 用此方法轮询终态信号，
-        读到服务端反向请求会先应答再继续等自己的通知。"""
-        t = 0.05 if timeout is None else max(0.0, float(timeout))
-        deadline = time.monotonic() + t
-        while True:
-            line, _, rest = self._buf.partition(b"\n")
-            if line:
-                self._buf = rest
-                text = line.decode("utf-8", "replace").strip()
-                if not text:
-                    if time.monotonic() >= deadline:
-                        return None
-                    continue
-                try:
-                    obj = json.loads(text)
-                except json.JSONDecodeError:
-                    if time.monotonic() >= deadline:
-                        return None
-                    continue
-                if isinstance(obj, dict):
-                    # 服务端反向请求 → 尽力应答，继续读
-                    if "method" in obj and "id" in obj and "result" not in obj and "error" not in obj:
-                        try:
-                            self._answer(obj)
-                        except Exception:  # noqa: BLE001
-                            pass
-                        if time.monotonic() >= deadline:
-                            return None
-                        continue
-                    _m = str(obj.get("method") or "")
-                    _params = obj.get("params") or {}
-                    _k0 = str(_params.get("kind") or "").lower()
-                    if (_m and any(h in _m.lower() for h in _APPROVAL_HINTS)) or _k0 == "approval":
-                        self.needs_attention = True
-                        if _m and not self.approval_method:
-                            self.approval_method = _m
-                    return obj
-            if self._proc.poll() is not None:
-                # 进程已退出：剩余缓冲读完则 None
-                if not self._buf:
-                    return None
-            remain = deadline - time.monotonic()
-            if remain <= 0:
-                return None
-            fd = self._proc.stdout.fileno() if self._proc.stdout else None
-            if fd is None:
-                return None
-            try:
-                ready, _, _ = select.select([fd], [], [], min(remain, 0.2))
-            except (OSError, ValueError):
-                return None
-            if not ready:
-                continue
-            try:
-                chunk = os.read(fd, 65536)
-            except OSError:
-                return None
-            if not chunk:
-                return None
-            self._buf += chunk
+        with self._send_lock:
+            self._proc.stdin.write((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
+            self._proc.stdin.flush()
 
     def _answer(self, msg: dict) -> None:
         method = str(msg.get("method") or "")
         if any(h in method.lower() for h in _APPROVAL_HINTS):
-            self.needs_attention = True
-            self.approval_method = method
+            with self._resp_lock:
+                self.needs_attention = True
+                self.approval_method = method
         self._send({"id": msg.get("id"), "result": _SERVER_REQUEST_RESULTS.get(method, {})})
 
-    def request(self, method: str, params: dict, timeout: float | None = None) -> dict:
-        self._next_id += 1
-        rid = self._next_id
-        self._send({"id": rid, "method": method, "params": params})
-        deadline = time.monotonic() + (timeout if timeout is not None else self._timeout)
-        while True:
-            msg = self._read_message(deadline)
-            if "method" in msg and "id" in msg:  # 服务端反向请求 → 应答后继续等自己的响应
-                self._answer(msg)
-                continue
-            if msg.get("id") != rid:
-                # 通知：记下审批方法名（供 deliver detail / wakeup needs_attention）
-                _m = str(msg.get("method") or "")
-                if _m and any(h in _m.lower() for h in _APPROVAL_HINTS):
-                    self.needs_attention = True
-                    if not getattr(self, "approval_method", ""):
-                        self.approval_method = _m
-                continue  # 其它通知或无关响应
-            if "error" in msg:
-                err = msg.get("error") or {}
-                raise _ProtocolError(err.get("code"), str(err.get("message") or ""))
-            result = msg.get("result")
-            return result if isinstance(result, dict) else {}
+    def _note_notice(self, msg: dict) -> None:
+        """通知里若含审批信号，置 needs_attention；然后入队给 try_read。"""
+        m = str(msg.get("method") or "")
+        _params = msg.get("params")
+        if not isinstance(_params, dict):
+            _params = {}
+        _k0 = str(_params.get("kind") or "").lower()
+        if (m and any(h in m.lower() for h in _APPROVAL_HINTS)) or _k0 == "approval":
+            with self._resp_lock:
+                self.needs_attention = True
+                if m and not self.approval_method:
+                    self.approval_method = m
+        try:
+            self._notices.put_nowait(msg)
+        except Exception:  # noqa: BLE001 队列满则丢弃，不阻塞读者
+            pass
 
+    def _pop_line(self) -> dict | None:
+        """从 _buf 取一条完整 JSON 行并解析；无完整行返回 None。"""
+        while b"\n" in self._buf:
+            line, self._buf = self._buf.split(b"\n", 1)
+            text = line.decode("utf-8", "replace").strip()
+            if not text:
+                continue
+            try:
+                obj = json.loads(text)
+            except json.JSONDecodeError:
+                continue  # 非协议行（平台日志）忽略
+            if isinstance(obj, dict):
+                return obj
+        return None
+
+    def _reader_once(self, wait: float) -> dict | None:
+        """唯一从 stdout fd 读数据的地方。仅 _reader_loop 线程调用。"""
+        obj = self._pop_line()
+        if obj is not None:
+            return obj
+        fd = self._proc.stdout.fileno() if self._proc.stdout else None
+        if fd is None or self._proc.poll() is not None:
+            return None   # 进程已退出：不再阻塞 fd，让 _reader_loop 自然终止
+        if wait > 0:
+            try:
+                ready, _, _ = select.select([fd], [], [], min(wait, 0.05))
+            except (OSError, ValueError):
+                return None
+            if not ready:
+                if self._proc.poll() is not None:
+                    return None  # 进程已退出：不再空等，让 request 走超时/短路
+                return None
+        try:
+            chunk = os.read(fd, 65536)
+        except OSError:
+            return None
+        if not chunk:
+            return None
+        self._buf += chunk
+        return self._pop_line()
+
+    def _reader_loop(self) -> None:
+        """后台读者：按 id 分发协议消息。"""
+        while not self._reader_stop.is_set():
+            try:
+                msg = self._reader_once(0.05)
+            except Exception:  # noqa: BLE001
+                break
+            if msg is None:
+                if self._proc.poll() is not None:
+                    # 进程已退出：唤醒所有等待的请求，避免等满 timeout。
+                    rc = self._proc.returncode
+                    with self._resp_lock:
+                        self._reader_dead = f"app-server 已退出 rc={rc}"
+                        for ev in self._pending.values():
+                            ev.set()
+                    break
+                continue
+            mid = msg.get("id")
+            has_result = ("result" in msg) or ("error" in msg)
+            if has_result and mid is not None:
+                with self._resp_lock:
+                    if mid in self._pending:
+                        self._responses[mid] = msg
+                        self._pending[mid].set()
+                continue
+            if ("method" in msg) and (mid is not None) and not has_result:
+                # 服务端反向请求 → 先应答；同时记审批信号
+                try:
+                    self._answer(msg)
+                except Exception:  # noqa: BLE001
+                    break
+                continue
+            # 通知：记审批信号 + 入队
+            self._note_notice(msg)
+
+    def try_read(self, timeout: float | None = 0.5) -> dict | None:
+        """读一条通知；无通知返回 None（不抛超时）。"""
+        t = 0.05 if timeout is None else max(0.0, float(timeout))
+        try:
+            return self._notices.get(timeout=t)
+        except Exception:  # noqa: BLE001
+            return None
+
+    def request(self, method: str, params: dict, timeout: float | None = None) -> dict:
+        """发请求并按 id 等读者分发的响应；不读 fd。"""
+        with self._resp_lock:
+            self._next_id += 1
+            rid = self._next_id
+            ev = threading.Event()
+            self._pending[rid] = ev
+        try:
+            self._send({"id": rid, "method": method, "params": params})
+        except Exception:
+            with self._resp_lock:
+                self._pending.pop(rid, None)
+            raise
+        deadline = time.monotonic() + (timeout if timeout is not None else self._timeout)
+        msg = None
+        while True:
+            remain = deadline - time.monotonic()
+            if remain <= 0:
+                raise _ProtocolError(None, f"等待服务端响应超时（{self._timeout:.0f}s）")
+            with self._resp_lock:
+                if self._reader_dead is not None:
+                    raise _ProtocolError(None, f"服务进程已退出（{self._reader_dead}）")
+            ev.wait(timeout=min(remain, 0.2))  # 响应到达 set，或定期复查防丢信号
+            with self._resp_lock:
+                if rid in self._responses:
+                    msg = self._responses.pop(rid)
+                    break
+        if "error" in msg:
+            err = msg.get("error") or {}
+            code = err.get("code") if isinstance(err, dict) else None
+            message = (err.get("message") if isinstance(err, dict) else None) or str(err)
+            raise _ProtocolError(code, str(message))
+        result = msg.get("result")
+        return result if isinstance(result, dict) else {}
 
 class ZcodeAppAdapter(ExceptionSafeAdapter):
     """app 会话通道：`zcode app-server` 子进程 + ZCode Protocol stdio。"""
@@ -537,7 +593,9 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                 return ("needs_attention", _obs,
                         f"需人工审批：{method}（投递后存活 {_obs:.1f}s，回合待批）",
                         "")
-            params = msg.get("params") or {}
+            params = msg.get("params")
+            if not isinstance(params, dict):
+                params = {}
             # 兼容旧通知：approval 信号写在 params.kind / 顶层 method
             _m = str(msg.get("method") or params.get("method") or "").lower()
             _k0 = str(params.get("kind") or "").lower()
@@ -630,7 +688,9 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                 break
             if msg is None:
                 continue
-            params = msg.get("params") or {}
+            params = msg.get("params")
+            if not isinstance(params, dict):
+                params = {}
             if params.get("kind") == "agent_message":
                 break
         return min(time.monotonic() - start, cap)
@@ -750,6 +810,9 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
             return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
                                   detail=f"{type(exc).__name__}: {exc}",
                                   retryable=True, turn_state="pending")
+        finally:
+            # 读者线程是本类自己维护的，用完必须停，否则随 proc 一起泄漏。
+            client.close()
 
     def _deliver(self, role: str, task_id: str, pointer: str,
                  stage: str) -> DeliveryResult:
@@ -928,17 +991,17 @@ class _RoleHost:
                 break
             if msg is None:
                 continue
-            params = msg.get("params") or {}
+            params = msg.get("params")
+            if not isinstance(params, dict):
+                params = {}
             # 兼容旧通知：approval 信号写在 params.kind / 顶层 method
             _m = str(msg.get("method") or params.get("method") or "").lower()
             _k0 = str(params.get("kind") or "").lower()
             if (_k0 == "approval" or _k0 == "needs_attention"
                     or any(h in _m for h in _APPROVAL_HINTS)):
-                _obs = min(time.monotonic() - t0, cap)
-                _meth = msg.get("method") or params.get("method") or _k0
-                return ("needs_attention", _obs,
-                        f"需人工审批：{_meth}（投递后存活 {_obs:.1f}s）",
-                        "")
+                # 审批信号由 try_read._note_notice 统一记录（needs_attention），
+                # pump 只负责把通知写进 status.json 供 wakeup 巡检。
+                self._note_notice(msg)
             phase = str(params.get("phase") or "").lower()
             kind = str(params.get("kind") or "").lower()
             with self._lock:
@@ -1181,6 +1244,9 @@ ADAPTER_CLASS = ZcodeAppAdapter
 
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "--host":
-        sys.exit(host_main(sys.argv[2:]))
+        # 修正：host_main 的 argparse 仍要求 --host，不能剥掉。
+        # 原 host_main(sys.argv[2:]) 会把 --host 值当位置参数、--host 缺失
+        # → 恒报 "required: --host"（DS-DEV-340 宿主启动断点之一）。
+        sys.exit(host_main(sys.argv[1:]))
     print(__doc__)
     sys.exit(0)

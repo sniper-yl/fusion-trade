@@ -32,7 +32,7 @@ from adapters import loader  # noqa: E402
 from adapters.base import UnimplementedAdapter  # noqa: E402
 from adapters.fs_queue import FsQueueAdapter  # noqa: E402
 from adapters.orca_cli import OrcaCliAdapter  # noqa: E402
-from adapters.zcode_app import ZcodeAppAdapter  # noqa: E402
+from adapters.zcode_app import ZcodeAppAdapter, _AppServerClient, _ProtocolError  # noqa: E402
 from adapters.zcode_cli import ZcodeCliAdapter  # noqa: E402
 import safeio  # noqa: E402
 
@@ -508,6 +508,111 @@ class TestZcodeApp(_Tmp):
         self.assertEqual((r2.ok, r2.retryable), (False, False))
         self.assertEqual(p2.status, "dead")
 
+    # ---- 单读者分发架构（DS-DEV-340 root-cause fix）----------------------------
+
+    def _make_client(self, body: str, timeout: float = 5.0):
+        """启动假 app-server，返回 (proc, _AppServerClient)。"""
+        script = self.script("fake_app.py", body)
+        proc = subprocess.Popen([sys.executable, str(script)],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, cwd=str(self.root))
+        client = _AppServerClient(proc, timeout)
+        self.addCleanup(client.close)
+        self.addCleanup(proc.terminate)
+        return proc, client
+
+    def _sendcrash_app(self):
+        # send 之后 os._exit(3)，模拟 app-server 秒完。
+        return (r'''#!/usr/bin/env python3
+import json, os, sys
+def send(o): sys.stdout.write(json.dumps(o, ensure_ascii=False) + "\n"); sys.stdout.flush()
+def read():
+    line = sys.stdin.readline()
+    if not line: return None
+    try: return json.loads(line)
+    except: return None
+while True:
+    msg = read()
+    if msg is None: break
+    mid = msg.get("id")
+    if msg.get("method") == "session/send":
+        os._exit(3)
+    send({"id": mid, "result": {"ok": True}})
+''')
+
+    def test_single_reader_dispatch_by_id(self):
+        """单读者分发：request 按 id 取响应，try_read 只拿通知。"""
+        proc, client = self._make_client(r'''#!/usr/bin/env python3
+import json, sys
+def send(o): sys.stdout.write(json.dumps(o, ensure_ascii=False) + "\n"); sys.stdout.flush()
+def read():
+    line = sys.stdin.readline()
+    if not line: return None
+    try: return json.loads(line)
+    except: return None
+while True:
+    msg = read()
+    if msg is None: break
+    mid = msg.get("id")
+    if msg.get("method") == "session/resume":
+        send({"id": mid, "result": {"ok": True}})
+    elif msg.get("method") == "session/send":
+        # 通知不带 id，避免被当作反向请求就地应答掉
+        send({"method": "session/stateUpdated", "params": {"kind": "turn.running"}})
+        send({"id": mid, "result": {"accepted": True}})
+''')
+        self.assertEqual(client.request("session/resume", {})["ok"], True)
+        self.assertEqual(client.request("session/send", {})["accepted"], True)
+        # 通知走 try_read，不走 request
+        n = client.try_read(timeout=1.0)
+        self.assertIsNotNone(n)
+        self.assertEqual(n.get("params", {}).get("kind"), "turn.running")
+
+    def test_reverse_request_answered(self):
+        """服务端反向请求（method+id 无 result）须就地应答，不阻塞 request。"""
+        proc, client = self._make_client(r'''#!/usr/bin/env python3
+import json, sys
+def send(o): sys.stdout.write(json.dumps(o, ensure_ascii=False) + "\n"); sys.stdout.flush()
+def read():
+    line = sys.stdin.readline()
+    if not line: return None
+    try: return json.loads(line)
+    except: return None
+while True:
+    msg = read()
+    if msg is None: break
+    mid = msg.get("id")
+    send({"id": "server-1", "method": "session/requestRuntimePreferences",
+          "params": {"sessionId": "sess_fake", "scope": "runtime-materialization"}})
+    send({"id": mid, "result": {"ok": True}})
+''')
+        self.assertEqual(client.request("session/resume", {})["ok"], True)
+
+    def test_process_exit_wakes_pending_request(self):
+        """app-server 秒完时，等待中的 request 不等满 timeout 即抛出（旧实现等 300s）。"""
+        proc, client = self._make_client(self._sendcrash_app(), timeout=300.0)
+        t0 = time.monotonic()
+        with self.assertRaises(_ProtocolError) as cm:
+            client.request("session/send", {})
+        self.assertLess(time.monotonic() - t0, 3.0, "进程退出未唤醒等待中的 request")
+        self.assertIn("已退出", str(cm.exception))
+
+    def test_try_read_never_reads_fd_directly(self):
+        """try_read 不直接读 fd —— 读者线程关闭后仍应安全返回 None。"""
+        proc, client = self._make_client(r'''#!/usr/bin/env python3
+import json, sys
+def read():
+    line = sys.stdin.readline()
+    if not line: return None
+    try: return json.loads(line)
+    except: return None
+while True:
+    msg = read()
+    if msg is None: break
+''')
+        client.close()
+        self.assertIsNone(client.try_read(timeout=0.2))
+
     def test_probe_alive_and_dead(self):
         self.assertEqual(self.make().probe("dev").status, "alive")
         self.assertEqual(self.make(mode="list_missing").probe("dev").status, "dead")
@@ -624,8 +729,9 @@ class TestLoaderWiring(_Tmp):
 
     def test_e8_no_absolute_paths_in_adapters(self):
         for p in sorted(ADAPTERS_DIR.glob("*.py")):
-            src = p.read_text(encoding="utf-8")
-            self.assertNotIn("/home/", src, p.name)
+            s = p.read_text(encoding="utf-8")
+            self.assertNotIn("/home/", s, p.name)
+
 
 
 if __name__ == "__main__":
