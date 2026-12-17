@@ -108,10 +108,11 @@ class WakeupSandbox(unittest.TestCase):
         p.write_text(text, encoding="utf-8")
         return p
 
-    def add_card(self, tid: str, state: str, *, row: int = 900) -> Path:
+    def add_card(self, tid: str, state: str, *, row: int = 900,
+                 role: str = "DEV") -> Path:
         p = self.root / "tasks" / state / f"{tid}.json"
         p.write_text(json.dumps({
-            "task_id": tid, "index_row": row, "role": "DEV", "line": "DS",
+            "task_id": tid, "index_row": row, "role": role, "line": "DS",
             "title": "夹具", "state": state, "history": [],
             "last_check": {"index_word": "已派发"}, "pending_at": {},
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -168,6 +169,29 @@ class TestE1ScanAndRole(WakeupSandbox):
         self.assertEqual(ad.calls[0][3], "test")
         rec = self.delivered()[0]
         self.assertTrue(any("卡片缺失" in w for w in rec.get("warnings", [])))
+
+    def test_role_routed_from_card_role_not_state_dir(self):
+        """DS-DEV-340 回归：角色路由必须取卡片 role 字段，不得仅按状态目录映射。
+
+        原 bug：resolve_role 对 check/dev 阶段恒返回 "dev"，忽略卡片 role，
+        致 DE/AR/QA 线单的投递指针被误投到 dev 会话（DE/AR 线单零自动流转）。
+        修复对齐 v1bridge.expected_role：test 阶段恒 qa，其余阶段取卡片 role 小写。
+        """
+        self.add_hold("DS-DE-907", "await_done", name="07.md")
+        self.add_card("DS-DE-907", "check", role="DE")
+        self.add_hold("DS-AR-908", "await_done", name="08.md")
+        self.add_card("DS-AR-908", "dev", role="AR")
+        self.add_hold("DS-QA-909", "await_done", name="09.md")
+        self.add_card("DS-QA-909", "test", role="QA")
+        self.add_hold("DS-DEV-910", "await_done", name="10.md")
+        self.add_card("DS-DEV-910", "check", role="DEV")
+        ad = FakeAdapter("A")
+        rc = self.run_wakeup([ad])
+        self.assertEqual(rc, 0)
+        # 每个单投给各自角色，而非全部投 dev
+        self.assertEqual([c[0] for c in ad.calls], ["de", "ar", "qa", "dev"])
+        self.assertEqual([c[3] for c in ad.calls],
+                         ["check", "dev", "test", "check"])
 
 
 class TestE2Delivery(WakeupSandbox):

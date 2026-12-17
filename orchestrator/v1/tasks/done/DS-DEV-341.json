@@ -1,0 +1,120 @@
+{
+  "task_id": "DS-DEV-341",
+  "index_row": 667,
+  "role": "DEV",
+  "line": "DS",
+  "title": "QA 阶段投递指针按 stage 选择",
+  "state": "done",
+  "created_at": "2026-12-17T05:59:59Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-17T05:59:59Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-17T06:00:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-17T06:00:16Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-17T06:25:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-17T06:28:56Z",
+      "who": "pm",
+      "reason": "PM-1442 受理三读一核通过：索引#667 执行中、台账 DEV-089、交付件 14:24 mtime；DONE pending_epoch=1797487216.9480846 与 PENDING 一致；patch MD5 2f21340e/SHA256 ac45675c 与 DONE 一致。dev 阶段 14:10 delivered→14:22 DONE 为自动执行。",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-17T06:29:54Z",
+      "who": "pm",
+      "reason": "粗评PASS：PM 独立临时 worktree /tmp/d341-pm @cb58091 应用交付 patch（--check rc=0）后跑 test_wakeup_pointer_stage + test_wakeup = 27 passed；改动面仅 wakeup.py pointer_for 签名/调用点 + 新测试，未碰 STATE_ROLE/resolve_role/backoff；证据矩阵与 DONE 声明一致。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-17T06:31:18Z",
+      "who": "pm",
+      "reason": "PM-1442 派 R11：DS-QA-318 派单件已落 流转/派单-DS-DEV-341-R11-独立复核-测试质量.md，stage=test pointer_for 可命中；QA 独立取证，禁 PM 代写。",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-17T06:50:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-17T06:58:19Z",
+      "who": "pm",
+      "reason": "QA-318 独立复核 PASS（报告+DONE 由 QA 会话自落）；PM 复核 pending_epoch/patch 双哈希一致、E2 dev/None 与基线同行为非回归；两处投递缺陷另行派单，不影响本单交付质量",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-17T06:59:25Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-17T06:59:30Z",
+      "who": "pm",
+      "reason": "QA-318 独立复核 PASS（报告+DONE 由 QA 会话自落）；PM 复核 pending_epoch/patch 双哈希一致、E2 dev/None 与基线同行为非回归；投递缺陷另单修",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-17T07:00:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-17T07:10:36Z",
+      "who": "pm",
+      "reason": "QA-318 独立复核 PASS（报告+DONE 由 QA 会话自落）；PM 复核 pending_epoch/patch 双哈希一致、E2 dev/None 与基线同行为非回归；投递缺陷另单修",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-17T07:15:02Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-17T07:18:25Z",
+      "who": "pm",
+      "reason": "QA-318 独立复核 PASS（报告+DONE 由 QA 会话自落）；PM 复核 pending_epoch/patch 双哈希一致、E2 dev/None 与基线同行为非回归；投递缺陷另单修",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-17T07:25:19Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797487202.195512,
+    "dev": 1797487216.9480846,
+    "test": 1797489078.8553672
+  },
+  "pm_step": null
+}

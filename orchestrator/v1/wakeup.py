@@ -162,10 +162,22 @@ def read_index_word(index_row: int | None, task_id: str) -> str | None:
 
 
 def resolve_role(hold: Hold, card_state: str | None,
+                 card: dict | None,
                  warnings: list[str]) -> tuple[str | None, str | None]:
-    """返回 (角色, 阶段)。角色无法解析 → (None, None)。"""
+    """返回 (角色, 阶段)。角色无法解析 → (None, None)。
+
+    角色路由对齐 v1bridge.expected_role：check / dev 阶段取卡片 task["role"]
+    小写（DE→de、AR→ar、QA→qa、DEV→dev），test 阶段恒定 qa，
+    pm-review / test-review 阶段恒定 pm（复核归 PM，不随任务线变）。
+    原实现仅按卡片状态目录 STATE_ROLE 映射（check→dev、dev→dev），
+    忽略卡片 role 字段，致 DE/AR/QA 线单的投递指针被误投到 dev 会话，
+    DE/AR 线单永远无自动流转案例（用户点名「没见到完整闭环自动流转」的根因之一）。
+    """
     if card_state in STATE_ROLE:
-        return STATE_ROLE[card_state], card_state
+        stage = card_state
+        if stage in ("check", "dev") and card and card.get("role"):
+            return str(card["role"]).lower(), stage
+        return STATE_ROLE[stage], stage
     role = HOLD_FALLBACK_ROLE.get(hold.kind)
     word = read_index_word(hold.index_row, hold.task_id)
     stage = WORD_STAGE.get(word) if word else None
@@ -177,11 +189,19 @@ def resolve_role(hold: Hold, card_state: str | None,
     return role, stage
 
 
-def pointer_for(task_id: str) -> str:
-    """任务单指针路径（仓库相对路径；找不到派单件时给可读模式串，不拼绝对路径）。"""
+def pointer_for(task_id: str, stage: str | None = None) -> str:
+    """任务单指针路径（仓库相对路径；找不到派单件时给可读模式串，不拼绝对路径）。
+
+    stage == "test" 时优先 QA 复核单命名 ``派单-{task_id}-R11-*.md``（取其排序末项），
+    无命中再回退现有通用 glob；非 test 阶段行为完全不变（DS-DEV-341）。
+    """
     repo = _v1_root().parent.parent
     flow = repo / "虚拟团队" / "流转"
     try:
+        if stage == "test":
+            r11_hits = sorted(flow.glob(f"派单-{task_id}-R11-*.md"))
+            if r11_hits:
+                return str(r11_hits[-1].relative_to(repo))
         hits = sorted(flow.glob(f"派单-{task_id}-*.md"))
         if hits:
             return str(hits[-1].relative_to(repo))
@@ -516,10 +536,10 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             continue
 
         warnings: list[str] = []
-        card_state, _card, card_warn = read_card(hold.task_id)
+        card_state, card, card_warn = read_card(hold.task_id)
         if card_warn:
             warnings.append(f"{hold.task_id}: {card_warn}")
-        role, stage = resolve_role(hold, card_state, warnings)
+        role, stage = resolve_role(hold, card_state, card, warnings)
         if role is None:
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -564,7 +584,7 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
         chain, chain_warnings = loader.load_chain(
             role, config_path=config_path, runtime_path=runtime_path, env=env)
         result, adapter, attempts = deliver_chain(
-            chain, role, hold.task_id, pointer_for(hold.task_id), stage)
+            chain, role, hold.task_id, pointer_for(hold.task_id, stage), stage)
         if result is None:
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),

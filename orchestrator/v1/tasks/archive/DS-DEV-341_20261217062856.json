@@ -1,0 +1,43 @@
+{
+  "task_id": "DS-DEV-341",
+  "index_row": 667,
+  "role": "DEV",
+  "line": "DS",
+  "title": "QA 阶段投递指针按 stage 选择",
+  "state": "pm-review",
+  "created_at": "2026-12-17T05:59:59Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-17T05:59:59Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-17T06:00:02Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-17T06:00:16Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-17T06:25:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-17T06:25:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1797487202.195512,
+    "dev": 1797487216.9480846
+  },
+  "pm_step": "accept"
+}

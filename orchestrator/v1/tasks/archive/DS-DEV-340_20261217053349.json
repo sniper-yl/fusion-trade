@@ -1,0 +1,51 @@
+{
+  "task_id": "DS-DEV-340",
+  "index_row": 666,
+  "role": "DEV",
+  "line": "DS",
+  "title": "wakeup 角色路由修复：resolve_role 按卡片 role 解析（对齐 v1bridge.expected_role）",
+  "state": "pm-review",
+  "created_at": "2026-12-16T23:16:11Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-16T23:16:11Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-16T23:16:22Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-17T05:25:02Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-17T05:32:23Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-17T05:33:35Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-17T05:32:23Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1797462982.371077,
+    "dev": 1797485158.4730635
+  },
+  "pm_step": "review"
+}

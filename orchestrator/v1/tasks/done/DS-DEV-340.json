@@ -1,0 +1,94 @@
+{
+  "task_id": "DS-DEV-340",
+  "index_row": 666,
+  "role": "DEV",
+  "line": "DS",
+  "title": "wakeup 角色路由修复：resolve_role 按卡片 role 解析（对齐 v1bridge.expected_role）",
+  "state": "done",
+  "created_at": "2026-12-16T23:16:11Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-16T23:16:11Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-16T23:16:22Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-17T05:25:02Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-17T05:32:23Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-17T05:33:35Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-17T05:33:49Z",
+      "who": "pm",
+      "reason": "交付件 Evidence Matrix 五行七列齐全；patch MD5/SHA256 声明值=实测值；wakeup.py+test_wakeup.py 已在工作树（42+/6−），回归 test_role_routed_from_card_role_not_state_dir 红→绿闭环；本会话已实测 dev 会话经 host 投递自动执行并落合法 DONE（pending_epoch 对齐）→ 自动流转链路成立。R11 交 DS-QA-317。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-17T05:34:12Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-17T05:50:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-17T05:55:50Z",
+      "who": "pm",
+      "reason": "QA-317 复核 PASS（报告系 PM 代整理已如实记 PM-1435/1436）；交付件 Evidence Matrix 五行七列，patch MD5/SHA256 一致；dev 阶段为真实自动执行。结案记录须保留 QA 非自动执行事实。",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-17T05:57:19Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-17T05:57:37Z",
+      "who": "pm",
+      "reason": "QA-317 复核 PASS（报告系 PM 代整理已如实记 PM-1435/1436）；交付件 Evidence Matrix 五行七列实测，patch MD5/SHA256 一致；dev 阶段为真实自动执行。结案记录保留 QA 非自动执行事实。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-17T07:25:18Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797462982.371077,
+    "dev": 1797485158.4730635,
+    "test": 1797485652.1360345
+  },
+  "pm_step": null
+}
