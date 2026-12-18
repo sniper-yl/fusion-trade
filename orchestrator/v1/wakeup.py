@@ -724,6 +724,24 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             })
             # fall through 到投递逻辑（不 continue），重投一轮
 
+        # PM-1463 方案A（一次性通道）+ 既有幂等去重：通道本轮**未发新投递**
+        #   （一次性：进程仍在跑 / DONE 已在；适配器去重窗口命中）
+        #   → 记 skipped_duplicate，不计 n、不触发升级。
+        #   否则长任务每退避窗重查一次都会把 n 推到 max_wakes 假升级。
+        if getattr(result, "skipped_duplicate", False):
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "skipped_duplicate",
+                "channel": getattr(result, "channel", getattr(adapter, "name", "")),
+                "detail": str(getattr(result, "detail", "")),
+                "turn_state": turn_state or "accepted",
+                "warnings": warnings + chain_warnings + cfg_warnings,
+            })
+            continue
+
         _append_jsonl(WAKE_LOG, {
             "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "task_id": hold.task_id,

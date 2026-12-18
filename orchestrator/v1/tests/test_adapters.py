@@ -421,7 +421,7 @@ class TestLoader(unittest.TestCase):
         env["ORCA_BIN"] = "orca-ide"
         for role, expect in (("pm", ["zcode_app", "orca_cli", "fs_queue"]),
                              ("dev", ["zcode_app", "orca_cli", "fs_queue"]),
-                             ("qa", ["zcode_app", "orca_cli", "fs_queue"]),
+                             ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
                              ("ar", ["zcode_app", "fs_queue"]),
                              ("de", ["zcode_app", "fs_queue"]),
                              ("guardian", ["zcode_app", "fs_queue"]),

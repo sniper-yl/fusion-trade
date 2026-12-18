@@ -22,6 +22,11 @@ roles:
       - {type: fs_queue}
   qa:
     adapters:
+      # PM-1463 方案A 灰度（qa 先行）：一次性非 resume 无常驻运行时，从根上消除
+      #   resident_deactivated(-32004)/turn_killed；完成判据=DONE（343 契约不变）。
+      #   zcode_app 保留为兜底（oneshot 二进制缺失 retryable=False → 链式降级）。
+      #   灰度验收（3–5 真实派单零异常）通过后再推 dev/de/pm。
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_QA_ORCA_SESSION}"}
       - {type: fs_queue}

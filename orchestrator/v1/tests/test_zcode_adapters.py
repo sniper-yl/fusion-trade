@@ -32,6 +32,7 @@ from adapters import loader  # noqa: E402
 from adapters.base import UnimplementedAdapter  # noqa: E402
 from adapters.fs_queue import FsQueueAdapter  # noqa: E402
 from adapters.orca_cli import OrcaCliAdapter  # noqa: E402
+from adapters.zcode_app import ZcodeAppAdapter  # noqa: E402
 from adapters.zcode_app import ZcodeAppAdapter, _AppServerClient, _ProtocolError  # noqa: E402
 from adapters.zcode_cli import ZcodeCliAdapter  # noqa: E402
 import safeio  # noqa: E402
@@ -659,17 +660,26 @@ class TestLoaderWiring(_Tmp):
         env.update({f"FT_{r.upper()}_ORCA_SESSION": f"orca_{r}"
                     for r in ("pm", "dev", "qa")})
         env["ORCA_BIN"] = "orca-ide"
-        three = ["zcode_app", "orca_cli", "fs_queue"]
-        two = ["zcode_app", "fs_queue"]
+        from adapters.zcode_oneshot import ZcodeOneshotAdapter  # PM-1463 方案A 灰度
         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
-            expect = three if role in ("pm", "dev", "qa") else two
+            if role == "qa":
+                expect = ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]
+            elif role in ("pm", "dev"):
+                expect = ["zcode_app", "orca_cli", "fs_queue"]
+            else:
+                expect = ["zcode_app", "fs_queue"]
             ch, warns = loader.load_chain(role, config_path=real,
                                           runtime_path=self.reg, env=env)
             self.assertEqual([a.name for a in ch], expect, role)
-            self.assertIsInstance(ch[0], ZcodeAppAdapter)
+            first = {"zcode_oneshot": ZcodeOneshotAdapter,
+                     "zcode_app": ZcodeAppAdapter}[ch[0].name]
+            self.assertIsInstance(ch[0], first, role)
             self.assertEqual(warns, [], (role, warns))
             self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
-            if role in ("pm", "dev", "qa"):
+            if role == "qa":
+                self.assertIsInstance(ch[1], ZcodeAppAdapter)
+                self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+            elif role in ("pm", "dev"):
                 self.assertIsInstance(ch[1], OrcaCliAdapter)
                 self.assertEqual(ch[1]._binary, "${ORCA_BIN}")
 
@@ -712,7 +722,7 @@ class TestLoaderWiring(_Tmp):
         PM-1382 白名单授权：orca_cli 是合法注册通道（DS-DEV-330 P1-1），
         其模块含 "orca" 属预期；trae/workbuddy/mira/dsh 零命中守卫强度不降。
         """
-        allow = {"zcode_cli.py", "zcode_app.py", "orca_cli.py"}
+        allow = {"zcode_cli.py", "zcode_app.py", "zcode_oneshot.py", "orca_cli.py"}
         for p in sorted(ADAPTERS_DIR.glob("*.py")):
             if p.name in allow:
                 continue

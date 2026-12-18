@@ -41,6 +41,16 @@
 
 set -uo pipefail
 
+# PM-1463 方案A-4：cron 每 5 分钟一跳，上一跳若仍在跑（长任务/慢通道），
+#   本跳非阻塞抢锁失败即退出，避免 advance/wakeup 双跑竞态（台账 SL-277/278 先例）。
+#   配合下方 wakeup 的 timeout 上限，保证锁必然会被释放（不会永久持锁）。
+LOCK_FILE="${ADVANCE_CRON_LOCK:-/tmp/fusion-trade-advance-cron.lock}"
+exec 9>"$LOCK_FILE" || { echo "advance_cron: cannot open lock file: $LOCK_FILE" >&2; exit 1; }
+if ! flock -n 9; then
+  echo "advance_cron: 上一跳仍在跑（lock busy），本跳退出 $(date '+%F %T')" >&2
+  exit 0
+fi
+
 REPO_ROOT="/home/super/workbuddy/fusion-trade"
 
 CONFIG_PATH="${WAKEUP_CONFIG:-$REPO_ROOT/orchestrator/v1/config/agents.yaml}"
@@ -101,7 +111,10 @@ if [[ ! -f "$WAKEUP_SCRIPT" ]]; then
     exit 1
 fi
 
-"$PYTHON" "$WAKEUP_SCRIPT" --once --config "$CONFIG_PATH" --runtime "$RUNTIME_PATH" >> "$ADVANCE_LOG" 2>&1
+# PM-1463 方案A-4：wakeup 加 timeout 上限——一次性通道下正常 <10s；上限保证
+#   flock 不会被挂死的 wakeup 永久持有（advance 已有 timeout 300）。
+WAKEUP_TIMEOUT="${WAKEUP_TIMEOUT:-600}"
+timeout "$WAKEUP_TIMEOUT" "$PYTHON" "$WAKEUP_SCRIPT" --once --config "$CONFIG_PATH" --runtime "$RUNTIME_PATH" >> "$ADVANCE_LOG" 2>&1
 wake_rc=$?
 echo "===== $(ts) wakeup done rc=$wake_rc =====" >> "$ADVANCE_LOG"
 
