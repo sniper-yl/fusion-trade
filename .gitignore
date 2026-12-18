@@ -27,6 +27,8 @@ __pycache__/
 /nul
 script.log
 /web/dist/
+# 取证构建产物（独立目录构建，验收后不入库；避免结案闸误报漏项）
+/web/dist-verify/
 
 # ===== 过程备份归档（本地留痕，不入库；含迁移前旧脚本，避免误用）=====
 /scripts/_archive/残留备份-20261128/
