@@ -68,6 +68,7 @@ HOST_REQ = "req.jsonl"
 HOST_RESP = "resp.jsonl"
 HOST_PID = "host.pid"
 HOST_LOG = "host.log"
+DELIVER_LOG = "deliver.jsonl"   # 投递侧留痕（DS-DEV-342：自愈/判重不得静默）
 HOST_STATUS = "status.json"
 HOST_EVENTS = "events.jsonl"
 HOST_IDLE_S = float(os.environ.get("FT_ZCODE_HOST_IDLE_S", "1800"))
@@ -99,6 +100,23 @@ def _append_jsonl(path: Path, rec: dict) -> None:
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
         f.flush()
+
+
+def _log_delivery_event(kind: str, role: str, task_id: str, stage: str,
+                        **fields) -> None:
+    """投递侧留痕 → `state/zcode_app/deliver.jsonl`（DS-DEV-342）。
+
+    -32010 自愈与幂等判命都必须可追证，不得静默；写失败仅忽略（留痕是旁路，
+    绝不阻断投递主链路）。
+    """
+    rec = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ"), "kind": kind,
+           "role": role or "default", "task_id": task_id, "stage": stage}
+    for key, val in fields.items():
+        rec[key] = val[:160] if isinstance(val, str) else val
+    try:
+        _append_jsonl(_v1_root() / HOST_ROOT_REL / DELIVER_LOG, rec)
+    except OSError:
+        pass
 
 
 def _pid_alive(pid) -> bool:
@@ -286,6 +304,139 @@ def _expand(value: str | None) -> str | None:
 def _is_session_not_found(err: _ProtocolError) -> bool:
     low = err.message.lower()
     return any(h in low for h in _NOT_FOUND_HINTS)
+
+
+# ---- -32010 有界自愈（DS-DEV-342 缺陷①）-------------------------------------
+_PROMPT_RUNNING_CODE = -32010
+_PROMPT_RUNNING_HINTS = ("prompt is already running",
+                         "already running for this session")
+
+
+def _is_prompt_running(err: _ProtocolError) -> bool:
+    """-32010（该会话已有 prompt 在跑）判定：错误码优先，消息串兜底。
+
+    实测回包把码拼在 message 里（`-32010: A prompt is already running for this
+    session`，见 state/zcode_app/dev/resp.jsonl），code 可能为 None，故两路都认。
+    """
+    if err.code == _PROMPT_RUNNING_CODE:
+        return True
+    low = (err.message or "").lower()
+    return str(abs(_PROMPT_RUNNING_CODE)) in low and any(
+        h in low for h in _PROMPT_RUNNING_HINTS)
+
+
+def _send_with_32010_retry(client, session: str, content: str) -> tuple[dict, str]:
+    """`session/send` + -32010 有界自愈（DS-DEV-342 缺陷①），返回 (响应 dict, 说明)。
+
+    - 首发成功 → (响应, "")；
+    - **非 -32010** 的 `_ProtocolError` 原样抛出 → 调用方既有分流不变
+      （session_not_found → 永久不可重试；其余 → retryable=True 降级 fs_queue）；
+    - -32010 → 恰好一次 `session/lifecycle/restart` 后**重投一次** `session/send`；
+      成功 → (响应, note)；restart 或重投仍失败 → ({}, note) 由调用方降级。
+    重试有界（restart ≤1、重投 ≤1）；失败只回 ok=False，**绝不伪造 accepted**，
+    fail-closed 语义不变。
+    """
+    payload = {"sessionId": session, "content": content}
+    try:
+        return client.request("session/send", dict(payload)), ""
+    except _ProtocolError as exc:
+        if not _is_prompt_running(exc):
+            raise
+        note = f"-{_PROMPT_RUNNING_CODE}（prompt 在跑）→ restart 重投："
+    try:
+        client.request("session/lifecycle/restart", {"sessionId": session})
+        resp = client.request("session/send", dict(payload))
+        return resp, note + "成功"
+    except (OSError, _ProtocolError, TimeoutError, ValueError) as exc2:
+        return {}, note + f"仍失败：{type(exc2).__name__}: {exc2}"
+
+
+# ---- 发送端幂等（DS-DEV-342 缺陷②）------------------------------------------
+# 只落可持久的小状态文件 state/zcode_app/dedup.json：不写生产库、不碰分钟线库。
+# 指纹 = (role, task_id, sha256(content))；仅在**投递成功**后记账，命中窗口内同指纹
+# 直接返回 skipped_duplicate=True 且不再发 session/send。
+DEDUP_REL_PATH = Path("state") / "zcode_app" / "dedup.json"
+DEDUP_WINDOW_S_DEFAULT = 600.0          # 「最近成功投递」判重窗口（秒）
+DEDUP_MAX_ENTRIES = 500                 # 状态文件条目上界，防无界增长
+
+
+def _dedup_path() -> Path:
+    return _v1_root() / DEDUP_REL_PATH
+
+
+def _dedup_window_s() -> float:
+    raw = os.environ.get("FT_ZCODE_DEDUP_S", "").strip()
+    try:
+        val = float(raw)
+    except ValueError:
+        return DEDUP_WINDOW_S_DEFAULT
+    return val if val >= 0 else DEDUP_WINDOW_S_DEFAULT
+
+
+def _dedup_key(role: str, task_id: str, content: str) -> str:
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    return f"{role or 'default'}|{task_id}|{digest}"
+
+
+def _rec_at(rec: object) -> float:
+    if not isinstance(rec, dict):
+        return 0.0
+    try:
+        return float(rec.get("at") or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _dedup_load() -> dict:
+    """读指纹表；文件缺失/损坏 → 空表（读不到＝无历史，正常投递，不阻断）。"""
+    try:
+        obj = json.loads(_dedup_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    entries = obj.get("entries") if isinstance(obj, dict) else None
+    return entries if isinstance(entries, dict) else {}
+
+
+def _dedup_hit(role: str, task_id: str, content: str) -> dict | None:
+    """窗口内命中相同 (role, task_id, sha256(content)) → 返回原记录，否则 None。"""
+    rec = _dedup_load().get(_dedup_key(role, task_id, content))
+    if not isinstance(rec, dict):
+        return None
+    if time.time() - _rec_at(rec) > _dedup_window_s():
+        return None
+    return rec
+
+
+def _dedup_record(role: str, task_id: str, content: str, *, stage: str,
+                  turn_state: str, via: str = "", detail: str = "") -> None:
+    """成功投递后记指纹（顺带清过期项 + 条数上界）。写失败仅忽略——幂等是优化，
+    绝不影响投递主链路（不变量 4）。"""
+    key = _dedup_key(role, task_id, content)
+    now = time.time()
+    window = _dedup_window_s()
+    entries = {k: v for k, v in _dedup_load().items() if now - _rec_at(v) <= window}
+    entries[key] = {
+        "at": now,
+        "role": role or "default",
+        "task_id": task_id,
+        "stage": stage,
+        "turn_state": turn_state,
+        "via": via,
+        "detail": (detail or "")[:120],
+        "sha16": key.split("|")[-1][:16],
+    }
+    if len(entries) > DEDUP_MAX_ENTRIES:   # 有界：保留最新 DEDUP_MAX_ENTRIES 条
+        entries = dict(sorted(entries.items(), key=lambda kv: _rec_at(kv[1]))
+                       [-DEDUP_MAX_ENTRIES:])
+    path = _dedup_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"version": 1, "entries": entries},
+                                  ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
 
 
 class _AppServerClient:
@@ -698,9 +849,12 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
     # ---- 常驻宿主投递 / inline 投递 ------------------------------------------
 
     def _deliver_via_host(self, role: str, task_id: str, pointer: str,
-                          stage: str) -> DeliveryResult | None:
+                          stage: str,
+                          content: str = "") -> DeliveryResult | None:
         """经 per-role 常驻宿主投递。返回 None=宿主不可用且允许 inline 降级。
 
+        `content` 由 `_deliver` 统一生成（幂等指纹与实际发送内容同源，DS-DEV-342）；
+        传空串时宿主端自拼 pointer_message，行为与改前一致。
         投完即返回，**不在投递进程里 terminate app-server**。"""
         if not self._session:
             return None
@@ -718,7 +872,7 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
         client = _HostClient(role_key, timeout=min(self._timeout,
                                                    HOST_START_WAIT_S + 2.0))
         resp = client.call("deliver", task_id=task_id, pointer=pointer,
-                           stage=stage)
+                           stage=stage, content=content)
         if resp.get("error"):
             err = str(resp.get("error"))
             if mode == "host":
@@ -734,6 +888,11 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                 retryable=False, turn_state="killed")
         state = str(resp.get("state") or "accepted").lower()
         detail = str(resp.get("detail") or "")
+        retry_note = str(resp.get("retry_note") or "")
+        if retry_note:   # 缺陷① 自愈留痕：不可静默（宿主的 -32010 restart+重投）
+            detail = f"{detail}；{retry_note}" if detail else retry_note
+            _log_delivery_event("send_retry", role_key, task_id, stage,
+                                via="host", note=retry_note)
         sha = str(resp.get("output_sha") or "")
         if state in ("completed", "done"):
             state = "completed"
@@ -756,8 +915,8 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                               turn_state=state, output_sha=sha)
 
     def _deliver_inline(self, role: str, task_id: str, pointer: str,
-                        stage: str) -> DeliveryResult:
-        msg = pointer_message(task_id, pointer, stage)
+                        stage: str, content: str = "") -> DeliveryResult:
+        msg = content or pointer_message(task_id, pointer, stage)
         try:
             proc = self._start()
         except OSError as exc:
@@ -771,8 +930,14 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                 return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
                                       detail=f"resume 异常回执：{res}", retryable=True,
                                       turn_state="pending")
-            sent = client.request("session/send",
-                                  {"sessionId": self._session, "content": msg})
+            sent, retry_note = _send_with_32010_retry(client, self._session, msg)
+            if retry_note:   # 缺陷① 自愈留痕（inline 通道）
+                _log_delivery_event("send_retry", role, task_id, stage,
+                                    via="inline", note=retry_note)
+            if not sent:     # restart+重投仍失败 → 如实降级，不伪造 accepted
+                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                      detail=retry_note, retryable=True,
+                                      turn_state="pending")
             if sent.get("accepted") is not True:
                 return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
                                       detail=f"send 未受理：{sent}", retryable=True,
@@ -780,6 +945,8 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
             rev = sent.get("stateRevision")
             state, observed, detail, sha = self._observe_after_delivery(
                 proc, client, task_id)
+            if retry_note:   # 受理回执里带上自愈说明
+                detail = f"{detail}；{retry_note}" if detail else retry_note
             if state == "needs_attention":
                 self._shutdown(proc)
                 return DeliveryResult(
@@ -825,10 +992,31 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
             return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
                                   detail="服务命令不可用（注入点/二进制缺失）",
                                   retryable=False)
-        host = self._deliver_via_host(role, task_id, pointer, stage)
-        if host is not None:
-            return host
-        return self._deliver_inline(role, task_id, pointer, stage)
+        content = pointer_message(task_id, pointer, stage)
+        hit = _dedup_hit(role, task_id, content)
+        if hit is not None:   # 缺陷②：窗口内同内容已成功投过 → 判重，不再发 session/send
+            _log_delivery_event("dedup_skip", role, task_id, stage,
+                                sha16=str(hit.get("sha16") or ""),
+                                first_via=str(hit.get("via") or ""),
+                                first_state=str(hit.get("turn_state") or ""),
+                                age_s=round(time.time() - _rec_at(hit), 1))
+            return DeliveryResult(
+                ok=True, channel=ADAPTER_TYPE, skipped_duplicate=True,
+                detail=(f"命中最近成功投递指纹（sha16={hit.get('sha16')}，"
+                        f"{int(time.time() - _rec_at(hit))}s 前经 "
+                        f"{hit.get('via') or '?'} 投过，state="
+                        f"{hit.get('turn_state') or '?'}）→ 不再发 session/send"))
+        host = self._deliver_via_host(role, task_id, pointer, stage, content)
+        res = host if host is not None else self._deliver_inline(
+            role, task_id, pointer, stage, content)
+        # 只给真实落地的成功记账：killed（回合被打断）与判重回执都不记，
+        # 否则后续合法补投会被误抑制。
+        if res.ok and not res.skipped_duplicate and res.turn_state != "killed":
+            _dedup_record(role, task_id, content, stage=stage,
+                          turn_state=res.turn_state,
+                          via="host" if host is not None else "inline",
+                          detail=res.detail)
+        return res
 
     def host_alive_hint(self, role: str) -> tuple[str, str] | None:
         """T8 轻量探活：优先读常驻宿主 status；无宿主返回 None（让 loader 走 probe）。
@@ -1070,8 +1258,13 @@ class _RoleHost:
             return {"seq": seq, "ok": False, "state": "killed",
                     "detail": f"ensure_server {type(exc).__name__}: {exc}"}
         try:
-            sent = self._client.request("session/send",
-                                        {"sessionId": self.session, "content": content})
+            sent, retry_note = _send_with_32010_retry(self._client, self.session,
+                                                      content)
+            if retry_note:   # 缺陷①：-32010 → 一次 restart + 一次重投，留痕不静默
+                self.turn_detail = retry_note
+            if not sent:
+                return {"seq": seq, "ok": False, "state": "killed",
+                        "detail": retry_note}
         except _ProtocolError as exc:
             if _is_session_not_found(exc):
                 return {"seq": seq, "ok": False, "state": "killed",
@@ -1095,6 +1288,7 @@ class _RoleHost:
             self._write_status_locked()
         return {"seq": seq, "ok": True, "state": state,
                 "detail": f"host send accepted rev={rev}",
+                "retry_note": retry_note,
                 "output_sha": self.output_sha,
                 "turn_state": self.turn_state}
 

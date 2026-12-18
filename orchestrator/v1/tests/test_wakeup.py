@@ -275,10 +275,11 @@ class TestE5EscalationAndBoard(WakeupSandbox):
         self.assertEqual(len(esc), 1)
         self.assertEqual((esc[0]["task_id"], esc[0]["reason"], esc[0]["wakes"]),
                          ("DS-DEV-901", "max_wakes", 3))
-        # 已达上限后再跑不重复投递、不重复升级
+        # DS-DEV-343 ③：达到 max_wakes 后不再 continue 永久卡死，
+        #   升级后墙钟窗口已过 → 重投一轮（不重复升级）。
         self.run_wakeup([ad], now=self.t0 + timedelta(seconds=20000))
-        self.assertEqual(len(self.jsonl("state/escalations.jsonl")), 1)
-        self.assertEqual(len(self.delivered()), 3)
+        self.assertEqual(len(self.jsonl("state/escalations.jsonl")), 1)  # 不重复升级
+        self.assertEqual(len(self.delivered()), 4)  # 墙钟窗口后重投一轮
 
     def test_needs_attention_escalates(self):
         self.add_hold("DS-DEV-902", "await_sign")

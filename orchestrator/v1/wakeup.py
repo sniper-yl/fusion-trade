@@ -57,6 +57,15 @@ STAGE_CARD_DIRS = {
 HOLD_TYPES: tuple[str, ...] = ("await_done", "await_sign", "drift")
 PUSH_TYPES: tuple[str, ...] = ("await_done", "await_sign")
 
+# DS-DEV-343 ① 完成契约：DONE 文件为唯一完成判据；turn_state 降级为提示。
+#   墙钟超时回收：投递后超过 DONE_TIMEOUT_S 仍未见 DONE 文件 → 再投一轮（不依赖易失通知）。
+#   取值依据：idle_s=1800（宿主空闲退出）→ 2×idle_s=3600，确保宿主有足够时间完成回合；
+#   repeat_sec=900（cron 间隔）→ 4×repeat_sec=3600，与退避节奏对齐。
+DONE_TIMEOUT_S = 3600.0
+# DS-DEV-343 ③ parked 出口：max_wakes 升级后按墙钟窗口重投（非 continue 永久卡死）。
+#   取值依据：与 DONE_TIMEOUT_S 同量级，episode 升级后等 1h 再重投（与退避计数分离）。
+PARKED_REDELIVER_S = 3600.0
+
 # 卡片状态目录 → 承接角色（设计 §4.6 第 2 步，与现 hold_wakeup 一致）
 STATE_ROLE: dict[str, str] = {
     "check": "dev",
@@ -166,17 +175,23 @@ def resolve_role(hold: Hold, card_state: str | None,
                  warnings: list[str]) -> tuple[str | None, str | None]:
     """返回 (角色, 阶段)。角色无法解析 → (None, None)。
 
-    角色路由对齐 v1bridge.expected_role：check / dev 阶段取卡片 task["role"]
-    小写（DE→de、AR→ar、QA→qa、DEV→dev），test 阶段恒定 qa，
-    pm-review / test-review 阶段恒定 pm（复核归 PM，不随任务线变）。
-    原实现仅按卡片状态目录 STATE_ROLE 映射（check→dev、dev→dev），
-    忽略卡片 role 字段，致 DE/AR/QA 线单的投递指针被误投到 dev 会话，
-    DE/AR 线单永远无自动流转案例（用户点名「没见到完整闭环自动流转」的根因之一）。
+    DS-DEV-343 ② 路由修复：角色映射与卡阶段目录映射对齐。
+    旧映射仅按 STATE_ROLE（check→dev、dev→dev），忽略卡片 role 字段，
+    致 DE/AR 线单误投 dev 会话（DE-296 式误投）。
+    新映射：check/dev 阶段优先取卡片 task["role"] 小写（DE→de、AR→ar、
+    QA→qa、DEV→dev），与 agents.yaml 角色键一致；卡片 role 缺失或为空时
+    回退 STATE_ROLE[stage]；test 阶段恒定 qa；pm-review/test-review 恒定 pm。
     """
     if card_state in STATE_ROLE:
         stage = card_state
         if stage in ("check", "dev") and card and card.get("role"):
-            return str(card["role"]).lower(), stage
+            card_role = str(card["role"]).lower()
+            default_role = STATE_ROLE[stage]
+            if card_role != default_role:
+                warnings.append(
+                    f"{hold.task_id}: 卡片 role={card_role} 覆盖默认 {default_role}"
+                    f"（stage={stage}），按卡片 role 路由")
+            return card_role, stage
         return STATE_ROLE[stage], stage
     role = HOLD_FALLBACK_ROLE.get(hold.kind)
     word = read_index_word(hold.index_row, hold.task_id)
@@ -281,6 +296,26 @@ def _last_at(records: list[dict]) -> datetime | None:
     return None
 
 
+def _last_delivered_at(records: list[dict], task_id: str,
+                       stage: str,
+                       since: datetime | None = None) -> datetime | None:
+    """同 (单号, 阶段) 最近一次 delivered/completed 事件时刻（DS-DEV-343 ① 墙钟超时用）。"""
+    best = None
+    for r in records:
+        if r.get("task_id") != task_id or r.get("stage") != stage:
+            continue
+        if r.get("event") not in ("delivered", "completed"):
+            continue
+        if since is not None:
+            dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
+            if dt is None or dt < since:
+                continue
+        dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
+        if dt is not None and (best is None or dt > best):
+            best = dt
+    return best
+
+
 def _last_cleared_at(records: list[dict], task_id: str,
                      stage: str) -> datetime | None:
     """同 episode 最近一次 `cleared_on_progress` 时刻（无则 None）。"""
@@ -322,6 +357,20 @@ def _already_escalated(records: list[dict], task_id: str,
     if last_clr is not None and last_clr > last_esc:
         return False
     return True
+
+
+def _last_escalation_at(records: list[dict], task_id: str,
+                        stage: str, reason: str) -> datetime | None:
+    """同 (单号, 阶段, 原因) 最近一次升级时刻（DS-DEV-343 ③ parked 出口用）。"""
+    best = None
+    for r in records:
+        if r.get("task_id") != task_id or r.get("stage") != stage:
+            continue
+        if _is_escalated_row(r) and r.get("reason") == reason:
+            dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
+            if dt and (best is None or dt > best):
+                best = dt
+    return best
 
 
 def _episode_key(task_id: str, stage: str, role: str | None = None) -> str:
@@ -565,9 +614,25 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
         last = _last_at(wakes)
         if n >= max_wakes:
             if _already_escalated(esc, hold.task_id, stage, "max_wakes"):
-                continue  # 同 episode 已升级且未解除：不再刷事件、不再投递
-            escalate(now, hold, stage, role, "max_wakes", n)
-            continue
+                # DS-DEV-343 ③ parked 出口：不再 continue 永久卡死，改按墙钟窗口重投。
+                #   升级后等 PARKED_REDELIVER_S 再重投（与退避计数分离：退避按 n 推高，
+                #   parked 重投按墙钟不重置 n，只允许重新投递）。
+                last_esc = _last_escalation_at(esc, hold.task_id, stage, "max_wakes")
+                if last_esc is not None and \
+                        (now - last_esc).total_seconds() < PARKED_REDELIVER_S:
+                    continue  # 升级后未到墙钟窗口：跳过本轮，下轮 cron 再判
+                # 墙钟窗口已过：允许重投（不 continue），fall through 到投递逻辑
+                _append_jsonl(WAKE_LOG, {
+                    "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "task_id": hold.task_id,
+                    "stage": stage,
+                    "role": role,
+                    "event": "parked_redeliver",
+                    "detail": f"max_wakes 升级后墙钟窗口已过（{PARKED_REDELIVER_S:.0f}s），重投",
+                    "warnings": warnings,
+                })
+            else:
+                escalate(now, hold, stage, role, "max_wakes", n)
         if last is not None:
             window = repeat_sec * (backoff ** n)
             if (now - last).total_seconds() < window:
@@ -597,9 +662,12 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             })
             continue
 
-        # DS-DEV-337 T4：投递三态 accepted / turn.completed / turn.killed。
-        # turn.killed（宿主确认回合被打断/强杀）不得计为 delivered，改记 turn_killed，
-        # 并经 alarm 通道上报；accepted 仅表示通道已受理（设计 §4.3 不变量）。
+        # DS-DEV-343 ① 完成契约：DONE 文件为唯一完成判据，turn_state 降级为提示。
+        #   accepted/turn.completed/turn.killed 三态新用途：
+        #   - accepted：通道已受理（设计 §4.3 不变量），仍记 delivered 事件；
+        #   - turn.completed：宿主确认回合完成，但**不**据此判完成——只用于提示
+        #     「角色可能已产出」，触发立即查 DONE 文件（不依赖易失通知）；
+        #   - turn.killed：宿主确认回合被打断/强杀，记 turn_killed + alarm 上报。
         turn_state = str(getattr(result, "turn_state", "") or "").lower()
         is_killed = (turn_state in ("killed", "turn.killed")
                      or "turn.killed" in str(getattr(result, "detail", "")).lower())
@@ -616,6 +684,45 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             })
             _escalate_turn_killed(now, hold, stage, role, result)
             continue
+
+        # DS-DEV-343 ①：投递成功后立即查 DONE 文件（唯一完成判据）。
+        #   DONE 已落盘 → 记 completed 事件（完成由文件确认，不依赖 turn_state）。
+        #   DONE 未落盘 → 记 delivered 事件（仍在等角色产出），并检查墙钟超时。
+        done_landed = _done_landed(hold.task_id, role)
+        if done_landed:
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "completed",
+                "channel": getattr(result, "channel", getattr(adapter, "name", "")),
+                "detail": str(getattr(result, "detail", "")),
+                "turn_state": turn_state or "accepted",
+                "done_file": True,
+                "warnings": warnings + chain_warnings + cfg_warnings,
+            })
+            # DONE 已落盘 → clear_on_progress 下一轮会清 hold；本轮不递增 n
+            # （completed 不计入 max_wakes 计数——完成不是「角色不响应」）
+            continue
+
+        # DONE 未落盘：检查墙钟超时——上次投递超过 DONE_TIMEOUT_S 仍未见 DONE
+        #   → 重投（回收不依赖易失通知，挂墙钟 + DONE 轮询）。
+        #   与退避计数分离：退避按 n 推高（delivery 失败节奏），
+        #   墙钟超时按墙钟不重置 n（成功投递后角色卡住，n 不变但墙钟到期重投）。
+        last_delivered = _last_delivered_at(recs, hold.task_id, stage, cleared_dt)
+        if last_delivered is not None and \
+                (now - last_delivered).total_seconds() >= DONE_TIMEOUT_S:
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "timeout_redeliver",
+                "detail": f"投递后 {DONE_TIMEOUT_S:.0f}s 仍未见 DONE 文件，墙钟超时重投",
+                "warnings": warnings + chain_warnings + cfg_warnings,
+            })
+            # fall through 到投递逻辑（不 continue），重投一轮
 
         _append_jsonl(WAKE_LOG, {
             "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),

@@ -30,6 +30,9 @@ class DeliveryResult:
     #   pending   = 短观察后仍无终态（inline 下随投递进程收尾）
     turn_state: str = ""
     output_sha: str = ""    # 可选：短观察采到的回合文本/产出指纹
+    # DS-DEV-342 缺陷②：发送端幂等命中（窗口内同 role+task_id+内容指纹已成功投递过）
+    #   → True，且**未再发 session/send**；ok 仍为 True（去重不是失败）。
+    skipped_duplicate: bool = False
 
 
 @dataclass
@@ -72,7 +75,8 @@ class ExceptionSafeAdapter:
                                   retryable=False)
         if result.channel != self.name:
             result = DeliveryResult(ok=result.ok, channel=self.name,
-                                    detail=result.detail, retryable=result.retryable)
+                                    detail=result.detail, retryable=result.retryable,
+                                    skipped_duplicate=result.skipped_duplicate)
         return result
 
     def probe(self, role: str) -> ProbeResult:
