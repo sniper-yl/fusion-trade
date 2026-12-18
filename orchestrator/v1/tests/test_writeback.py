@@ -336,5 +336,46 @@ class SignCloseIntegration(unittest.TestCase):
         shutil.rmtree(hold.parent, ignore_errors=True)
 
 
+class PrecloseIntegrityGateTest(unittest.TestCase):
+    """PM-1463 增强①：close 前置完整性硬闸（guard）接线单测。
+
+    三分支：沙箱交付件跳过 / 真实流转目录交付件通过 / 漏项阻断。
+    用 mock.patch 打桩 close_release.py 子进程，不碰真实仓库。
+    """
+
+    def _repo_paths(self):
+        repo = Path(orchestrator.BASE).resolve().parent.parent  # v1 → 仓库根
+        return repo, repo / "虚拟团队/流转" / "交付-DS-QA-999-测试.md"
+
+    def test_sandbox_deliverable_skipped(self):
+        with tempfile.TemporaryDirectory(prefix="wb1463gate_") as td:
+            ok, detail = orchestrator.preclose_integrity_gate(
+                "DS-QA-999", Path(td) / "交付-DS-QA-999-测试.md")
+            self.assertTrue(ok)
+            self.assertIn("跳过", detail)
+
+    def test_none_deliverable_skipped(self):
+        ok, detail = orchestrator.preclose_integrity_gate("DS-QA-999", None)
+        self.assertTrue(ok)
+
+    def test_real_deliverable_pass(self):
+        repo, deliverable = self._repo_paths()
+        proc = mock.Mock(returncode=0, stdout="✅ 全通过", stderr="")
+        fake = mock.Mock(return_value=proc)
+        with mock.patch.object(orchestrator.subprocess, "run", fake):
+            ok, detail = orchestrator.preclose_integrity_gate("DS-QA-999", deliverable)
+            self.assertTrue(ok)
+            self.assertIn("通过", detail)
+
+    def test_real_deliverable_blocked(self):
+        repo, deliverable = self._repo_paths()
+        proc = mock.Mock(returncode=1, stdout="❌ 未通过：漏合 2 文件", stderr="")
+        fake = mock.Mock(return_value=proc)
+        with mock.patch.object(orchestrator.subprocess, "run", fake):
+            ok, detail = orchestrator.preclose_integrity_gate("DS-QA-999", deliverable)
+            self.assertFalse(ok)
+            self.assertIn("漏合", detail)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

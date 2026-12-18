@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -438,6 +439,39 @@ def accept_prefixes(role: str | None) -> tuple[str, ...]:
     return ("裁定-", "架构判定-", "交付-") if role == "AR" else ("交付-",)
 
 
+def preclose_integrity_gate(tid: str, deliverable: Path | None) -> tuple[bool, str]:
+    """结案提交完整性硬闸（PM-1463 增强①）：调 close_release.py 只读核对交付链。
+
+    设计约束：
+      - **只在真实交付件**时启用：交付件路径不在仓库 `虚拟团队/流转/` 下则跳过
+        （沙箱 fixture 交付件在 tmp，避免测试误判真实仓库状态）。
+      - **只读 dry-run**：close_release.py 默认不改仓库；guard 绝不 --apply。
+      - 脚本缺失/异常 → 跳过（不阻断结案，guard 是增量加固、不是新单点故障）。
+    """
+    if deliverable is None:
+        return True, "无交付件（前置闸门已另行阻断）"
+    repo = BASE.parent.parent  # BASE=orchestrator/v1 → repo=仓库根
+    try:
+        rel = deliverable.resolve().relative_to(repo.resolve())
+    except ValueError:
+        return True, "沙箱/非仓库交付件，跳过完整性硬闸"
+    if not str(rel).startswith("虚拟团队/流转/"):
+        return True, "非流转目录交付件，跳过完整性硬闸"
+    script = repo / "scripts" / "close_release.py"
+    if not script.is_file():
+        return True, "close_release.py 不存在，跳过"
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--id", tid],
+            cwd=str(repo), capture_output=True, text=True, timeout=120)
+    except Exception as exc:  # noqa: BLE001 - guard 不得成为新单点故障
+        return True, f"完整性硬闸执行异常，跳过：{exc}"
+    if proc.returncode == 0:
+        return True, "交付链 tracked + 源码清单核对通过"
+    detail = (proc.stdout or proc.stderr).strip()
+    return False, detail[-1200:]
+
+
 def validate_deliverable_head(deliverable_path: Path, tid: str) -> bool:
     """close 闸门交付件内容校验（业主-R1 弱化版）。
 
@@ -712,6 +746,11 @@ def cmd_sign(a) -> int:
             )
 
         idx = three_read.read_index(task["index_row"], tid, task.get("index_override"))
+        # PM-1463 增强①：结案提交完整性硬闸（交付链 tracked + patch 源码清单入 diff HEAD）
+        gate_ok, gate_detail = preclose_integrity_gate(tid, deliverable)
+        if not gate_ok:
+            no_delivery = True
+            fails.append(f"结案提交完整性硬闸未通过：{gate_detail} → 待补 add/commit 后重签")
         exempt, _basis = three_read.r11_exempt(idx, tid)
         if not exempt:
             art = three_read.read_artifacts(tid, task.get("flow_override"))

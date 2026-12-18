@@ -198,6 +198,7 @@ def run(task_id: str, apply: bool = False) -> int:
     new_src = [p for p in _ls_files_untracked()
                if any(p.startswith(s) for s in _SRC_PREFIXES)
                and not any(p.startswith(d) for d in _RUNTIME_DIRS)
+               and not Path(p).name.startswith("_")  # 一次性辅助脚本（_*）不属交付链
                and p not in declared]
     if new_src:
         problems.append("工作区新源码文件（未 tracked）未被 patch/E1/交付链声明，无法点名 add："

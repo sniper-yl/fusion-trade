@@ -621,9 +621,20 @@ class Drill:
                           REPO_ROOT / "orchestrator" / "v1" / "state",
                           REPO_ROOT / "orchestrator" / "v1" / "tasks",
                           REPO_ROOT / "orchestrator" / "v1" / "sessions"])
-        if self.before != after:
-            changed = sorted(set(self.before) ^ set(after))
-            return False, f"实盘文件内容变化：{changed[:8]}"
+        # 常驻会话守护进程每数秒写 state/<宿主>/<角色>/status.json（heartbeat），
+        #   与本演练无关。主判据排除该目录，避免并发外部写入误报 E4；
+        #   原失败只显示 set 差集（[]）却隐藏哈希变化文件，此处一并显式报出。
+        def _external_hb(rel: str) -> bool:
+            return rel.startswith("orchestrator/v1/state/") and rel.endswith("/status.json")
+
+        before = {k: v for k, v in self.before.items() if not _external_hb(k)}
+        after_filtered = {k: v for k, v in after.items() if not _external_hb(k)}
+        if before != after_filtered:
+            changed = sorted(set(before) ^ set(after_filtered))
+            hash_changed = [k for k in set(before) & set(after_filtered)
+                            if before[k] != after_filtered[k]]
+            return False, (f"实盘文件内容变化：新增/删除={changed[:8]} "
+                           f"哈希变化={hash_changed[:8]}")
         after_changed = self._e4_changed()
         new_changed = sorted(after_changed - self.e4_baseline)
         if new_changed:
