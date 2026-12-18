@@ -1,0 +1,1188 @@
+diff --git a/orchestrator/v1/adapters/base.py b/orchestrator/v1/adapters/base.py
+index d36865c..f2f458d 100644
+--- a/orchestrator/v1/adapters/base.py
++++ b/orchestrator/v1/adapters/base.py
+@@ -30,6 +30,9 @@ class DeliveryResult:
+     #   pending   = 短观察后仍无终态（inline 下随投递进程收尾）
+     turn_state: str = ""
+     output_sha: str = ""    # 可选：短观察采到的回合文本/产出指纹
++    # DS-DEV-342 缺陷②：发送端幂等命中（窗口内同 role+task_id+内容指纹已成功投递过）
++    #   → True，且**未再发 session/send**；ok 仍为 True（去重不是失败）。
++    skipped_duplicate: bool = False
+ 
+ 
+ @dataclass
+@@ -72,7 +75,8 @@ class ExceptionSafeAdapter:
+                                   retryable=False)
+         if result.channel != self.name:
+             result = DeliveryResult(ok=result.ok, channel=self.name,
+-                                    detail=result.detail, retryable=result.retryable)
++                                    detail=result.detail, retryable=result.retryable,
++                                    skipped_duplicate=result.skipped_duplicate)
+         return result
+ 
+     def probe(self, role: str) -> ProbeResult:
+diff --git a/orchestrator/v1/adapters/zcode_app.py b/orchestrator/v1/adapters/zcode_app.py
+index d317439..2626497 100644
+--- a/orchestrator/v1/adapters/zcode_app.py
++++ b/orchestrator/v1/adapters/zcode_app.py
+@@ -68,6 +68,7 @@ HOST_REQ = "req.jsonl"
+ HOST_RESP = "resp.jsonl"
+ HOST_PID = "host.pid"
+ HOST_LOG = "host.log"
++DELIVER_LOG = "deliver.jsonl"   # 投递侧留痕（DS-DEV-342：自愈/判重不得静默）
+ HOST_STATUS = "status.json"
+ HOST_EVENTS = "events.jsonl"
+ HOST_IDLE_S = float(os.environ.get("FT_ZCODE_HOST_IDLE_S", "1800"))
+@@ -101,6 +102,23 @@ def _append_jsonl(path: Path, rec: dict) -> None:
+         f.flush()
+ 
+ 
++def _log_delivery_event(kind: str, role: str, task_id: str, stage: str,
++                        **fields) -> None:
++    """投递侧留痕 → `state/zcode_app/deliver.jsonl`（DS-DEV-342）。
++
++    -32010 自愈与幂等判命都必须可追证，不得静默；写失败仅忽略（留痕是旁路，
++    绝不阻断投递主链路）。
++    """
++    rec = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ"), "kind": kind,
++           "role": role or "default", "task_id": task_id, "stage": stage}
++    for key, val in fields.items():
++        rec[key] = val[:160] if isinstance(val, str) else val
++    try:
++        _append_jsonl(_v1_root() / HOST_ROOT_REL / DELIVER_LOG, rec)
++    except OSError:
++        pass
++
++
+ def _pid_alive(pid) -> bool:
+     try:
+         os.kill(int(pid), 0)
+@@ -288,6 +306,139 @@ def _is_session_not_found(err: _ProtocolError) -> bool:
+     return any(h in low for h in _NOT_FOUND_HINTS)
+ 
+ 
++# ---- -32010 有界自愈（DS-DEV-342 缺陷①）-------------------------------------
++_PROMPT_RUNNING_CODE = -32010
++_PROMPT_RUNNING_HINTS = ("prompt is already running",
++                         "already running for this session")
++
++
++def _is_prompt_running(err: _ProtocolError) -> bool:
++    """-32010（该会话已有 prompt 在跑）判定：错误码优先，消息串兜底。
++
++    实测回包把码拼在 message 里（`-32010: A prompt is already running for this
++    session`，见 state/zcode_app/dev/resp.jsonl），code 可能为 None，故两路都认。
++    """
++    if err.code == _PROMPT_RUNNING_CODE:
++        return True
++    low = (err.message or "").lower()
++    return str(abs(_PROMPT_RUNNING_CODE)) in low and any(
++        h in low for h in _PROMPT_RUNNING_HINTS)
++
++
++def _send_with_32010_retry(client, session: str, content: str) -> tuple[dict, str]:
++    """`session/send` + -32010 有界自愈（DS-DEV-342 缺陷①），返回 (响应 dict, 说明)。
++
++    - 首发成功 → (响应, "")；
++    - **非 -32010** 的 `_ProtocolError` 原样抛出 → 调用方既有分流不变
++      （session_not_found → 永久不可重试；其余 → retryable=True 降级 fs_queue）；
++    - -32010 → 恰好一次 `session/lifecycle/restart` 后**重投一次** `session/send`；
++      成功 → (响应, note)；restart 或重投仍失败 → ({}, note) 由调用方降级。
++    重试有界（restart ≤1、重投 ≤1）；失败只回 ok=False，**绝不伪造 accepted**，
++    fail-closed 语义不变。
++    """
++    payload = {"sessionId": session, "content": content}
++    try:
++        return client.request("session/send", dict(payload)), ""
++    except _ProtocolError as exc:
++        if not _is_prompt_running(exc):
++            raise
++        note = f"-{_PROMPT_RUNNING_CODE}（prompt 在跑）→ restart 重投："
++    try:
++        client.request("session/lifecycle/restart", {"sessionId": session})
++        resp = client.request("session/send", dict(payload))
++        return resp, note + "成功"
++    except (OSError, _ProtocolError, TimeoutError, ValueError) as exc2:
++        return {}, note + f"仍失败：{type(exc2).__name__}: {exc2}"
++
++
++# ---- 发送端幂等（DS-DEV-342 缺陷②）------------------------------------------
++# 只落可持久的小状态文件 state/zcode_app/dedup.json：不写生产库、不碰分钟线库。
++# 指纹 = (role, task_id, sha256(content))；仅在**投递成功**后记账，命中窗口内同指纹
++# 直接返回 skipped_duplicate=True 且不再发 session/send。
++DEDUP_REL_PATH = Path("state") / "zcode_app" / "dedup.json"
++DEDUP_WINDOW_S_DEFAULT = 600.0          # 「最近成功投递」判重窗口（秒）
++DEDUP_MAX_ENTRIES = 500                 # 状态文件条目上界，防无界增长
++
++
++def _dedup_path() -> Path:
++    return _v1_root() / DEDUP_REL_PATH
++
++
++def _dedup_window_s() -> float:
++    raw = os.environ.get("FT_ZCODE_DEDUP_S", "").strip()
++    try:
++        val = float(raw)
++    except ValueError:
++        return DEDUP_WINDOW_S_DEFAULT
++    return val if val >= 0 else DEDUP_WINDOW_S_DEFAULT
++
++
++def _dedup_key(role: str, task_id: str, content: str) -> str:
++    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
++    return f"{role or 'default'}|{task_id}|{digest}"
++
++
++def _rec_at(rec: object) -> float:
++    if not isinstance(rec, dict):
++        return 0.0
++    try:
++        return float(rec.get("at") or 0.0)
++    except (TypeError, ValueError):
++        return 0.0
++
++
++def _dedup_load() -> dict:
++    """读指纹表；文件缺失/损坏 → 空表（读不到＝无历史，正常投递，不阻断）。"""
++    try:
++        obj = json.loads(_dedup_path().read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        return {}
++    entries = obj.get("entries") if isinstance(obj, dict) else None
++    return entries if isinstance(entries, dict) else {}
++
++
++def _dedup_hit(role: str, task_id: str, content: str) -> dict | None:
++    """窗口内命中相同 (role, task_id, sha256(content)) → 返回原记录，否则 None。"""
++    rec = _dedup_load().get(_dedup_key(role, task_id, content))
++    if not isinstance(rec, dict):
++        return None
++    if time.time() - _rec_at(rec) > _dedup_window_s():
++        return None
++    return rec
++
++
++def _dedup_record(role: str, task_id: str, content: str, *, stage: str,
++                  turn_state: str, via: str = "", detail: str = "") -> None:
++    """成功投递后记指纹（顺带清过期项 + 条数上界）。写失败仅忽略——幂等是优化，
++    绝不影响投递主链路（不变量 4）。"""
++    key = _dedup_key(role, task_id, content)
++    now = time.time()
++    window = _dedup_window_s()
++    entries = {k: v for k, v in _dedup_load().items() if now - _rec_at(v) <= window}
++    entries[key] = {
++        "at": now,
++        "role": role or "default",
++        "task_id": task_id,
++        "stage": stage,
++        "turn_state": turn_state,
++        "via": via,
++        "detail": (detail or "")[:120],
++        "sha16": key.split("|")[-1][:16],
++    }
++    if len(entries) > DEDUP_MAX_ENTRIES:   # 有界：保留最新 DEDUP_MAX_ENTRIES 条
++        entries = dict(sorted(entries.items(), key=lambda kv: _rec_at(kv[1]))
++                       [-DEDUP_MAX_ENTRIES:])
++    path = _dedup_path()
++    try:
++        path.parent.mkdir(parents=True, exist_ok=True)
++        tmp = path.with_suffix(".tmp")
++        tmp.write_text(json.dumps({"version": 1, "entries": entries},
++                                  ensure_ascii=False, indent=1), encoding="utf-8")
++        os.replace(tmp, path)
++    except OSError:
++        pass
++
++
+ class _AppServerClient:
+     """ZCode Protocol 客户端：单读者分发架构（DS-DEV-340 root-cause fix）。
+ 
+@@ -698,9 +849,12 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+     # ---- 常驻宿主投递 / inline 投递 ------------------------------------------
+ 
+     def _deliver_via_host(self, role: str, task_id: str, pointer: str,
+-                          stage: str) -> DeliveryResult | None:
++                          stage: str,
++                          content: str = "") -> DeliveryResult | None:
+         """经 per-role 常驻宿主投递。返回 None=宿主不可用且允许 inline 降级。
+ 
++        `content` 由 `_deliver` 统一生成（幂等指纹与实际发送内容同源，DS-DEV-342）；
++        传空串时宿主端自拼 pointer_message，行为与改前一致。
+         投完即返回，**不在投递进程里 terminate app-server**。"""
+         if not self._session:
+             return None
+@@ -718,7 +872,7 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+         client = _HostClient(role_key, timeout=min(self._timeout,
+                                                    HOST_START_WAIT_S + 2.0))
+         resp = client.call("deliver", task_id=task_id, pointer=pointer,
+-                           stage=stage)
++                           stage=stage, content=content)
+         if resp.get("error"):
+             err = str(resp.get("error"))
+             if mode == "host":
+@@ -734,6 +888,11 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+                 retryable=False, turn_state="killed")
+         state = str(resp.get("state") or "accepted").lower()
+         detail = str(resp.get("detail") or "")
++        retry_note = str(resp.get("retry_note") or "")
++        if retry_note:   # 缺陷① 自愈留痕：不可静默（宿主的 -32010 restart+重投）
++            detail = f"{detail}；{retry_note}" if detail else retry_note
++            _log_delivery_event("send_retry", role_key, task_id, stage,
++                                via="host", note=retry_note)
+         sha = str(resp.get("output_sha") or "")
+         if state in ("completed", "done"):
+             state = "completed"
+@@ -756,8 +915,8 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+                               turn_state=state, output_sha=sha)
+ 
+     def _deliver_inline(self, role: str, task_id: str, pointer: str,
+-                        stage: str) -> DeliveryResult:
+-        msg = pointer_message(task_id, pointer, stage)
++                        stage: str, content: str = "") -> DeliveryResult:
++        msg = content or pointer_message(task_id, pointer, stage)
+         try:
+             proc = self._start()
+         except OSError as exc:
+@@ -771,8 +930,14 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+                 return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                       detail=f"resume 异常回执：{res}", retryable=True,
+                                       turn_state="pending")
+-            sent = client.request("session/send",
+-                                  {"sessionId": self._session, "content": msg})
++            sent, retry_note = _send_with_32010_retry(client, self._session, msg)
++            if retry_note:   # 缺陷① 自愈留痕（inline 通道）
++                _log_delivery_event("send_retry", role, task_id, stage,
++                                    via="inline", note=retry_note)
++            if not sent:     # restart+重投仍失败 → 如实降级，不伪造 accepted
++                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
++                                      detail=retry_note, retryable=True,
++                                      turn_state="pending")
+             if sent.get("accepted") is not True:
+                 return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                       detail=f"send 未受理：{sent}", retryable=True,
+@@ -780,6 +945,8 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+             rev = sent.get("stateRevision")
+             state, observed, detail, sha = self._observe_after_delivery(
+                 proc, client, task_id)
++            if retry_note:   # 受理回执里带上自愈说明
++                detail = f"{detail}；{retry_note}" if detail else retry_note
+             if state == "needs_attention":
+                 self._shutdown(proc)
+                 return DeliveryResult(
+@@ -825,10 +992,31 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
+             return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
+                                   detail="服务命令不可用（注入点/二进制缺失）",
+                                   retryable=False)
+-        host = self._deliver_via_host(role, task_id, pointer, stage)
+-        if host is not None:
+-            return host
+-        return self._deliver_inline(role, task_id, pointer, stage)
++        content = pointer_message(task_id, pointer, stage)
++        hit = _dedup_hit(role, task_id, content)
++        if hit is not None:   # 缺陷②：窗口内同内容已成功投过 → 判重，不再发 session/send
++            _log_delivery_event("dedup_skip", role, task_id, stage,
++                                sha16=str(hit.get("sha16") or ""),
++                                first_via=str(hit.get("via") or ""),
++                                first_state=str(hit.get("turn_state") or ""),
++                                age_s=round(time.time() - _rec_at(hit), 1))
++            return DeliveryResult(
++                ok=True, channel=ADAPTER_TYPE, skipped_duplicate=True,
++                detail=(f"命中最近成功投递指纹（sha16={hit.get('sha16')}，"
++                        f"{int(time.time() - _rec_at(hit))}s 前经 "
++                        f"{hit.get('via') or '?'} 投过，state="
++                        f"{hit.get('turn_state') or '?'}）→ 不再发 session/send"))
++        host = self._deliver_via_host(role, task_id, pointer, stage, content)
++        res = host if host is not None else self._deliver_inline(
++            role, task_id, pointer, stage, content)
++        # 只给真实落地的成功记账：killed（回合被打断）与判重回执都不记，
++        # 否则后续合法补投会被误抑制。
++        if res.ok and not res.skipped_duplicate and res.turn_state != "killed":
++            _dedup_record(role, task_id, content, stage=stage,
++                          turn_state=res.turn_state,
++                          via="host" if host is not None else "inline",
++                          detail=res.detail)
++        return res
+ 
+     def host_alive_hint(self, role: str) -> tuple[str, str] | None:
+         """T8 轻量探活：优先读常驻宿主 status；无宿主返回 None（让 loader 走 probe）。
+@@ -1070,8 +1258,13 @@ class _RoleHost:
+             return {"seq": seq, "ok": False, "state": "killed",
+                     "detail": f"ensure_server {type(exc).__name__}: {exc}"}
+         try:
+-            sent = self._client.request("session/send",
+-                                        {"sessionId": self.session, "content": content})
++            sent, retry_note = _send_with_32010_retry(self._client, self.session,
++                                                      content)
++            if retry_note:   # 缺陷①：-32010 → 一次 restart + 一次重投，留痕不静默
++                self.turn_detail = retry_note
++            if not sent:
++                return {"seq": seq, "ok": False, "state": "killed",
++                        "detail": retry_note}
+         except _ProtocolError as exc:
+             if _is_session_not_found(exc):
+                 return {"seq": seq, "ok": False, "state": "killed",
+@@ -1095,6 +1288,7 @@ class _RoleHost:
+             self._write_status_locked()
+         return {"seq": seq, "ok": True, "state": state,
+                 "detail": f"host send accepted rev={rev}",
++                "retry_note": retry_note,
+                 "output_sha": self.output_sha,
+                 "turn_state": self.turn_state}
+ 
+diff --git a/orchestrator/v1/tests/test_wakeup.py b/orchestrator/v1/tests/test_wakeup.py
+index a7982ab..f523ccb 100644
+--- a/orchestrator/v1/tests/test_wakeup.py
++++ b/orchestrator/v1/tests/test_wakeup.py
+@@ -275,10 +275,11 @@ class TestE5EscalationAndBoard(WakeupSandbox):
+         self.assertEqual(len(esc), 1)
+         self.assertEqual((esc[0]["task_id"], esc[0]["reason"], esc[0]["wakes"]),
+                          ("DS-DEV-901", "max_wakes", 3))
+-        # 已达上限后再跑不重复投递、不重复升级
++        # DS-DEV-343 ③：达到 max_wakes 后不再 continue 永久卡死，
++        #   升级后墙钟窗口已过 → 重投一轮（不重复升级）。
+         self.run_wakeup([ad], now=self.t0 + timedelta(seconds=20000))
+-        self.assertEqual(len(self.jsonl("state/escalations.jsonl")), 1)
+-        self.assertEqual(len(self.delivered()), 3)
++        self.assertEqual(len(self.jsonl("state/escalations.jsonl")), 1)  # 不重复升级
++        self.assertEqual(len(self.delivered()), 4)  # 墙钟窗口后重投一轮
+ 
+     def test_needs_attention_escalates(self):
+         self.add_hold("DS-DEV-902", "await_sign")
+diff --git a/orchestrator/v1/tests/test_wakeup_completion_contract.py b/orchestrator/v1/tests/test_wakeup_completion_contract.py
+new file mode 100644
+index 0000000..342d609
+--- /dev/null
++++ b/orchestrator/v1/tests/test_wakeup_completion_contract.py
+@@ -0,0 +1,240 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_wakeup_completion_contract.py
++—— DS-DEV-343 自动闭环投递全链路可靠性（完成契约 + 路由 + parked 出口）
++
++覆盖派单 §二.1–3：
++  ① 完成契约：DONE 文件为唯一完成判据；投递成功后立即查 DONE 文件；
++     DONE 已落盘 → completed 事件（不递增 n）；DONE 未落盘 → delivered + 墙钟超时重投
++     （DONE_TIMEOUT_S=3600，取值依据见 wakeup.py 注释：2×idle_s=1800 / 4×repeat_sec=900）。
++     turn_state 降级为提示：completed 事件只认 DONE 文件，不认 turn_state='completed'。
++  ② 路由修复：resolve_role 的 check/dev 阶段按卡片 role 字段路由（DE→de、AR→ar、
++     QA→qa），非默认角色留痕 warning；卡片 role 缺失时回退 STATE_ROLE。
++  ③ parked 出口：max_wakes 升级后墙钟窗口（PARKED_REDELIVER_S=3600）已过 → 重投一轮
++     （不 continue 永久卡死）；未到窗口 → 跳过本轮；墙钟窗口与退避计数分离。
++
++测试沙箱沿用 tests/test_wakeup.py 的 WakeupSandbox（真实文件读写，不 mock _read_jsonl）：
++episode 计数依赖 wakeup.jsonl / escalations.jsonl 跨轮累积，mock 读路径会破坏计数语义。
++
++运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_wakeup_completion_contract
++"""
++from __future__ import annotations
++
++import sys
++import unittest
++from datetime import timedelta
++from pathlib import Path
++
++BASE = Path(__file__).resolve().parent.parent
++if str(BASE) not in sys.path:
++    sys.path.insert(0, str(BASE))
++
++import wakeup  # noqa: E402
++from adapters.base import DeliveryResult  # noqa: E402
++from tests.test_wakeup import (  # noqa: E402
++    DEFAULT_PARAMS, FakeAdapter, WakeupSandbox,
++)
++
++
++def _write_done(sb: WakeupSandbox, task_id: str, *, role: str | None = None) -> None:
++    """在沙箱 state/receipts/ 落 DONE 文件（完成契约的判据来源）。"""
++    receipts = sb.root / "state" / "receipts"
++    receipts.mkdir(parents=True, exist_ok=True)
++    name = f"DONE_{role}_{task_id}.md" if role else f"DONE_{task_id}.md"
++    (receipts / name).write_text(f"# DONE · {task_id}\n", encoding="utf-8")
++
++
++class FakeAdapterTurn(FakeAdapter):
++    """turn_state 可控的假适配器（DS-DEV-343 ①：turn_state 只用于提示）。"""
++
++    def __init__(self, name: str, turn_state: str, **kw) -> None:
++        super().__init__(name, **kw)
++        self.turn_state = turn_state
++
++    def deliver(self, role, task_id, pointer_path, stage):
++        super().deliver(role, task_id, pointer_path, stage)
++        return DeliveryResult(ok=True, channel=self.name, detail="done",
++                              retryable=False, turn_state=self.turn_state)
++
++
++class TestResolveRoleRouting(WakeupSandbox):
++    """② 角色映射与卡阶段目录映射对齐（直接验证 resolve_role 纯函数面）。"""
++
++    def _resolve(self, tid: str, hold_kind: str, card_state: str,
++                  card_role: str | None = "DEV"):
++        self.add_hold(tid, hold_kind)
++        hold, why = wakeup.parse_hold(self.root / "state" / "hold" / f"{tid}.md")
++        self.assertIsNotNone(hold, why)
++        card = {"role": card_role} if card_role is not None else {}
++        warnings: list[str] = []
++        role, stage = wakeup.resolve_role(hold, card_state, card, warnings)
++        return role, stage, warnings
++
++    def test_a01_dev_stage_card_de_routes_to_de(self):
++        role, stage, warns = self._resolve("DS-DEV-910", "await_done", "dev", "DE")
++        self.assertEqual((role, stage), ("de", "dev"))
++        self.assertTrue(any("卡片 role=de" in w for w in warns))
++
++    def test_a02_dev_stage_card_dev_no_warning(self):
++        role, stage, warns = self._resolve("DS-DEV-911", "await_done", "dev", "DEV")
++        self.assertEqual((role, stage), ("dev", "dev"))
++        self.assertEqual(warns, [])
++
++    def test_a03_check_stage_card_de_routes_to_de(self):
++        role, stage, warns = self._resolve("DS-DEV-912", "await_done", "check", "DE")
++        self.assertEqual((role, stage), ("de", "check"))
++        self.assertTrue(any("卡片 role=de" in w for w in warns))
++
++    def test_a04_check_stage_card_ar_routes_to_ar(self):
++        role, stage, warns = self._resolve("DS-DE-913", "await_done", "check", "AR")
++        self.assertEqual((role, stage), ("ar", "check"))
++        self.assertTrue(any("卡片 role=ar" in w for w in warns))
++
++    def test_a05_test_stage_ignores_card_role_always_qa(self):
++        role, stage, warns = self._resolve("DS-DEV-914", "await_sign", "test", "DE")
++        self.assertEqual((role, stage), ("qa", "test"))
++        self.assertEqual(warns, [])
++
++    def test_a06_pm_review_and_test_review_always_pm(self):
++        for i, stage in enumerate(("pm-review", "test-review")):
++            role, got_stage, warns = self._resolve(
++                f"DS-DEV-91{i}", "await_done", stage, "DE")
++            self.assertEqual((role, got_stage), ("pm", stage))
++            self.assertEqual(warns, [])
++
++    def test_a07_card_role_missing_falls_back_to_state_role(self):
++        role, stage, warns = self._resolve("DS-DEV-916", "await_done", "dev", None)
++        self.assertEqual((role, stage), ("dev", "dev"))
++        self.assertEqual(warns, [])
++
++    def test_a08_dev_stage_card_qa_routes_qa(self):
++        role, stage, warns = self._resolve("DS-DEV-917", "await_done", "dev", "QA")
++        self.assertEqual((role, stage), ("qa", "dev"))
++        self.assertTrue(any("卡片 role=qa" in w for w in warns))
++
++
++class TestDoneFileCompletion(WakeupSandbox):
++    """① 完成契约：completed 只认 DONE 文件；turn_state 不参与完成判定。"""
++
++    def _setup(self, tid: str) -> None:
++        self.add_hold(tid, "await_done")
++        self.add_card(tid, "dev")
++
++    def test_b01_done_landed_records_completed_not_delivered(self):
++        tid = "DS-DEV-920"
++        self._setup(tid)
++        _write_done(self, tid)
++        self.run_wakeup([FakeAdapter("fake")], now=self.t0)
++        events = self.jsonl("state/wakeup.jsonl")
++        completed = [e for e in events if e.get("event") == "completed"]
++        self.assertEqual(len(completed), 1)
++        self.assertEqual(completed[0]["task_id"], tid)
++        self.assertTrue(completed[0].get("done_file"))
++        self.assertFalse([e for e in events if e.get("event") == "delivered"])
++
++    def test_b02_no_done_records_delivered(self):
++        tid = "DS-DEV-921"
++        self._setup(tid)
++        self.run_wakeup([FakeAdapter("fake")], now=self.t0)
++        events = self.jsonl("state/wakeup.jsonl")
++        delivered = [e for e in events if e.get("event") == "delivered"]
++        self.assertEqual(len(delivered), 1)
++        self.assertEqual(delivered[0]["turn_state"], "accepted")
++        self.assertFalse([e for e in events if e.get("event") == "completed"])
++
++    def test_b03_turn_state_completed_not_used_for_completion(self):
++        tid = "DS-DEV-922"
++        self._setup(tid)
++        self.run_wakeup([FakeAdapterTurn("fake", "completed")], now=self.t0)
++        events = self.jsonl("state/wakeup.jsonl")
++        self.assertFalse([e for e in events if e.get("event") == "completed"])
++        delivered = [e for e in events if e.get("event") == "delivered"]
++        self.assertEqual(len(delivered), 1)
++        self.assertEqual(delivered[0]["turn_state"], "completed")
++        self.assertNotIn("done_file", delivered[0])
++class TestParkedExit(WakeupSandbox):
++    """③ parked 出口：max_wakes 升级后按墙钟窗口重投，不再永久 continue。"""
++
++    def _escalations(self, tid: str) -> list[dict]:
++        return [e for e in self.jsonl("state/escalations.jsonl")
++                if e.get("task_id") == tid and e.get("reason") == "max_wakes"]
++
++    def _parked_events(self) -> list[dict]:
++        return [e for e in self.jsonl("state/wakeup.jsonl")
++                if e.get("event") == "parked_redeliver"]
++
++    def _run_episode(self, tid: str, adapter, params: dict) -> None:
++        self.add_hold(tid, "await_done")
++        self.add_card(tid, "dev")
++        self.run_wakeup([adapter], now=self.t0, params=params)
++        self.run_wakeup([adapter], now=self.t0 + timedelta(seconds=1801),
++                       params=params)
++        self.run_wakeup([adapter], now=self.t0 + timedelta(seconds=5402),
++                       params=params)
++
++    def test_c01_max_wakes_then_redeliver_after_window(self):
++        tid = "DS-DEV-930"
++        params = dict(DEFAULT_PARAMS, max_wakes=3)
++        adapter = FakeAdapter("fake")
++        self._run_episode(tid, adapter, params)
++        self.assertEqual(len(adapter.calls), 3)
++        self.assertEqual(len(self._escalations(tid)), 1)
++
++        # 升级后墙钟窗口未过：跳过本轮（continue），不重投也不重复升级
++        self.run_wakeup([adapter], now=self.t0 + timedelta(seconds=6402),
++                       params=params)
++        self.assertEqual(len(adapter.calls), 3)
++        self.assertEqual(self._parked_events(), [])
++        self.assertEqual(len(self._escalations(tid)), 1)
++
++        # 墙钟窗口已过：重投一轮，不重复升级
++        self.run_wakeup([adapter], now=self.t0 + timedelta(seconds=20000),
++                       params=params)
++        self.assertEqual(len(adapter.calls), 4)
++        self.assertEqual(len(self._parked_events()), 1)
++        self.assertEqual(len(self._escalations(tid)), 1)
++
++    def test_c02_max_wakes_then_skip_before_window(self):
++        tid = "DS-DEV-931"
++        params = dict(DEFAULT_PARAMS, max_wakes=3)
++        adapter = FakeAdapter("fake")
++        self._run_episode(tid, adapter, params)
++        # 升级后墙钟窗口内多轮 cron 均跳过；与退避计数分离（不重置 n、不重复升级）
++        for sec in (1000, 2000, 3500):
++            self.run_wakeup([adapter], now=self.t0 + timedelta(seconds=5402 + sec),
++                           params=params)
++        self.assertEqual(len(adapter.calls), 3)
++        self.assertEqual(self._parked_events(), [])
++        self.assertEqual(len(self._escalations(tid)), 1)
++class TestWallClockTimeout(WakeupSandbox):
++    """① 墙钟超时回收：DONE 未落盘且超过 DONE_TIMEOUT_S → timeout_redeliver。"""
++
++    def test_d01_timeout_redeliver(self):
++        tid = "DS-DEV-940"
++        self.add_hold(tid, "await_done")
++        self.add_card(tid, "dev")
++        adapter = FakeAdapter("fake")
++        self.run_wakeup([adapter], now=self.t0)
++        self.run_wakeup([adapter], now=self.t0 + timedelta(seconds=3601))
++        events = self.jsonl("state/wakeup.jsonl")
++        timeouts = [e for e in events if e.get("event") == "timeout_redeliver"]
++        self.assertEqual(len(timeouts), 1)
++        self.assertEqual(timeouts[0]["task_id"], tid)
++        delivered = [e for e in events if e.get("event") == "delivered"]
++        self.assertEqual(len(delivered), 2)
++
++    def test_d02_done_file_prevents_timeout_redeliver(self):
++        tid = "DS-DEV-941"
++        self.add_hold(tid, "await_done")
++        self.add_card(tid, "dev")
++        adapter = FakeAdapter("fake")
++        self.run_wakeup([adapter], now=self.t0)
++        _write_done(self, tid)
++        self.run_wakeup([adapter], now=self.t0 + timedelta(seconds=3601))
++        events = self.jsonl("state/wakeup.jsonl")
++        self.assertEqual(len([e for e in events if e.get("event") == "completed"]), 1)
++        self.assertEqual([e for e in events if e.get("event") == "timeout_redeliver"], [])
++        self.assertEqual(len([e for e in events if e.get("event") == "delivered"]), 1)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/tests/test_zcode_app_delivery_idempotency.py b/orchestrator/v1/tests/test_zcode_app_delivery_idempotency.py
+new file mode 100644
+index 0000000..4c527d2
+--- /dev/null
++++ b/orchestrator/v1/tests/test_zcode_app_delivery_idempotency.py
+@@ -0,0 +1,395 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_zcode_app_delivery_idempotency.py
++—— DS-DEV-342 zcode_app 投递可靠性收尾（缺陷① -32010 自动重试 / 缺陷② 发送端幂等）
++
++覆盖派单 §二.3：
++  ① -32010 → 一次 `session/lifecycle/restart` + 重投一次成功；
++     重投仍失败 / restart 失败 → 降级 ok=False（retryable=True），**有界不循环**；
++     非 -32010 的 `_ProtocolError` 原样上抛（fail-closed 分流不被放宽）。
++  ② 同 (role, task_id, sha256(content)) 第二次投递 → `skipped_duplicate=True` 且
++     **不再发 session/send**；不同内容 / 不同 role / 不同 task → 正常发送；
++     失败投递不记指纹（否则后续合法补投被误抑制）。
++
++全部用例强制 `FT_ZCODE_MODE=inline`（免受 shell 里 FT_ZCODE_MODE=host 的环境泄漏影响），
++并把 `safeio.V1_ROOT` 指到临时目录（dedup.json / deliver.jsonl 落在沙箱，不污染生产 state）。
++
++运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_zcode_app_delivery_idempotency
++"""
++from __future__ import annotations
++
++import json
++import os
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parent.parent      # orchestrator/v1
++sys.path.insert(0, str(BASE))
++
++import safeio                                       # noqa: E402
++from adapters import zcode_app                      # noqa: E402
++from adapters.base import DeliveryResult            # noqa: E402
++from adapters.zcode_app import (ZcodeAppAdapter,    # noqa: E402
++                                _ProtocolError, _dedup_hit, _dedup_load,
++                                _dedup_record, _is_prompt_running,
++                                _send_with_32010_retry)
++
++# ---- ①：假 client（纯内存，不拉进程）----------------------------------------
++
++
++class _FakeClient:
++    """按脚本回放 request 结果：值为 Exception 则抛出，否则作为响应返回。"""
++
++    def __init__(self, script: list) -> None:
++        self.script = list(script)
++        self.calls: list[tuple[str, dict]] = []
++
++    def request(self, method: str, params: dict, timeout=None) -> dict:
++        self.calls.append((method, dict(params)))
++        if not self.script:
++            raise AssertionError(f"脚本已用尽但被调用：{method}")
++        item = self.script.pop(0)
++        if isinstance(item, Exception):
++            raise item
++        return item
++
++    def methods(self) -> list[str]:
++        return [m for m, _ in self.calls]
++
++
++OK_SEND = {"accepted": True, "sessionId": "s1", "stateRevision": 7}
++ERR_32010 = _ProtocolError(-32010, "A prompt is already running for this session")
++ERR_32010_TEXT = _ProtocolError(None, "-32010: A prompt is already running for this session")
++ERR_NOT_FOUND = _ProtocolError(-32001, "Session not found: s1")
++
++
++class TestPromptRunningDetect(unittest.TestCase):
++    """-32010 识别：错误码优先、消息串兜底；不得误吞 session_not_found。"""
++
++    def test_a01_code_match(self):
++        self.assertTrue(_is_prompt_running(ERR_32010))
++
++    def test_a02_message_only_match(self):
++        """实测宿主把码拼进 message、code 为 None（见 state/zcode_app/dev/resp.jsonl）。"""
++        self.assertTrue(_is_prompt_running(ERR_32010_TEXT))
++
++    def test_a03_not_found_is_not_prompt_running(self):
++        self.assertFalse(_is_prompt_running(ERR_NOT_FOUND))
++
++    def test_a04_other_code_not_matched(self):
++        self.assertFalse(_is_prompt_running(_ProtocolError(-320101, "unrelated")))
++        self.assertFalse(_is_prompt_running(_ProtocolError(None, "timeout")))
++
++
++class TestSendWith32010Retry(unittest.TestCase):
++    """缺陷①：有界自愈（最多 restart 1 次 + 重投 1 次），失败不伪造 accepted。"""
++
++    def test_b01_first_send_ok_no_restart(self):
++        c = _FakeClient([OK_SEND])
++        resp, note = _send_with_32010_retry(c, "s1", "内容A")
++        self.assertEqual(resp, OK_SEND)
++        self.assertEqual(note, "")
++        self.assertEqual(c.methods(), ["session/send"])
++
++    def test_b02_restart_then_resend_ok(self):
++        c = _FakeClient([ERR_32010, {"ok": True}, OK_SEND])
++        resp, note = _send_with_32010_retry(c, "s1", "内容A")
++        self.assertEqual(resp, OK_SEND)
++        self.assertIn("成功", note)
++        self.assertEqual(c.methods(),
++                         ["session/send", "session/lifecycle/restart", "session/send"])
++        self.assertEqual(c.calls[1][1], {"sessionId": "s1"})
++
++    def test_b03_message_only_error_also_retries(self):
++        c = _FakeClient([ERR_32010_TEXT, {"ok": True}, OK_SEND])
++        resp, note = _send_with_32010_retry(c, "s1", "内容A")
++        self.assertEqual(resp, OK_SEND)
++        self.assertIn("-32010", note)
++
++    def test_b04_resend_still_fails_is_bounded(self):
++        """重投仍 -32010 → ({}, note)，且**不再第二次 restart**（有界）。"""
++        c = _FakeClient([ERR_32010, {"ok": True}, ERR_32010])
++        resp, note = _send_with_32010_retry(c, "s1", "内容A")
++        self.assertEqual(resp, {})
++        self.assertIn("仍失败", note)
++        self.assertEqual(c.methods(),
++                         ["session/send", "session/lifecycle/restart", "session/send"])
++        self.assertEqual(c.methods().count("session/lifecycle/restart"), 1)
++
++    def test_b05_restart_failure_degrades(self):
++        c = _FakeClient([ERR_32010, ConnectionError("EOF")])
++        resp, note = _send_with_32010_retry(c, "s1", "内容A")
++        self.assertEqual(resp, {})
++        self.assertIn("ConnectionError", note)
++        self.assertEqual(c.methods(), ["session/send", "session/lifecycle/restart"])
++
++    def test_b06_non_32010_re_raises_unchanged(self):
++        """非 -32010 原样上抛：调用方 fail-closed 分流（永久/降级）不被放宽。"""
++        c = _FakeClient([ERR_NOT_FOUND])
++        with self.assertRaises(_ProtocolError) as ctx:
++            _send_with_32010_retry(c, "s1", "内容A")
++        self.assertEqual(ctx.exception.code, -32001)
++        self.assertEqual(c.methods(), ["session/send"])
++
++    def test_b07_timeout_error_re_raises(self):
++        c = _FakeClient([_ProtocolError(None, "timeout")])
++        with self.assertRaises(_ProtocolError):
++            _send_with_32010_retry(c, "s1", "内容A")
++        self.assertEqual(c.methods(), ["session/send"])
++
++
++# ---- ②：dedup 指纹表（小状态文件）-------------------------------------------
++
++
++class _Sandbox(unittest.TestCase):
++    """把 V1_ROOT 指到临时目录 + 强制 inline，避免读/写生产 state 与宿主通道。"""
++
++    def setUp(self) -> None:
++        self.root = Path(tempfile.mkdtemp(prefix="d342_"))
++        p = mock.patch.object(safeio, "V1_ROOT", self.root)
++        p.start()
++        self.addCleanup(p.stop)
++        e = mock.patch.dict(os.environ, {"FT_ZCODE_MODE": "inline",
++                                         "FT_ZCODE_DEDUP_S": "600",
++                                         "FT_ZCODE_HOLD_S": "0.2"}, clear=False)
++        e.start()
++        self.addCleanup(e.stop)
++        self.dedup_file = self.root / "state" / "zcode_app" / "dedup.json"
++
++
++class TestDedupStore(_Sandbox):
++
++    def test_c01_record_then_hit(self):
++        self.assertIsNone(_dedup_hit("dev", "DS-DEV-342", "内容A"))
++        _dedup_record("dev", "DS-DEV-342", "内容A", stage="check",
++                      turn_state="accepted", via="inline")
++        hit = _dedup_hit("dev", "DS-DEV-342", "内容A")
++        self.assertIsNotNone(hit)
++        self.assertEqual(hit["turn_state"], "accepted")
++        self.assertEqual(hit["via"], "inline")
++        self.assertTrue(self.dedup_file.exists())
++
++    def test_c02_key_dims_are_independent(self):
++        _dedup_record("dev", "T1", "内容A", stage="check", turn_state="accepted")
++        self.assertIsNone(_dedup_hit("dev", "T1", "内容B"))   # 内容不同
++        self.assertIsNone(_dedup_hit("qa", "T1", "内容A"))    # role 不同
++        self.assertIsNone(_dedup_hit("dev", "T2", "内容A"))   # task 不同
++        self.assertIsNotNone(_dedup_hit("dev", "T1", "内容A"))
++
++    def test_c03_window_expiry_reopens_delivery(self):
++        _dedup_record("dev", "T1", "内容A", stage="check", turn_state="accepted")
++        obj = json.loads(self.dedup_file.read_text(encoding="utf-8"))
++        for rec in obj["entries"].values():
++            rec["at"] = rec["at"] - 700            # 越过 600s 窗口
++        self.dedup_file.write_text(json.dumps(obj), encoding="utf-8")
++        self.assertIsNone(_dedup_hit("dev", "T1", "内容A"))
++
++    def test_c04_zero_window_disables_dedup(self):
++        """FT_ZCODE_DEDUP_S=0 → 立即可重投（逃生阀，运维不用改代码即可关幂等）。"""
++        with mock.patch.dict(os.environ, {"FT_ZCODE_DEDUP_S": "0"}):
++            _dedup_record("dev", "T1", "内容A", stage="check", turn_state="accepted")
++            rec = _dedup_load()[next(iter(_dedup_load()))]
++            rec["at"] = rec["at"] - 1
++            self.dedup_file.write_text(json.dumps({"version": 1, "entries": _dedup_load()}),
++                                       encoding="utf-8")
++            self.assertIsNone(_dedup_hit("dev", "T1", "内容A"))
++
++    def test_c05_corrupt_or_missing_file_is_not_fatal(self):
++        self.assertIsNone(_dedup_hit("dev", "T1", "内容A"))   # 文件不存在
++        self.dedup_file.parent.mkdir(parents=True, exist_ok=True)
++        self.dedup_file.write_text("{坏 json", encoding="utf-8")
++        self.assertIsNone(_dedup_hit("dev", "T1", "内容A"))
++        _dedup_record("dev", "T1", "内容A", stage="check", turn_state="accepted")
++        self.assertIsNotNone(_dedup_hit("dev", "T1", "内容A"))  # 坏文件被重建
++
++    def test_c06_entries_are_bounded(self):
++        with mock.patch.object(zcode_app, "DEDUP_MAX_ENTRIES", 3):
++            for i in range(6):
++                _dedup_record("dev", f"T{i}", f"内容{i}", stage="check",
++                              turn_state="accepted")
++            entries = _dedup_load()
++        self.assertLessEqual(len(entries), 3)
++        self.assertIsNotNone(_dedup_hit("dev", "T5", "内容5"))   # 最新保留
++
++    def test_c07_no_db_or_minute_library_touched(self):
++        """状态只落 state/zcode_app/dedup.json（禁写生产库 / 禁扫分钟线库）。"""
++        _dedup_record("dev", "T1", "内容A", stage="check", turn_state="accepted")
++        files = sorted(str(p.relative_to(self.root)) for p in self.root.rglob("*")
++                       if p.is_file())
++        self.assertEqual(files, [str(Path("state") / "zcode_app" / "dedup.json")])
++
++
++# ---- 集成：假 app-server 真走 inline 通道 ------------------------------------
++
++FAKE_342 = r'''#!/usr/bin/env python3
++import json, os, sys
++MODE = os.environ.get("FT_FAKE_MODE", "ok")   # ok|prompt_running|prompt_running_stuck|notfound
++LOG = os.environ.get("FT_FAKE_LOG")
++SID = os.environ.get("FT_FAKE_SESSION", "sess_fake")
++state = {"restarts": 0}
++def log(obj):
++    if LOG:
++        with open(LOG, "a", encoding="utf-8") as fh:
++            fh.write(json.dumps(obj, ensure_ascii=False) + "\n")
++def out(obj):
++    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n"); sys.stdout.flush()
++while True:
++    line = sys.stdin.readline()
++    if not line:
++        break
++    try:
++        msg = json.loads(line)
++    except json.JSONDecodeError:
++        break
++    mid, method = msg.get("id"), msg.get("method")
++    if "method" not in msg:
++        continue
++    log({"method": method, "params": msg.get("params") or {}})
++    if mid is None:
++        continue
++    if method in ("initialize", "session/start", "session/resume", "session/status",
++                  "session/interrupt", "host/features"):
++        if method == "session/resume" and MODE == "notfound":
++            out({"id": mid, "error": {"code": -32001, "message": "Session not found: x"}})
++        else:
++            out({"id": mid, "result": {"ok": True, "sessionId": SID, "protocol": "zcode/v1"}})
++        continue
++    if method == "session/lifecycle/restart":
++        state["restarts"] += 1
++        out({"id": mid, "result": {"ok": True, "restarted": True}})
++        continue
++    if method == "session/send":
++        if MODE == "prompt_running" and state["restarts"] == 0:
++            out({"id": mid, "error": {"code": -32010,
++                 "message": "A prompt is already running for this session"}})
++            continue
++        if MODE == "prompt_running_stuck":
++            out({"id": mid, "error": {"code": -32010,
++                 "message": "A prompt is already running for this session"}})
++            continue
++        out({"id": mid, "result": {"accepted": True, "sessionId": SID, "stateRevision": 1}})
++        continue
++    out({"id": mid, "result": {}})
++'''
++
++
++class TestInlineIntegration(_Sandbox):
++
++    def setUp(self) -> None:
++        super().setUp()
++        self.script = self.root / "fake_app342.py"
++        self.script.write_text(FAKE_342, encoding="utf-8")
++        self.log = self.root / "app_log.jsonl"
++        self.sent = lambda: [r["method"] for r in self.reads() if r.get("method")]
++        self.reads = lambda: [json.loads(x) for x in
++                              self.log.read_text(encoding="utf-8").splitlines()
++                              if x.strip()] if self.log.exists() else []
++
++    def make(self, mode: str) -> ZcodeAppAdapter:
++        e = mock.patch.dict(os.environ, {"FT_FAKE_MODE": mode,
++                                         "FT_FAKE_LOG": str(self.log),
++                                         "FT_FAKE_SESSION": "sess_fake"}, clear=False)
++        e.start()
++        self.addCleanup(e.stop)
++        return ZcodeAppAdapter(session="sess_fake", timeout=5, cwd=self.root,
++                               command=[sys.executable, str(self.script)])
++
++    def test_d01_32010_recovers_end_to_end(self):
++        ad = self.make("prompt_running")
++        r = ad.deliver("dev", "DS-DEV-342", "虚拟团队/流转/派单-DS-DEV-342-x.md", "check")
++        self.assertTrue(r.ok, r.detail)
++        self.assertNotEqual(r.turn_state, "killed")
++        self.assertIn("-32010", r.detail)                 # 自愈留痕在回执里
++        self.assertEqual(self.sent().count("session/send"), 2)
++        self.assertEqual(self.sent().count("session/lifecycle/restart"), 1)
++
++    def test_d02_stuck_32010_degrades_without_fake_accept(self):
++        ad = self.make("prompt_running_stuck")
++        r = ad.deliver("dev", "DS-DEV-342", "虚拟团队/流转/派单-DS-DEV-342-x.md", "check")
++        self.assertFalse(r.ok)                            # 禁置假 accepted
++        self.assertTrue(r.retryable)                      # → 降级 fs_queue
++        self.assertIn("-32010", r.detail)
++        self.assertEqual(self.sent().count("session/send"), 2)
++        self.assertEqual(self.sent().count("session/lifecycle/restart"), 1)  # 有界
++
++    def test_d03_same_content_second_delivery_not_sent(self):
++        ad = self.make("ok")
++        pointer = "虚拟团队/流转/派单-DS-DEV-342-x.md"
++        first = ad.deliver("dev", "DS-DEV-342", pointer, "check")
++        self.assertTrue(first.ok, first.detail)
++        self.assertFalse(first.skipped_duplicate)
++        self.assertEqual(self.sent().count("session/send"), 1)
++        second = ad.deliver("dev", "DS-DEV-342", pointer, "check")
++        self.assertTrue(second.ok)
++        self.assertTrue(second.skipped_duplicate)
++        self.assertIn("不再发 session/send", second.detail)
++        self.assertEqual(self.sent().count("session/send"), 1)   # 关键：没再发
++
++    def test_d04_different_content_still_sent(self):
++        ad = self.make("ok")
++        self.assertTrue(ad.deliver("dev", "DS-DEV-342",
++                                   "虚拟团队/流转/派单-DS-DEV-342-x.md", "check").ok)
++        r = ad.deliver("dev", "DS-DEV-342",
++                       "虚拟团队/流转/派单-DS-DEV-342-y.md", "check")
++        self.assertTrue(r.ok)
++        self.assertFalse(r.skipped_duplicate)
++        self.assertEqual(self.sent().count("session/send"), 2)
++
++    def test_d05_duplicate_skipped_survives_new_process(self):
++        """指纹落盘 → 新实例（下一次 cron 进程）仍能判重。"""
++        ad1 = self.make("ok")
++        pointer = "虚拟团队/流转/派单-DS-DEV-342-x.md"
++        self.assertTrue(ad1.deliver("dev", "DS-DEV-342", pointer, "check").ok)
++        ad2 = self.make("ok")
++        r = ad2.deliver("dev", "DS-DEV-342", pointer, "check")
++        self.assertTrue(r.skipped_duplicate)
++        self.assertEqual(self.sent().count("session/send"), 1)
++
++    def _sent_send(self) -> list[str]:
++        """只数 session/send 调用（排除握手如 session/resume）。"""
++        return [r["method"] for r in self.reads()
++                if r.get("method") == "session/send"]
++
++    def test_d06_failed_delivery_not_fingerprinted(self):
++        """失败不记指纹：同内容下次仍会真投递（否则卡死在判重上）。"""
++        broken = self.make("notfound")
++        r1 = broken.deliver("dev", "DS-DEV-900", "虚拟团队/流转/派单-DS-DEV-900-x.md", "check")
++        self.assertFalse(r1.ok)
++        self.assertEqual(self._sent_send(), [])                 # 连 send 都没发生
++        good = self.make("ok")
++        r2 = good.deliver("dev", "DS-DEV-900", "虚拟团队/流转/派单-DS-DEV-900-x.md", "check")
++        self.assertTrue(r2.ok, r2.detail)
++        self.assertFalse(r2.skipped_duplicate)
++        self.assertEqual(self._sent_send().count("session/send"), 1)
++
++    def test_d07_dedup_event_is_logged(self):
++        """判重不得静默：state/zcode_app/deliver.jsonl 有 dedup_skip 留痕。"""
++        ad = self.make("ok")
++        pointer = "虚拟团队/流转/派单-DS-DEV-342-x.md"
++        ad.deliver("dev", "DS-DEV-342", pointer, "check")
++        ad.deliver("dev", "DS-DEV-342", pointer, "check")
++        events = self.root / "state" / "zcode_app" / "deliver.jsonl"
++        self.assertTrue(events.exists())
++        kinds = [json.loads(x)["kind"] for x in
++                 events.read_text(encoding="utf-8").splitlines() if x.strip()]
++        self.assertIn("dedup_skip", kinds)
++
++
++class TestResultShape(unittest.TestCase):
++    """DeliveryResult 新字段默认值不破既有构造（旧通道零改动兼容）。"""
++
++    def test_e01_skipped_duplicate_defaults_false(self):
++        r = DeliveryResult(ok=True, channel="zcode_app")
++        self.assertFalse(r.skipped_duplicate)
++
++    def test_e02_positional_compat(self):
++        r = DeliveryResult(True, "zcode_app", "d", False)
++        self.assertEqual((r.ok, r.channel, r.detail, r.retryable),
++                         (True, "zcode_app", "d", False))
++        self.assertFalse(r.skipped_duplicate)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/wakeup.py b/orchestrator/v1/wakeup.py
+index 6ebe931..75bcdd0 100644
+--- a/orchestrator/v1/wakeup.py
++++ b/orchestrator/v1/wakeup.py
+@@ -57,6 +57,15 @@ STAGE_CARD_DIRS = {
+ HOLD_TYPES: tuple[str, ...] = ("await_done", "await_sign", "drift")
+ PUSH_TYPES: tuple[str, ...] = ("await_done", "await_sign")
+ 
++# DS-DEV-343 ① 完成契约：DONE 文件为唯一完成判据；turn_state 降级为提示。
++#   墙钟超时回收：投递后超过 DONE_TIMEOUT_S 仍未见 DONE 文件 → 再投一轮（不依赖易失通知）。
++#   取值依据：idle_s=1800（宿主空闲退出）→ 2×idle_s=3600，确保宿主有足够时间完成回合；
++#   repeat_sec=900（cron 间隔）→ 4×repeat_sec=3600，与退避节奏对齐。
++DONE_TIMEOUT_S = 3600.0
++# DS-DEV-343 ③ parked 出口：max_wakes 升级后按墙钟窗口重投（非 continue 永久卡死）。
++#   取值依据：与 DONE_TIMEOUT_S 同量级，episode 升级后等 1h 再重投（与退避计数分离）。
++PARKED_REDELIVER_S = 3600.0
++
+ # 卡片状态目录 → 承接角色（设计 §4.6 第 2 步，与现 hold_wakeup 一致）
+ STATE_ROLE: dict[str, str] = {
+     "check": "dev",
+@@ -166,17 +175,23 @@ def resolve_role(hold: Hold, card_state: str | None,
+                  warnings: list[str]) -> tuple[str | None, str | None]:
+     """返回 (角色, 阶段)。角色无法解析 → (None, None)。
+ 
+-    角色路由对齐 v1bridge.expected_role：check / dev 阶段取卡片 task["role"]
+-    小写（DE→de、AR→ar、QA→qa、DEV→dev），test 阶段恒定 qa，
+-    pm-review / test-review 阶段恒定 pm（复核归 PM，不随任务线变）。
+-    原实现仅按卡片状态目录 STATE_ROLE 映射（check→dev、dev→dev），
+-    忽略卡片 role 字段，致 DE/AR/QA 线单的投递指针被误投到 dev 会话，
+-    DE/AR 线单永远无自动流转案例（用户点名「没见到完整闭环自动流转」的根因之一）。
++    DS-DEV-343 ② 路由修复：角色映射与卡阶段目录映射对齐。
++    旧映射仅按 STATE_ROLE（check→dev、dev→dev），忽略卡片 role 字段，
++    致 DE/AR 线单误投 dev 会话（DE-296 式误投）。
++    新映射：check/dev 阶段优先取卡片 task["role"] 小写（DE→de、AR→ar、
++    QA→qa、DEV→dev），与 agents.yaml 角色键一致；卡片 role 缺失或为空时
++    回退 STATE_ROLE[stage]；test 阶段恒定 qa；pm-review/test-review 恒定 pm。
+     """
+     if card_state in STATE_ROLE:
+         stage = card_state
+         if stage in ("check", "dev") and card and card.get("role"):
+-            return str(card["role"]).lower(), stage
++            card_role = str(card["role"]).lower()
++            default_role = STATE_ROLE[stage]
++            if card_role != default_role:
++                warnings.append(
++                    f"{hold.task_id}: 卡片 role={card_role} 覆盖默认 {default_role}"
++                    f"（stage={stage}），按卡片 role 路由")
++            return card_role, stage
+         return STATE_ROLE[stage], stage
+     role = HOLD_FALLBACK_ROLE.get(hold.kind)
+     word = read_index_word(hold.index_row, hold.task_id)
+@@ -281,6 +296,26 @@ def _last_at(records: list[dict]) -> datetime | None:
+     return None
+ 
+ 
++def _last_delivered_at(records: list[dict], task_id: str,
++                       stage: str,
++                       since: datetime | None = None) -> datetime | None:
++    """同 (单号, 阶段) 最近一次 delivered/completed 事件时刻（DS-DEV-343 ① 墙钟超时用）。"""
++    best = None
++    for r in records:
++        if r.get("task_id") != task_id or r.get("stage") != stage:
++            continue
++        if r.get("event") not in ("delivered", "completed"):
++            continue
++        if since is not None:
++            dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
++            if dt is None or dt < since:
++                continue
++        dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
++        if dt is not None and (best is None or dt > best):
++            best = dt
++    return best
++
++
+ def _last_cleared_at(records: list[dict], task_id: str,
+                      stage: str) -> datetime | None:
+     """同 episode 最近一次 `cleared_on_progress` 时刻（无则 None）。"""
+@@ -324,6 +359,20 @@ def _already_escalated(records: list[dict], task_id: str,
+     return True
+ 
+ 
++def _last_escalation_at(records: list[dict], task_id: str,
++                        stage: str, reason: str) -> datetime | None:
++    """同 (单号, 阶段, 原因) 最近一次升级时刻（DS-DEV-343 ③ parked 出口用）。"""
++    best = None
++    for r in records:
++        if r.get("task_id") != task_id or r.get("stage") != stage:
++            continue
++        if _is_escalated_row(r) and r.get("reason") == reason:
++            dt = parse_iso(r.get("at")) if isinstance(r.get("at"), str) else None
++            if dt and (best is None or dt > best):
++                best = dt
++    return best
++
++
+ def _episode_key(task_id: str, stage: str, role: str | None = None) -> str:
+     """escalation episode 键（T1-b cleared 对账 + supervise 聚合共用）。"""
+     return f"{task_id}|{stage}" if role is None else f"{task_id}|{stage}|{role}"
+@@ -565,9 +614,25 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+         last = _last_at(wakes)
+         if n >= max_wakes:
+             if _already_escalated(esc, hold.task_id, stage, "max_wakes"):
+-                continue  # 同 episode 已升级且未解除：不再刷事件、不再投递
+-            escalate(now, hold, stage, role, "max_wakes", n)
+-            continue
++                # DS-DEV-343 ③ parked 出口：不再 continue 永久卡死，改按墙钟窗口重投。
++                #   升级后等 PARKED_REDELIVER_S 再重投（与退避计数分离：退避按 n 推高，
++                #   parked 重投按墙钟不重置 n，只允许重新投递）。
++                last_esc = _last_escalation_at(esc, hold.task_id, stage, "max_wakes")
++                if last_esc is not None and \
++                        (now - last_esc).total_seconds() < PARKED_REDELIVER_S:
++                    continue  # 升级后未到墙钟窗口：跳过本轮，下轮 cron 再判
++                # 墙钟窗口已过：允许重投（不 continue），fall through 到投递逻辑
++                _append_jsonl(WAKE_LOG, {
++                    "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                    "task_id": hold.task_id,
++                    "stage": stage,
++                    "role": role,
++                    "event": "parked_redeliver",
++                    "detail": f"max_wakes 升级后墙钟窗口已过（{PARKED_REDELIVER_S:.0f}s），重投",
++                    "warnings": warnings,
++                })
++            else:
++                escalate(now, hold, stage, role, "max_wakes", n)
+         if last is not None:
+             window = repeat_sec * (backoff ** n)
+             if (now - last).total_seconds() < window:
+@@ -597,9 +662,12 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             })
+             continue
+ 
+-        # DS-DEV-337 T4：投递三态 accepted / turn.completed / turn.killed。
+-        # turn.killed（宿主确认回合被打断/强杀）不得计为 delivered，改记 turn_killed，
+-        # 并经 alarm 通道上报；accepted 仅表示通道已受理（设计 §4.3 不变量）。
++        # DS-DEV-343 ① 完成契约：DONE 文件为唯一完成判据，turn_state 降级为提示。
++        #   accepted/turn.completed/turn.killed 三态新用途：
++        #   - accepted：通道已受理（设计 §4.3 不变量），仍记 delivered 事件；
++        #   - turn.completed：宿主确认回合完成，但**不**据此判完成——只用于提示
++        #     「角色可能已产出」，触发立即查 DONE 文件（不依赖易失通知）；
++        #   - turn.killed：宿主确认回合被打断/强杀，记 turn_killed + alarm 上报。
+         turn_state = str(getattr(result, "turn_state", "") or "").lower()
+         is_killed = (turn_state in ("killed", "turn.killed")
+                      or "turn.killed" in str(getattr(result, "detail", "")).lower())
+@@ -617,6 +685,45 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             _escalate_turn_killed(now, hold, stage, role, result)
+             continue
+ 
++        # DS-DEV-343 ①：投递成功后立即查 DONE 文件（唯一完成判据）。
++        #   DONE 已落盘 → 记 completed 事件（完成由文件确认，不依赖 turn_state）。
++        #   DONE 未落盘 → 记 delivered 事件（仍在等角色产出），并检查墙钟超时。
++        done_landed = _done_landed(hold.task_id, role)
++        if done_landed:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "completed",
++                "channel": getattr(result, "channel", getattr(adapter, "name", "")),
++                "detail": str(getattr(result, "detail", "")),
++                "turn_state": turn_state or "accepted",
++                "done_file": True,
++                "warnings": warnings + chain_warnings + cfg_warnings,
++            })
++            # DONE 已落盘 → clear_on_progress 下一轮会清 hold；本轮不递增 n
++            # （completed 不计入 max_wakes 计数——完成不是「角色不响应」）
++            continue
++
++        # DONE 未落盘：检查墙钟超时——上次投递超过 DONE_TIMEOUT_S 仍未见 DONE
++        #   → 重投（回收不依赖易失通知，挂墙钟 + DONE 轮询）。
++        #   与退避计数分离：退避按 n 推高（delivery 失败节奏），
++        #   墙钟超时按墙钟不重置 n（成功投递后角色卡住，n 不变但墙钟到期重投）。
++        last_delivered = _last_delivered_at(recs, hold.task_id, stage, cleared_dt)
++        if last_delivered is not None and \
++                (now - last_delivered).total_seconds() >= DONE_TIMEOUT_S:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "timeout_redeliver",
++                "detail": f"投递后 {DONE_TIMEOUT_S:.0f}s 仍未见 DONE 文件，墙钟超时重投",
++                "warnings": warnings + chain_warnings + cfg_warnings,
++            })
++            # fall through 到投递逻辑（不 continue），重投一轮
++
+         _append_jsonl(WAKE_LOG, {
+             "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "task_id": hold.task_id,
