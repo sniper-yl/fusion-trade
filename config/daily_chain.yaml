@@ -202,7 +202,7 @@ steps:
   - id: "S_refresh_position_snapshot"
     desc: "持仓快照推进（仅 external_changes_verified + 无新增交易事件 + 真实收盘价时推进；否则 fail closed）"
     type: "command"
-    cmd: "python scripts/dsde288/refresh_position_snapshot.py"
+    cmd: "python scripts/dsde288/refresh_position_snapshot.py --external-changes-verified"
     depends_on: ["S1_daily_increment"]
     must_run: false
     freshness:
