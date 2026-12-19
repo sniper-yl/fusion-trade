@@ -1,0 +1,101 @@
+diff --git a/orchestrator/v1/three_read.py b/orchestrator/v1/three_read.py
+index 6401e50..d6affc2 100644
+--- a/orchestrator/v1/three_read.py
++++ b/orchestrator/v1/three_read.py
+@@ -232,6 +232,68 @@ def subject_level(line: str, tid: str, round_id: str | None = None) -> int | Non
+     return best
+ 
+ 
++def _is_genuine_rollback(block: dict, tid: str) -> bool:
++    """DS-DEV-079：本回合是否**真**是本单回退（而非他单回退误挂本单）。
++
++    旧判定：标题/署名含回退词即重置本单证据级棘轮。SL-330 标题「SL-AR-031 前置
++    数据链派单越权撤回」里本单只是前置定语、真被撤回的是他单（DS-DE-297，仅在
++    正文「越权事实」），被误判本单回退 → 证据级 5→1 → 永久 drift。
++
++    新判定（确定性文本，禁语义推理，遵循 ROLLBACK_RE 注释「只认确定性措辞」原则）：
++      - 标题/署名无回退词 → False（同旧行为）；
++      - 正文优先：对 block["rollback_lines"] 里的每一行（正文含回退词的行），
++          取「回退词前最近的任务号」及行内其他任务号——
++            · 行内存在他单 → 他单回退 → False（本单不重置）；
++            · 回退词前最近任务号是本单 → 本单真回退 → True；
++      - 正文无足够证据时回看标题/署名：对每个含回退词的去括号子句，取回退词前最近
++          任务号——= 本单 → True；= 他单 → False；无任务号 → 保守 True（旧行为）；
++      - 标题/署名判不出（本单不在标题/署名的回退子句里）→ False。
++
++    不改变 subject_level / LEVEL_PATTERNS / read_index / r11_exempt 既有口径。
++    """
++    header = block.get("header") or ""
++    sign = block.get("sign") or ""
++    rollback_lines = block.get("rollback_lines") or []
++    if not (ROLLBACK_RE.search(header) or ROLLBACK_RE.search(sign)):
++        return False  # 标题/署名无回退词 → 旧行为 False
++    # 正文优先：对正文含回退词的每一行，取回退词前最近任务号 + 行内其他任务号
++    for line in rollback_lines:
++        stripped = _SUBJECT_BRACKETS.sub(" ", line)
++        for m in ROLLBACK_RE.finditer(stripped):
++            pre = stripped[: m.start()]
++            pre_tids = _TASK_ID_IN_TEXT.findall(pre)
++            all_tids = set(_TASK_ID_IN_TEXT.findall(stripped))
++            others = {t for t in all_tids if t != tid}
++            if others:
++                # 行内存在他单 → 他单回退，本单不重置
++                return False
++            if pre_tids and pre_tids[-1] == tid:
++                # 回退词前最近任务号是本单 → 本单真回退
++                return True
++    # 正文无足够证据时回看标题/署名
++    for src_line in (header, sign):
++        if not src_line:
++            continue
++        for clause in _split_clauses(expand_shorthand(src_line)):
++            if not ROLLBACK_RE.search(clause):
++                continue
++            stripped = _SUBJECT_BRACKETS.sub(" ", clause)
++            m_rb = ROLLBACK_RE.search(stripped)
++            if not m_rb:
++                continue
++            pre = stripped[: m_rb.start()]
++            pre_tids = _TASK_ID_IN_TEXT.findall(pre)
++            if not pre_tids:
++                # 回退词前无任务号（省略主语，如「撤回该派单」）→ 保守视为本单回退
++                return True
++            if pre_tids[-1] == tid:
++                # 回退词前最近任务号是本单 → 本单真回退
++                return True
++            # 回退词前最近任务号是他单 → 他单回退，本单不重置
++            return False
++    # 标题/署名判不出（本单不在标题/署名的回退子句里）→ False
++    return False
++
+ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
+     pat = _tid_pat(tid)
+     levels: list[tuple[str, int]] = []
+@@ -261,8 +323,7 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
+         if best is not None:
+             levels.append((title, best))
+         if best_owned is not None:
+-            _rb = any(ROLLBACK_RE.search(x or "")
+-                      for x in (block["header"], block["sign"]))
++            _rb = _is_genuine_rollback(block, tid)
+             owned.append((title, best_owned, _rb))
+ 
+     src = Path(override) if override else AUTHORITY["ledger"]
+@@ -271,12 +332,15 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
+             if line.startswith("## 回合 "):
+                 close(cur)
+                 cur = {"header": line.rstrip(), "sign": None,
+-                       "mentions": bool(pat.search(line))}
++                       "mentions": bool(pat.search(line)),
++                       "rollback_lines": []}
+                 continue
+             if cur is None:
+                 continue
+-            if not cur["mentions"] and pat.search(line):
++            if pat.search(line):
+                 cur["mentions"] = True
++            if ROLLBACK_RE.search(line):
++                cur["rollback_lines"].append(line.rstrip())
+             if cur["sign"] is None and re.match(r"^\*[^*]+·\s*\d{4}-\d{2}-\d{2}\s*·", line):
+                 cur["sign"] = line.rstrip()
+     close(cur)
