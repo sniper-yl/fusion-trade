@@ -69,7 +69,14 @@ def load_exceptions() -> set[str]:
 # 读② 判级模式（自上而下取最高命中）
 # 2026-12-11：显式回退措辞——本单为主语且命中此词时，重置台账证据级棘轮
 # （见 read_ledger 末尾）。只认确定性措辞，禁语义推理。
-ROLLBACK_RE = re.compile(r"回退|撤回|作废|撤销|退回")
+ROLLBACK_RE = re.compile(r"回退|撤回|作废|撤销|退回|打回|驳回")
+# DS-DEV-344 A4-b/B6：回退词嵌在中文复合词内（如任务名「三读回退棘轮」）时，
+# 它是术语/任务名成分而非独立回退措辞；前后各紧邻一个中文字符即命中。
+# A2「DS-DEV-344 回退」/ E1「方向作废」/ B1「越权撤回」回退词前后是空格/标点，不命中。
+_RB_COMPOUND_RE = re.compile(r"[\u4e00-\u9fff](回退|撤回|作废|撤销|退回)[\u4e00-\u9fff]")
+# DS-DEV-344 A4/B2：引用行——回退词后紧跟「依据/报告/裁定/…」等引用词时，
+# 行内他单号是依据来源（如「作废依据：DS-QA-322 复核报告」），不是被回退对象。
+_RB_REF_RE = re.compile(r"依据|报告|裁定|原因|说明|见上|见|引用|来源")
 
 LEVEL_PATTERNS: list[tuple[int, re.Pattern]] = [
     (5, re.compile(r"结案")),
@@ -232,6 +239,113 @@ def subject_level(line: str, tid: str, round_id: str | None = None) -> int | Non
     return best
 
 
+def _is_genuine_rollback(block: dict, tid: str) -> bool:
+    """DS-DEV-344：本回合是否**真**是本单回退（而非他单回退误挂本单）。
+
+    旧判定：标题/署名含回退词即重置本单证据级棘轮。SL-330 标题「SL-AR-031 前置
+    数据链派单越权撤回」里本单只是前置定语、真被撤回的是他单（DS-DE-297，仅在
+    正文「越权事实」），被误判本单回退 → 证据级 5→1 → 永久 drift。
+
+    新判定（确定性文本，禁语义推理，遵循 ROLLBACK_RE 注释「只认确定性措辞」原则）：
+      - 标题/署名无独立回退词 → False（同旧行为，B3/J4）；
+      - 回退词嵌在中文复合词内（如任务名「三读回退棘轮」，A4-b/B6）→ 不计为回退事件；
+      - 引用行（回退词后紧跟「依据/报告/裁定…」如「作废依据：DS-QA-322 复核报告」，
+        A4/B2）里的他单号是依据来源，不构成他单回退证据；
+      - 正文阶段只认**带明确任务号**的行（回退词前最近任务号=本单 → 本单回退；
+        前最近任务号≠本单 → 他单回退）；无任务号的描述行（如「回退误判无关」）
+        不计入本单证据（返工点 2.2，防他单回退描述被误当本单真回退而遮蔽 A4，C2/C3）；
+      - 证据汇总（本单证据优先，不被正文他单行遮蔽）：
+          · 标题/署名/正文任一处能确定是本单回退（回退词前最近任务号=本单，或
+            标题/署名省略主语）→ True；
+          · 仅确定是他单回退且没有任何本单真回退证据 → False；
+          · 有回退词但判不出主语 → 保守 True（审计类从严，旧行为）。
+
+    不改变 subject_level / LEVEL_PATTERNS / read_index / r11_exempt 既有口径。
+    """
+    header = block.get("header") or ""
+    sign = block.get("sign") or ""
+    rollback_lines = block.get("rollback_lines") or []
+
+    def _compound_at(text: str, m: re.Match) -> bool:
+        """回退词 m 是否嵌在中文复合词内（任务名成分，非独立回退措辞）。"""
+        if not (m.start() > 0 and m.end() < len(text)
+                and "\u4e00" <= text[m.start() - 1] <= "\u9fff"
+                and "\u4e00" <= text[m.end()] <= "\u9fff"):
+            return False
+        # DS-DEV-344 A2：回退词后紧跟状态/动作词（如「回退执行中」「退回执行中」），
+        # 属纲领/01 打回回边表的标准独立措辞，前后虽带汉字也不当复合词。
+        tail = text[m.end():]
+        if re.match(r"执行中|执行|返工|已派发|待复核|复核通过|结案|暂缓|已交付|驳回|打回", tail):
+            return False
+        return True
+
+    def _standalone_rb(text: str) -> bool:
+        """text 内是否含「独立」（非复合词内）回退词。"""
+        return any(not _compound_at(text, m) for m in ROLLBACK_RE.finditer(text))
+
+    # 门：标题/署名无独立回退词 → 旧行为 False（B3/J4；B6 任务名内回退词在此被排除）
+    if not (_standalone_rb(header) or _standalone_rb(sign)):
+        return False
+
+    body_own = False
+    body_other = False
+    # 标题/署名行单独判定（见下方 header/sign 循环），不重复计入正文证据；
+    # 否则 SL-330 标题「SL-AR-031 前置…撤回」会被当正文 OWN 遮蔽真正的他单证据。
+    _meta_lines = {header, sign}
+    for line in rollback_lines:
+        if line in _meta_lines:
+            continue
+        stripped = _SUBJECT_BRACKETS.sub(" ", line)
+        for m in ROLLBACK_RE.finditer(stripped):
+            if _compound_at(stripped, m):  # 复合词内回退词（任务名成分）→ 跳过
+                continue
+            # 引用行 → 跳过（他单号是依据来源，非被回退对象，A4/B2）
+            if _RB_REF_RE.search(stripped[m.end():m.end() + 8]):
+                continue
+            pre = stripped[:m.start()]
+            pre_tids = _TASK_ID_IN_TEXT.findall(pre)
+            all_tids = set(_TASK_ID_IN_TEXT.findall(stripped))
+            others = {t for t in all_tids if t != tid}
+            if pre_tids and pre_tids[-1] == tid:
+                body_own = True
+            elif pre_tids and pre_tids[-1] != tid:
+                body_other = True
+            elif not pre_tids and others:
+                body_other = True
+            elif not pre_tids:
+                pass  # 省略主语的正文描述行不计入本单证据（保守 True 仅在标题/署名阶段做，见下方）
+    # 正文阶段只收集、不返回：按 A4 次序——任一处确定本单回退即 True，
+    # 确定是他单回退且无本单真回退证据才 False，判不清保守 True（返工点 2.3，C1）。
+    if body_own:
+        return True  # 本单真回退证据优先，不被正文他单行遮蔽（A4/B2）
+    # body_other 只标记"正文有他单回退证据"，不直接否决标题/署名（C1 反例）
+    # 正文无定论 → 回看标题/署名
+    for src_line in (header, sign):
+        if not src_line:
+            continue
+        for clause in _split_clauses(expand_shorthand(src_line)):
+            if not _standalone_rb(clause):
+                continue
+            stripped = _SUBJECT_BRACKETS.sub(" ", clause)
+            for m in ROLLBACK_RE.finditer(stripped):
+                if _compound_at(stripped, m):
+                    continue
+                pre = stripped[:m.start()]
+                pre_tids = _TASK_ID_IN_TEXT.findall(pre)
+                if not pre_tids:
+                    return True  # 省略主语 → 保守 True（旧行为）
+                # A1/B1：本单作「前置定语」（如「SL-AR-031 前置数据链派单越权撤回」），
+                # 真被撤回的是正文他单 → 不算本单回退主语。
+                _last = pre_tids[-1]
+                _after = pre[pre.rfind(_last) + len(_last):]
+                if _last == tid and _after.lstrip().startswith("前置"):
+                    return False
+                return _last == tid
+    # 标题/署名无定论：正文有他单回退证据 → False（确定是他单且无本单真回退证据，A4 次序）
+    if body_other:
+        return False
+    return False
+
 def read_ledger(tid: str, override: str | Path | None = None) -> dict:
     pat = _tid_pat(tid)
     levels: list[tuple[str, int]] = []
@@ -261,8 +375,7 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
         if best is not None:
             levels.append((title, best))
         if best_owned is not None:
-            _rb = any(ROLLBACK_RE.search(x or "")
-                      for x in (block["header"], block["sign"]))
+            _rb = _is_genuine_rollback(block, tid)
             owned.append((title, best_owned, _rb))
 
     src = Path(override) if override else AUTHORITY["ledger"]
@@ -271,12 +384,15 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
             if line.startswith("## 回合 "):
                 close(cur)
                 cur = {"header": line.rstrip(), "sign": None,
-                       "mentions": bool(pat.search(line))}
+                       "mentions": bool(pat.search(line)),
+                       "rollback_lines": []}
                 continue
             if cur is None:
                 continue
-            if not cur["mentions"] and pat.search(line):
+            if pat.search(line):
                 cur["mentions"] = True
+            if ROLLBACK_RE.search(line):
+                cur["rollback_lines"].append(line.rstrip())
             if cur["sign"] is None and re.match(r"^\*[^*]+·\s*\d{4}-\d{2}-\d{2}\s*·", line):
                 cur["sign"] = line.rstrip()
     close(cur)
