@@ -1,0 +1,324 @@
+diff --git a/orchestrator/v1/orchestrator.py b/orchestrator/v1/orchestrator.py
+index 2a2cce7..e5c005a 100644
+--- a/orchestrator/v1/orchestrator.py
++++ b/orchestrator/v1/orchestrator.py
+@@ -892,6 +892,44 @@ def cmd_selfcheck(_a) -> int:
+     return 0
+ 
+ 
++def cmd_pending(a) -> int:
++    """手工投递登记通道（DS-DEV-345 §一.3）。
++
++    骨架自动流程把 PENDING 写进 `sessions/<role>/PENDING_<tid>.md`，但
++    19 件 dev DONE 被 fail-closed 拒收的根因是 A 表 #2 写回缺失 → 骨架从未
++    进入 dev 态 → 从未投递 PENDING。阶段 1 补一条手工登记通道：
++      - 无 PENDING → 投 PENDING 并记 `pending_manual` 事件（who/note/at）；
++      - 有 PENDING → 幂等，仍记一次 `pending_manual` 事件（不覆盖已有时刻）。
++    本命令**不写索引、不写台账、不写 DONE**——状态权威仍归索引。
++    """
++    tid = a.id
++    stage = a.stage
++    role = sm.role_segment(tid) if tid.startswith("DS-") else "DEV"
++    sess = SESSIONS / role.lower()
++    pend = sess / f"PENDING_{tid}.md"
++    done = sess / f"DONE_{tid}.md"
++    front = (f"---\ntask_id: {tid}\nstage: {stage}\nrole: {role}\n"
++             f"created_at: {now_iso()}\n---\n\n")
++    body = (f"# 待执行：{tid}（{stage}，角色 {role.lower()}）\n\n"
++            f"完成后由**执行方会话自己**落盘 {done.name}，"
++            f"front-matter 必含 `task_id` / `role: {role}`。\n"
++            f"骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；"
++            f"缺失/不合格 → 停单不伪造。\n")
++    if not pend.is_file():
++        safeio.v1_write(str(pend.relative_to(safeio.V1_ROOT)), front + body)
++        print(f"🆕 已投递 PENDING：{pend}")
++    else:
++        print(f"ℹ️  PENDING 已存在：{pend}")
++    # 记一次 pending_manual 事件（派单 §一.3：记 who/note/at）
++    log_event(task=tid, event="pending_manual", stage=stage,
++              who="manual-pending", note=a.note or "", at=now_iso())
++    if done.is_file():
++        print(f"✅ DONE 已存在（{done}），卡片可进下一轮 advance")
++        return 0
++    print(f"⚠️  DONE 不存在 → 保持当前态 + hold(await_done)，不伪造完成")
++    return 3
++
++
+ def main() -> int:
+     ap = argparse.ArgumentParser(prog="orchestrator.py(v1)")
+     sub = ap.add_subparsers(dest="cmd", required=True)
+@@ -928,10 +966,15 @@ def main() -> int:
+     s = sub.add_parser("show")
+     s.add_argument("--id", required=True)
+     sub.add_parser("selfcheck")
++    p = sub.add_parser("pending")
++    p.add_argument("--id", required=True, help="任务号（如 DS-DEV-345）")
++    p.add_argument("--stage", required=True, choices=list(STAGE_ROLES),
++                   help="骨架执行阶段（check/dev/test）")
++    p.add_argument("--note", default="", help="手工登记说明（入 history note）")
+     a = ap.parse_args()
+     return {"create": cmd_create, "repoint": cmd_repoint, "advance": cmd_advance,
+             "sign": cmd_sign, "board": cmd_board, "show": cmd_show,
+-            "selfcheck": cmd_selfcheck}[a.cmd](a)
++            "selfcheck": cmd_selfcheck, "pending": cmd_pending}[a.cmd](a)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/orchestrator/v1/tests/test_writeback.py b/orchestrator/v1/tests/test_writeback.py
+index 0430d64..a530fb7 100644
+--- a/orchestrator/v1/tests/test_writeback.py
++++ b/orchestrator/v1/tests/test_writeback.py
+@@ -206,6 +206,116 @@ class Fixture(unittest.TestCase):
+         self.assertEqual(md5(self.flow), self.flow0)
+ 
+ 
++class WritebackState(unittest.TestCase):
++    """E8–E13：writeback_state 泛化写回（DS-DEV-345 §一.1 #2/#6/#7/#9）。"""
++
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp(prefix="wb345_"))
++        # 审计通道沙箱：writeback_state 经 log_event→safeio.v1_write 写 history.jsonl，
++        # 必须把 safeio / writeback 的 V1_ROOT 一并指向 self.tmp（DS-DEV-327 同款），
++        # 否则每次跑测试都向真实 state/history.jsonl 写入 fixture 假事件。
++        (self.tmp / "state").mkdir(parents=True, exist_ok=True)
++        for mod in (safeio, writeback):
++            p = mock.patch.object(mod, "V1_ROOT", self.tmp)
++            p.start()
++            self.addCleanup(p.stop)
++        self.idx = self.tmp / "00-任务闭环索引.md"
++        self.idx.write_text(
++            "# 任务闭环索引\n\n"
++            "## 系统线任务表（1–4999 · PM 专属维护）\n\n"
++            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
++            f"| **{ROW}** | **{TID}**（fixture 单） | **已派发** | fixture 备注 |\n"
++            "\n## 策略线任务表（5001–9999 · 策略守门人专属维护）\n\n"
++            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
++            "| **5001** | **SL-DEV-001**（策略单） | **执行中** | 策略备注 |\n",
++            encoding="utf-8",
++        )
++        self.flow = self.tmp / "01-任务变更流水.md"
++        self.flow.write_text(
++            "# 任务变更流水\n\n"
++            "| 日期 | 单号 | 状态变化 | 依据回合 | 备注 |\n|---|---|---|---|---|\n",
++            encoding="utf-8",
++        )
++        self.idx0 = md5(self.idx)
++        self.flow0 = md5(self.flow)
++
++    def _row(self) -> str:
++        i, _ = writeback._locate_row(
++            self.idx.read_text(encoding="utf-8").splitlines(), ROW, TID)
++        return self.idx.read_text(encoding="utf-8").splitlines()[i]
++
++    def _state(self) -> str:
++        return self._row().split("|")[3].strip().strip("*")
++
++    def test_e8_writeback_state_exec(self):
++        r = writeback.writeback_state(TID, ROW, "执行中",
++                                      index_path=self.idx, flow_path=self.flow,
++                                      round_label="PM-1472", who="dev")
++        self.assertTrue(r["index_changed"])
++        self.assertTrue(r["flow_appended"])
++        self.assertIn("已派发 → 执行中", r["flow_row"])
++        self.assertEqual(self._state(), "执行中")
++
++    def test_e9_writeback_state_to_review(self):
++        writeback.writeback_state(TID, ROW, "待复核", index_path=self.idx, flow_path=self.flow)
++        self.assertEqual(self._state(), "待复核")
++        self.assertIn("已派发 → 待复核", self.flow.read_text(encoding="utf-8"))
++
++    def test_e10_writeback_state_to_pass(self):
++        writeback.writeback_state(TID, ROW, "复核通过", index_path=self.idx, flow_path=self.flow)
++        self.assertEqual(self._state(), "复核通过")
++        self.assertIn("已派发 → 复核通过", self.flow.read_text(encoding="utf-8"))
++
++    def test_e11_writeback_state_reject_note(self):
++        # #9 打回：备注必须是回边表必写词之一
++        r = writeback.writeback_state(TID, ROW, "执行中", note="PM打回-回到执行中",
++                                      index_path=self.idx, flow_path=self.flow)
++        self.assertIn("PM打回-回到执行中", r["flow_row"])
++        self.assertIn("#9", r["flow_row"])
++
++    def test_e12_idempotent_repeat(self):
++        writeback.writeback_state(TID, ROW, "待复核", index_path=self.idx, flow_path=self.flow)
++        a = md5(self.idx)
++        r = writeback.writeback_state(TID, ROW, "待复核", index_path=self.idx, flow_path=self.flow)
++        self.assertFalse(r["index_changed"])
++        self.assertFalse(r["flow_appended"])
++        self.assertEqual(md5(self.idx), a)  # 第二次零改动
++
++    def test_e13_non_state_word_rejected(self):
++        with self.assertRaises(writeback.WriteBackError) as cm:
++            writeback.writeback_state(TID, ROW, "已交付", index_path=self.idx, flow_path=self.flow)
++        self.assertIn("非受控六词", str(cm.exception))
++        self.assertEqual(md5(self.idx), self.idx0)
++        self.assertEqual(md5(self.flow), self.flow0)
++
++    def test_e14_reject_note_not_in_whitelist(self):
++        with self.assertRaises(writeback.WriteBackError) as cm:
++            writeback.writeback_state(TID, ROW, "执行中", note="随意备注",
++                                      index_path=self.idx, flow_path=self.flow)
++        self.assertIn("非回边表必写词", str(cm.exception))
++        self.assertEqual(md5(self.idx), self.idx0)
++
++    def test_e15_sl_row_rejected(self):
++        with self.assertRaises(writeback.WriteBackError) as cm:
++            writeback.writeback_state("SL-DEV-001", 5001, "待复核",
++                                      index_path=self.idx, flow_path=self.flow)
++        self.assertIn("SL 行拒绝", str(cm.exception))
++
++    def test_e16_state_log_written_to_sandbox_only(self):
++        """真沙箱断言：writeback_state 经 log_event→safeio.v1_write 写入的
++        history.jsonl 必须落在 self.tmp/state/ 下，不得越界到真实 V1_ROOT。
++        DS-DEV-321（fixture TID）的 writeback_state 事件应全部留在 tmp。
++        """
++        # 触发一次带审计事件的写回
++        writeback.writeback_state(TID, ROW, "执行中",
++                                  index_path=self.idx, flow_path=self.flow)
++        history_in_sandbox = (self.tmp / "state" / "history.jsonl")
++        self.assertTrue(history_in_sandbox.is_file(), "沙箱 history.jsonl 应已生成")
++        content = history_in_sandbox.read_text(encoding="utf-8")
++        self.assertIn("writeback_state[执行中]", content)
++        self.assertIn(f'"task": "{TID}"', content)
++
++
+ class SignCloseIntegration(unittest.TestCase):
+     """E7 接线级：cmd_sign close 端到端（夹具任务 + 夹具交付件 + 夹具报告）。
+ 
+diff --git a/orchestrator/v1/writeback.py b/orchestrator/v1/writeback.py
+index e0e0e0c..0bd3c89 100644
+--- a/orchestrator/v1/writeback.py
++++ b/orchestrator/v1/writeback.py
+@@ -26,11 +26,26 @@ from pathlib import Path
+ 
+ V1_ROOT = Path(__file__).resolve().parent
+ 
+-CLOSE_WORD = "结案"
+ FLOW_NAME = "01-任务变更流水.md"
+ _ROW_HEAD = re.compile(r"^\|\s*\*{0,2}(\d+)\*{0,2}\s*\|")
+ _SL_TID = re.compile(r"^SL-", re.IGNORECASE)
+ 
++# 受控六词（01 状态与流程定义），写回只允许落入此集合
++_STATE_WORDS = ("已派发", "执行中", "待复核", "复核通过", "结案", "暂缓")
++
++# 回边表四种打回备注必写词（#9 事件，只允许这三者之一）
++_NOTE_WORDS = ("PM打回-回到执行中", "QA打回-回到执行中", "R11 FAIL 打回")
++
++# 事件号 → 状态词（#2/#6/#7/#8/#9 的归属标签）
++_EVENT_LABELS = {"已派发": 1, "执行中": 2, "待复核": 6, "复核通过": 7, "结案": 8, "暂缓": 9}
++
++
++def _event_label(new_word: str, note: str | None) -> int:
++    """#2 与 #9 皆落「执行中」，靠备注是否含「打回」区分事件号。"""
++    if new_word == "执行中" and note and "打回" in note:
++        return 9
++    return _EVENT_LABELS.get(new_word, 0)
++
+ 
+ class WriteBackError(RuntimeError):
+     """写回失败（调用方必须非零退出 + hold/告警，不得静默 0）。"""
+@@ -90,45 +105,57 @@ def _locate_row(lines: list[str], index_row: int, tid: str) -> tuple[int, str]:
+     return -1, ""
+ 
+ 
+-def _splice_status(line: str) -> str:
+-    """只替换该行第 3 格（状态格）内容，其余字节不动；已是 **结案** 则原样返回。"""
++def _splice_status(line: str, new_word: str) -> str:
++    """只替换该行第 3 格（状态格）内容，其余字节不动；已是该词则原样返回。"""
+     pipes = [i for i, c in enumerate(line) if c == "|"]
+     if len(pipes) < 4:
+         raise WriteBackError(f"索引行管道数异常（<4），拒绝改写：{line[:60]!r}")
+-    new = line[:pipes[2] + 1] + f" **{CLOSE_WORD}** " + line[pipes[3]:]
++    new = line[:pipes[2] + 1] + f" **{new_word}** " + line[pipes[3]:]
+     return new if new != line else line
+ 
+ 
+-def _flow_row(tid: str, index_row: int, old_word: str, round_label: str) -> str:
+-    note = f"骨架 sign close 写回（DS-DEV-320）"
++def _flow_row(tid: str, index_row: int, old_word: str, new_word: str, round_label: str,
++              note: str | None = None) -> str:
++    note = note or f"骨架写回（DS-DEV-345 §一.1 #{_event_label(new_word, '')}）"
+     return (f"| {datetime.now(timezone.utc).strftime('%Y-%m-%d')} | {tid} / #{index_row} "
+-            f"| {old_word} → {CLOSE_WORD} | {round_label} | {note} |")
++            f"| {old_word} → {new_word} | {round_label} | {note} |")
+ 
+ 
+-def _flow_last_done(ftext: str, tid: str) -> bool:
+-    """流水尾部已记该单结案 → 幂等跳过（不重复追加）。"""
++def _flow_has_row(ftext: str, tid: str, new_word: str) -> bool:
++    """流水已记该单本次状态变更 → 幂等跳过（不重复追加）。"""
+     for ln in reversed(ftext.splitlines()):
+         s = ln.strip()
+         if not s.startswith("|") or "---" in s:
+             continue
+-        if tid in s and CLOSE_WORD in s:
++        if tid in s and new_word in s:
+             return True
+         break
+     return False
+ 
+ 
+-def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Path,
++def writeback_state(tid: str, index_row: int, new_word: str, note: str | None = None,
++                    *, index_path: Path, flow_path: Path,
+                     round_label: str | None = None, who: str = "") -> dict:
+-    """close 成功后写回索引状态格 + 流水尾部追加一行；幂等；SL 拒绝。
++    """写回索引状态格 + 流水尾部追加一行；幂等；SL 拒绝。
+ 
++    new_word 必须是受控六词之一；#9 打回事件另须给出回边表四种必写备注之一。
+     返回 {"index_changed": bool, "flow_appended": bool, "flow_row": str|None,
+           "round_label": str}；任何失败抛 WriteBackError（目标零改动或已回滚）。
+     """
+     if _SL_TID.match(tid):
+         raise WriteBackError(f"SL 行拒绝：策略线任务表由守门人维护，骨架不写回（{tid}）")
++    if new_word not in _STATE_WORDS:
++        raise WriteBackError(f"状态词非受控六词（{new_word!r}），拒绝写回 {tid}")
++    if note is not None and note not in _NOTE_WORDS:
++        raise WriteBackError(f"备注非回边表必写词（{note!r}），拒绝写回 {tid}")
+ 
+     index_path, flow_path = Path(index_path), Path(flow_path)
+-    label = round_label or f"sign-close/{who}@{now_iso()}"
++    label = round_label or f"state-writeback/{who}@{now_iso()}"
++
++    # ---- 审计通道：先记事件，再写（写失败则事件保留，供 hold 定位）----
++    from orchestrator import log_event
++    log_event(task=tid, event=f"writeback_state[{new_word}]", index_row=index_row,
++              who=who, round_label=label, note=note or "")
+ 
+     # ---- 索引：行级状态格写回 ----
+     text = index_path.read_text(encoding="utf-8")
+@@ -140,8 +167,8 @@ def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Pa
+         raise WriteBackError(f"索引 #{index_row} 行属策略线区块，骨架拒绝写回（{tid}）")
+     old_word = lines[row_i].strip().strip("|").split("|")[2].strip().strip("*").strip()
+     index_changed = False
+-    if old_word != CLOSE_WORD:
+-        new_line = _splice_status(lines[row_i])
++    if old_word != new_word:
++        new_line = _splice_status(lines[row_i], new_word)
+         if new_line == lines[row_i]:
+             raise WriteBackError(f"索引行状态格改写失败（字节级无变化）：{tid}")
+         lines[row_i] = new_line
+@@ -150,9 +177,9 @@ def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Pa
+ 
+     # ---- 流水：尾部追加一行五列（幂等；目标文件缺失 = 样例夹具，跳过不报错） ----
+     flow_row = None
+-    if flow_path.is_file() and not _flow_last_done(
+-            flow_path.read_text(encoding="utf-8"), tid):
+-        row = _flow_row(tid, index_row, old_word, label)
++    if flow_path.is_file() and not _flow_has_row(
++            flow_path.read_text(encoding="utf-8"), tid, new_word):
++        row = _flow_row(tid, index_row, old_word, new_word, label, note)
+         new_ftext = flow_path.read_text(encoding="utf-8")
+         new_ftext = new_ftext if new_ftext.endswith("\n") else new_ftext + "\n"
+         _atomic_write(flow_path, new_ftext + row + "\n")
+@@ -160,3 +187,10 @@ def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Pa
+ 
+     return {"index_changed": index_changed, "flow_appended": flow_row is not None,
+             "flow_row": flow_row, "round_label": label}
++
++
++def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Path,
++                    round_label: str | None = None, who: str = "") -> dict:
++    """#8 close 写回（DS-DEV-320）：new_word 固定为「结案」，不改原行为。"""
++    return writeback_state(tid, index_row, "结案", index_path=index_path,
++                           flow_path=flow_path, round_label=round_label, who=who)
