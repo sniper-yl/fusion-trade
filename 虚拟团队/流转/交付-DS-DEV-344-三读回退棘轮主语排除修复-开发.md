@@ -47,14 +47,14 @@
 |---|---|---|---|---|---|---|
 | E1 | `git apply --check patch-DS-DEV-344-…`（基线 worktree f9ba9b8） | `APPLY_CHECK_OK`；基线应用后新测试 15/15 OK | `虚拟团队/流转/patch-DS-DEV-344-三读回退棘轮主语排除修复.patch` | epoch 1797698926（2026-12-19 23:58:46 +0800） | 9427 | `a8e18026029d8f9ab2e1caf6f4162a3a` |
 | E2 | `PYTHONPATH=. python3 -m unittest tests.test_three_read_344`（基线 f9ba9b8，撤掉修复） | `Ran 10 tests` → `FAILED (failures=1, errors=9)`；集成证据级 1≠5，9 例 AttributeError（无 `_is_genuine_rollback`） | `data/dsdev344/full_suite_before.txt` | epoch 1797685220（2026-12-19 21:00:20 +0800） | 20371 | `e13c571116cd8f5b0c86dc45f3c2a39f` |
-| E3 | `PYTHONPATH=. python3 -m unittest -v tests.test_three_read_344`（返工后工作区） | `Ran 15 tests in 0.434s` → `OK`；A1–A4 / B1–B6 + A2 状态后缀/打回驳回 / B6 派单回合 / C1 / C2 / C3 全过 | `data/dsdev344/unit_after.txt` | epoch 1797698921（2026-12-19 23:58:41 +0800） | 3275 | `66abcdeb6f16f2c22ecbbe2fea91fbd1` |
+| E3 | `PYTHONPATH=. python3 -m unittest -v tests.test_three_read_344`（返工后工作区，2026-12-20 11:57 重跑） | `Ran 15 tests in 0.388s` → `OK`；A1–A4 / B1–B6 + A2 状态后缀/打回驳回 / B6 派单回合 / C1 / C2 / C3 全过 | `data/dsdev344/unit_after.txt` | epoch 1797739051（2026-12-20 11:57:31 +0800） | 3275 | `f22e73ca005528537da15176ef2edc91` |
 | E4 | `PYTHONPATH=. python3 -m unittest discover -s tests`（基线 f9ba9b8，干净无新测试） | `Ran 315 tests` → `FAILED (failures=7)`；7 项均为环境基线（zcode 宿主探针 5 + oneshot binary 2） | `data/dsdev344/full_suite_before_clean.txt` | epoch 1797685275（2026-12-19 21:01:15 +0800） | 12118 | `504dd125bc51491f85b5d47f9a546221` |
 | E5 | `PYTHONPATH=. python3 -m unittest discover -s tests`（草案会话基线对照，环境基线态） | `Ran 315 tests` → `FAILED (failures=7)`；7 项环境基线（zcode 宿主探针 5 + oneshot binary 2）；零新增红——同环境 before/after 失败数相同（见 E4） | `data/dsdev344/full_suite_before_clean.txt` | epoch 1797685275（2026-12-19 21:01:15 +0800） | 12118 | `504dd125bc51491f85b5d47f9a546221` |
 | E6 | `/tmp/a6_probe.py`（subject_level/read_index/r11_exempt 对拍，基线 f9ba9b8 与当前修复版同输入各跑） | before/after 输出逐字节一致（A6_IDENTICAL）：`{"r11_exempt":[false,""],"read_index":{"found":true,"invalid_word":false,"row":5021,"status_word":"结案","tid_in_row":true},"subject_level":[2,null,null,3,null]}` | `data/dsdev344/A6_before.txt` + `data/dsdev344/A6_after.txt` | epoch 1797700030（2026-12-20 01:07:10 +0800） | 183（两文件各 183） | 两文件同 MD5 `2f7835c3b6e6236c3513d55ced63f334` |
-| E7 | `cd orchestrator/v1 && .venv/bin/python -m unittest discover -s tests -q`（本会话复跑，环境干净态） | `Ran 325 tests in 141.040s` → **OK（零失败）**；E5 当时的 7 项环境基线（zcode 宿主探针 5 + oneshot binary 2）本轮未触发；证明修复后全量在干净环境零红 | `data/dsdev344/full_suite_after.txt`（本会话 21:15 重跑覆盖） | epoch 1797686122（2026-12-19 21:15:22 +0800） | 10467 | `77c8fa29bb7d272112c0b8f091ca18e4` |
-| E8 | `PYTHONPATH=orchestrator/v1 .venv/bin/python -m pytest orchestrator/v1/tests -q`（返工后全量 pytest，PM 亲跑同款命令） | `339 passed, 14 subtests passed in 57.43s`（0 失败）；派单基线 324 passed，+15 为本单新增 | `data/dsdev344/pytest_after.txt` | epoch 1797700120（2026-12-20 01:08:40 +0800） | — | — |
+| E7 | `cd orchestrator/v1 && .venv/bin/python -m unittest discover -s tests -q`（2026-12-20 11:57 补正重跑，环境干净态） | `Ran 351 tests in 57.426s` → **OK（零失败）**；325→351 为 DS-DEV-345 并行新增 21 例 + 环境差异，零失败口径不变；E5 当时的 7 项环境基线（zcode 宿主探针 5 + oneshot binary 2）本轮未触发 | `data/dsdev344/full_suite_after.txt`（2026-12-20 11:57 补正重跑覆盖） | epoch 1797739429（2026-12-20 11:57:09 +0800） | 12222 | `e9aff080736cc11090f90d6b174992ab` |
+| E8 | `PYTHONPATH=orchestrator/v1 .venv/bin/python -m pytest orchestrator/v1/tests -q`（返工后全量 pytest，PM 亲跑同款命令；2026-12-20 12:02 补正重跑） | `360 passed, 14 subtests passed in 56.71s`（0 失败）；339→360 为 DS-DEV-345 并行新增 21 例，本单 15 例全过且只增不减 | `data/dsdev344/pytest_after.txt`（01:08 记录时未落盘，12:02 补落） | epoch 1797739347（2026-12-20 12:02:27 +0800） | 499 | `7773aa594421cd7d1ae978cc8e6e818c` |
 
-> E1（patch 9427 B / `a8e18026…`）、E3（15 tests / `66abcdeb…`）、E8（339 passed / `2f7835c3…` A6）的 mtime/size/MD5 为 2026-12-20 01:07:10 +0800 实测；E4–E7 继承 21:02:23 / 21:15:22 实测值（返工未重跑，环境基线态与修复无关）。所有实测用 `stat -c '%Y %s'` + `md5sum`。
+> E3（15 tests / `f22e73ca…`）、E7（351 tests / `e9aff080…`）、E8（360 passed / `7773aa59…`）为 2026-12-20 11:57–12:02 补正重跑实测（PM-1473 补正②，`stat -c '%Y %s'` + `md5sum`）；E1（patch 9427 B / `a8e18026…`）、E6（A6 对拍 `2f7835c3…`）保持 01:07:10 实测值不变；E2/E4/E5 基线件保持 21:00–21:01 实测值不变。所有 mtime/size/MD5 与实件逐行核对一致。
 
 ---
 
@@ -76,7 +76,7 @@
 ## §四 边界与自查
 
 - **零级联**（A6）：subject_level/read_index/r11_exempt 输出对拍 md5 一致（`2f7835c3…`）
-- **零新增红**（A5）：全量 pytest `334 passed / 10 subtests / 0 失败`（派单基线 324 passed，+10 为本单新增）
+- **零新增红**（A5）：全量 pytest `360 passed / 14 subtests / 0 失败`（2026-12-20 12:02 补正重跑实测，PM-1473 补正②；339→360 为 DS-DEV-345 并行新增 21 例，本单 15 例全过、派单基线 324 只增不减）
 - **不判 gate/不写索引/不写复核报告/不消耗 R3/不触 OOS**（§六）
 - **未 git add/commit**（除为生成 patch 临时 add 测试文件后已 `git restore --staged`）；提交归 PM（§四.4）
 - **补丁来源**：草案 `/tmp/DS-DEV-344-base.patch`（MD5 `c4ef5aca…`）为起步基线，本单在其上补齐 A4/B2/B6 修复；返工后 diff 为草案超集（three_read.py +121/−5 vs 草案 +68/−4）
@@ -84,7 +84,7 @@
   - 2.1 A2 倒退：`_RB_COMPOUND_RE` 不回退匹配状态后缀（`回退执行中`），`ROLLBACK_RE` 补 `打回|驳回`
   - 2.2 A4-b/B6：正文无任务号描述行不再置位 `body_own`；本单派单回合 `rollback=False`
   - 2.3 A4 遮蔽：正文 `body_other` 不遮蔽标题/署名；C1/C2/C3 反例 → False
-  - 2.4 台账 MD5：交付件实测 `8f457e71…`（本回合已更新 DEV-092 登记值，见 §五）
+  - 2.4 台账 MD5：交付件实测（PM-1473 补正②c：本交付件经 2026-12-20 11:57–12:02 证据刷新与终稿保存后，最终实测 MD5/size 见本回合台账 DEV-093 登记；DEV-092 登记的 `8f457e71…` 为该时点历史值，此后不再改动）
 
 ## §五 派单 §三 对账输出（交付件必须项）
 
