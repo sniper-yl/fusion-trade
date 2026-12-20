@@ -892,6 +892,44 @@ def cmd_selfcheck(_a) -> int:
     return 0
 
 
+def cmd_pending(a) -> int:
+    """手工投递登记通道（DS-DEV-345 §一.3）。
+
+    骨架自动流程把 PENDING 写进 `sessions/<role>/PENDING_<tid>.md`，但
+    19 件 dev DONE 被 fail-closed 拒收的根因是 A 表 #2 写回缺失 → 骨架从未
+    进入 dev 态 → 从未投递 PENDING。阶段 1 补一条手工登记通道：
+      - 无 PENDING → 投 PENDING 并记 `pending_manual` 事件（who/note/at）；
+      - 有 PENDING → 幂等，仍记一次 `pending_manual` 事件（不覆盖已有时刻）。
+    本命令**不写索引、不写台账、不写 DONE**——状态权威仍归索引。
+    """
+    tid = a.id
+    stage = a.stage
+    role = sm.role_segment(tid) if tid.startswith("DS-") else "DEV"
+    sess = SESSIONS / role.lower()
+    pend = sess / f"PENDING_{tid}.md"
+    done = sess / f"DONE_{tid}.md"
+    front = (f"---\ntask_id: {tid}\nstage: {stage}\nrole: {role}\n"
+             f"created_at: {now_iso()}\n---\n\n")
+    body = (f"# 待执行：{tid}（{stage}，角色 {role.lower()}）\n\n"
+            f"完成后由**执行方会话自己**落盘 {done.name}，"
+            f"front-matter 必含 `task_id` / `role: {role}`。\n"
+            f"骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；"
+            f"缺失/不合格 → 停单不伪造。\n")
+    if not pend.is_file():
+        safeio.v1_write(str(pend.relative_to(safeio.V1_ROOT)), front + body)
+        print(f"🆕 已投递 PENDING：{pend}")
+    else:
+        print(f"ℹ️  PENDING 已存在：{pend}")
+    # 记一次 pending_manual 事件（派单 §一.3：记 who/note/at）
+    log_event(task=tid, event="pending_manual", stage=stage,
+              who="manual-pending", note=a.note or "", at=now_iso())
+    if done.is_file():
+        print(f"✅ DONE 已存在（{done}），卡片可进下一轮 advance")
+        return 0
+    print(f"⚠️  DONE 不存在 → 保持当前态 + hold(await_done)，不伪造完成")
+    return 3
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="orchestrator.py(v1)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -928,10 +966,15 @@ def main() -> int:
     s = sub.add_parser("show")
     s.add_argument("--id", required=True)
     sub.add_parser("selfcheck")
+    p = sub.add_parser("pending")
+    p.add_argument("--id", required=True, help="任务号（如 DS-DEV-345）")
+    p.add_argument("--stage", required=True, choices=list(STAGE_ROLES),
+                   help="骨架执行阶段（check/dev/test）")
+    p.add_argument("--note", default="", help="手工登记说明（入 history note）")
     a = ap.parse_args()
     return {"create": cmd_create, "repoint": cmd_repoint, "advance": cmd_advance,
             "sign": cmd_sign, "board": cmd_board, "show": cmd_show,
-            "selfcheck": cmd_selfcheck}[a.cmd](a)
+            "selfcheck": cmd_selfcheck, "pending": cmd_pending}[a.cmd](a)
 
 
 if __name__ == "__main__":

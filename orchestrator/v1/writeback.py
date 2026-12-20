@@ -26,10 +26,25 @@ from pathlib import Path
 
 V1_ROOT = Path(__file__).resolve().parent
 
-CLOSE_WORD = "结案"
 FLOW_NAME = "01-任务变更流水.md"
 _ROW_HEAD = re.compile(r"^\|\s*\*{0,2}(\d+)\*{0,2}\s*\|")
 _SL_TID = re.compile(r"^SL-", re.IGNORECASE)
+
+# 受控六词（01 状态与流程定义），写回只允许落入此集合
+_STATE_WORDS = ("已派发", "执行中", "待复核", "复核通过", "结案", "暂缓")
+
+# 回边表四种打回备注必写词（#9 事件，只允许这三者之一）
+_NOTE_WORDS = ("PM打回-回到执行中", "QA打回-回到执行中", "R11 FAIL 打回")
+
+# 事件号 → 状态词（#2/#6/#7/#8/#9 的归属标签）
+_EVENT_LABELS = {"已派发": 1, "执行中": 2, "待复核": 6, "复核通过": 7, "结案": 8, "暂缓": 9}
+
+
+def _event_label(new_word: str, note: str | None) -> int:
+    """#2 与 #9 皆落「执行中」，靠备注是否含「打回」区分事件号。"""
+    if new_word == "执行中" and note and "打回" in note:
+        return 9
+    return _EVENT_LABELS.get(new_word, 0)
 
 
 class WriteBackError(RuntimeError):
@@ -90,45 +105,57 @@ def _locate_row(lines: list[str], index_row: int, tid: str) -> tuple[int, str]:
     return -1, ""
 
 
-def _splice_status(line: str) -> str:
-    """只替换该行第 3 格（状态格）内容，其余字节不动；已是 **结案** 则原样返回。"""
+def _splice_status(line: str, new_word: str) -> str:
+    """只替换该行第 3 格（状态格）内容，其余字节不动；已是该词则原样返回。"""
     pipes = [i for i, c in enumerate(line) if c == "|"]
     if len(pipes) < 4:
         raise WriteBackError(f"索引行管道数异常（<4），拒绝改写：{line[:60]!r}")
-    new = line[:pipes[2] + 1] + f" **{CLOSE_WORD}** " + line[pipes[3]:]
+    new = line[:pipes[2] + 1] + f" **{new_word}** " + line[pipes[3]:]
     return new if new != line else line
 
 
-def _flow_row(tid: str, index_row: int, old_word: str, round_label: str) -> str:
-    note = f"骨架 sign close 写回（DS-DEV-320）"
+def _flow_row(tid: str, index_row: int, old_word: str, new_word: str, round_label: str,
+              note: str | None = None) -> str:
+    note = note or f"骨架写回（DS-DEV-345 §一.1 #{_event_label(new_word, '')}）"
     return (f"| {datetime.now(timezone.utc).strftime('%Y-%m-%d')} | {tid} / #{index_row} "
-            f"| {old_word} → {CLOSE_WORD} | {round_label} | {note} |")
+            f"| {old_word} → {new_word} | {round_label} | {note} |")
 
 
-def _flow_last_done(ftext: str, tid: str) -> bool:
-    """流水尾部已记该单结案 → 幂等跳过（不重复追加）。"""
+def _flow_has_row(ftext: str, tid: str, new_word: str) -> bool:
+    """流水已记该单本次状态变更 → 幂等跳过（不重复追加）。"""
     for ln in reversed(ftext.splitlines()):
         s = ln.strip()
         if not s.startswith("|") or "---" in s:
             continue
-        if tid in s and CLOSE_WORD in s:
+        if tid in s and new_word in s:
             return True
         break
     return False
 
 
-def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Path,
+def writeback_state(tid: str, index_row: int, new_word: str, note: str | None = None,
+                    *, index_path: Path, flow_path: Path,
                     round_label: str | None = None, who: str = "") -> dict:
-    """close 成功后写回索引状态格 + 流水尾部追加一行；幂等；SL 拒绝。
+    """写回索引状态格 + 流水尾部追加一行；幂等；SL 拒绝。
 
+    new_word 必须是受控六词之一；#9 打回事件另须给出回边表四种必写备注之一。
     返回 {"index_changed": bool, "flow_appended": bool, "flow_row": str|None,
           "round_label": str}；任何失败抛 WriteBackError（目标零改动或已回滚）。
     """
     if _SL_TID.match(tid):
         raise WriteBackError(f"SL 行拒绝：策略线任务表由守门人维护，骨架不写回（{tid}）")
+    if new_word not in _STATE_WORDS:
+        raise WriteBackError(f"状态词非受控六词（{new_word!r}），拒绝写回 {tid}")
+    if note is not None and note not in _NOTE_WORDS:
+        raise WriteBackError(f"备注非回边表必写词（{note!r}），拒绝写回 {tid}")
 
     index_path, flow_path = Path(index_path), Path(flow_path)
-    label = round_label or f"sign-close/{who}@{now_iso()}"
+    label = round_label or f"state-writeback/{who}@{now_iso()}"
+
+    # ---- 审计通道：先记事件，再写（写失败则事件保留，供 hold 定位）----
+    from orchestrator import log_event
+    log_event(task=tid, event=f"writeback_state[{new_word}]", index_row=index_row,
+              who=who, round_label=label, note=note or "")
 
     # ---- 索引：行级状态格写回 ----
     text = index_path.read_text(encoding="utf-8")
@@ -140,8 +167,8 @@ def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Pa
         raise WriteBackError(f"索引 #{index_row} 行属策略线区块，骨架拒绝写回（{tid}）")
     old_word = lines[row_i].strip().strip("|").split("|")[2].strip().strip("*").strip()
     index_changed = False
-    if old_word != CLOSE_WORD:
-        new_line = _splice_status(lines[row_i])
+    if old_word != new_word:
+        new_line = _splice_status(lines[row_i], new_word)
         if new_line == lines[row_i]:
             raise WriteBackError(f"索引行状态格改写失败（字节级无变化）：{tid}")
         lines[row_i] = new_line
@@ -150,9 +177,9 @@ def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Pa
 
     # ---- 流水：尾部追加一行五列（幂等；目标文件缺失 = 样例夹具，跳过不报错） ----
     flow_row = None
-    if flow_path.is_file() and not _flow_last_done(
-            flow_path.read_text(encoding="utf-8"), tid):
-        row = _flow_row(tid, index_row, old_word, label)
+    if flow_path.is_file() and not _flow_has_row(
+            flow_path.read_text(encoding="utf-8"), tid, new_word):
+        row = _flow_row(tid, index_row, old_word, new_word, label, note)
         new_ftext = flow_path.read_text(encoding="utf-8")
         new_ftext = new_ftext if new_ftext.endswith("\n") else new_ftext + "\n"
         _atomic_write(flow_path, new_ftext + row + "\n")
@@ -160,3 +187,10 @@ def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Pa
 
     return {"index_changed": index_changed, "flow_appended": flow_row is not None,
             "flow_row": flow_row, "round_label": label}
+
+
+def writeback_close(tid: str, index_row: int, *, index_path: Path, flow_path: Path,
+                    round_label: str | None = None, who: str = "") -> dict:
+    """#8 close 写回（DS-DEV-320）：new_word 固定为「结案」，不改原行为。"""
+    return writeback_state(tid, index_row, "结案", index_path=index_path,
+                           flow_path=flow_path, round_label=round_label, who=who)
