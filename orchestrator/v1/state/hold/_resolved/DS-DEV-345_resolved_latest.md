@@ -1,6 +1,6 @@
 # HOLD：DS-DEV-345（索引 #672）
 
-- 时间：2026-12-21T02:20:24Z｜类型：drift
+- 时间：2026-12-21T02:55:28Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
@@ -23,7 +23,7 @@
   },
   "ledger": {
     "tid": "DS-DEV-345",
-    "rounds_mentioning": 17,
+    "rounds_mentioning": 19,
     "evidence_level": 3,
     "judged_rounds": [
       {
@@ -57,6 +57,10 @@
       {
         "round": "回合 PM-1481 · 2026-12-20 · DS-DEV-345 现待复核，此前高等级声明撤回（R11 DS-QA-323 判据一为",
         "level": 3
+      },
+      {
+        "round": "回合 PM-1493 · 2026-12-21 · DS-DEV-345 漏带测试件补入库 + R11 复评派单 DS-QA-328（判据 ",
+        "level": 1
       }
     ],
     "subject_rounds": [
@@ -124,6 +128,14 @@
         "qa_order": "DS-QA-323",
         "order_timing": "ok",
         "order_file": "派单-DS-QA-323-DS-DEV-345-状态单一来源阶段1-R11独立复核-测试质量.md"
+      },
+      {
+        "name": "复核报告-DS-QA-328-独立复评-DS-DEV-345-测试质量.md",
+        "mtime": "2026-12-21T02:49:56Z",
+        "epoch": 1797821396.3448615,
+        "qa_order": "DS-QA-328",
+        "order_timing": "ok",
+        "order_file": "派单-DS-QA-328-独立复评-DS-DEV-345-测试质量.md"
       }
     ],
     "flow_dir": "/home/super/workbuddy/fusion-trade/虚拟团队/流转"

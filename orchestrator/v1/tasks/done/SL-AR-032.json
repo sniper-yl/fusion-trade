@@ -1,0 +1,36 @@
+{
+  "task_id": "SL-AR-032",
+  "index_row": 5022,
+  "role": "AR",
+  "line": "SL",
+  "title": "SL-AR-032 #409 行使锚点守卫 rc=4 判定：AR067_ANCHOR 按新数据态重定或守卫逻辑改造（行使准入裁决）",
+  "state": "done",
+  "created_at": "2026-12-18T13:08:27Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-18T13:08:27Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-18T13:09:53Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-19T13:00:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T09:30:24Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797599393.6411312
+  }
+}

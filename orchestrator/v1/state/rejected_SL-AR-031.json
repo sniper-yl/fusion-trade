@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-18T08:50:02Z",
+  "task": "SL-AR-031",
+  "stage": "test",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "角色自证不符：投于 sessions/ar/，本阶段期望 qa/",
+    "署名角色段不符：fm.role='architect' ≠ 期望 'qa'"
+  ],
+  "archived": "tasks/rejected/DONE_SL-AR-031_20261218085002.md",
+  "meta": {
+    "task_id": "SL-AR-031",
+    "stage": "test",
+    "role_dir": "ar",
+    "fm_role": "architect",
+    "fm": {
+      "task_id": "SL-AR-031",
+      "stage": "ar",
+      "role": "architect"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-18T08:48:10Z"
+  }
+}

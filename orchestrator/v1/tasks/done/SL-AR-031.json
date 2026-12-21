@@ -1,0 +1,73 @@
+{
+  "task_id": "SL-AR-031",
+  "index_row": 5021,
+  "role": "AR",
+  "line": "SL",
+  "title": "SL-AR-031 OOS正式行使变体OFFICIAL模式准备",
+  "state": "done",
+  "created_at": "2026-12-18T02:22:36Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-18T02:22:36Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-18T02:27:35Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-18T03:07:14Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-18T04:40:02Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-18T04:44:38Z"
+    },
+    {
+      "event": "sign_back_to (gate 复裁 FAIL · SL-320)",
+      "to": "dev",
+      "at": "2026-12-18T06:40:00Z",
+      "who": "gk",
+      "reason": "gate 复裁 FAIL：R11 SL-QA-123 B-1 阻断（build_h20 无条件零计算桩）→ 打回架构补真实现，补完后重走粗评→R11(预取 SL-QA-124)→gate",
+      "back_to": "dev"
+    },
+    {
+      "event": "hold_resolved (drift 销账·R7 更正注记 SL-322)",
+      "to": "dev",
+      "at": "2026-12-18T06:45:00Z",
+      "reason": "three_read 漂移根因=台账 SL-318 行内含 #5022 旧口径串「派 R11 独立复核 SL-AR-031」被误判级(3)；SL-322 R7 更正注记销账后台账峰值回落，索引 执行中(2) 与台账级一致"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-18T07:20:42Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-18T09:06:24Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T09:30:24Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797560855.561936,
+    "dev": 1797576505.71121,
+    "test": 1797578442.8666368
+  },
+  "pm_step": null
+}

@@ -1,0 +1,309 @@
+diff --git a/scripts/doc_maintenance_check.py b/scripts/doc_maintenance_check.py
+index bbecfa0..180f911 100644
+--- a/scripts/doc_maintenance_check.py
++++ b/scripts/doc_maintenance_check.py
+@@ -9,6 +9,10 @@
+   2. 归档积压（已结案但仍留在根目录的量级）——粗筛，只给规模不自动搬
+   3. 台账新鲜度（末回合距今几天）
+   4. 备份与 git 同步新鲜度（最近备份时间、本地工作区是否干净、是否落后远端）
++     其中「未提交改动」按 `orchestrator/v1/config/versioning_policy.md` 自动分
++     A/B/C 三类（DS-DEV-349）：A 审计件游离→WARN、B 机器态泄漏(ignore 失效)→WARN、
++     C 已跟踪 cron churn→INFO、U policy 未覆盖→INFO。分类清单从 policy 解析，
++     脚本不硬编码——改分类只改 policy 文件。
+   5. 纲领版本新鲜度（VERSION.md 指纹清单 vs 现存纲领文件）
+ 
+ 设计原则（与纲领一致）：
+@@ -22,13 +26,17 @@
+ """
+ import argparse
+ import hashlib
++import os
+ import re
+ import subprocess
+ import sys
+ from datetime import date, datetime
+ from pathlib import Path
+ 
+-ROOT = Path(__file__).resolve().parent.parent
++# DOC_MAINT_ROOT 仅供自检/取证沙箱覆盖仓库根（正常使用不设；设置后全部检查同源改指该根）。
++# 例：DOC_MAINT_ROOT=/tmp/dsdev349/sandbox python scripts/doc_maintenance_check.py
++ROOT = Path(os.environ.get("DOC_MAINT_ROOT")
++            or Path(__file__).resolve().parent.parent)
+ FLOW = ROOT / "虚拟团队" / "流转"
+ INDEX = FLOW / "00-流转索引.md"
+ LEDGER = ROOT / "虚拟团队" / "05-台账.md"
+@@ -36,6 +44,7 @@ CLOSED_INDEX = FLOW / "00-任务闭环索引.md"
+ DATA = ROOT / "data"
+ GUIDE = ROOT / "虚拟团队" / "纲领"
+ GUIDE_VERSION = GUIDE / "VERSION.md"
++POLICY = ROOT / "orchestrator" / "v1" / "config" / "versioning_policy.md"
+ 
+ TODAY = date.today()
+ LEDGER_FRESH_DAYS = 3      # 台账：建议 3 天内有回合
+@@ -47,11 +56,12 @@ OK, WARN, INFO, FAIL = "OK", "WARN", "INFO", "FAIL"
+ ICON = {OK: "✅", WARN: "⚠️ ", INFO: "ℹ️ ", FAIL: "❌"}
+ 
+ 
+-def _git(args):
++def _git(args, strip=True):
+     try:
+         r = subprocess.run(["git", "-C", str(ROOT)] + args,
+                            capture_output=True, text=True, timeout=20)
+-        return (r.stdout or "").strip(), r.returncode
++        out = r.stdout or ""
++        return (out.strip() if strip else out), r.returncode
+     except Exception as e:  # noqa: BLE001 - 自检脚本，异常也要给人话
+         return "git 调用失败：%s" % e, 1
+ 
+@@ -149,9 +159,188 @@ def check_ledger():
+         "各角色回合末往 05-台账.md 追加一行；PM 每回合同步摘指针"
+ 
+ 
++# ---- 版本控制边界分类（唯一源 = orchestrator/v1/config/versioning_policy.md） ----
++
++def _policy_sections(text):
++    """按 `## <n>.` 切分 policy 章节 → {n: body}。"""
++    marks = [(m.start(), m.group(1))
++             for m in re.finditer(r"^##\s*(\d)\.", text, re.M)]
++    out = {}
++    for i, (pos, num) in enumerate(marks):
++        end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
++        out[num] = text[pos:end]
++    return out
++
++
++def _brace_expand(pat):
++    """展开一层 `{a,b,c}`；花括号位于模式末尾时，无通配的条目补 `*`（前缀语义）。"""
++    m = re.search(r"\{([^{}]*)\}", pat)
++    if not m:
++        return [pat]
++    pre, post = pat[:m.start()], pat[m.end():]
++    out = []
++    for part in m.group(1).split(","):
++        part = part.strip()
++        suffix = ""
++        if not post and not re.search(r"[*?]", part) and not part.endswith("/"):
++            suffix = "*"
++        out.extend(_brace_expand(pre + part + suffix + post))
++    return out
++
++
++def _compact_expand(tok):
++    """`a/b/c.ext` 压缩列表 → [a.ext, b.ext, c.ext]（仅无通配且末段带扩展名）。"""
++    if re.search(r"[*?{\[]", tok):
++        return [tok]
++    segs = tok.split("/")
++    if (len(segs) >= 2 and "." in segs[-1] and all(segs[:-1])
++            and all("." not in s for s in segs[:-1])):
++        ext = "." + segs[-1].rsplit(".", 1)[1]
++        return [s + ext for s in segs[:-1]] + [segs[-1]]
++    return [tok]
++
++
++def _glob_to_regex(pat):
++    out, i = [], 0
++    while i < len(pat):
++        c = pat[i]
++        if c == "*":
++            if i + 1 < len(pat) and pat[i + 1] == "*":
++                out.append(".*")
++                i += 2
++                continue
++            out.append("[^/]*")
++        elif c == "?":
++            out.append("[^/]")
++        elif c == "[":
++            j = pat.find("]", i)
++            if j > i:
++                out.append(pat[i:j + 1])
++                i = j + 1
++                continue
++            out.append(r"\[")
++        else:
++            out.append(re.escape(c))
++        i += 1
++    return "".join(out)
++
++
++def _compile_pattern(raw, top_names):
++    """policy 路径记号 → 正则。首段是仓库顶层目录则锚定根，否则按后缀匹配。"""
++    pats = []
++    for b in _brace_expand(raw):
++        for tok in _compact_expand(b):
++            isdir = tok.endswith("/")
++            body_path = tok.rstrip("/")
++            anchored = body_path.split("/")[0] in top_names
++            pre = "^" if anchored else r"(?:^|/)"
++            post = "/" if isdir else "$"
++            pats.append(re.compile(pre + _glob_to_regex(body_path) + post))
++    return pats
++
++
++def _policy_patterns():
++    """从 versioning_policy.md 解析 A/B/C 三类正则清单。
++
++    → (a_pats, b_pats, c_pats, err)。err 非空表示边界规约缺失/不可解析，
++    此时第 6 项须 WARN（不得静默放行）。脚本内不含任何分类清单。
++    """
++    if not POLICY.is_file():
++        return [], [], [], "边界规约缺失：%s" % POLICY
++    text = POLICY.read_text(encoding="utf-8", errors="replace")
++    sec = _policy_sections(text)
++    top_names = {p.name for p in ROOT.iterdir()} if ROOT.is_dir() else set()
++
++    def parse_a(body):
++        raws = []
++        for line in body.splitlines():
++            s = line.strip()
++            if not s.startswith("|"):
++                continue
++            cells = [c.strip() for c in s.strip("|").split("|")]
++            if len(cells) < 2 or set(cells[0]) <= set("-: "):
++                continue
++            raws.extend(re.findall(r"`([^`]+)`", cells[0]))
++        return raws
++
++    def parse_b(body):
++        m = re.search(r"```(.*?)```", body, re.S)
++        raws = []
++        if m:
++            for line in m.group(1).splitlines():
++                line = line.split("#", 1)[0].strip()
++                if line:
++                    raws.append(line)
++        return raws
++
++    def parse_c(body):
++        # 去掉含空白的反引号命令 span（如 `git add -u orchestrator/`），避免把整根当 C 类
++        cleaned = re.sub(r"`[^`]*\s[^`]*`", " ", body)
++        raws = re.findall(r"`([^`]+)`", cleaned)
++        raws += re.findall(r"[A-Za-z0-9_./*?\-]+/[A-Za-z0-9_./*?\-]*", cleaned)
++        return raws
++
++    a_raw = parse_a(sec.get("1", ""))
++    b_raw = parse_b(sec.get("2", ""))
++    c_raw = parse_c(sec.get("3", ""))
++    if not a_raw or not b_raw:
++        return [], [], [], "policy A/B 类未解析出路径（章节 1/2 缺失或格式变更）"
++    a = [p for r in a_raw for p in _compile_pattern(r, top_names)]
++    b = [p for r in b_raw for p in _compile_pattern(r, top_names)]
++    c = [p for r in c_raw for p in _compile_pattern(r, top_names)]
++    return a, b, c, ""
++
++
++def _status_entries():
++    """git status（-z + untracked-files=all）→ [(code, path)]；返回 (entries, err)。"""
++    out, rc = _git(["status", "--porcelain=v1", "-z",
++                    "--untracked-files=all"], strip=False)
++    if rc != 0:
++        return [], out or "git status 失败"
++    parts = out.split("\0")
++    entries, i = [], 0
++    while i < len(parts):
++        rec = parts[i]
++        i += 1
++        if not rec:
++            continue
++        code, path = rec[:2], rec[3:]
++        if code[0] in "RC" or code[1] in "RC":
++            i += 1  # 重命名/复制记录的第二段（原路径）
++        entries.append((code, path))
++    return entries, ""
++
++
++def _classify_status(entries, a_pats, b_pats, c_pats):
++    """逐条 status 归类：A=未跟踪审计件缺失、B=机器态泄漏、C=已跟踪 churn、U=未覆盖。"""
++    groups = {"A": [], "B": [], "C": [], "U": []}
++
++    def hit(path, pats):
++        return any(p.search(path) for p in pats)
++
++    for code, path in entries:
++        untracked = code == "??"
++        if hit(path, b_pats):
++            groups["B"].append(path)                     # B 本该被 ignore
++        elif untracked and hit(path, a_pats):
++            groups["A"].append(path)                     # 审计件未纳入 git
++        elif (not untracked) and (hit(path, a_pats) or hit(path, c_pats)):
++            groups["C"].append(path)                     # 已跟踪 churn/待提交
++        else:
++            groups["U"].append(path)
++    return groups
++
++
++def _brief(paths, n=8):
++    shown = "、".join(paths[:n])
++    more = "…（共 %d 条）" % len(paths) if len(paths) > n else ""
++    return "（%s%s）" % (shown, more)
++
++
+ def check_backup_and_git(with_remote):
+     notes = []
+     status = OK
++    groups = None
+     # 备份新鲜度：只扫 data/ 顶层 backup*，不递归（data/ 约 128G）
+     latest = None
+     latest_name = ""
+@@ -175,14 +364,40 @@ def check_backup_and_git(with_remote):
+     head, rc = _git(["rev-parse", "--short", "HEAD"])
+     if rc == 0:
+         notes.append("本地 HEAD %s" % head)
+-    port, rc = _git(["status", "--porcelain"])
+-    if rc == 0:
+-        if port.strip():
+-            notes.append("本地工作区有 %d 处未提交改动" % len(port.splitlines()))
++    entries, err = _status_entries()
++    if err:
++        notes.append("工作区状态读取失败：%s" % err)
++        if status == OK:
++            status = WARN
++    elif not entries:
++        notes.append("本地工作区干净")
++    else:
++        a_pats, b_pats, c_pats, perr = _policy_patterns()
++        if perr:
++            notes.append("本地工作区有 %d 处未提交改动；A/B/C 分类不可用：%s"
++                         % (len(entries), perr))
+             if status == OK:
+                 status = WARN
+         else:
+-            notes.append("本地工作区干净")
++            groups = _classify_status(entries, a_pats, b_pats, c_pats)
++            notes.append(
++                "本地工作区 %d 处未提交改动 → A 审计游离 %d｜B 机器态泄漏 %d"
++                "｜C 已跟踪 churn %d｜U 未分类 %d"
++                % (len(entries), len(groups["A"]), len(groups["B"]),
++                   len(groups["C"]), len(groups["U"])))
++            if groups["A"]:
++                notes.append("A 类（审计证据未纳入 git，须处理）" + _brief(groups["A"]))
++            if groups["B"]:
++                notes.append("B 类（ignore 失效，机器态游离）" + _brief(groups["B"]))
++            if groups["C"]:
++                notes.append("C 类（已跟踪 churn，正常）" + _brief(groups["C"], 5))
++            if groups["U"]:
++                notes.append("U 类（policy 未覆盖，建议补 %s 分类）" % POLICY.name
++                             + _brief(groups["U"]))
++            if groups["A"] or groups["B"]:
++                status = WARN
++            elif status == OK:
++                status = INFO
+     sb, rc = _git(["status", "-sb"])
+     if rc == 0 and ("ahead" in sb or "behind" in sb):
+         notes.append("与 Gitee 有差异：%s" % sb.splitlines()[0])
+@@ -209,6 +424,16 @@ def check_backup_and_git(with_remote):
+     if status != OK:
+         action = "写库前/里程碑后做一致性快照（sqlite backup API，勿复制 3.8G 整库到仓库）；" \
+                  "结案按 05-公共条款 §二 pull→add→commit→push；三处 HEAD 用 ssh 抽查"
++    if groups and (groups["A"] or groups["B"] or groups["U"]):
++        tips = []
++        if groups["A"]:
++            tips.append("A 类逐文件 `git add -- <path>` 点名入库（禁 add . / -A；"
++                        "SL-* 件留守门人归线）")
++        if groups["B"]:
++            tips.append("B 类核对 .gitignore 是否被撤销/force-add（禁 force-add）")
++        if groups["U"]:
++            tips.append("U 类由人判定后补 %s 分类（脚本不猜）" % POLICY.name)
++        action = (action + "；" if action else "") + "；".join(tips)
+     return status, "；".join(notes), action
+ 
+ 
