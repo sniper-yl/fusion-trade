@@ -720,8 +720,13 @@ class Drill:
             changed = sorted(set(before) ^ set(after_filtered))
             hash_changed = [k for k in set(before) & set(after_filtered)
                             if before[k] != after_filtered[k]]
+            # DS-DEV-348 只读诊断（不参与判定、不改门表语义）：原证据只报前 8 条，
+            # 外部写入者指纹被截断 → 无法归因/重跑。此处追加全量清单，供测试
+            # harness 解析「环境无效-外部写入者命中」标记。
             return False, (f"实盘文件内容变化：新增/删除={changed[:8]} "
-                           f"哈希变化={hash_changed[:8]}")
+                           f"哈希变化={hash_changed[:8]}"
+                           f"｜全量指纹(DS-DEV-348 只读诊断，不参与判定)："
+                           f"changed={changed} hash_changed={hash_changed}")
         after_changed = self._e4_changed()
         # git 侧「新增变更」同样剔除生产侧活写入（DS-DEV-346）：否则演练窗口内
         # 一次 crontab tick 让 clean 的 history.jsonl 变脏也会误判为本单污染。
