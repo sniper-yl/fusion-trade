@@ -4885,3 +4885,58 @@
 {"at": "2026-12-21T09:20:21Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
 {"at": "2026-12-21T09:25:25Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
 {"at": "2026-12-21T09:30:21Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T09:35:20Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T09:40:21Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T09:45:22Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T09:50:22Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T09:55:21Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:00:21Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:05:01Z", "task": "DSH-BRIDGE", "kind": "bridge_heartbeat_lost", "reasons": ["桥心跳已 268s 未更新（阈值 180s，约 3 分钟）", "最后一次心跳 2026-12-21T10:00:33Z，iteration=1", "桥未上报具体错误", "处置：检查 Windows 计划任务是否在跑、dsh 是否被关闭、SSH 免密是否失效"]}
+{"at": "2026-12-21T10:05:20Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:10:26Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:15:28Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:20:26Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:25:27Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:30:24Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T10:35:25Z", "task": "DS-DEV-318", "reasons": ["R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）"]}
+{"at": "2026-12-21T12:10:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:15:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:20:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:25:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:30:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:35:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:40:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:45:01Z", "task": "DSH-BRIDGE", "kind": "bridge_heartbeat_recovered", "reasons": ["桥心跳恢复（上次状态 lost）", "当前 iteration=1, age=28s"]}
+{"at": "2026-12-21T12:45:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:50:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T12:55:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:00:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:05:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:10:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:15:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:20:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:25:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:30:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:35:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:40:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:45:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:50:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T13:55:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:00:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:05:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:10:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:15:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:20:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:25:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:30:01Z", "task": "DSH-BRIDGE", "kind": "bridge_heartbeat_lost", "reasons": ["桥心跳已 207s 未更新（阈值 180s，约 3 分钟）", "最后一次心跳 2026-12-21T14:26:34Z，iteration=1", "桥未上报具体错误", "处置：检查 Windows 计划任务是否在跑、dsh 是否被关闭、SSH 免密是否失效"]}
+{"at": "2026-12-21T14:30:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:35:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:40:02Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T14:45:01Z", "task": "DS-DEV-351", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 PM-1505 · 2026-12-21 · DS-DEV-351 口径裁定（复核单跟踪态））"]}
+{"at": "2026-12-21T15:25:01Z", "task": "DSH-BRIDGE", "kind": "bridge_heartbeat_recovered", "reasons": ["桥心跳恢复（上次状态 lost）", "当前 iteration=1, age=18s"]}
+{"at": "2026-12-21T15:40:02Z", "task": "DS-QA-331", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T15:45:01Z", "task": "DS-QA-331", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T15:50:02Z", "task": "DS-QA-331", "reasons": ["读③ 索引「待复核」但流转区无 交付-/裁定-/架构判定-DS-QA-331*.md"]}
+{"at": "2026-12-21T15:55:02Z", "task": "DS-QA-331", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T16:00:02Z", "task": "DS-QA-331", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 DEV-100 · 2026-12-21 · DS-DEV-351 交付：R11.1 mtime 污染型表观倒挂判据根治（开发））"]}
+{"at": "2026-12-21T16:05:02Z", "task": "DS-QA-331", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 QA-331 · 2026-12-21 · DS-QA-331 R11 独立复核 DS-DEV-351（R11.1 mtime 污染型）"]}

@@ -1,0 +1,26 @@
+{
+  "task_id": "DS-QA-331",
+  "index_row": 679,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-DEV-351 R11 mtime污染判据根治独立复核",
+  "state": "inbox",
+  "created_at": "2026-12-21T15:39:44Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-21T15:39:44Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T16:05:02Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 QA-331 · 2026-12-21 · DS-QA-331 R11 独立复核 DS-DEV-351（R11.1 mtime 污染型）"
+    ],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {}
+}

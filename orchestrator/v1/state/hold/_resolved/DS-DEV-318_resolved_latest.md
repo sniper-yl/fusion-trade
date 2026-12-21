@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-318（索引 #646）
 
-- 时间：2026-12-13T22:45:19Z｜类型：drift
+- 时间：2026-12-20T05:20:27Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1361 · DS-DEV-318 粗评 PASS + 派 R11（自流转适配层 M5 zcode 适配器））
+- R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）
 
 ## 三源快照
 ```json
@@ -23,16 +23,16 @@
   },
   "ledger": {
     "tid": "DS-DEV-318",
-    "rounds_mentioning": 4,
-    "evidence_level": 3,
+    "rounds_mentioning": 10,
+    "evidence_level": 5,
     "judged_rounds": [
       {
         "round": "回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ",
         "level": 1
       },
       {
-        "round": "回合 PM-1361 · DS-DEV-318 粗评 PASS + 派 R11（自流转适配层 M5 zcode 适配器）",
-        "level": 3
+        "round": "回合 PM-1361 · DS-DEV-318 结案（自流转适配层 M5 zcode 适配器；粗评 PASS_WITH_CAVEAT + 派",
+        "level": 5
       }
     ],
     "subject_rounds": [
@@ -42,13 +42,13 @@
         "rollback": false
       },
       {
-        "round": "回合 PM-1361 · DS-DEV-318 粗评 PASS + 派 R11（自流转适配层 M5 zcode 适配器）",
-        "level": 3,
+        "round": "回合 PM-1361 · DS-DEV-318 结案（自流转适配层 M5 zcode 适配器；粗评 PASS_WITH_CAVEAT + 派",
+        "level": 5,
         "rollback": false
       }
     ],
-    "peak_level": 3,
-    "last_judged_round": "回合 PM-1361 · DS-DEV-318 粗评 PASS + 派 R11（自流转适配层 M5 zcode 适配器）",
+    "peak_level": 5,
+    "last_judged_round": "回合 PM-1361 · DS-DEV-318 结案（自流转适配层 M5 zcode 适配器；粗评 PASS_WITH_CAVEAT + 派",
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {
@@ -56,8 +56,8 @@
     "deliverables": [
       {
         "name": "交付-DS-DEV-318-自流转适配层M5-zcode适配器-开发.md",
-        "mtime": "2026-12-13T22:41:09Z",
-        "epoch": 1797201669.0663645,
+        "mtime": "2026-12-15T08:42:35Z",
+        "epoch": 1797324155.7294106,
         "prefix": "交付-"
       }
     ],
@@ -67,7 +67,7 @@
         "mtime": "2026-12-13T22:36:38Z",
         "epoch": 1797201398.3101647,
         "qa_order": "DS-QA-297",
-        "order_timing": "ok",
+        "order_timing": "inverted",
         "order_file": "复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md"
       }
     ],

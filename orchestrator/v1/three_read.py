@@ -16,16 +16,24 @@
   证据级 = 所有「标题或署名行显式含该单号」的回合行的最高级；
   与索引级**必须相等**——台账超前（索引漏同步）与索引超前（台账无依据，E2 样例）均为漂移 → hold。
 
-R11.1 时序倒挂（复核报告 mtime < 复核单 mtime）两向处置（DS-DEV-054 E7，PM 维护名单
-  `orchestrator/v1/config/justified_exceptions.json`）：
-  - 倒挂 QA 单号**在名单内** → 警告不 hold（既判豁免：补落/R7 修订既判历史，报 PM 追核）；
-  - **名单外** → hold 停单（从严：未登记的倒挂不得静默放行，报 PM 追核或补登记名单）。
+R11.1 时序倒挂（复核报告 mtime < 复核单 mtime）处置（DS-DEV-054 E7 + DS-DEV-351）：
+  三向（只按确定性证据排序，名单口径不变）：
+  0. **元数据污染**（DS-DEV-351）→ 警告不 hold、报 PM 追核。判据全部来自 git 客观事实 +
+     数值比较：报告已入库且工作区 sha256 == 首次入库 blob sha256；复核单 mtime **早于其首次
+     入库**（即该 mtime 写入时必未跟踪，不可能来自提交）；且该 mtime 落在某次 `git reflog`
+     「reset: moving to」时刻的 ≤300s 邻域内（非负差）。三条同时成立才判污染；
+     任一证据缺失/命令失败/sha 不匹配/reflog 无 reset 吻合 → 回退下列原两向（从严）。
+  1. 倒挂 QA 单号**在名单内** → 警告不 hold（既判豁免：补落/R7 修订既判历史，报 PM 追核）；
+  2. **名单外** → hold 停单（从严：未登记的倒挂不得静默放行，报 PM 追核或补登记名单）。
   空起步名单＝所有倒挂一律 hold（QA-186 建议①、任务1 遗留6 落地）。
+  A4 确定性：只用 git 本地命令与数值比较；禁语义推理、禁外部网络服务。
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -432,6 +440,128 @@ def _entry(p: Path) -> dict:
             timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "epoch": p.stat().st_mtime}
 
 
+# ---------- DS-DEV-351：R11.1 mtime 污染识别（确定性 git 证据） ----------
+POLLUTION_RESET_WINDOW_SECONDS = 300   # 复核单 mtime 距 reflog reset 时刻的最大邻域（秒）
+_GIT_TIMEOUT_SECONDS = 10              # 单条 git 命令超时 → 证据缺失 → 回退原判据
+
+
+def _git_bytes(cwd: Path, args: list[str]) -> bytes | None:
+    """本地 git 命令（无网络）；非 0/超时/异常 → None（调用方从严回退）。"""
+    try:
+        r = subprocess.run(["git", "-C", str(cwd)] + args,
+                           capture_output=True, timeout=_GIT_TIMEOUT_SECONDS)
+        return r.stdout if r.returncode == 0 else None
+    except Exception:  # noqa: BLE001 - 证据采集失败按缺失处理
+        return None
+
+
+def _git_text(cwd: Path, args: list[str]) -> str | None:
+    out = _git_bytes(cwd, args)
+    return None if out is None else out.decode("utf-8", "replace")
+
+
+def _git_toplevel(p: Path) -> Path | None:
+    """p 所在 git 仓库顶层；不在仓库内 → None。"""
+    out = _git_text(p.parent, ["rev-parse", "--show-toplevel"])
+    if not out or not out.strip():
+        return None
+    return Path(out.strip())
+
+
+def _first_add(toplevel: Path, rel: str) -> tuple[str | None, int | None]:
+    """路径首次入库的 (commit, epoch)；无入库记录（未跟踪）→ (None, None)。"""
+    out = _git_text(toplevel, ["log", "--diff-filter=A", "--format=%H %ct",
+                               "-1", "--", rel])
+    if not out or not out.strip():
+        return None, None
+    parts = out.strip().split()
+    if len(parts) < 2:
+        return None, None
+    try:
+        return parts[0], int(parts[1])
+    except ValueError:
+        return None, None
+
+
+def _reset_epochs(toplevel: Path) -> list[int] | None:
+    """HEAD reflog 里全部「reset: moving to」的时刻（unix 秒）；读取失败 → None。"""
+    out = _git_text(toplevel, ["reflog", "--date=unix"])
+    if out is None:
+        return None
+    epochs: list[int] = []
+    for line in out.splitlines():
+        if "reset: moving to" not in line:
+            continue
+        m = re.search(r"@\{(\d+)\}", line)
+        if m:
+            epochs.append(int(m.group(1)))
+    return epochs
+
+
+def _sha256_file(p: Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _mtime_pollution(report_path: Path, order_path: Path) -> dict:
+    """R11.1 mtime 污染识别证据（DS-DEV-351 A1/A3）。
+
+    只写 snapshot.artifacts 的附加键，不改 epoch/mtime 语义。polluted=True 需三条同时成立：
+      (1) 报告已入库 + 工作区 sha256 == 首次入库 blob sha256（报告内容自入库未变）；
+      (2) 复核单 mtime 早于其首次入库时刻（该 mtime 不可能来自提交 → 写入时未跟踪）；
+      (3) 复核单 mtime 落在某次 reflog「reset: moving to」的 <=300s 非负邻域。
+    任一证据缺失/异常 → polluted=False + error（调用方保持原两向，从严 hold）。
+    """
+    ev: dict = {"polluted": False, "error": None}
+    try:
+        toplevel = _git_toplevel(report_path)
+        if toplevel is None:
+            ev["error"] = "报告不在 git 仓库内（无入库事实可核）"
+            return ev
+        rel = report_path.resolve().relative_to(toplevel.resolve()).as_posix()
+        orel = order_path.resolve().relative_to(toplevel.resolve()).as_posix()
+        commit, report_epoch = _first_add(toplevel, rel)
+        ev["report_git_epoch"] = report_epoch
+        if commit is None:
+            ev["error"] = "报告未入库（无首次 add 记录）"
+            return ev
+        blob = _git_bytes(toplevel, ["show", f"{commit}:{rel}"])
+        if blob is None:
+            ev["error"] = "读取首次入库 blob 失败"
+            return ev
+        ev["report_sha256"] = _sha256_file(report_path)
+        ev["report_git_sha256"] = hashlib.sha256(blob).hexdigest()
+        ev["report_sha_matches_git"] = (ev["report_sha256"]
+                                        == ev["report_git_sha256"])
+        order_epoch = int(order_path.stat().st_mtime)
+        ev["order_mtime_epoch"] = order_epoch
+        _, order_first = _first_add(toplevel, orel)
+        ev["order_first_add_epoch"] = order_first
+        ev["order_at_mtime_untracked"] = (order_first is None
+                                          or order_epoch < order_first)
+        resets = _reset_epochs(toplevel)
+        if resets is None:
+            ev["error"] = "reflog 读取失败"
+            return ev
+        best = None
+        for r in resets:
+            d = order_epoch - r
+            if 0 <= d <= POLLUTION_RESET_WINDOW_SECONDS and (best is None or d < best[1]):
+                best = (r, d)
+        ev["reset_match"] = (None if best is None else
+                             {"reset_epoch": best[0], "delta_seconds": best[1]})
+        ev["polluted"] = bool(ev["report_sha_matches_git"]
+                              and ev["order_at_mtime_untracked"]
+                              and best is not None)
+    except Exception as e:  # noqa: BLE001 - 证据采集异常 → 从严回退
+        ev["error"] = f"证据采集异常：{e}"
+        ev["polluted"] = False
+    return ev
+
+
 # DS-DEV-077 ③：交付件三前缀并存**读取**（照现状，不改命名口径——命名归 DS-AR-071）
 ARTIFACT_GLOBS: tuple[str, ...] = ("交付-*.md", "裁定-*.md", "架构判定-*.md")
 
@@ -462,6 +592,10 @@ def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:
                 o = max(orders, key=lambda q: q.stat().st_mtime)
                 item["order_file"] = o.name
                 item["order_timing"] = "ok" if item["epoch"] >= o.stat().st_mtime else "inverted"
+                if item["order_timing"] == "inverted":
+                    # DS-DEV-351：倒挂才采污染证据（正常序零额外 git 开销）；
+                    # 证据缺失 → polluted=False，check() 保持原两向（从严 hold）。
+                    item["mtime_pollution"] = _mtime_pollution(p, o)
             else:
                 item["order_timing"] = "no_order_file"
         reports.append(item)
@@ -549,7 +683,19 @@ def check(task: dict) -> dict:
     for r in art["reports"]:
         if r.get("order_timing") == "inverted":
             qa = r.get("qa_order")
-            if qa and qa in exceptions:
+            pol = r.get("mtime_pollution") or {}
+            if pol.get("polluted"):
+                # DS-DEV-351 A1：确定性污染识别成立 → 警告不 hold（不进 reasons）
+                matched = pol["reset_match"]
+                warnings.append(
+                    f"R11.1 元数据污染（非真实倒挂）：{r['name']} mtime 早于 "
+                    f"{r.get('order_file')} 系复核单 mtime 被工作区复原刷新所致"
+                    f"（该 mtime 早于其首次入库 {pol.get('order_first_add_epoch') or '未入库'}，"
+                    f"并落在 reflog reset 时刻 {matched['reset_epoch']} 的 "
+                    f"{matched['delta_seconds']}s 邻域；报告首次入库 "
+                    f"{pol.get('report_git_epoch')} 且工作区 sha256 与入库 blob 一致）"
+                    " → 警告不 hold，报 PM 追核")
+            elif qa and qa in exceptions:
                 warnings.append(
                     f"R11.1 既判豁免（名单内）：{r['name']} mtime 早于 {r.get('order_file')}"
                     f"（QA={qa} 已在 PM 维护的既判豁免名单 → 警告不 hold，报 PM 追核）")

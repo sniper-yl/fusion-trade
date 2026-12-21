@@ -35,3 +35,5 @@
 {"at": "2026-12-20T14:20:25Z", "event": "escalated", "task_id": "DS-DEV-346", "stage": "pm-review", "role": "pm", "reason": "turn.killed", "episode": "DS-DEV-346|pm-review", "wakes": 0, "detail": "host turn.killed；-32004: Session runtime is not ready"}
 {"at": "2026-12-20T14:25:31Z", "event": "cleared_on_progress", "task_id": "DS-DEV-346", "stage": "pm-review", "role": "pm", "episode": "DS-DEV-346|pm-review", "covers_at": "2026-12-20T14:20:25Z", "reason": "done_landed"}
 {"at": "2026-12-20T14:25:31Z", "event": "escalated", "task_id": "DS-DEV-346", "stage": "pm-review", "role": "pm", "reason": "turn.killed", "episode": "DS-DEV-346|pm-review", "wakes": 0, "detail": "host turn.killed；-32004: Session runtime is not ready"}
+{"at": "2026-12-21T11:25:32Z", "event": "escalated", "task_id": "DS-DEV-351", "stage": "check", "role": "dev", "reason": "max_wakes", "episode": "DS-DEV-351|check", "wakes": 3}
+{"at": "2026-12-21T12:05:33Z", "event": "cleared_on_progress", "task_id": "DS-DEV-351", "stage": "check", "role": "dev", "episode": "DS-DEV-351|check", "covers_at": "2026-12-21T11:25:32Z", "reason": "hold_released+stage_advanced+done_landed"}
