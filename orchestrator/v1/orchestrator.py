@@ -161,9 +161,9 @@ def write_hold(task: dict, kind: str, reasons: list[str], warnings: list[str] | 
         if _hold_kind(p) == kind:
             return None
         # 类型不同 → 落入下方 rename 留档 + 重写路径
-    if p.exists():  # 旧 hold 留档不覆盖
+    if p.exists():  # 旧 hold 归档 _resolved（DS-DEV-347：同名覆盖，每单号只留最新）
         (HOLD / "_resolved").mkdir(parents=True, exist_ok=True)
-        p.rename(HOLD / "_resolved" / f"{task['task_id']}_{ts()}.md")
+        p.replace(HOLD / "_resolved" / f"{task['task_id']}_resolved_latest.md")
     body = [f"# HOLD：{task['task_id']}（索引 #{task['index_row']}）", "",
             f"- 时间：{now_iso()}｜类型：{kind}",
             "- 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）", "",
@@ -177,10 +177,18 @@ def write_hold(task: dict, kind: str, reasons: list[str], warnings: list[str] | 
 
 
 def resolve_hold(task_id: str) -> None:
+    """hold 解除后把 hold 卡片归档到 _resolved/ 留痕（不直接删）。
+
+    DS-DEV-347：归档由旧版「每轮新建 `{tid}_resolved_{ts}.md`」改为
+    `{tid}_resolved_latest.md` 同名覆盖——drift 不可解单被 advance 每 5min
+    write_hold→resolve_hold 成对循环时，时间戳命名使 _resolved/ 无限膨胀
+    （实测 24h 内 2169+）。只去重归档文件，不削弱检测：hold 卡片照移、
+    log_event("hold_resolved") 照记，完整事件流水在 state/history.jsonl。
+    """
     p = HOLD / f"{task_id}.md"
     if p.exists():
         (HOLD / "_resolved").mkdir(parents=True, exist_ok=True)
-        p.rename(HOLD / "_resolved" / f"{task_id}_resolved_{ts()}.md")
+        p.replace(HOLD / "_resolved" / f"{task_id}_resolved_latest.md")
         log_event(task=task_id, event="hold_resolved")
 
 
