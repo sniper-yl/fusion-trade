@@ -7992,3 +7992,6 @@
 {"at": "2026-12-21T16:05:02Z", "task": "DS-QA-331", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 QA-331 · 2026-12-21 · DS-QA-331 R11 独立复核 DS-DEV-351（R11.1 mtime 污染型）"]}
 {"at": "2026-12-21T16:05:02Z", "task": "DS-DEV-351", "event": "hold_resolved"}
 {"at": "2026-12-21T16:05:02Z", "task": "DS-DEV-351", "event": "stage_done[test]", "to": "test-review"}
+{"at": "2026-12-21T16:09:26Z", "task": "DS-QA-331", "event": "hold_resolved"}
+{"at": "2026-12-21T16:09:26Z", "task": "DS-QA-331", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-21T16:09:27Z", "task": "DS-DEV-351", "event": "sync_from_index[结案]", "to": "done"}
