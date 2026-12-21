@@ -206,6 +206,116 @@ class Fixture(unittest.TestCase):
         self.assertEqual(md5(self.flow), self.flow0)
 
 
+class WritebackState(unittest.TestCase):
+    """E8–E13：writeback_state 泛化写回（DS-DEV-345 §一.1 #2/#6/#7/#9）。"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wb345_"))
+        # 审计通道沙箱：writeback_state 经 log_event→safeio.v1_write 写 history.jsonl，
+        # 必须把 safeio / writeback 的 V1_ROOT 一并指向 self.tmp（DS-DEV-327 同款），
+        # 否则每次跑测试都向真实 state/history.jsonl 写入 fixture 假事件。
+        (self.tmp / "state").mkdir(parents=True, exist_ok=True)
+        for mod in (safeio, writeback):
+            p = mock.patch.object(mod, "V1_ROOT", self.tmp)
+            p.start()
+            self.addCleanup(p.stop)
+        self.idx = self.tmp / "00-任务闭环索引.md"
+        self.idx.write_text(
+            "# 任务闭环索引\n\n"
+            "## 系统线任务表（1–4999 · PM 专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            f"| **{ROW}** | **{TID}**（fixture 单） | **已派发** | fixture 备注 |\n"
+            "\n## 策略线任务表（5001–9999 · 策略守门人专属维护）\n\n"
+            "| 编号 | 任务 | 状态 | 备注 |\n|---|---|---|---|\n"
+            "| **5001** | **SL-DEV-001**（策略单） | **执行中** | 策略备注 |\n",
+            encoding="utf-8",
+        )
+        self.flow = self.tmp / "01-任务变更流水.md"
+        self.flow.write_text(
+            "# 任务变更流水\n\n"
+            "| 日期 | 单号 | 状态变化 | 依据回合 | 备注 |\n|---|---|---|---|---|\n",
+            encoding="utf-8",
+        )
+        self.idx0 = md5(self.idx)
+        self.flow0 = md5(self.flow)
+
+    def _row(self) -> str:
+        i, _ = writeback._locate_row(
+            self.idx.read_text(encoding="utf-8").splitlines(), ROW, TID)
+        return self.idx.read_text(encoding="utf-8").splitlines()[i]
+
+    def _state(self) -> str:
+        return self._row().split("|")[3].strip().strip("*")
+
+    def test_e8_writeback_state_exec(self):
+        r = writeback.writeback_state(TID, ROW, "执行中",
+                                      index_path=self.idx, flow_path=self.flow,
+                                      round_label="PM-1472", who="dev")
+        self.assertTrue(r["index_changed"])
+        self.assertTrue(r["flow_appended"])
+        self.assertIn("已派发 → 执行中", r["flow_row"])
+        self.assertEqual(self._state(), "执行中")
+
+    def test_e9_writeback_state_to_review(self):
+        writeback.writeback_state(TID, ROW, "待复核", index_path=self.idx, flow_path=self.flow)
+        self.assertEqual(self._state(), "待复核")
+        self.assertIn("已派发 → 待复核", self.flow.read_text(encoding="utf-8"))
+
+    def test_e10_writeback_state_to_pass(self):
+        writeback.writeback_state(TID, ROW, "复核通过", index_path=self.idx, flow_path=self.flow)
+        self.assertEqual(self._state(), "复核通过")
+        self.assertIn("已派发 → 复核通过", self.flow.read_text(encoding="utf-8"))
+
+    def test_e11_writeback_state_reject_note(self):
+        # #9 打回：备注必须是回边表必写词之一
+        r = writeback.writeback_state(TID, ROW, "执行中", note="PM打回-回到执行中",
+                                      index_path=self.idx, flow_path=self.flow)
+        self.assertIn("PM打回-回到执行中", r["flow_row"])
+        self.assertIn("#9", r["flow_row"])
+
+    def test_e12_idempotent_repeat(self):
+        writeback.writeback_state(TID, ROW, "待复核", index_path=self.idx, flow_path=self.flow)
+        a = md5(self.idx)
+        r = writeback.writeback_state(TID, ROW, "待复核", index_path=self.idx, flow_path=self.flow)
+        self.assertFalse(r["index_changed"])
+        self.assertFalse(r["flow_appended"])
+        self.assertEqual(md5(self.idx), a)  # 第二次零改动
+
+    def test_e13_non_state_word_rejected(self):
+        with self.assertRaises(writeback.WriteBackError) as cm:
+            writeback.writeback_state(TID, ROW, "已交付", index_path=self.idx, flow_path=self.flow)
+        self.assertIn("非受控六词", str(cm.exception))
+        self.assertEqual(md5(self.idx), self.idx0)
+        self.assertEqual(md5(self.flow), self.flow0)
+
+    def test_e14_reject_note_not_in_whitelist(self):
+        with self.assertRaises(writeback.WriteBackError) as cm:
+            writeback.writeback_state(TID, ROW, "执行中", note="随意备注",
+                                      index_path=self.idx, flow_path=self.flow)
+        self.assertIn("非回边表必写词", str(cm.exception))
+        self.assertEqual(md5(self.idx), self.idx0)
+
+    def test_e15_sl_row_rejected(self):
+        with self.assertRaises(writeback.WriteBackError) as cm:
+            writeback.writeback_state("SL-DEV-001", 5001, "待复核",
+                                      index_path=self.idx, flow_path=self.flow)
+        self.assertIn("SL 行拒绝", str(cm.exception))
+
+    def test_e16_state_log_written_to_sandbox_only(self):
+        """真沙箱断言：writeback_state 经 log_event→safeio.v1_write 写入的
+        history.jsonl 必须落在 self.tmp/state/ 下，不得越界到真实 V1_ROOT。
+        DS-DEV-321（fixture TID）的 writeback_state 事件应全部留在 tmp。
+        """
+        # 触发一次带审计事件的写回
+        writeback.writeback_state(TID, ROW, "执行中",
+                                  index_path=self.idx, flow_path=self.flow)
+        history_in_sandbox = (self.tmp / "state" / "history.jsonl")
+        self.assertTrue(history_in_sandbox.is_file(), "沙箱 history.jsonl 应已生成")
+        content = history_in_sandbox.read_text(encoding="utf-8")
+        self.assertIn("writeback_state[执行中]", content)
+        self.assertIn(f'"task": "{TID}"', content)
+
+
 class SignCloseIntegration(unittest.TestCase):
     """E7 接线级：cmd_sign close 端到端（夹具任务 + 夹具交付件 + 夹具报告）。
 
