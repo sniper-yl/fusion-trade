@@ -1,0 +1,22 @@
+{
+  "task": "DS-DEV-343",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-17T15:30:02Z",
+  "receipt_archived": "state/receipts/DONE_DS-DEV-343.md",
+  "fm": {
+    "task_id": "DS-DEV-343",
+    "role": "qa",
+    "stage": "test",
+    "line": "DS",
+    "index_row": "669",
+    "status": "delivered",
+    "r11": "applicable",
+    "pending_epoch": "1797520802.7138004",
+    "patch_md5": "f57b40ca5f7b0867c55405efb4d03aa1",
+    "patch_sha256": "d20f4fff70305ab5aaa1ff20902acaccc37bda6453b4c8a615bbccc247765943",
+    "baseline": "be206f2",
+    "files_changed": "6 (adapters/base.py, adapters/zcode_app.py, wakeup.py, tests/test_wakeup.py, tests/test_wakeup_completion_contract.py[新], tests/test_zcode_app_delivery_idempotency.py[新])",
+    "tests": "patched: test_wakeup 22 + completion_contract 17 + delivery_idempotency 25 = 64 passed；全量 257 passed / 6 ambient 红同基线同列表（test_zcode_adapters 5 例宿主依赖 + m6 1 例时序竞态，pre-343 同现），零新增红"
+  }
+}

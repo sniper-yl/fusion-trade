@@ -1,0 +1,48 @@
+{
+  "task_id": "DS-DEV-334",
+  "index_row": 659,
+  "role": "DEV",
+  "line": "DS",
+  "title": "唤醒投递改为可触发执行-idle会话补踢策略",
+  "state": "done",
+  "created_at": "2026-12-15T08:48:29Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-15T08:48:29Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-15T08:49:27Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-15T11:05:02Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-15T11:15:02Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-15T11:45:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T06:10:24Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797324567.2265499,
+    "test": 1797333302.316019
+  },
+  "pm_step": "accept"
+}

@@ -1,0 +1,20 @@
+{
+  "task": "DS-DEV-341",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-17T06:50:02Z",
+  "receipt_archived": "state/receipts/DONE_DS-DEV-341_20261217065002.md",
+  "fm": {
+    "task_id": "DS-DEV-341",
+    "role": "qa",
+    "stage": "test",
+    "line": "DS",
+    "index_row": "667",
+    "status": "delivered",
+    "r11": "applicable",
+    "pending_epoch": "1797489078.8553672",
+    "patch_md5": "2f21340e5156f884ac7a72f1463de6b9",
+    "patch_sha256": "ac45675cbce74635971a9b9fad3b978a96ed95d890e895d2a403f252e4d0a0b0",
+    "tests": "test_wakeup_pointer_stage 6 passed + test_wakeup 21 passed = 27 passed；全量 257 passed / 5 ambient 红同基线（test_zcode_adapters 宿主环境依赖，pre-341 同现）"
+  }
+}

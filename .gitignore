@@ -35,3 +35,18 @@ script.log
 
 # ===== Web 本地模拟/运行 DB（不入库）=====
 /web/data/*.db
+
+# ===== orchestrator/v1 机器高频/运行时态（PM-1498 · versioning_policy 类别 B）=====
+# 审计信号已由 history.jsonl / alarm.jsonl 承载；以下为可再生运行时态，不入版本库
+orchestrator/v1/state/wakeup.jsonl
+orchestrator/v1/state/zcode_app/
+orchestrator/v1/state/bridge/heartbeat.json
+orchestrator/v1/state/bridge/watchdog_state.json
+orchestrator/v1/state/chain_probe.json
+orchestrator/v1/state/agents_runtime.json
+orchestrator/v1/state/advance_cron.last_rc
+orchestrator/v1/state/state_views.json
+orchestrator/v1/state/state_views.md
+orchestrator/v1/state/oneshot/
+虚拟团队/流转/*.mtime_log
+*.log.[0-9]

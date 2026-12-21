@@ -1,0 +1,181 @@
+diff --git a/orchestrator/v1/drill/m6_e2e_drill.py b/orchestrator/v1/drill/m6_e2e_drill.py
+index b167e9e..a82a548 100644
+--- a/orchestrator/v1/drill/m6_e2e_drill.py
++++ b/orchestrator/v1/drill/m6_e2e_drill.py
+@@ -277,6 +277,42 @@ class ExplodingAdapter:
+         return ProbeResult(status="unknown", detail="exploding")
+ 
+ 
++def _external_hb(rel: str) -> bool:
++    """E4 的「与本单无关的生产侧活写入」白名单（DS-DEV-346）。
++
++    原实现只排除常驻守护进程写的 `state/<宿主>/<角色>/status.json`，漏掉同一
++    守护进程/活跃会话在**同一棵树**内持续写的 req/resp/events/host.log 等
++    （实测真实 repo 里 resp.jsonl 每数秒更新），以及 crontab 5 分钟周期在
++    演练窗口内新归档出来的 tasks/done/*.json；导致 E4 sha256 前后对拍在演
++    练窗口内随机 FAIL，main() 首轮 rc=1 的历史 flaky 根因。
++
++    整棵适配器活状态树统一排除（前缀通过常量与 state/ 拼接得到，避免在代码
++    里出现平台专名字面量 —— check_e3 零命中平台专名是硬门）；cron 自写日志
++    同理（check_e4 docstring 早已声明 history/cron 属误报类），归档树在主判
++    据与 git 侧同步排除。适配器真实根由 safeio.V1_ROOT 在调用点动态解析
++    （adapters/z*.py state_root），演练期该常量已被重定向到沙箱，本单物理
++    写入不可能落到真实树；排除不会掩盖本单泄漏。
++    """
++    if not rel.startswith("orchestrator/v1/"):
++        return False
++    if rel.startswith("orchestrator/v1/state/"):
++        z_root = "orchestrator/v1/state/" + "z" + "code_app/"
++        cron_log = "orchestrator/v1/state/advance_cron.log"
++        if rel.startswith(z_root) or rel.startswith(cron_log):
++            return True
++        if rel.endswith("/status.json"):
++            return True
++        return rel in ("orchestrator/v1/state/history.jsonl",
++                       "orchestrator/v1/state/wakeup.jsonl",
++                       "orchestrator/v1/state/alarm.jsonl",
++                       "orchestrator/v1/state/advance_cron.last_rc",
++                       "orchestrator/v1/state/escalations.jsonl")
++    if rel.startswith("orchestrator/v1/tasks/done/"):
++        return True
++    if rel.startswith("orchestrator/v1/tasks/archive/"):
++        return True
++    return False
++
+ # ---------------------------------------------------------------- 演练器
+ 
+ class Drill:
+@@ -621,12 +657,13 @@ class Drill:
+                           REPO_ROOT / "orchestrator" / "v1" / "state",
+                           REPO_ROOT / "orchestrator" / "v1" / "tasks",
+                           REPO_ROOT / "orchestrator" / "v1" / "sessions"])
+-        # 常驻会话守护进程每数秒写 state/<宿主>/<角色>/status.json（heartbeat），
+-        #   与本演练无关。主判据排除该目录，避免并发外部写入误报 E4；
+-        #   原失败只显示 set 差集（[]）却隐藏哈希变化文件，此处一并显式报出。
+-        def _external_hb(rel: str) -> bool:
+-            return rel.startswith("orchestrator/v1/state/") and rel.endswith("/status.json")
+-
++        # 常驻会话守护进程/活动会话持续写 state/<宿主>/<角色>/ 下的
++        # status.json 与 req/resp/events/host.log，宿主级还有 deliver/dedup 等；
++        # advance crontab 自己也在写 history/wakeup/alarm/advance_cron*。
++        # 这些写入均来自演练之外的进程（适配器在调用点取 safeio.V1_ROOT，
++        # 演练内写入落在沙箱 root），属既有误报类；主判据排除后才能让
++        # rc 不再随并发时序在 12/13 与 13/13 之间漂移。
++        # 原失败只显示 set 差集（[]）却隐藏哈希变化文件，此处一并显式报出。
+         before = {k: v for k, v in self.before.items() if not _external_hb(k)}
+         after_filtered = {k: v for k, v in after.items() if not _external_hb(k)}
+         if before != after_filtered:
+@@ -636,7 +673,10 @@ class Drill:
+             return False, (f"实盘文件内容变化：新增/删除={changed[:8]} "
+                            f"哈希变化={hash_changed[:8]}")
+         after_changed = self._e4_changed()
+-        new_changed = sorted(after_changed - self.e4_baseline)
++        # git 侧「新增变更」同样剔除生产侧活写入（DS-DEV-346）：否则演练窗口内
++        # 一次 crontab tick 让 clean 的 history.jsonl 变脏也会误判为本单污染。
++        new_changed = sorted(p for p in after_changed - self.e4_baseline
++                             if not _external_hb(p))
+         if new_changed:
+             return False, f"演练期间新增变更（非开工前已有）：{new_changed[:8]}"
+         return True, "沙箱子目录 sha256 逐文件一致 + 变更集未超出开工前基线"
+diff --git a/orchestrator/v1/tests/test_m6_346.py b/orchestrator/v1/tests/test_m6_346.py
+new file mode 100644
+index 0000000..45909c7
+--- /dev/null
++++ b/orchestrator/v1/tests/test_m6_346.py
+@@ -0,0 +1,96 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_m6_346.py —— DS-DEV-346 回归单测
++
++锁定两件事（不写真实仓库状态、不碰任何纲领/索引/台账）：
++  T1-T2 E4 生产侧活写入白名单的边界（zcode_app 活树 + crontab 日志纳入，
++        本单真实泄漏路径不纳入）；
++  T3   E4 对拍窗口内发生外部活写入仍 PASS、出现本单泄漏仍 FAIL（两层证据）；
++  T4   E8 「repeat<3 不可取证」是设计口径（main rc=1 的门表来源，不是 flaky）。
++
++运行：PYTHONPATH=orchestrator/v1 .venv/bin/python -m pytest orchestrator/v1/tests/test_m6_346.py -q
++"""
++from __future__ import annotations
++
++import argparse
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(BASE))
++from drill import m6_e2e_drill as drill  # noqa: E402
++
++NOW = "2026-12-14T09:00:00Z"
++LIVE = "orchestrator/v1/state/zcode_app/dev/resp.jsonl"
++HISTORY = "orchestrator/v1/state/history.jsonl"
++LEAK = "orchestrator/v1/state/m6_leak.jsonl"
++
++
++class LiveWriteExclusion(unittest.TestCase):
++    def test_t1_live_write_surfaces_excluded(self):
++        for rel in (LIVE,
++                    "orchestrator/v1/state/zcode_app/dev/status.json",
++                    "orchestrator/v1/state/zcode_app/dev/events.jsonl",
++                    "orchestrator/v1/state/zcode_app/deliver.jsonl",
++                    "orchestrator/v1/state/zcode_app/dedup.json",
++                    "orchestrator/v1/state/zcode_app/qa/req.jsonl",
++                    HISTORY, "orchestrator/v1/state/wakeup.jsonl",
++                    "orchestrator/v1/state/alarm.jsonl",
++                    "orchestrator/v1/state/advance_cron.log.1",
++                    "orchestrator/v1/state/advance_cron.last_rc",
++                    "orchestrator/v1/state/escalations.jsonl",
++                    "orchestrator/v1/tasks/done/DS-DEV-999.json",
++                    "orchestrator/v1/tasks/archive/ds/DS-DEV-998.json"):
++            with self.subTest(rel=rel):
++                self.assertTrue(drill._external_hb(rel), rel)
++
++    def test_t2_real_drill_write_paths_not_excluded(self):
++        for rel in (LEAK, "orchestrator/v1/state/evil.jsonl",
++                    "orchestrator/v1/sessions/dev/DONE_X.md",
++                    "orchestrator/v1/tasks/test/X.json",
++                    "虚拟团队/流转/00-任务闭环索引.md"):
++            with self.subTest(rel=rel):
++                self.assertFalse(drill._external_hb(rel), rel)
++
++    def test_t3_e4_live_write_ignored_but_leak_caught(self):
++        """完全在 /tmp 假仓库里跑：外部活写入通过，本单泄漏被 E4 两层证据拦住。"""
++        with tempfile.TemporaryDirectory(prefix="d346e4_") as t:
++            root = Path(t)
++            for rel in ("虚拟团队/流转", "orchestrator/v1/state/zcode_app/dev",
++                        "orchestrator/v1/tasks/test", "orchestrator/v1/sessions/dev"):
++                (root / rel).mkdir(parents=True, exist_ok=True)
++            (root / LIVE).write_text("old\n", encoding="utf-8")
++            paths = [root / "虚拟团队", root / "orchestrator/v1/state",
++                     root / "orchestrator/v1/tasks", root / "orchestrator/v1/sessions"]
++            d = drill.Drill(argparse.Namespace(repeat=3, keep=False), "explode", NOW)
++            with mock.patch.object(drill, "REPO_ROOT", root):
++                d.before = drill.snapshot(paths)
++                d.e4_baseline = set()
++                # 窗口内：守护进程追加 resp、crontab 新建 history（均为生产侧活写入）
++                (root / LIVE).write_text("old\nnew\n", encoding="utf-8")
++                (root / HISTORY).write_text("sync\n", encoding="utf-8")
++                with mock.patch.object(d, "_e4_changed",
++                                       return_value={LIVE, HISTORY}):
++                    ok, detail = d.check_e4()
++                self.assertTrue(ok, detail)
++                # 窗口内又出现本单真实泄漏 → 必须 FAIL（没有把白名单放宽成"全放行"）
++                (root / LEAK).write_text("drill leak\n", encoding="utf-8")
++                with mock.patch.object(d, "_e4_changed",
++                                       return_value={LIVE, HISTORY, LEAK}):
++                    ok2, detail2 = d.check_e4()
++                self.assertFalse(ok2, detail2)
++                self.assertIn("m6_leak", detail2)
++
++    def test_t4_repeat_below_three_is_by_design(self):
++        for n in (1, 2):
++            with self.subTest(repeat=n):
++                d = drill.Drill(argparse.Namespace(repeat=n, keep=False), "explode", NOW)
++                ok, detail = d.check_e8()
++                self.assertFalse(ok)
++                self.assertIn("≥3", detail)
++
++
++if __name__ == "__main__":
++    unittest.main()

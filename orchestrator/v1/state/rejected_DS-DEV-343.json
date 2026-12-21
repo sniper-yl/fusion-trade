@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-17T15:19:03Z",
+  "task": "DS-DEV-343",
+  "stage": "test",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "角色自证不符：投于 sessions/dev/，本阶段期望 qa/",
+    "署名角色段不符：fm.role='dev' ≠ 期望 'qa'",
+    "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DEV-343.md",
+  "meta": {
+    "task_id": "DS-DEV-343",
+    "stage": "test",
+    "role_dir": "dev",
+    "fm_role": "dev",
+    "fm": {
+      "task_id": "DS-DEV-343",
+      "role": "dev"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-17T12:42:42Z"
+  }
+}

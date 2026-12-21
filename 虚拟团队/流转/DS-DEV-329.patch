@@ -1,0 +1,76 @@
+diff --git a/orchestrator/v1/tests/test_writeback.py b/orchestrator/v1/tests/test_writeback.py
+index 4296989..cf808a4 100644
+--- a/orchestrator/v1/tests/test_writeback.py
++++ b/orchestrator/v1/tests/test_writeback.py
+@@ -187,8 +187,10 @@ class Fixture(unittest.TestCase):
+         self.assertEqual(md5(self.flow), self.flow0)
+ 
+     def test_r3_ledger_target_rejected(self):
+-        # 流水目标误指台账：索引夹具合法 → 走到流水写回时守卫拒绝 + 留痕
+-        with self.assertRaises(writeback.WriteBackError):
++        # 流水目标误指台账：索引夹具合法 → 走到流水写回时 guard_write 白名单拒绝 + 留痕
++        # DS-DEV-329：guard_write 路由后抛 SafeWriteError（非 WriteBackError）
++        from safeio import SafeWriteError
++        with self.assertRaises(SafeWriteError):
+             writeback.writeback_close(TID, ROW,
+                                       index_path=self.idx, flow_path=REAL_LEDGER)
+         self.assertEqual(md5(REAL_LEDGER), self.ledger0)  # 台账零改动
+diff --git a/orchestrator/v1/writeback.py b/orchestrator/v1/writeback.py
+index e0e0e0c..6524e81 100644
+--- a/orchestrator/v1/writeback.py
++++ b/orchestrator/v1/writeback.py
+@@ -10,7 +10,8 @@
+   - 原子写：临时文件 + os.replace；中途失败目标保持原样、临时文件清理（§五.5）；
+   - 幂等：状态已是结案 → 零写入（§三-A E3 / §三-B R2）；
+   - SL 行拒绝：策略线任务表由守门人维护，骨架不写回（§一.3 / §三-B R4）；
+-  - 台账永不写：本模块不构造台账路径；误指台账由 _guard 拒绝并留痕（R3）；
++  - 台账永不写：本模块不构造台账路径；误指台账由 `safeio.guard_write()` 白名单拒绝并留痕（DS-DEV-329 路由加固，O4 闭环）；
++  - 原子写路由 `guard_write`：`_atomic_write` 调 `safeio.guard_write(str(path), op="write", content=content)`，白名单文件名 + 内容变换双重校验 + fail-closed（DS-DEV-329）；
+   - 平台无关：仅标准库，无平台专名 / 绝对路径 / subprocess（03 §八 约束 1）。
+ 
+ 失败一律抛 WriteBackError，调用方必须非零退出 + hold/告警，不得静默返回 0。
+@@ -20,6 +21,7 @@ from __future__ import annotations
+ import json
+ import os
+ import re
++import safeio
+ import tempfile
+ from datetime import datetime, timezone
+ from pathlib import Path
+@@ -40,30 +42,13 @@ def now_iso() -> str:
+     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+ 
+ 
+-def _violation(target: Path, reason: str) -> None:
+-    """拒绝留痕（与 safeio 同格式落 state/violations.jsonl，拒而不静默）。"""
+-    rec = {"at": now_iso(), "who": "orchestrator/v1/writeback", "op": "writeback",
+-           "target": str(target), "guard": reason}
+-    log = V1_ROOT / "state" / "violations.jsonl"
+-    log.parent.mkdir(parents=True, exist_ok=True)
+-    with log.open("a", encoding="utf-8") as fh:
+-        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+-
+-
+-def _guard(target: Path) -> None:
+-    """写目标守卫：DONE_* / 台账名一律拒并留痕；其余由调用方路径派生负责。"""
+-    name = target.name
+-    if name.startswith("DONE_"):
+-        _violation(target, "DONE_* 骨架禁写（DS-DEV-052 §一.1）")
+-        raise WriteBackError(f"⛔ DONE_* 禁写：{target}")
+-    if name == "05-台账.md":
+-        _violation(target, "权威文件禁写（台账永不由骨架写，05 §三 第 4 条）")
+-        raise WriteBackError(f"⛔ 台账禁写：{target}")
+-
+-
+ def _atomic_write(path: Path, content: str) -> None:
+-    """临时文件 + os.replace 原子替换；中途失败目标保持原样、临时文件清理（R5）。"""
+-    _guard(path)
++    """临时文件 + os.replace 原子替换；中途失败目标保持原样、临时文件清理（R5）。
++
++    路由 `safeio.guard_write()`（DS-DEV-329 O4 闭环）：白名单文件名 + 内容变换双重校验，
++    fail-closed——无 content / 越界路径 / 非白名单文件名一律 `SafeWriteError` 并留痕。
++    """
++    safeio.guard_write(str(path), op="write", content=content)
+     fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
+     tmp = Path(tmp_name)
+     try:

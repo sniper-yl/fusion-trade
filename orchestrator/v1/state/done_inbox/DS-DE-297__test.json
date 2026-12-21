@@ -1,0 +1,20 @@
+{
+  "task": "DS-DE-297",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-18T12:25:01Z",
+  "receipt_archived": "state/receipts/DONE_DS-DE-297.md",
+  "fm": {
+    "task_id": "DS-DE-297",
+    "role": "qa",
+    "stage": "check",
+    "line": "DS",
+    "index_row": "670",
+    "status": "delivered",
+    "r11": "applicable",
+    "report_md5": "0ef6a5b8cf2719e6746bc3c3ab9508a8",
+    "report_sha256": "4aacc341cd4548e1afe9d789817f0bed0c1ba4b6018e3234bce169757343491a",
+    "reviewer": "tester",
+    "review_date": "2026-12-18"
+  }
+}

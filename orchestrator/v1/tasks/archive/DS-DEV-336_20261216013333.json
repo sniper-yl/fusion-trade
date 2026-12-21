@@ -1,0 +1,117 @@
+{
+  "task_id": "DS-DEV-336",
+  "index_row": 661,
+  "role": "DEV",
+  "line": "DS",
+  "title": "投递失败兜底告警（连续N轮delivered失败→告警）",
+  "state": "pm-review",
+  "created_at": "2026-12-15T15:50:37Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-15T15:50:37Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-15T15:50:38Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-15T16:15:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-15T17:29:16Z",
+      "who": "pm",
+      "reason": "粗评 PASS：判据1~6全过、PM独立复跑38 passed、生产注入BOGUS session验证告警/幂等/清零闭环",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-15T17:29:33Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-15T23:05:45Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-15T23:06:48Z",
+      "who": "pm",
+      "reason": "结案放行：QA-312 PASS全量复跑一致，2新文件合入零主路径改动，定时挂接待观察期届满",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-15T23:06:48Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-15T23:26:51Z",
+      "who": "pm",
+      "reason": "QA-312 R11 PASS 六项闭环：全量 233 passed/90.81s 与 dev 逐字一致、幂等 run1→run2 实测、CLI 零引用、观察期四源 md5 未变、合入仅新增 2 文件对 334/335 零影响；粗评 PM-1402 PASS；dev 回边补齐 Evidence Matrix（07:11，207 行 7 列齐）；PM 结案放行，合入 delivery_watch.py + test_delivery_watch.py，定时挂接列观察期 12-22 届满后运维动作",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-15T23:30:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-15T23:48:04Z",
+      "who": "pm",
+      "reason": "close 闸门证据矩阵 E 项格式打回：闸门要求 E 项列单元格精确等于 E1..E5（re.fullmatch(E\\d+)），交付件写为「E1 判据检索」「E2-a 全量（第一次）」等带后缀格式，E1-E5 全部不匹配 → 打回 dev 修正：E 项列只保留精确 E1..E5，描述性文字移入「命令」或「输出摘要」列，修正后重新落 DONE 并保持其余内容不变",
+      "back_to": "dev"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-15T23:48:16Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-15T23:53:09Z",
+      "who": "pm",
+      "reason": "再次对齐打回：前次打回后 advance 索引对齐把状态机拉回 test-review（当时索引仍为复核通过），索引现已同步执行中，重新退回 dev 执行 E 项列格式修正（E 项须精确等于 E1..E5，描述移入命令/输出摘要列）",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-16T01:13:47Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-16T01:33:29Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件 E 项列已修正为精确 E1..E5（描述移入命令/输出摘要列），三必答在位；QA-312 R11 PASS 结论复用（格式修正不涉代码与判据）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-16T01:30:01Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1797349838.4118571,
+    "test": 1797355773.3227098,
+    "dev": 1797383569.2645588
+  },
+  "pm_step": "review"
+}

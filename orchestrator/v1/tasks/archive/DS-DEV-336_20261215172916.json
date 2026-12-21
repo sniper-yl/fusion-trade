@@ -1,0 +1,37 @@
+{
+  "task_id": "DS-DEV-336",
+  "index_row": 661,
+  "role": "DEV",
+  "line": "DS",
+  "title": "投递失败兜底告警（连续N轮delivered失败→告警）",
+  "state": "pm-review",
+  "created_at": "2026-12-15T15:50:37Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-15T15:50:37Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-15T15:50:38Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-15T16:15:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-15T17:25:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1797349838.4118571
+  },
+  "pm_step": "accept"
+}

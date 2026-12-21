@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-16T07:28:23Z",
+  "task": "DS-DEV-338",
+  "stage": "dev",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DEV-338.md",
+  "meta": {
+    "task_id": "DS-DEV-338",
+    "stage": "dev",
+    "role_dir": "dev",
+    "fm_role": "dev",
+    "fm": {
+      "task_id": "DS-DEV-338",
+      "role": "dev",
+      "stage": "dev",
+      "line": "DS",
+      "index_row": "663",
+      "status": "delivered",
+      "r11": "applicable",
+      "baseline": "02c4456",
+      "patch_md5": "88d4b3da084b2dc2a3091ebfd46b5229",
+      "patch_sha256": "34c930cf0a7ec00b656850e92dc27b9a1aee82b2936181791079a484328776a9",
+      "tests": "隔离 17 例 OK×3 + 全量 discover 224 例 OK（基线树 02c4456，未含 337 patch）"
+    },
+    "done_mtime": "2026-12-16T07:08:25Z"
+  }
+}

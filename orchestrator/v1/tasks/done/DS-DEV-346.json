@@ -1,0 +1,48 @@
+{
+  "task_id": "DS-DEV-346",
+  "index_row": 673,
+  "role": "DEV",
+  "line": "DS",
+  "title": "m6_e2e_drill explode --keep 首轮 rc=1 历史 flaky 修复",
+  "state": "done",
+  "created_at": "2026-12-20T06:20:41Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-20T06:20:41Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-20T06:20:48Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-20T12:15:02Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-20T13:50:02Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-21T02:15:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T06:10:27Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797747648.075264,
+    "dev": 1797769201.9001276
+  },
+  "pm_step": "accept"
+}

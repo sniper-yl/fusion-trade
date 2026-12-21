@@ -1,0 +1,56 @@
+{
+  "task_id": "DS-DEV-335",
+  "index_row": 660,
+  "role": "DEV",
+  "line": "DS",
+  "title": "subagent 唤醒方案验证 A3",
+  "state": "done",
+  "created_at": "2026-12-15T13:21:46Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-15T13:21:46Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-15T13:24:51Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-15T14:50:01Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-15T15:07:32Z",
+      "who": "pm",
+      "reason": "粗评 PASS：判据1~6全过、E7命门直证、-32010守卫、推荐保留334+可选混合；转待复核派R11 DS-QA-311",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-15T15:07:54Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-15T15:44:47Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T06:10:24Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797341091.722968,
+    "test": 1797347274.7899108
+  },
+  "pm_step": "review"
+}

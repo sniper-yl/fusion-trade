@@ -1,0 +1,48 @@
+{
+  "task_id": "DS-DEV-333",
+  "index_row": 658,
+  "role": "DEV",
+  "line": "DS",
+  "title": "历史遗留清理合成单（318文档更正+行数约束模板修订+C2/C3 E2E与审批补证）",
+  "state": "done",
+  "created_at": "2026-12-15T07:50:12Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-15T07:50:12Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-15T07:50:20Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-15T09:00:01Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-15T09:20:02Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-15T10:00:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T06:10:24Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797321020.698482,
+    "test": 1797326402.9031403
+  },
+  "pm_step": "accept"
+}

@@ -1,0 +1,90 @@
+{
+  "task_id": "DS-DEV-343",
+  "index_row": 669,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自动闭环投递全链路可靠性（完成契约 + 路由 + 重试/幂等）",
+  "state": "done",
+  "created_at": "2026-12-17T11:45:35Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-17T11:45:35Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-17T11:45:56Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-17T15:19:03Z"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-17T15:30:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-17T16:51:40Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-17T16:55:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-17T17:01:18Z",
+      "who": "pm",
+      "reason": "结案评审：§十③七项判据全过——patch git apply --numstat 实测 6 文件 +970/-29 与交付件必答二逐字一致、无 data/config/agents 越界；QA-320 R11 PASS（独立 worktree /tmp/qa320-wt @be206f2 亲跑，257 passed/6 ambient 零新增红）；完成契约 DONE 唯一判据落 wakeup.py:691、-32010 重投 + 发送端幂等已接线；three_read ok:True 三源一致。预取号 PM-1452 已被粗评占用，按 §十②漂移重算为 PM-1455",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-17T17:05:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-17T17:19:51Z",
+      "who": "pm",
+      "reason": "结案评审驳回：交付件证据矩阵表头仅2列（E 项/命令/输出摘要），缺产物路径/mtime/size/MD5四列，close 闸门机械校验拒绝；dev 须按模板补全矩阵后重新交付（打回回边表：结案评审驳回→test-review→dev→索引写回执行中）",
+      "back_to": "dev"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-17T17:20:01Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-17T18:34:08Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T06:10:26Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797507956.522521,
+    "test": 1797520802.7138004
+  },
+  "pm_step": null
+}

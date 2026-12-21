@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-DEV-345",
+  "index_row": 672,
+  "role": "DEV",
+  "line": "DS",
+  "title": "状态单一来源阶段1：骨架卡权威与写回补齐",
+  "state": "done",
+  "created_at": "2026-12-19T15:49:08Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-19T15:49:08Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-19T15:50:03Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-20T05:50:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T06:10:26Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797695403.758152
+  }
+}

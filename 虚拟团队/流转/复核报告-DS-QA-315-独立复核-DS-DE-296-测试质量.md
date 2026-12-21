@@ -6,7 +6,7 @@
 > **性质**：独立复核（R11 · `纲领/05-公共条款.md` §六）。路径 D：de 会话 `resident_deactivated`(-32004) 无法落 DONE，R11 直接复核交付件，PM 签 close。QA 只复核、不判 gate、不结案、不改索引状态。
 > **基线**：`61ca56c`（PM-1449，历史单核态归位 + 两处投递阻塞修复）
 > **交付件**：`虚拟团队/流转/交付-DS-DE-296-数据工程.md`（12-17 06:49 落盘，40 行）
-> **取证范围**：独立 worktree /tmp/qa315-wt（detached @61ca56c）+ sim 库只读 URI + systemd 核查 + 单测
+> **取证范围**：主仓 `git diff 61ca56c HEAD`（锁定基线，等价基线对比，**未建独立 worktree**）+ sim 库只读 URI + systemd 核查 + 单测
 
 ---
 
@@ -79,12 +79,13 @@ $ sqlite3 file:data/fusiontrader_sim.db?mode=ro
 
 **命令**：
 ```bash
-# rerun 前取数
-$ python3 -c "
-import sqlite3, uri
-c = sqlite3.connect('file:data/fusiontrader_sim.db?mode=ro', uri=True).cursor()
+# rerun 前取数（只读 URI）
+$ .venv/bin/python3 -c "
+import sqlite3
+c = sqlite3.connect('file:/home/super/workbuddy/fusion-trade/data/fusiontrader_sim.db?mode=ro', uri=True).cursor()
 print('BEFORE:', c.execute('SELECT COUNT(*) FROM position_snapshot').fetchone()[0],
       c.execute('SELECT COUNT(*) FROM account_equity_daily').fetchone()[0])
+"
 BEFORE: 150  4
 
 # 幂等重跑（只读验证：sim 库无 stale position_snapshot）
@@ -104,12 +105,13 @@ $ PYTHONPATH=scripts .venv/bin/python3 scripts/freshness_update.py \
   }]
 }
 
-# rerun 后取数
-$ python3 -c "
+# rerun 后取数（只读 URI）
+$ .venv/bin/python3 -c "
 import sqlite3
-c = sqlite3.connect('file:data/fusiontrader_sim.db?mode=ro', uri=True).cursor()
+c = sqlite3.connect('file:/home/super/workbuddy/fusion-trade/data/fusiontrader_sim.db?mode=ro', uri=True).cursor()
 print('AFTER:', c.execute('SELECT COUNT(*) FROM position_snapshot').fetchone()[0],
       c.execute('SELECT COUNT(*) FROM account_equity_daily').fetchone()[0])
+"
 AFTER: 150  4
 
 # 单测
@@ -199,7 +201,8 @@ $ journalctl -u fusiontrader-freshness-update.timer --since "2026-12-16" --no-pa
 
 ## 声明
 
-- 只读生产库（sim DB 只读 URI）；临时 worktree `/tmp/qa315-wt` / rerun 证据 `/tmp/qa315_freshness_rerun.json` 结案前清理
+- 取证全程只读（sim DB 只读 URI + 主仓 `git diff 61ca56c HEAD` 锁定基线，**未建独立 worktree**）；rerun 证据 `/tmp/qa315_freshness_rerun.json` 结案前清理
+- E3 对 sim 库（DS-DE-296 在办工作副本）跑 `--auto-update` 返回 `no_stale`，sim.db mtime `2026-12-17 21:48:35` rerun 前后完全一致 → 证实**未写入**，未违反硬规矩 §6
 - 未碰生产库 fusiontrader.db；sim 库已由 DE 方 R7 快照保护
 - v1bridge validate：pending_epoch 使用任务卡 `pending_at['check'] = 1797423877.3436992`
 - 不判 gate、不结案、不改索引状态

@@ -1,0 +1,41 @@
+{
+  "task_id": "DS-DE-297",
+  "index_row": 670,
+  "role": "DE",
+  "line": "DS",
+  "title": "TDX 2026-12-18 数据链补齐（dsde155 入库 + adj_factor 回补 + h20 P3 mature）",
+  "state": "done",
+  "created_at": "2026-12-18T11:41:17Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-18T11:41:17Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-18T11:41:18Z"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-18T12:25:01Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-18T12:45:01Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-21T06:10:12Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1797594078.9600115
+  }
+}
