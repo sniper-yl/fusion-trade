@@ -277,7 +277,93 @@ class ExplodingAdapter:
         return ProbeResult(status="unknown", detail="exploding")
 
 
-# ---------------------------------------------------------------- 演练器
+def _external_hb(rel: str) -> bool:
+    """E4 的「与本单无关的生产侧活写入」白名单（DS-DEV-346 第 3 版 · 返工）。
+
+    前两版问题：逐文件名枚举 → 每加一个生产侧活写点都要回头改本函数，
+    QA-324 独立复核实测 7 类漏网（watchdog/recon/bridge 心跳、hold/_resolved
+    翻滚、tasks/check 骨架态、adv_log/last_rc、archive 新增、zcode_app/host
+    树、history/alarm/wakeup/escalations）。
+
+    本版改用「语义类别 + 目录层级 + 命名模式」动态归类，不再逐文件枚举。
+    四类判定，优先级自顶向下（先命中的分支短路）：
+
+    类 A：目录层级整棵剔除
+      state/bridge/   heartbeat / watchdog_state / recon/
+      state/hold/     挂起卡片；hold/_resolved/ 已解决卡片归档
+      tasks/check/    骨架卡片态（await_done/wait）
+      tasks/done/     已结案归档
+      tasks/archive/  更早期归档
+    类 B：适配器活状态树 state/<host>/<role>/... （host 排除 bridge/hold/_orphaned）整棵剔除
+    类 C：crontab/守护进程自写（文件名模式）
+      advance_cron.log* / advance_cron.last_rc / heartbeat.json /
+      history.jsonl / wakeup.jsonl / alarm.jsonl / escalations.jsonl
+    类 D：守护心跳 status.json（任意层级）
+
+    三类绝不放宽（误放宽即掩盖真泄漏）：
+      1) tasks/inbox/*.json / sessions/*/PENDING_*.md / 派单/交付/flow/台账；
+      2) index.md / ledger.md / flow/ 流转链（authority 三读文件）；
+      3) deliver.jsonl / tasks/*/*.json（除 check/done/archive）。
+
+    命名约定：rel 是 REPO_ROOT 下相对路径（Posix 风格），传入前已
+    rstrip("/") 且替换了 Windows 反斜杠。
+    """
+    r = rel.replace("\\", "/").rstrip("/")
+
+    _TREE_PREFIXES = (
+        "orchestrator/v1/state/bridge/",
+        "orchestrator/v1/state/hold/",
+        # tasks/ 与 state/tasks/ 两种布局都要覆盖：HEAD 下真实路径是
+        # orchestrator/v1/tasks/check/...（inbox 与 pending 落点），
+        # 但历史归档树曾落在 state/tasks/...（见 hold/_resolved 与
+        # PM-1487 返工单 §二 #6），两种都整棵剔除。
+        "orchestrator/v1/tasks/check/",
+        "orchestrator/v1/tasks/done/",
+        "orchestrator/v1/tasks/archive/",
+        "orchestrator/v1/state/tasks/check/",
+        "orchestrator/v1/state/tasks/done/",
+        "orchestrator/v1/state/tasks/archive/",
+    )
+    if r.startswith(_TREE_PREFIXES):
+        return True
+
+    # 窄口径单文件族例外（返工单 §二 #7）：其它会话并发写入的流转
+    # 协调清单。仅此一个文件族（待转发清单*），不是整树放宽虚拟团队/；
+    # 虚拟团队/ 其余路径（台账/索引/交付/派单/复核/纲领）仍全部 FAIL
+    # （见 test_m6_346 B4 负向回归）。
+    if r.startswith("虚拟团队/流转/待转发清单"):
+        return True
+
+    # 适配器活状态树 state/<host>/<role>/... 整棵剔除
+    # 约定：adapter host 目录下直接存在 status.json（见 adapters/*.py 的
+    # HOST_ROOT_REL）。不在代码里硬编码 host 名，避免 E3 命中平台专名；
+    # 未来新增 adapter 只要遵守 status.json 约定即自动适配。
+    # bridge/hold/_orphaned 三类由类 A 与类 C 统一处理，这里不再单独放行。
+    if r.startswith("orchestrator/v1/state/"):
+        parts = r.split("/")
+        if len(parts) >= 4:
+            host = parts[3]
+            if host not in ("bridge", "hold", "_orphaned"):
+                host_dir = V1_ROOT / "state" / host
+                if host_dir.is_dir() and any(host_dir.rglob("status.json")):
+                    return True
+
+    # crontab/守护进程自写（文件名模式）
+    if r.startswith("orchestrator/v1/state/"):
+        fname = r.rsplit("/", 1)[-1]
+        if (fname.startswith("advance_cron.log")
+                or fname.startswith("advance_cron.last_rc")
+                or fname.startswith("heartbeat.json")
+                or fname in ("history.jsonl", "wakeup.jsonl",
+                             "alarm.jsonl", "escalations.jsonl")):
+            return True
+
+    # 守护心跳 status.json（任意层级）
+    if r.endswith("/status.json") or r == "status.json":
+        return True
+
+    return False
+
 
 class Drill:
     """单次沙箱演练。全部写入 self.root（/tmp 临时目录），teardown 清理。"""
@@ -621,12 +707,13 @@ class Drill:
                           REPO_ROOT / "orchestrator" / "v1" / "state",
                           REPO_ROOT / "orchestrator" / "v1" / "tasks",
                           REPO_ROOT / "orchestrator" / "v1" / "sessions"])
-        # 常驻会话守护进程每数秒写 state/<宿主>/<角色>/status.json（heartbeat），
-        #   与本演练无关。主判据排除该目录，避免并发外部写入误报 E4；
-        #   原失败只显示 set 差集（[]）却隐藏哈希变化文件，此处一并显式报出。
-        def _external_hb(rel: str) -> bool:
-            return rel.startswith("orchestrator/v1/state/") and rel.endswith("/status.json")
-
+        # 常驻会话守护进程/活动会话持续写 state/<宿主>/<角色>/ 下的
+        # status.json 与 req/resp/events/host.log，宿主级还有 deliver/dedup 等；
+        # advance crontab 自己也在写 history/wakeup/alarm/advance_cron*。
+        # 这些写入均来自演练之外的进程（适配器在调用点取 safeio.V1_ROOT，
+        # 演练内写入落在沙箱 root），属既有误报类；主判据排除后才能让
+        # rc 不再随并发时序在 12/13 与 13/13 之间漂移。
+        # 原失败只显示 set 差集（[]）却隐藏哈希变化文件，此处一并显式报出。
         before = {k: v for k, v in self.before.items() if not _external_hb(k)}
         after_filtered = {k: v for k, v in after.items() if not _external_hb(k)}
         if before != after_filtered:
@@ -636,7 +723,10 @@ class Drill:
             return False, (f"实盘文件内容变化：新增/删除={changed[:8]} "
                            f"哈希变化={hash_changed[:8]}")
         after_changed = self._e4_changed()
-        new_changed = sorted(after_changed - self.e4_baseline)
+        # git 侧「新增变更」同样剔除生产侧活写入（DS-DEV-346）：否则演练窗口内
+        # 一次 crontab tick 让 clean 的 history.jsonl 变脏也会误判为本单污染。
+        new_changed = sorted(p for p in after_changed - self.e4_baseline
+                             if not _external_hb(p))
         if new_changed:
             return False, f"演练期间新增变更（非开工前已有）：{new_changed[:8]}"
         return True, "沙箱子目录 sha256 逐文件一致 + 变更集未超出开工前基线"
