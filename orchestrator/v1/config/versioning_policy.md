@@ -21,6 +21,8 @@
 | `orchestrator/v1/tasks/{done,rejected,check,archive}/*` | 任务卡与归档审计 |
 | `orchestrator/v1/state/{todo,hold}/`、`state/rejected_*.json` | 待办 / 挂起 / 拒绝态审计 |
 | `orchestrator/v1/state/bridge/recon/*.md` | 对账取证报告（PM 裁决） |
+| `orchestrator/v1/state/bridge/out/*.md` | 桥侧状态核查结论（PM-1508 补：桥 per-card 核查报告，低量非 tick churn，审计可追溯） |
+| `orchestrator/v1/config/versioning_policy.md` | 本文件自身（A/B/C 边界唯一源，改动属审计，PM-1508 补） |
 | `orchestrator/v1/config/escalations.jsonl` | 升级审计 |
 
 ## 2. 类别 B — 加入 .gitignore（高频机器态 / 运行时缓存 / 可再生派生）
@@ -45,6 +47,8 @@ orchestrator/v1/state/oneshot/                # 一次性临时件
 ## 3. 类别 C — 已跟踪被改的 cron 态（提交）
 
 93 tasks/done 卡 + history/alarm/history_replay.jsonl + hold/_resolved 等 cron 写回的已跟踪文件：属协调线结案提交，用 `git add -u orchestrator/`，**禁 `git add .` / `git add -A`**。
+
+> PM-1508 补：`虚拟团队/流转/待转发清单.md`（`_pending_digest.py` 每 30min 自动生成刷新的摘要视图）亦属已跟踪 churn，归 C。
 
 ## 4. 归线纪律（AGENTS §八）
 
