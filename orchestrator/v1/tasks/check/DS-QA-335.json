@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-QA-335",
+  "index_row": 685,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-DEV-354 R11 独立复核（D-3 隔离 worktree + D-4 stage 比对）",
+  "state": "check",
+  "created_at": "2026-12-22T09:21:50Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T09:21:50Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T09:22:47Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-22T09:25:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1797931367.8578608
+  }
+}
