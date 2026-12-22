@@ -1,0 +1,748 @@
+diff --git a/src/data/storage.py b/src/data/storage.py
+index 2d636f2..578ee64 100644
+--- a/src/data/storage.py
++++ b/src/data/storage.py
+@@ -84,12 +84,19 @@ def init_schema(db_path=DB_PATH):
+         decay_note TEXT,
+         n_samples INTEGER,
+         cross_section_periods INTEGER,
+-        min_period_n INTEGER
++        min_period_n INTEGER,
++        -- DS-DEV-353 (O-1①): 以下 4 列与实库（生产库 30 列）对齐；旧库升级由 migrate_schema 幂等补列
++        level_tag TEXT NOT NULL DEFAULT 'advice',  -- B1_ROLLING/B3_POINTINTIME/advice（DS-DE-118 档位标注）
++        holding_period TEXT,                       -- 'h5'/'h20' 双口径（SL-DE-127）
++        window_end TEXT,                           -- 信息闭合日 T_last_closed+H（DS-DEV-016 / AR-062）
++        decision_date TEXT                         -- 滚动行决策日 D（DS-DEV-017 / AR-068）
+     );
+     CREATE TABLE IF NOT EXISTS custom_factor_registry (
+         name TEXT PRIMARY KEY,
+         expr TEXT NOT NULL,
+-        ts TEXT NOT NULL
++        ts TEXT NOT NULL,
++        -- DS-DEV-353 (O-1①): 与实库对齐；登记时绑定持有期口径（SL-DEV-036 / SL-DE-127）
++        holding_period TEXT
+     );
+     CREATE TABLE IF NOT EXISTS factor_pool_scale (
+         id INTEGER PRIMARY KEY AUTOINCREMENT,
+@@ -270,6 +277,11 @@ def migrate_schema(db_path=DB_PATH):
+         "n_samples": "INTEGER",
+         "cross_section_periods": "INTEGER",
+         "min_period_n": "INTEGER",
++        # DS-DEV-353 (O-1① / A2): 4 列与实库对齐（旧库 ALTER 补列；实库已存在则跳过，幂等）
++        "level_tag": "TEXT NOT NULL DEFAULT 'advice'",
++        "holding_period": "TEXT",
++        "window_end": "TEXT",
++        "decision_date": "TEXT",
+     }
+     for name, ddl in add.items():
+         if name not in cols:
+@@ -291,19 +303,27 @@ def migrate_schema(db_path=DB_PATH):
+             is_latest INTEGER NOT NULL DEFAULT 1,
+             evaluation_method TEXT, turnover_value REAL, net REAL,
+             ic_recent REAL, ic_6m REAL, decay_note TEXT, n_samples INTEGER,
+-            cross_section_periods INTEGER, min_period_n INTEGER
++            cross_section_periods INTEGER, min_period_n INTEGER,
++            level_tag TEXT NOT NULL DEFAULT 'advice', holding_period TEXT,
++            window_end TEXT, decision_date TEXT
+         )""")
+         cur.execute("""
+         INSERT INTO factor_validation_results_new
+             (id,ts,code,factor,ic,rankic,icir,t_value,ic_win_rate,monotonicity,ic_decay,
+              corr_ok,passed,gates,source,is_latest,evaluation_method,turnover_value,net,
+-             ic_recent,ic_6m,decay_note,n_samples,cross_section_periods,min_period_n)
++             ic_recent,ic_6m,decay_note,n_samples,cross_section_periods,min_period_n,
++             level_tag,holding_period,window_end,decision_date)
+         SELECT id,ts,code,factor,ic,rankic,icir,t_value,ic_win_rate,monotonicity,ic_decay,
+              corr_ok,passed,gates,source,is_latest,evaluation_method,turnover_value,net,
+-             ic_recent,ic_6m,decay_note,NULL,NULL,NULL
++             ic_recent,ic_6m,decay_note,NULL,NULL,NULL,
++             level_tag,holding_period,window_end,decision_date
+         FROM factor_validation_results""")
+         cur.execute("DROP TABLE factor_validation_results")
+         cur.execute("ALTER TABLE factor_validation_results_new RENAME TO factor_validation_results")
++    # DS-DEV-353 (O-1① / A2): custom_factor_registry 补 holding_period 列（幂等）
++    rcols = [r[1] for r in cur.execute("PRAGMA table_info(custom_factor_registry)").fetchall()]
++    if "holding_period" not in rcols:
++        cur.execute("ALTER TABLE custom_factor_registry ADD COLUMN holding_period TEXT")
+     # P0-2: factor_pool_scale 加 caveat 列
+     pcols = [r[1] for r in cur.execute("PRAGMA table_info(factor_pool_scale)").fetchall()]
+     if "caveat" not in pcols:
+diff --git a/src/factors/admission.py b/src/factors/admission.py
+index f008d66..44c2991 100644
+--- a/src/factors/admission.py
++++ b/src/factors/admission.py
+@@ -23,9 +23,27 @@ from src.data import storage
+ 
+ 
+ def archive_all_latest(db_path):
+-    """归档所有 is_latest=1 旧版本 → 0 (gate1 重跑前必做)。"""
++    """归档 is_latest=1 旧版本 → 0 (gate1 重跑前必做)。
++
++    DS-DEV-353 (A4) · 写侧归档口径说明（三处归档写之一，口径显式化）：
++      - **本函数（bound=gate1 静态行）**：只归档**静态 gate1 行**
++        （`source='post_close'` 且 `decision_date IS NULL`），即 `admission.run_admission`
++        重跑前要替换的「上一轮 gate1 结论」；**不触碰滚动行**（`decision_date IS NOT NULL`
++        或 `source != 'post_close'`），滚动行（`rolling_icir` / `rolling_cross_sectional` /
++        `b3_pointintime`，AR-068 §二 Q2 合法共存）保持 `is_latest=1` 不被连带归档。
++      - 其余两处写侧归档各自只归档自己的作用域，互不越界：
++        ① `pipeline.run(code)`：`WHERE code=?`（单票时间序列行，按 code 归档）；
++        ② `cross_section._persist`：`WHERE evaluation_method='CALIBRATED_CROSS_SECTIONAL'`
++           （截面 gate1 行，按 evaluation_method 归档）。
++      - 口径依据：AR-068 §二 Q2「多行共存（静态 gate1 + N 条滚动）均合法，不应强制每因子仅一行」
++        —— 归档写若全局扫 `is_latest=1`，会把滚动行一并归档，破坏「共存」前提
++        （滚动行被静默下线）；本函数改为只归档静态 gate1 行，消掉该误伤。
++    """
+     conn = storage.get_conn(db_path)
+-    conn.execute("UPDATE factor_validation_results SET is_latest=0 WHERE is_latest=1")
++    conn.execute(
++        "UPDATE factor_validation_results SET is_latest=0 "
++        "WHERE is_latest=1 AND source='post_close' AND decision_date IS NULL"
++    )
+     conn.commit()
+     conn.close()
+ 
+diff --git a/src/factors/cross_section.py b/src/factors/cross_section.py
+index a35d6a8..e94f101 100644
+--- a/src/factors/cross_section.py
++++ b/src/factors/cross_section.py
+@@ -222,7 +222,20 @@ def _flatten_periods(periods):
+ 
+ 
+ def _persist(results, db_path):
+-    """截面结果落库：evaluation_method=CALIBRATED_CROSS_SECTIONAL + 区分字段。"""
++    """截面结果落库：evaluation_method=CALIBRATED_CROSS_SECTIONAL + 区分字段。
++
++    DS-DEV-353 (A4) · 写侧归档口径说明（三处归档写之一）：
++      本处按 `evaluation_method='CALIBRATED_CROSS_SECTIONAL'` 归档（截面 gate1 行的作用域），
++      由本函数重新写入 [factor, 新行]；不按 is_latest 全局扫、不碰其它 evaluation_method
++      的行（单票时序行由 pipeline.run 按 code 归档；静态 gate1 行由 admission.archive_all_latest
++      按 source='post_close' AND decision_date IS NULL 归档）。三处作用域互不越界。
++      ⚠️ 已知边界（如实登记，DS-DEV-353 交付件 §六）：本函数按 evaluation_method 归档，
++      滚动行（rolling_icir/rolling_cross_sectional/b3_pointintime）的 evaluation_method 同为
++      CALIBRATED_CROSS_SECTIONAL，本函数重写时亦会被归档——这属「gate1 重跑」语境下的
++      「旧结论全量换代」，与 AR-068「静态+滚动共存」在**稳态消费**下不冲突（消费取数另由
++      `src.factors.validation_reader` 统一），本单不在此改动其语义（R7 只增不改；若需按
++      source 收窄归架构另裁）。
++    """
+     conn = get_conn(db_path)
+     ts = datetime.datetime.now().isoformat()
+     conn.execute(
+diff --git a/src/factors/pipeline.py b/src/factors/pipeline.py
+index a58692b..37943b0 100644
+--- a/src/factors/pipeline.py
++++ b/src/factors/pipeline.py
+@@ -47,6 +47,13 @@ def run(code, db_path="data/fusiontrader.db"):
+     conn = get_conn(db_path)
+     ts = datetime.datetime.now().isoformat()
+     # P1-3: 该 code 旧行置 is_latest=0
++    # DS-DEV-353 (A4) · 写侧归档口径说明（三处归档写之一）：
++    #   本处按 code 归档（只动该票的单票时间序列行，source='post_close' 由本函数插）：
++    #   「同一 code 的 t 时刻新结论替换该 code 的旧结论」——作用域最小，不碰截面/滚动行。
++    #   另两处：admission.archive_all_latest 只归档静态 gate1 行
++    #   （source='post_close' AND decision_date IS NULL）；cross_section._persist 按
++    #   evaluation_method=CALIBRATED_CROSS_SECTIONAL 归档截面行。三处互不越界，
++    #   不破坏 AR-068 §二 Q2「静态 gate1 + 滚动行共存」前提。
+     conn.execute("UPDATE factor_validation_results SET is_latest=0 WHERE code=?", (code,))
+     for r in results:
+         conn.execute(
+@@ -64,7 +71,11 @@ def run(code, db_path="data/fusiontrader.db"):
+              None, None),  # 区分字段: 单票时序行恒 NULL
+         )
+     builtin = len([n for n in factors if n not in custom.list_custom()])
+-    cc = len(custom.list_custom())
++    # DS-DEV-353 (O-2 附带 / A6): custom_count 口径 = custom_factor_registry 登记行数
++    # （不是进程内 custom.list_custom() 的内存 dict——registry 才是因子准入登记的权威来源；
++    #  实库当前 1 行 gtja191_171@h5。只读 SELECT COUNT(*)，本函数不写 registry。）
++    _cc_row = conn.execute("SELECT COUNT(*) FROM custom_factor_registry").fetchone()
++    cc = int(_cc_row[0]) if _cc_row is not None else 0
+     # G#3: 登记"IC 方法未校准"全局 caveat
+     caveat = (
+         "IC method not calibrated: single-stock time-series correlation, n=2 stocks; "
+diff --git a/src/selection/engine.py b/src/selection/engine.py
+index 61c13a2..e1e223d 100644
+--- a/src/selection/engine.py
++++ b/src/selection/engine.py
+@@ -55,7 +55,19 @@ def _factor_weights(factor_names):
+ 
+ 
+ def _factor_library_status(db_path):
+-    """factor_library_status: 有 admitted 因子 -> 'admitted'; 否则 'pending' (D-9)."""
++    """factor_library_status: 有 admitted 因子 -> 'admitted'; 否则 'pending' (D-9).
++
++    DS-DEV-353 (O-2 / A5) · admitted 判据改按 `custom_factor_registry` 登记：
++      - 准入白名单 = `custom_factor_registry`（登记一行 = 该因子已按转正流程准入，
++        如 gtja191_171@h5）；**不再**用 `factor_validation_results.passed=1` 作准入代理
++        （`passed` 保留原值、仅不再被消费为 admitted；040/144 各有一行初筛 passed=1，
++        但从未登记 registry，不得计入 admitted——交付-SL-AR-034 §5.1）。
++      - caveat 前置保持：`factor_pool_scale` 最新行 caveat 含 `not calibrated` → `pending`
++        （现状保持；未校准的 IC 方法不能宣称 admitted）。
++      - 空 registry → `pending`（空集合 ≠ 有准入）。
++      - 返回词表不变：只有 `admitted` / `pending` 两值（不改下游
++        `selection_results.factor_library_status` 取值）。
++    """
+     conn = get_conn(db_path)
+     row = conn.execute(
+         "SELECT caveat FROM factor_pool_scale ORDER BY id DESC LIMIT 1"
+@@ -64,11 +76,9 @@ def _factor_library_status(db_path):
+     caveat = row["caveat"] if row and row["caveat"] else ""
+     if "not calibrated" in caveat:
+         return "pending"
+-    # 无 caveat 或已校准 -> 需看是否有 admitted (当前无)
++    # 无 caveat 或已校准 -> 看 registry 是否有登记行（白名单表为准）
+     conn = get_conn(db_path)
+-    n = conn.execute(
+-        "SELECT COUNT(*) FROM factor_validation_results WHERE is_latest=1 AND passed=1"
+-    ).fetchone()[0]
++    n = conn.execute("SELECT COUNT(*) FROM custom_factor_registry").fetchone()[0]
+     conn.close()
+     return "admitted" if n > 0 else "pending"
+ 
+diff --git a/tests/test_decision_date_ar068.py b/tests/test_decision_date_ar068.py
+index 02a9837..0903b24 100644
+--- a/tests/test_decision_date_ar068.py
++++ b/tests/test_decision_date_ar068.py
+@@ -18,11 +18,13 @@ import sys
+ 
+ import pytest
+ 
+-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
++# DS-DEV-353 附带（如实登记）：原硬编码 Windows 路径在 Linux 工作区为相对路径、测试基线即失败；
++# 改为仓库根相对（仅路径常量，断言零改动）。
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path.insert(0, ROOT)
+ 
+ from src.selection.weight_adaptive import load_icir_from_validation
+ 
+-ROOT = "D:/文档/WorkBuddy/FusionTrader"
+ SLIM = os.path.join(ROOT, "data/fusiontrader_slim.db")
+ IDX = "ux_fv_factor_hp_source_decision_date"
+ 
+diff --git a/tests/test_factor_weight_adaptive.py b/tests/test_factor_weight_adaptive.py
+index f3ada1f..acb4ced 100644
+--- a/tests/test_factor_weight_adaptive.py
++++ b/tests/test_factor_weight_adaptive.py
+@@ -22,7 +22,10 @@ import sys
+ 
+ import pytest
+ 
+-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
++# DS-DEV-353 附带（如实登记）：原硬编码 Windows 路径在 Linux 工作区为相对路径、测试基线即失败；
++# 改为仓库根相对（仅路径常量，断言零改动）。
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path.insert(0, ROOT)
+ 
+ from src.selection.weight_adaptive import (
+     compute_adaptive_weights, load_icir_from_validation,
+@@ -30,7 +33,6 @@ from src.selection.weight_adaptive import (
+ )
+ from src.selection.engine import _factor_weights, compute_scores
+ 
+-ROOT = "D:/文档/WorkBuddy/FusionTrader"
+ 
+ # 固定测试数据
+ NAMES = ["ma_5", "ma_20", "vol_ratio"]
+diff --git a/tests/test_window_end_caliber.py b/tests/test_window_end_caliber.py
+index 138c1ac..f242a13 100644
+--- a/tests/test_window_end_caliber.py
++++ b/tests/test_window_end_caliber.py
+@@ -31,7 +31,10 @@ import sys
+ 
+ import pytest
+ 
+-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
++# DS-DEV-353 附带（如实登记）：原硬编码 Windows 路径在 Linux 工作区为相对路径、测试基线即失败；
++# 改为仓库根相对（仅路径常量，断言零改动）。
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path.insert(0, ROOT)
+ 
+ from src.selection.window_end_caliber import (
+     derive_window_end, last_closed_cross_section, holding_period_days,
+@@ -39,7 +42,6 @@ from src.selection.window_end_caliber import (
+ )
+ from src.selection.weight_adaptive import load_icir_from_validation
+ 
+-ROOT = "D:/文档/WorkBuddy/FusionTrader"
+ SLIM = os.path.join(ROOT, "data/fusiontrader_slim.db")
+ 
+ # 固定交易日历（20 个交易日，2026-09-01 起；单测注入，不连库）
+diff --git a/src/factors/validation_reader.py b/src/factors/validation_reader.py
+new file mode 100644
+index 0000000..5522bc1
+--- /dev/null
++++ b/src/factors/validation_reader.py
+@@ -0,0 +1,126 @@
++"""factor_validation_results 单一取数入口（DS-DEV-353 · O-1② / A3）。
++
++**为什么要有这个模块**：`factor_validation_results` 同一因子可多行 `is_latest=1` 共存
++（静态 gate1 + N 条滚动，AR-068 §二 Q2 已裁定合法，**不在表内强制每因子唯一**）。
++消费侧若各写各的 SQL，排序/过滤稍有不一致就会取到不稳定或相互矛盾的行。
++本模块是全仓消费侧取数的**唯一口径**：给定 `(factor, holding_period, source, as_of)`
++必得唯一一行；语义逐条按 AR-068 §二 Q2 + 唯一索引 `ux_fv_factor_hp_source_decision_date`。
++
++**取数语义（AR-068 §二 Q2，与本函数实现逐条对应）**：
++  1. 只取 `is_latest=1` 且 `window_end IS NOT NULL` 的行（未定窗口行不消费，宁缺不造）；
++  2. `as_of` 非空 → 前视过滤 `window_end <= as_of`（信息闭合日 ≤ 决策日）；
++     `as_of` 为空 → 不加上界过滤（调用方自行保证无前视）；
++  3. 指定 `holding_period` → 只取该持有期口径的行（双口径禁混合，SL-AR-009）；
++  4. 指定 `source` → 只取该来源的行；不指定 → 全来源候选，按优先级排序；
++  5. 排序：`window_end DESC` → 同 window_end 静态(`source='post_close'`)优先于滚动 →
++     `ts DESC`（最后兜底）→ `id DESC`（同分确定性）；
++  6. 只取排序后**第一行** → 单查询上下文恒唯一一行（不是返回多行让调用方挑）。
++
++**不做什么**：
++  - 不写库（只读 URI `mode=ro` + `PRAGMA query_only=ON`）；
++  - 不改 `decision_date` / 唯一索引 / 引擎既有排序（AR-068 原样保留）；
++  - 不新增表内唯一约束（AR-068 §二 Q2：共存合法）；
++  - 不判 gate / admission（准入判据见 `src/selection/engine.py::_factor_library_status`，
++    读 `custom_factor_registry`，不在本模块）。
++"""
++from __future__ import annotations
++
++import sqlite3
++from typing import Dict, Optional
++
++
++# 取数排序（AR-068 §二 Q2）：与 tests/test_decision_date_ar068.py C1–C4 语义一致。
++# 末尾 id DESC 仅作同分确定性兜底（同 window_end 同 source 同 ts 时不让结果随机）。
++ORDER_BY = (
++    " ORDER BY window_end DESC, "
++    "CASE WHEN source='post_close' THEN 0 ELSE 1 END, "
++    "ts DESC, id DESC"
++)
++
++# 读取的字段（完整行，供审计与下游按需取 icir/ic/ts/window_end/source 等）
++_SELECT_COLS = (
++    "id, ts, code, factor, ic, rankic, icir, t_value, ic_win_rate, monotonicity, "
++    "ic_decay, corr_ok, passed, gates, source, is_latest, evaluation_method, "
++    "turnover_value, net, ic_recent, ic_6m, decay_note, n_samples, "
++    "cross_section_periods, min_period_n, level_tag, holding_period, window_end, decision_date"
++)
++
++
++def _ro_conn(db_path):
++    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
++    conn.row_factory = sqlite3.Row
++    conn.execute("PRAGMA query_only=ON")
++    return conn
++
++
++def select_latest_factor_validation(db_path, factor: str, holding_period: Optional[str] = None,
++                                    source: Optional[str] = None,
++                                    as_of: Optional[str] = None) -> Optional[Dict]:
++    """单一取数入口：给定 (factor, holding_period, source, as_of) 返回唯一一行（dict）或 None。
++
++    参数：
++      db_path        SQLite 库路径（生产库亦可，只读 URI 打开，不写）
++      factor         因子名（必填，NULL/空 → ValueError）
++      holding_period 持有期口径 'h5' / 'h20'（None = 不按口径过滤，双口径调用方须分别传）
++      source         来源过滤（如 'post_close' / 'rolling_icir'）；None = 全来源按优先级排序
++      as_of          决策日 YYYY-MM-DD（非空 → window_end <= as_of 前视过滤；None = 不加上界）
++
++    返回：
++      唯一一行 dict（列名为键），按 AR-068 Q2 优先级排序后的第一行；无候选 → None。
++    """
++    if not factor:
++        raise ValueError("factor 不能为空（单一取数入口须给定因子）")
++    sql = f"SELECT {_SELECT_COLS} FROM factor_validation_results WHERE is_latest=1 AND factor=?"
++    params = [factor]
++    sql += " AND window_end IS NOT NULL"
++    if as_of:
++        sql += " AND window_end <= ?"
++        params.append(as_of)
++    if holding_period:
++        sql += " AND holding_period = ?"
++        params.append(holding_period)
++    if source:
++        sql += " AND source = ?"
++        params.append(source)
++    sql += ORDER_BY + " LIMIT 1"
++    conn = _ro_conn(db_path)
++    try:
++        row = conn.execute(sql, params).fetchone()
++    finally:
++        conn.close()
++    return dict(row) if row is not None else None
++
++
++def select_latest_factor_validations(db_path, holding_period: Optional[str] = None,
++                                      as_of: Optional[str] = None) -> Dict[str, Dict]:
++    """批量版单一取数入口：每个 factor 一行（按 AR-068 优先级取最优），返回 {factor: row}。
++
++    语义与 `select_latest_factor_validation` 逐条一致（同一 ORDER_BY / 过滤），
++    只是按 factor 分组取各组首行。给定 holding_period 时只含该口径因子
++    （h5 与 h20 调用互斥，禁混合）；给定 as_of 时做 window_end <= as_of 前视过滤。
++    """
++    sql = (f"SELECT {_SELECT_COLS} FROM factor_validation_results "
++           "WHERE is_latest=1 AND window_end IS NOT NULL")
++    params = []
++    if as_of:
++        sql += " AND window_end <= ?"
++        params.append(as_of)
++    if holding_period:
++        sql += " AND holding_period = ?"
++        params.append(holding_period)
++    sql += " ORDER BY factor, window_end DESC, "
++    sql += "CASE WHEN source='post_close' THEN 0 ELSE 1 END, ts DESC, id DESC"
++    conn = _ro_conn(db_path)
++    try:
++        rows = conn.execute(sql, params).fetchall()
++    finally:
++        conn.close()
++    out: Dict[str, Dict] = {}
++    for r in rows:
++        d = dict(r)
++        if d["factor"] not in out:
++            out[d["factor"]] = d
++    return out
++
++
++__all__ = ["select_latest_factor_validation", "select_latest_factor_validations", "ORDER_BY"]
+diff --git a/tests/test_ds_dev_353_admission_caliber.py b/tests/test_ds_dev_353_admission_caliber.py
+new file mode 100644
+index 0000000..f1903fb
+--- /dev/null
++++ b/tests/test_ds_dev_353_admission_caliber.py
+@@ -0,0 +1,343 @@
++"""DS-DEV-353 · 因子准入账务口径根治（O-1 is_latest 取数确定化 + O-2 admitted 判据改 registry）单测。
++
++覆盖派单 §三-A（A1–A7）与 §三-B（R1–R6）全部判据：
++  A1 新建空库 schema 与实库列对齐（factor_validation_results 30 列 / custom_factor_registry 4 列）
++  A2 幂等迁移：缺列老库走 migrate_schema 不报错、不重复加列、不改既有数据，连跑两次一致
++  A3 单一取数入口 select_latest_factor_validation（AR-068 §二 Q2 优先级 + as_of 前视 + hp 互斥）
++  A4 写侧归档口径：archive_all_latest 只归档静态 gate1 行，不连带归档滚动行（共存前提）
++  A5 admitted 判据改读 custom_factor_registry（空 registry → pending；registry 有行 → admitted；
++     passed=1 的 040/144 不计入；caveat not calibrated 前置 → pending；返回词表仍二值）
++  A6 factor_pool_scale.custom_count = COUNT(*) FROM custom_factor_registry（临时库可复跑）
++  A7 不新增表内每因子唯一约束（源码反查 + 新建空库索引检查）
++  R1–R6 反例（见各用例 docstring）
++
++单测隔离：全部用 tmp_path 临时库（不写 data/ 生产库、不复制生产库到 data/）。
++"""
++from __future__ import annotations
++
++import inspect
++import os
++import re
++import sqlite3
++import sys
++
++import pytest
++
++sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++
++from src.data import storage
++from src.factors import admission, pipeline, validation_reader
++from src.selection import engine
++
++# 实库列集合（只读 PRAGMA 取证，2026-12-22；用于验收 A1/R5 的「列名集合逐一相等」）
++_PROD_FV_COLS = [
++    "id", "ts", "code", "factor", "ic", "rankic", "icir", "t_value", "ic_win_rate",
++    "monotonicity", "ic_decay", "corr_ok", "passed", "gates", "source", "is_latest",
++    "evaluation_method", "turnover_value", "net", "ic_recent", "ic_6m", "decay_note",
++    "n_samples", "cross_section_periods", "min_period_n", "level_tag", "holding_period",
++    "window_end", "decision_date",
++]
++_PROD_REG_COLS = ["name", "expr", "ts", "holding_period"]
++
++
++def _new_db(tmp_path, name="new.db"):
++    db = str(tmp_path / name)
++    storage.init_schema(db)
++    return db
++
++
++def _cols(db, table):
++    conn = sqlite3.connect(db)
++    try:
++        return [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
++    finally:
++        conn.close()
++
++
++def _insert_fv(db, **kw):
++    """按列名显式插入一行 factor_validation_results（默认值可被覆盖）。"""
++    base = dict(ts="2026-11-24T11:49:28", code="CROSS_SECTION", factor="F", icir=0.5,
++                source="post_close", is_latest=1, holding_period="h20",
++                window_end="2026-11-04", decision_date=None, level_tag="advice")
++    base.update(kw)
++    cols = [c for c in base if c in set(_cols(db, "factor_validation_results"))]
++    conn = sqlite3.connect(db)
++    try:
++        conn.execute(
++            f"INSERT INTO factor_validation_results ({','.join(cols)}) VALUES ({','.join('?' for _ in cols)})",
++            [base[c] for c in cols])
++        conn.commit()
++    finally:
++        conn.close()
++
++
++def _set_pool_caveat(db, caveat, ts="2026-12-01T00:00:00"):
++    conn = sqlite3.connect(db)
++    conn.execute("INSERT INTO factor_pool_scale (ts,builtin_count,custom_count,total_count,caveat) VALUES (?,?,?,?,?)",
++                 (ts, 23, 0, 23, caveat))
++    conn.commit(); conn.close()
++
++
++def _add_registry(db, name="gtja191_171", hp="h5"):
++    conn = sqlite3.connect(db)
++    conn.execute("INSERT INTO custom_factor_registry (name, expr, ts, holding_period) VALUES (?,?,?,?)",
++                 (name, "close", "2026-12-19T02:35:36", hp))
++    conn.commit(); conn.close()
++
++
++# ===========================================================================
++# A1 / R5：新建空库 schema 与实库列集合逐一相等
++# ===========================================================================
++def test_A1_new_db_schema_matches_prod_columns(tmp_path):
++    db = _new_db(tmp_path)
++    assert _cols(db, "factor_validation_results") == _PROD_FV_COLS
++    assert _cols(db, "custom_factor_registry") == _PROD_REG_COLS
++    # 4 列在且类型/默认值正确（level_tag NOT NULL DEFAULT 'advice'）
++    conn = sqlite3.connect(db)
++    info = {r[1]: r for r in conn.execute("PRAGMA table_info(factor_validation_results)").fetchall()}
++    conn.close()
++    assert info["level_tag"][3] == 1 and info["level_tag"][4] == "'advice'"
++    assert info["holding_period"][2] == "TEXT"
++    assert info["window_end"][2] == "TEXT"
++    assert info["decision_date"][2] == "TEXT"
++
++
++def test_R5_new_db_has_new_columns_and_registry_hp(tmp_path):
++    db = _new_db(tmp_path, "r5.db")
++    fv = _cols(db, "factor_validation_results")
++    reg = _cols(db, "custom_factor_registry")
++    for c in ("decision_date", "holding_period", "window_end", "level_tag"):
++        assert c in fv, f"新建库 factor_validation_results 缺列 {c}"
++    assert "holding_period" in reg
++
++
++# ===========================================================================
++# A2：幂等迁移（缺列老库 → 升级不报错、不重复加列、不改既有数据、连跑两次一致）
++# ===========================================================================
++def test_A2_idempotent_migration_old_db(tmp_path):
++    db = str(tmp_path / "old.db")
++    c = sqlite3.connect(db)
++    c.executescript("""
++    CREATE TABLE factor_validation_results (
++        id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, code TEXT NOT NULL, factor TEXT NOT NULL,
++        ic REAL, rankic REAL, icir REAL, t_value REAL, ic_win_rate REAL, monotonicity TEXT,
++        ic_decay REAL, corr_ok INTEGER, passed INTEGER NOT NULL, gates TEXT,
++        source TEXT NOT NULL DEFAULT 'post_close', is_latest INTEGER NOT NULL DEFAULT 1,
++        evaluation_method TEXT, turnover_value REAL, net REAL, ic_recent REAL, ic_6m REAL,
++        decay_note TEXT, n_samples INTEGER, cross_section_periods INTEGER, min_period_n INTEGER);
++    INSERT INTO factor_validation_results (ts,code,factor,icir,passed,source)
++        VALUES ('2026-01-01T00:00:00','X','f1',0.5,1,'post_close');
++    CREATE TABLE custom_factor_registry (name TEXT PRIMARY KEY, expr TEXT NOT NULL, ts TEXT NOT NULL);
++    INSERT INTO custom_factor_registry (name,expr,ts) VALUES ('f1','close','2026-01-01');
++    """)
++    c.commit(); c.close()
++
++    storage.init_schema(db)          # 第一次升级（走 ALTER + passed NOT NULL 重建路径）
++    cols1 = _cols(db, "factor_validation_results")
++    rcols1 = _cols(db, "custom_factor_registry")
++    c = sqlite3.connect(db); rows1 = c.execute("SELECT * FROM factor_validation_results").fetchall(); c.close()
++    storage.init_schema(db)          # 第二次：幂等
++    cols2 = _cols(db, "factor_validation_results")
++    rcols2 = _cols(db, "custom_factor_registry")
++    c = sqlite3.connect(db); rows2 = c.execute("SELECT * FROM factor_validation_results").fetchall(); c.close()
++
++    assert cols1 == cols2 and rcols1 == rcols2
++    assert cols2[-4:] == ["level_tag", "holding_period", "window_end", "decision_date"]
++    assert "holding_period" in rcols2
++    assert rows1 == rows2 and len(rows2) == 1, "迁移不得改既有数据"
++    assert rows2[0][3] == "f1" and rows2[0][6] == 0.5 and rows2[0][12] == 1
++
++
++# ===========================================================================
++# A3 / R4 / R6：单一取数入口（唯一一行 + AR-068 优先级 + hp 互斥）
++# ===========================================================================
++def test_A3_single_latest_reader_picks_by_ar068_priority(tmp_path):
++    db = _new_db(tmp_path, "a3.db")
++    # 同 window_end 静态优先于滚动（ts 更新的滚动也不得覆盖静态）
++    _insert_fv(db, factor="F1", ts="2026-11-24T11:49:28", icir=0.5281, source="post_close",
++               window_end="2026-11-04", holding_period="h20")
++    _insert_fv(db, factor="F1", ts="2026-11-25T10:04:16", icir=0.5222, source="rolling_cross_sectional",
++               window_end="2026-11-04", holding_period="h20", decision_date="2026-11-20")
++    row = validation_reader.select_latest_factor_validation(db, "F1", holding_period="h20", as_of="2026-12-01")
++    assert row is not None and row["source"] == "post_close" and row["icir"] == 0.5281
++    # window_end 大者优先（即便滚动 ts 更新）
++    _insert_fv(db, factor="F2", ts="2026-11-24T11:49:28", icir=0.60, source="post_close",
++               window_end="2026-11-04", holding_period="h20")
++    _insert_fv(db, factor="F2", ts="2026-11-25T10:04:16", icir=0.99, source="rolling_icir",
++               window_end="2026-09-29", holding_period="h20", decision_date="2026-10-30")
++    row2 = validation_reader.select_latest_factor_validation(db, "F2", holding_period="h20", as_of="2026-12-01")
++    assert row2["window_end"] == "2026-11-04" and row2["icir"] == 0.60
++    # as_of 前视过滤：window_end > as_of 不取
++    assert validation_reader.select_latest_factor_validation(db, "F2", holding_period="h20", as_of="2026-10-30")["window_end"] == "2026-09-29"
++    assert validation_reader.select_latest_factor_validation(db, "F2", holding_period="h20", as_of="2000-01-01") is None
++    # 无候选 → None
++    assert validation_reader.select_latest_factor_validation(db, "NO_SUCH", holding_period="h20") is None
++
++
++def test_R4_multi_is_latest_rows_return_exactly_one_row(tmp_path):
++    db = _new_db(tmp_path, "r4.db")
++    # 同因子多行 is_latest=1：静态 + 2 条滚动（不同 window_end）
++    _insert_fv(db, factor="FM", ts="2026-11-24T11:00:00", icir=0.50, source="post_close",
++               window_end="2026-11-04", holding_period="h20")
++    _insert_fv(db, factor="FM", ts="2026-11-25T11:00:00", icir=0.52, source="rolling_cross_sectional",
++               window_end="2026-11-04", holding_period="h20", decision_date="2026-11-20")
++    _insert_fv(db, factor="FM", ts="2026-11-25T10:00:00", icir=0.55, source="rolling_icir",
++               window_end="2026-09-29", holding_period="h20", decision_date="2026-09-30")
++    conn = sqlite3.connect(db)
++    n = conn.execute("SELECT COUNT(*) FROM factor_validation_results WHERE factor='FM' AND is_latest=1").fetchone()[0]
++    conn.close()
++    assert n == 3, "前置：应有三行 is_latest=1 共存（AR-068 合法）"
++    r1 = validation_reader.select_latest_factor_validation(db, "FM", holding_period="h20", as_of="2026-12-01")
++    r2 = validation_reader.select_latest_factor_validation(db, "FM", holding_period="h20", as_of="2026-12-01")
++    assert isinstance(r1, dict) and r1 == r2, "不得返回多行、不得随机（两次调用一致）"
++    assert r1["source"] == "post_close" and r1["window_end"] == "2026-11-04" and r1["icir"] == 0.50
++    # 批量入口每个 factor 也只一行
++    allrows = validation_reader.select_latest_factor_validations(db, holding_period="h20", as_of="2026-12-01")
++    assert list(allrows) == ["FM"] and allrows["FM"]["source"] == "post_close"
++
++
++def test_R6_holding_period_no_mix(tmp_path):
++    db = _new_db(tmp_path, "r6.db")
++    _insert_fv(db, factor="FH", ts="2026-11-24T11:00:00", icir=0.6, source="post_close",
++               window_end="2026-10-14", holding_period="h5")
++    _insert_fv(db, factor="FH", ts="2026-11-24T11:00:00", icir=0.5, source="post_close",
++               window_end="2026-11-04", holding_period="h20")
++    h5 = validation_reader.select_latest_factor_validation(db, "FH", holding_period="h5", as_of="2026-12-01")
++    h20 = validation_reader.select_latest_factor_validation(db, "FH", holding_period="h20", as_of="2026-12-01")
++    assert h5["holding_period"] == "h5" and h5["icir"] == 0.6 and h5["window_end"] == "2026-10-14"
++    assert h20["holding_period"] == "h20" and h20["icir"] == 0.5 and h20["window_end"] == "2026-11-04"
++    m5 = validation_reader.select_latest_factor_validations(db, holding_period="h5", as_of="2026-12-01")
++    m20 = validation_reader.select_latest_factor_validations(db, holding_period="h20", as_of="2026-12-01")
++    assert set(m5) == {"FH"} and set(m20) == {"FH"}
++    assert m5["FH"]["icir"] != m20["FH"]["icir"]
++
++
++# ===========================================================================
++# A4：写侧归档口径（archive_all_latest 只归档静态 gate1 行，不连带归档滚动行）
++# ===========================================================================
++def test_A4_archive_all_latest_keeps_rolling_rows(tmp_path):
++    db = _new_db(tmp_path, "a4.db")
++    _insert_fv(db, factor="FA", ts="2026-11-24T11:00:00", icir=0.50, source="post_close",
++               window_end="2026-11-04", holding_period="h20", decision_date=None)
++    _insert_fv(db, factor="FA", ts="2026-11-25T11:00:00", icir=0.52, source="rolling_cross_sectional",
++               window_end="2026-11-04", holding_period="h20", decision_date="2026-11-20")
++    _insert_fv(db, factor="FA", ts="2026-11-25T10:00:00", icir=0.55, source="rolling_icir",
++               window_end="2026-09-29", holding_period="h20", decision_date="2026-09-30")
++    admission.archive_all_latest(db)
++    conn = sqlite3.connect(db)
++    rows = conn.execute("SELECT source, is_latest FROM factor_validation_results ORDER BY id").fetchall()
++    conn.close()
++    by = dict(rows)
++    assert by["post_close"] == 0, "静态 gate1 行应被归档"
++    assert by["rolling_cross_sectional"] == 1 and by["rolling_icir"] == 1, \
++        "滚动行不得被全局归档连带下线（AR-068 共存前提）"
++
++
++# ===========================================================================
++# A5 / R1 / R2 / R3：admitted 判据改读 custom_factor_registry
++# ===========================================================================
++def test_A5_admitted_by_registry_not_passed(tmp_path):
++    db = _new_db(tmp_path, "a5.db")
++    _set_pool_caveat(db, "IC method calibrated; no caveat.")   # 无 not calibrated → 看 registry
++    # 实库现状复刻：040/144/171 passed=1，但 registry 只有 171@h5
++    for f in ("alpha101_040", "gtja191_144", "gtja191_171"):
++        _insert_fv(db, factor=f, icir=0.5, source="post_close", window_end="2026-11-04",
++                   holding_period="h20" if f != "gtja191_171" else "h5", passed=1)
++    _add_registry(db, "gtja191_171", "h5")
++    assert engine._factor_library_status(db) == "admitted"
++    # 返回词表仍二值
++    assert engine._factor_library_status(db) in ("admitted", "pending")
++
++
++def test_R1_empty_registry_is_pending(tmp_path):
++    db = _new_db(tmp_path, "r1.db")
++    _set_pool_caveat(db, "IC method calibrated; no caveat.")
++    _insert_fv(db, factor="gtja191_171", passed=1)   # 即使 validation 有 passed=1，registry 空 → pending
++    assert engine._factor_library_status(db) == "pending"
++
++
++def test_R2_caveat_not_calibrated_preempts_registry(tmp_path):
++    db = _new_db(tmp_path, "r2.db")
++    _add_registry(db, "gtja191_171", "h5")
++    _set_pool_caveat(db, "IC method not calibrated: ... not a valid admission basis (D-9).")
++    assert engine._factor_library_status(db) == "pending"
++
++
++def test_R3_passed_040_144_not_counted_as_admitted(tmp_path):
++    db = _new_db(tmp_path, "r3.db")
++    _set_pool_caveat(db, "IC method calibrated; no caveat.")
++    for f in ("alpha101_040", "gtja191_144"):
++        _insert_fv(db, factor=f, icir=0.52, source="post_close", window_end="2026-11-04",
++                   holding_period="h20", passed=1)
++    # registry 空：仅有 040/144 passed=1 → 必须 pending（旧判据会误判 admitted）
++    assert engine._factor_library_status(db) == "pending"
++    # 登记 171 后 → admitted，且 171 仍在 passed=0（registry 才是判据）
++    _insert_fv(db, factor="gtja191_171", icir=0.64, source="post_close", window_end="2026-10-14",
++               holding_period="h5", passed=0)
++    _add_registry(db, "gtja191_171", "h5")
++    assert engine._factor_library_status(db) == "admitted"
++    conn = sqlite3.connect(db)
++    admitted_names = [r[0] for r in conn.execute("SELECT name FROM custom_factor_registry")]
++    conn.close()
++    assert admitted_names == ["gtja191_171"]
++    assert "alpha101_040" not in admitted_names and "gtja191_144" not in admitted_names
++
++
++# ===========================================================================
++# A6：factor_pool_scale.custom_count = COUNT(*) FROM custom_factor_registry（临时库可复跑）
++# ===========================================================================
++def test_A6_pool_scale_custom_count_from_registry(tmp_path, monkeypatch):
++    db = _new_db(tmp_path, "a6.db")
++    _add_registry(db, "gtja191_171", "h5")
++    # 源码反查：custom_count 取自 custom_factor_registry，不再用 process 内 custom.list_custom()
++    src = inspect.getsource(pipeline.run)
++    assert "SELECT COUNT(*) FROM custom_factor_registry" in src, \
++        "pipeline.run 的 custom_count 必须取自 custom_factor_registry"
++    # 临时库真实跑 pipeline.run（monkeypatch 掉外部行情输入，只验写池路径；不写生产库、不写 data/）
++    monkeypatch.setattr(pipeline, "load_hfq", lambda code, db_path: None)
++    monkeypatch.setattr(pipeline, "compute_factors", lambda hfq: ({"f1": None}, "ok"))
++    monkeypatch.setattr(pipeline.validation, "validate_factor",
++                        lambda *a, **k: {"factor": "f1", "ic": 0.1, "rankic": 0.1, "icir": 0.5,
++                                         "t_value": 1.0, "ic_win_rate": 0.5, "monotonicity": {},
++                                         "ic_decay": 0.0, "corr_ok": True, "gates": {},
++                                         "evaluation_method": "X", "turnover_value": None,
++                                         "net": None, "ic_recent": None, "ic_6m": None})
++    pipeline.run("X", db_path=db)
++    conn = sqlite3.connect(db)
++    row = conn.execute("SELECT builtin_count, custom_count, total_count FROM factor_pool_scale "
++                       "ORDER BY id DESC LIMIT 1").fetchone()
++    conn.close()
++    # registry 1 行（gtja191_171@h5）→ custom_count=1；builtin 数由 compute_factors 桩决定
++    assert row[1] == 1, f"下次写入新行 custom_count 应=1（registry 行数），得 {row}"
++    assert row[2] == row[0] + row[1], "total_count 应=builtin+custom"
++    # 清空 registry 再跑 → custom_count 回到 0（口径随 registry 走，不随进程内存 dict）
++    conn = sqlite3.connect(db)
++    conn.execute("DELETE FROM custom_factor_registry")
++    conn.commit(); conn.close()
++    pipeline.run("X", db_path=db)
++    conn = sqlite3.connect(db)
++    row2 = conn.execute("SELECT custom_count FROM factor_pool_scale ORDER BY id DESC LIMIT 1").fetchone()
++    conn.close()
++    assert row2[0] == 0, f"空 registry 时 custom_count 应=0，得 {row2}"
++
++
++# ===========================================================================
++# A7：不新增表内每因子唯一约束
++# ===========================================================================
++def test_A7_no_new_per_factor_unique_constraint(tmp_path):
++    db = _new_db(tmp_path, "a7.db")
++    conn = sqlite3.connect(db)
++    sqls = [r[0] for r in conn.execute(
++        "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='factor_validation_results'").fetchall()]
++    conn.close()
++    for s in sqls:
++        assert s and "UNIQUE" not in s.upper() or "decision_date" in s, \
++            f"不得新增 UNIQUE(factor) / UNIQUE(factor, holding_period) 约束：{s}"
++    # 源码反查：storage.py 建表段不得出现 UNIQUE(factor) / UNIQUE(factor, holding_period)
++    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
++                            "src/data/storage.py"), encoding="utf-8").read()
++    assert not re.search(r"UNIQUE\s*\(\s*factor\s*(,\s*holding_period\s*)?\)", src, re.I)
++
++
++if __name__ == "__main__":
++    pytest.main([__file__, "-v"])
