@@ -4950,3 +4950,16 @@
 {"at": "2026-12-22T07:05:02Z", "task": "DS-DEV-353", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 · PM-1512 · 2026-12-22 · 系统线 O-1/O-2 立项派发（DS-DEV-353）+ O-4 挂依赖不立单）"]}
 {"at": "2026-12-22T07:05:02Z", "task": "DS-DEV-354", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 · PM-1515 · 2026-12-22 · DS-DEV-354 立项派发（D-3 测试基础设施 + D-4 收取侧加固，合并 ）"]}
 {"at": "2026-12-22T07:05:02Z", "task": "DS-DEV-355", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 · PM-1517 · 2026-12-22 · DS-DEV-353/354 补建卡入管道（自流转点着）+ DS-DEV-355 派）"]}
+{"at": "2026-12-22T08:10:02Z", "task": "DS-DEV-353", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:10:03Z", "task": "DS-DEV-355", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:15:02Z", "task": "DS-DEV-353", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:15:02Z", "task": "DS-DEV-355", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:20:03Z", "task": "DS-DEV-353", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:20:04Z", "task": "DS-DEV-355", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:25:03Z", "task": "DS-DEV-353", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:25:03Z", "task": "DS-DEV-355", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:30:03Z", "task": "DS-DEV-355", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:35:03Z", "task": "DS-DEV-355", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2026-12-22T08:53:06Z", "task": "DS-DE-299", "reasons": ["turn.killed@check: 在途回合被打断，不计 delivered", "建议：核常驻宿主存活 / 重投 / 转文件队列（DS-DE-299）"]}
+{"at": "2026-12-22T09:04:12Z", "task": "DS-DE-299", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 · PM-1520 · 2026-12-22 · DS-DE-299 派单（O-4 审计链更正写库单 · 数据工程））"]}
+{"at": "2026-12-22T09:07:28Z", "task": "DS-DE-299", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}

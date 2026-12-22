@@ -8120,3 +8120,25 @@
 {"at": "2026-12-22T08:55:03Z", "task": "DS-DEV-353", "event": "hold_resolved"}
 {"at": "2026-12-22T08:55:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
 {"at": "2026-12-22T08:55:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T09:00:02Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T09:00:02Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T09:00:03Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T09:00:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T09:00:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T09:04:12Z", "task": "DS-DE-299", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 · PM-1520 · 2026-12-22 · DS-DE-299 派单（O-4 审计链更正写库单 · 数据工程））"]}
+{"at": "2026-12-22T09:05:02Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T09:05:02Z", "task": "DS-DE-299", "event": "sync_from_index[执行中]", "to": "dev"}
+{"at": "2026-12-22T09:05:02Z", "task": "DS-DE-299", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-22T09:05:02Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T09:05:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T09:05:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T09:05:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T09:07:28Z", "task": "DS-DE-299", "event": "hold", "kind": "index_regress", "reasons": ["索引态倒退：当前 dev（执行中）vs 索引「已派发」——视为漂移，停单"]}
+{"at": "2026-12-22T09:09:52Z", "task": "DS-DE-299", "event": "pm_rollback[投递落点受限·零真开工]", "to": "check", "who": "pm", "reason": "PM-1525：adapter 自起 headless app-server 承接且停滞（CPU 恒 00:04:16、idle_s 递增、零产物、用户 GUI 不可见），不构成开工；卡片退回 check 与索引「已派发」对齐"}
+{"at": "2026-12-22T09:09:52Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T09:10:01Z", "task": "DS-DE-299", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-22T09:10:02Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T09:10:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T09:10:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T09:10:02Z", "task": "DS-DEV-354", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-22T09:10:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}

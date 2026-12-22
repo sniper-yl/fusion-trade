@@ -2,7 +2,7 @@
 task_id: DS-DE-299
 stage: check
 role: de
-created_at: 2026-12-22T08:43:31Z
+created_at: 2026-12-22T09:10:01Z
 ---
 
 # 待执行：DS-DE-299（check，角色 de）
