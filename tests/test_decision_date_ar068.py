@@ -18,11 +18,13 @@ import sys
 
 import pytest
 
-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
+# DS-DEV-353 附带（如实登记）：原硬编码 Windows 路径在 Linux 工作区为相对路径、测试基线即失败；
+# 改为仓库根相对（仅路径常量，断言零改动）。
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
 from src.selection.weight_adaptive import load_icir_from_validation
 
-ROOT = "D:/文档/WorkBuddy/FusionTrader"
 SLIM = os.path.join(ROOT, "data/fusiontrader_slim.db")
 IDX = "ux_fv_factor_hp_source_decision_date"
 

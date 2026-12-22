@@ -222,7 +222,20 @@ def _flatten_periods(periods):
 
 
 def _persist(results, db_path):
-    """截面结果落库：evaluation_method=CALIBRATED_CROSS_SECTIONAL + 区分字段。"""
+    """截面结果落库：evaluation_method=CALIBRATED_CROSS_SECTIONAL + 区分字段。
+
+    DS-DEV-353 (A4) · 写侧归档口径说明（三处归档写之一）：
+      本处按 `evaluation_method='CALIBRATED_CROSS_SECTIONAL'` 归档（截面 gate1 行的作用域），
+      由本函数重新写入 [factor, 新行]；不按 is_latest 全局扫、不碰其它 evaluation_method
+      的行（单票时序行由 pipeline.run 按 code 归档；静态 gate1 行由 admission.archive_all_latest
+      按 source='post_close' AND decision_date IS NULL 归档）。三处作用域互不越界。
+      ⚠️ 已知边界（如实登记，DS-DEV-353 交付件 §六）：本函数按 evaluation_method 归档，
+      滚动行（rolling_icir/rolling_cross_sectional/b3_pointintime）的 evaluation_method 同为
+      CALIBRATED_CROSS_SECTIONAL，本函数重写时亦会被归档——这属「gate1 重跑」语境下的
+      「旧结论全量换代」，与 AR-068「静态+滚动共存」在**稳态消费**下不冲突（消费取数另由
+      `src.factors.validation_reader` 统一），本单不在此改动其语义（R7 只增不改；若需按
+      source 收窄归架构另裁）。
+    """
     conn = get_conn(db_path)
     ts = datetime.datetime.now().isoformat()
     conn.execute(

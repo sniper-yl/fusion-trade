@@ -55,7 +55,19 @@ def _factor_weights(factor_names):
 
 
 def _factor_library_status(db_path):
-    """factor_library_status: 有 admitted 因子 -> 'admitted'; 否则 'pending' (D-9)."""
+    """factor_library_status: 有 admitted 因子 -> 'admitted'; 否则 'pending' (D-9).
+
+    DS-DEV-353 (O-2 / A5) · admitted 判据改按 `custom_factor_registry` 登记：
+      - 准入白名单 = `custom_factor_registry`（登记一行 = 该因子已按转正流程准入，
+        如 gtja191_171@h5）；**不再**用 `factor_validation_results.passed=1` 作准入代理
+        （`passed` 保留原值、仅不再被消费为 admitted；040/144 各有一行初筛 passed=1，
+        但从未登记 registry，不得计入 admitted——交付-SL-AR-034 §5.1）。
+      - caveat 前置保持：`factor_pool_scale` 最新行 caveat 含 `not calibrated` → `pending`
+        （现状保持；未校准的 IC 方法不能宣称 admitted）。
+      - 空 registry → `pending`（空集合 ≠ 有准入）。
+      - 返回词表不变：只有 `admitted` / `pending` 两值（不改下游
+        `selection_results.factor_library_status` 取值）。
+    """
     conn = get_conn(db_path)
     row = conn.execute(
         "SELECT caveat FROM factor_pool_scale ORDER BY id DESC LIMIT 1"
@@ -64,11 +76,9 @@ def _factor_library_status(db_path):
     caveat = row["caveat"] if row and row["caveat"] else ""
     if "not calibrated" in caveat:
         return "pending"
-    # 无 caveat 或已校准 -> 需看是否有 admitted (当前无)
+    # 无 caveat 或已校准 -> 看 registry 是否有登记行（白名单表为准）
     conn = get_conn(db_path)
-    n = conn.execute(
-        "SELECT COUNT(*) FROM factor_validation_results WHERE is_latest=1 AND passed=1"
-    ).fetchone()[0]
+    n = conn.execute("SELECT COUNT(*) FROM custom_factor_registry").fetchone()[0]
     conn.close()
     return "admitted" if n > 0 else "pending"
 

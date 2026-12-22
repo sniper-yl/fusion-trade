@@ -23,9 +23,27 @@ from src.data import storage
 
 
 def archive_all_latest(db_path):
-    """归档所有 is_latest=1 旧版本 → 0 (gate1 重跑前必做)。"""
+    """归档 is_latest=1 旧版本 → 0 (gate1 重跑前必做)。
+
+    DS-DEV-353 (A4) · 写侧归档口径说明（三处归档写之一，口径显式化）：
+      - **本函数（bound=gate1 静态行）**：只归档**静态 gate1 行**
+        （`source='post_close'` 且 `decision_date IS NULL`），即 `admission.run_admission`
+        重跑前要替换的「上一轮 gate1 结论」；**不触碰滚动行**（`decision_date IS NOT NULL`
+        或 `source != 'post_close'`），滚动行（`rolling_icir` / `rolling_cross_sectional` /
+        `b3_pointintime`，AR-068 §二 Q2 合法共存）保持 `is_latest=1` 不被连带归档。
+      - 其余两处写侧归档各自只归档自己的作用域，互不越界：
+        ① `pipeline.run(code)`：`WHERE code=?`（单票时间序列行，按 code 归档）；
+        ② `cross_section._persist`：`WHERE evaluation_method='CALIBRATED_CROSS_SECTIONAL'`
+           （截面 gate1 行，按 evaluation_method 归档）。
+      - 口径依据：AR-068 §二 Q2「多行共存（静态 gate1 + N 条滚动）均合法，不应强制每因子仅一行」
+        —— 归档写若全局扫 `is_latest=1`，会把滚动行一并归档，破坏「共存」前提
+        （滚动行被静默下线）；本函数改为只归档静态 gate1 行，消掉该误伤。
+    """
     conn = storage.get_conn(db_path)
-    conn.execute("UPDATE factor_validation_results SET is_latest=0 WHERE is_latest=1")
+    conn.execute(
+        "UPDATE factor_validation_results SET is_latest=0 "
+        "WHERE is_latest=1 AND source='post_close' AND decision_date IS NULL"
+    )
     conn.commit()
     conn.close()
 

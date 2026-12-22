@@ -47,6 +47,13 @@ def run(code, db_path="data/fusiontrader.db"):
     conn = get_conn(db_path)
     ts = datetime.datetime.now().isoformat()
     # P1-3: 该 code 旧行置 is_latest=0
+    # DS-DEV-353 (A4) · 写侧归档口径说明（三处归档写之一）：
+    #   本处按 code 归档（只动该票的单票时间序列行，source='post_close' 由本函数插）：
+    #   「同一 code 的 t 时刻新结论替换该 code 的旧结论」——作用域最小，不碰截面/滚动行。
+    #   另两处：admission.archive_all_latest 只归档静态 gate1 行
+    #   （source='post_close' AND decision_date IS NULL）；cross_section._persist 按
+    #   evaluation_method=CALIBRATED_CROSS_SECTIONAL 归档截面行。三处互不越界，
+    #   不破坏 AR-068 §二 Q2「静态 gate1 + 滚动行共存」前提。
     conn.execute("UPDATE factor_validation_results SET is_latest=0 WHERE code=?", (code,))
     for r in results:
         conn.execute(
@@ -64,7 +71,11 @@ def run(code, db_path="data/fusiontrader.db"):
              None, None),  # 区分字段: 单票时序行恒 NULL
         )
     builtin = len([n for n in factors if n not in custom.list_custom()])
-    cc = len(custom.list_custom())
+    # DS-DEV-353 (O-2 附带 / A6): custom_count 口径 = custom_factor_registry 登记行数
+    # （不是进程内 custom.list_custom() 的内存 dict——registry 才是因子准入登记的权威来源；
+    #  实库当前 1 行 gtja191_171@h5。只读 SELECT COUNT(*)，本函数不写 registry。）
+    _cc_row = conn.execute("SELECT COUNT(*) FROM custom_factor_registry").fetchone()
+    cc = int(_cc_row[0]) if _cc_row is not None else 0
     # G#3: 登记"IC 方法未校准"全局 caveat
     caveat = (
         "IC method not calibrated: single-stock time-series correlation, n=2 stocks; "

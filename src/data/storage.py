@@ -84,12 +84,19 @@ def init_schema(db_path=DB_PATH):
         decay_note TEXT,
         n_samples INTEGER,
         cross_section_periods INTEGER,
-        min_period_n INTEGER
+        min_period_n INTEGER,
+        -- DS-DEV-353 (O-1①): 以下 4 列与实库（生产库 30 列）对齐；旧库升级由 migrate_schema 幂等补列
+        level_tag TEXT NOT NULL DEFAULT 'advice',  -- B1_ROLLING/B3_POINTINTIME/advice（DS-DE-118 档位标注）
+        holding_period TEXT,                       -- 'h5'/'h20' 双口径（SL-DE-127）
+        window_end TEXT,                           -- 信息闭合日 T_last_closed+H（DS-DEV-016 / AR-062）
+        decision_date TEXT                         -- 滚动行决策日 D（DS-DEV-017 / AR-068）
     );
     CREATE TABLE IF NOT EXISTS custom_factor_registry (
         name TEXT PRIMARY KEY,
         expr TEXT NOT NULL,
-        ts TEXT NOT NULL
+        ts TEXT NOT NULL,
+        -- DS-DEV-353 (O-1①): 与实库对齐；登记时绑定持有期口径（SL-DEV-036 / SL-DE-127）
+        holding_period TEXT
     );
     CREATE TABLE IF NOT EXISTS factor_pool_scale (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -270,6 +277,11 @@ def migrate_schema(db_path=DB_PATH):
         "n_samples": "INTEGER",
         "cross_section_periods": "INTEGER",
         "min_period_n": "INTEGER",
+        # DS-DEV-353 (O-1① / A2): 4 列与实库对齐（旧库 ALTER 补列；实库已存在则跳过，幂等）
+        "level_tag": "TEXT NOT NULL DEFAULT 'advice'",
+        "holding_period": "TEXT",
+        "window_end": "TEXT",
+        "decision_date": "TEXT",
     }
     for name, ddl in add.items():
         if name not in cols:
@@ -291,19 +303,27 @@ def migrate_schema(db_path=DB_PATH):
             is_latest INTEGER NOT NULL DEFAULT 1,
             evaluation_method TEXT, turnover_value REAL, net REAL,
             ic_recent REAL, ic_6m REAL, decay_note TEXT, n_samples INTEGER,
-            cross_section_periods INTEGER, min_period_n INTEGER
+            cross_section_periods INTEGER, min_period_n INTEGER,
+            level_tag TEXT NOT NULL DEFAULT 'advice', holding_period TEXT,
+            window_end TEXT, decision_date TEXT
         )""")
         cur.execute("""
         INSERT INTO factor_validation_results_new
             (id,ts,code,factor,ic,rankic,icir,t_value,ic_win_rate,monotonicity,ic_decay,
              corr_ok,passed,gates,source,is_latest,evaluation_method,turnover_value,net,
-             ic_recent,ic_6m,decay_note,n_samples,cross_section_periods,min_period_n)
+             ic_recent,ic_6m,decay_note,n_samples,cross_section_periods,min_period_n,
+             level_tag,holding_period,window_end,decision_date)
         SELECT id,ts,code,factor,ic,rankic,icir,t_value,ic_win_rate,monotonicity,ic_decay,
              corr_ok,passed,gates,source,is_latest,evaluation_method,turnover_value,net,
-             ic_recent,ic_6m,decay_note,NULL,NULL,NULL
+             ic_recent,ic_6m,decay_note,NULL,NULL,NULL,
+             level_tag,holding_period,window_end,decision_date
         FROM factor_validation_results""")
         cur.execute("DROP TABLE factor_validation_results")
         cur.execute("ALTER TABLE factor_validation_results_new RENAME TO factor_validation_results")
+    # DS-DEV-353 (O-1① / A2): custom_factor_registry 补 holding_period 列（幂等）
+    rcols = [r[1] for r in cur.execute("PRAGMA table_info(custom_factor_registry)").fetchall()]
+    if "holding_period" not in rcols:
+        cur.execute("ALTER TABLE custom_factor_registry ADD COLUMN holding_period TEXT")
     # P0-2: factor_pool_scale 加 caveat 列
     pcols = [r[1] for r in cur.execute("PRAGMA table_info(factor_pool_scale)").fetchall()]
     if "caveat" not in pcols:

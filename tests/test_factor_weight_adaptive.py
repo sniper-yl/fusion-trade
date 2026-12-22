@@ -22,7 +22,10 @@ import sys
 
 import pytest
 
-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
+# DS-DEV-353 附带（如实登记）：原硬编码 Windows 路径在 Linux 工作区为相对路径、测试基线即失败；
+# 改为仓库根相对（仅路径常量，断言零改动）。
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
 from src.selection.weight_adaptive import (
     compute_adaptive_weights, load_icir_from_validation,
@@ -30,7 +33,6 @@ from src.selection.weight_adaptive import (
 )
 from src.selection.engine import _factor_weights, compute_scores
 
-ROOT = "D:/文档/WorkBuddy/FusionTrader"
 
 # 固定测试数据
 NAMES = ["ma_5", "ma_20", "vol_ratio"]

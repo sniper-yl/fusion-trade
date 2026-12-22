@@ -31,7 +31,10 @@ import sys
 
 import pytest
 
-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
+# DS-DEV-353 附带（如实登记）：原硬编码 Windows 路径在 Linux 工作区为相对路径、测试基线即失败；
+# 改为仓库根相对（仅路径常量，断言零改动）。
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
 from src.selection.window_end_caliber import (
     derive_window_end, last_closed_cross_section, holding_period_days,
@@ -39,7 +42,6 @@ from src.selection.window_end_caliber import (
 )
 from src.selection.weight_adaptive import load_icir_from_validation
 
-ROOT = "D:/文档/WorkBuddy/FusionTrader"
 SLIM = os.path.join(ROOT, "data/fusiontrader_slim.db")
 
 # 固定交易日历（20 个交易日，2026-09-01 起；单测注入，不连库）
