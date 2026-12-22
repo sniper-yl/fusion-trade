@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-340（索引 #666）
 
-- 时间：2026-12-17T06:00:18Z｜类型：drift
+- 时间：2026-12-22T09:45:12Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1436 · 2026-12-17 · DS-DEV-340 复核通过（QA-317 复核 PASS））
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -23,59 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-340",
-    "rounds_mentioning": 8,
-    "evidence_level": 4,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1432",
-        "level": 1
-      },
-      {
-        "round": "回合 DEV-088 · 2026-12-17 · DS-DEV-340 交付 · wakeup 角色路由修复（按卡片 role 解析）",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1434 · 2026-12-17 · DS-DEV-340 PM 受理/粗评/派 R11（待复核）",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1435 · 2026-12-17 · DS-DEV-340 QA-317 结论收口（来源如实标注）",
-        "level": 4
-      },
-      {
-        "round": "回合 PM-1436 · 2026-12-17 · DS-DEV-340 复核通过（QA-317 复核 PASS）",
-        "level": 4
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1432",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 DEV-088 · 2026-12-17 · DS-DEV-340 交付 · wakeup 角色路由修复（按卡片 role 解析）",
-        "level": 2,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1434 · 2026-12-17 · DS-DEV-340 PM 受理/粗评/派 R11（待复核）",
-        "level": 3,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1435 · 2026-12-17 · DS-DEV-340 QA-317 结论收口（来源如实标注）",
-        "level": 4,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1436 · 2026-12-17 · DS-DEV-340 复核通过（QA-317 复核 PASS）",
-        "level": 4,
-        "rollback": false
-      }
-    ],
-    "peak_level": 4,
-    "last_judged_round": "回合 PM-1436 · 2026-12-17 · DS-DEV-340 复核通过（QA-317 复核 PASS）",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {

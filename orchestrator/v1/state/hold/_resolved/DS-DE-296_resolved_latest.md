@@ -1,10 +1,10 @@
 # HOLD：DS-DE-296（索引 #664）
 
-- 时间：2026-12-18T02:07:50Z｜类型：drift
+- 时间：2026-12-22T09:45:07Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-315 · 2026-12-18 · DS-QA-315 R11 独立复核 DS-DE-296（position_snapsho）
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -23,40 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DE-296",
-    "rounds_mentioning": 10,
-    "evidence_level": 4,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1426 · 2026-12-16 · DS-DE-296 派单（position_snapshot 定时刷新链路修复）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1427 · 2026-12-16 · DS-DE-296 自动化流转死锁修复（骨架重建 + stale drift hold ",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1457 · 2026-12-18 · DS-QA-315 R11 派单（独立复核 DS-DE-296，路径 D）",
-        "level": 3
-      },
-      {
-        "round": "回合 QA-315 · 2026-12-18 · DS-QA-315 R11 独立复核 DS-DE-296（position_snapsho",
-        "level": 4
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1426 · 2026-12-16 · DS-DE-296 派单（position_snapshot 定时刷新链路修复）",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 QA-315 · 2026-12-18 · DS-QA-315 R11 独立复核 DS-DE-296（position_snapsho",
-        "level": 4,
-        "rollback": false
-      }
-    ],
-    "peak_level": 4,
-    "last_judged_round": "回合 QA-315 · 2026-12-18 · DS-QA-315 R11 独立复核 DS-DE-296（position_snapsho",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {
@@ -72,8 +44,8 @@
     "reports": [
       {
         "name": "复核报告-DS-QA-315-独立复核-DS-DE-296-测试质量.md",
-        "mtime": "2026-12-18T01:58:47Z",
-        "epoch": 1797559127.999853,
+        "mtime": "2026-12-20T05:15:44Z",
+        "epoch": 1797743744.297532,
         "qa_order": "DS-QA-315",
         "order_timing": "no_order_file"
       }

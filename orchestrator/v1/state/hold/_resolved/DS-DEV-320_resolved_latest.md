@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-320（索引 #648）
 
-- 时间：2026-12-13T16:36:24Z｜类型：drift
+- 时间：2026-12-22T09:45:11Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-295 · 2026-12-14 · DS-QA-295 DS-DEV-320（骨架 sign close 写回索引状态与流水））
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -23,41 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-320",
-    "rounds_mentioning": 3,
-    "evidence_level": 4,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1356 · 2026-12-13 · DS-DEV-320 派单（骨架 sign close 写回索引状态与流水）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1357 · 2026-12-14 · DS-DEV-320 粗评 PASS + 派 R11（骨架 sign close 写回索",
-        "level": 3
-      },
-      {
-        "round": "回合 QA-295 · 2026-12-14 · DS-QA-295 DS-DEV-320（骨架 sign close 写回索引状态与流水）",
-        "level": 4
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1356 · 2026-12-13 · DS-DEV-320 派单（骨架 sign close 写回索引状态与流水）",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1357 · 2026-12-14 · DS-DEV-320 粗评 PASS + 派 R11（骨架 sign close 写回索",
-        "level": 3,
-        "rollback": false
-      },
-      {
-        "round": "回合 QA-295 · 2026-12-14 · DS-QA-295 DS-DEV-320（骨架 sign close 写回索引状态与流水）",
-        "level": 4,
-        "rollback": false
-      }
-    ],
-    "peak_level": 4,
-    "last_judged_round": "回合 QA-295 · 2026-12-14 · DS-QA-295 DS-DEV-320（骨架 sign close 写回索引状态与流水）",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {

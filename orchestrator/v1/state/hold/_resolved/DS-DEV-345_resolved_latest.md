@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-345（索引 #672）
 
-- 时间：2026-12-21T02:55:28Z｜类型：drift
+- 时间：2026-12-22T09:45:12Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 索引态倒退：当前 done（结案）vs 索引「待复核」——视为漂移，停单
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -13,8 +13,8 @@
     "found": true,
     "row": 672,
     "section": "DS",
-    "status_raw": "**待复核**",
-    "status_word": "待复核",
+    "status_raw": "**结案**",
+    "status_word": "结案",
     "invalid_word": false,
     "tid_in_row": true,
     "row_head": "**DS-DEV-345**（状态单一来源阶段 1：骨架卡/事件日志为权威，A 表 #2/#6/#7/#9 索引写回补齐",
@@ -23,85 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-345",
-    "rounds_mentioning": 19,
-    "evidence_level": 3,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1472 · 2026-12-19 · DS-DEV-345 派单：状态单一来源阶段 1（骨架卡权威与写回补齐）· PM",
-        "level": 1
-      },
-      {
-        "round": "回合 DEV-094 · 2026-12-20 · DS-DEV-345 交付：状态单一来源阶段 1（骨架卡权威与写回补齐）· 开发",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1474 · 2026-12-20 · DS-DEV-345 受理不通过（红线污染事件日志 + pytest 收集断 + 交付不",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1475 · 2026-12-20 · DS-DEV-345 返工单已发（退回执行中原承接角色续链；五要素提示词已附）· PM",
-        "level": 2
-      },
-      {
-        "round": "回合 DEV-094 · 2026-12-20 · DS-DEV-345 返工交付（PM-1474 四点补正）· 开发",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1477 · 2026-12-20 · DS-DEV-345 受理+粗评成立，派 R11 DS-QA-323（骨架卡停 chec",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1480 · 2026-12-20 · DS-DEV-345 R11 收讫 + 闭环成立（声明现已作废，见 PM-1481 更正",
-        "level": 5
-      },
-      {
-        "round": "回合 PM-1481 · 2026-12-20 · DS-DEV-345 现待复核，此前高等级声明撤回（R11 DS-QA-323 判据一为",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1493 · 2026-12-21 · DS-DEV-345 漏带测试件补入库 + R11 复评派单 DS-QA-328（判据 ",
-        "level": 1
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1472 · 2026-12-19 · DS-DEV-345 派单：状态单一来源阶段 1（骨架卡权威与写回补齐）· PM",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 DEV-094 · 2026-12-20 · DS-DEV-345 交付：状态单一来源阶段 1（骨架卡权威与写回补齐）· 开发",
-        "level": 2,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1474 · 2026-12-20 · DS-DEV-345 受理不通过（红线污染事件日志 + pytest 收集断 + 交付不",
-        "level": 2,
-        "rollback": true
-      },
-      {
-        "round": "回合 PM-1475 · 2026-12-20 · DS-DEV-345 返工单已发（退回执行中原承接角色续链；五要素提示词已附）· PM",
-        "level": 2,
-        "rollback": false
-      },
-      {
-        "round": "回合 DEV-094 · 2026-12-20 · DS-DEV-345 返工交付（PM-1474 四点补正）· 开发",
-        "level": 2,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1480 · 2026-12-20 · DS-DEV-345 R11 收讫 + 闭环成立（声明现已作废，见 PM-1481 更正",
-        "level": 5,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1481 · 2026-12-20 · DS-DEV-345 现待复核，此前高等级声明撤回（R11 DS-QA-323 判据一为",
-        "level": 3,
-        "rollback": true
-      }
-    ],
-    "peak_level": 5,
-    "last_judged_round": "回合 PM-1481 · 2026-12-20 · DS-DEV-345 现待复核，此前高等级声明撤回（R11 DS-QA-323 判据一为",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {

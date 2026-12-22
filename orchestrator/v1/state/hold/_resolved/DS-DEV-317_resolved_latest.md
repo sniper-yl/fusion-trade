@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-317（索引 #645）
 
-- 时间：2026-12-13T18:00:02Z｜类型：drift
+- 时间：2026-12-22T09:45:10Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 索引态倒退：当前 test-review（复核通过）vs 索引「待复核」——视为漂移，停单
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -13,8 +13,8 @@
     "found": true,
     "row": 645,
     "section": "DS",
-    "status_raw": "**待复核**",
-    "status_word": "待复核",
+    "status_raw": "**结案**",
+    "status_word": "结案",
     "invalid_word": false,
     "tid_in_row": true,
     "row_head": "**DS-DEV-317**（自流转适配层 M3：wakeup.py 唤醒器（hold 扫描/退避/escalation",
@@ -23,32 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-317",
-    "rounds_mentioning": 5,
-    "evidence_level": 3,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1360 · 2026-12-14 · DS-DEV-317 粗评 PASS + 派 R11（自流转适配层 M3 唤醒器）",
-        "level": 3
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1360 · 2026-12-14 · DS-DEV-317 粗评 PASS + 派 R11（自流转适配层 M3 唤醒器）",
-        "level": 3,
-        "rollback": false
-      }
-    ],
-    "peak_level": 3,
-    "last_judged_round": "回合 PM-1360 · 2026-12-14 · DS-DEV-317 粗评 PASS + 派 R11（自流转适配层 M3 唤醒器）",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {

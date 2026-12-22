@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-293（索引 #613）
 
-- 时间：2026-12-10T10:05:04Z｜类型：drift
+- 时间：2026-12-22T09:45:09Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1259 · 2026-12-10 · DS-DEV-293/#613 R11 复核通过（DS-QA-263 PASS））
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -23,62 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-293",
-    "rounds_mentioning": 7,
-    "evidence_level": 4,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1240 · 2026-12-10 · 全量核查立项派发·五单已派发受理确认（#610/#611/#612/#613/#614）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1248 · 2026-12-10 · #610 DS-DE-292 结案（误派 R11 撤回+根因修）+ #613 DS-DE",
-        "level": 5
-      },
-      {
-        "round": "回合 PM-1257 · 2026-12-10 · DS-DEV-291/292 派 R11 + DS-DEV-293 维持打回（等待重落 ",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1258 · 2026-12-10 · DS-DEV-293/#613 派 R11 DS-QA-263·DS-DEV-291/#",
-        "level": 3
-      },
-      {
-        "round": "回合 QA-253 · 2026-12-10 · DS-QA-263 DS-DEV-293（KPI下钻与分布样本风险视图）R11 独立复核 ",
-        "level": 4
-      },
-      {
-        "round": "回合 PM-1259 · 2026-12-10 · DS-DEV-293/#613 R11 复核通过（DS-QA-263 PASS）",
-        "level": 4
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1240 · 2026-12-10 · 全量核查立项派发·五单已派发受理确认（#610/#611/#612/#613/#614）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1246 · 2026-12-10 · DS-DEV-291/#611 执行中·契约口径先决(positions留空待#610)",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1258 · 2026-12-10 · DS-DEV-293/#613 派 R11 DS-QA-263·DS-DEV-291/#",
-        "level": 3
-      },
-      {
-        "round": "回合 QA-253 · 2026-12-10 · DS-QA-263 DS-DEV-293（KPI下钻与分布样本风险视图）R11 独立复核 ",
-        "level": 4
-      },
-      {
-        "round": "回合 PM-1259 · 2026-12-10 · DS-DEV-293/#613 R11 复核通过（DS-QA-263 PASS）",
-        "level": 4
-      }
-    ],
-    "peak_level": 5,
-    "last_judged_round": "回合 PM-1259 · 2026-12-10 · DS-DEV-293/#613 R11 复核通过（DS-QA-263 PASS）",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {

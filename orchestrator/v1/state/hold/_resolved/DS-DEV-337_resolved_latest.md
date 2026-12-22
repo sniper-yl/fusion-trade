@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-337（索引 #662）
 
-- 时间：2026-12-16T10:10:18Z｜类型：drift
+- 时间：2026-12-22T09:45:11Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记））
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -23,117 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-337",
-    "rounds_mentioning": 16,
-    "evidence_level": 4,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1413 · 2026-12-16 · DS-DEV-337 全自动流转剩余需求范围界定",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1415 · 2026-12-16 · DS-DEV-337 派单（全自动流转剩余需求收口 G1–G8）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1416 · 2026-12-16 · DS-DEV-337 派单后实测修正（G3 根因改判 + G7 前提不成立）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1417 · 2026-12-16 · DS-DEV-337 派单 T4 范围修正（常驻/detached 并入核心）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1418 · 2026-12-16 · DS-DEV-337 退回 dev 补交付（SHA256 更正 + dev 回合补落）",
-        "level": 2
-      },
-      {
-        "round": "回合 DEV-083 · 2026-12-16 · DS-DEV-337 交付（补齐 SHA256 声明与台账回合）",
-        "level": 2
-      },
-      {
-        "round": "回合 DEV-084 · 2026-12-16 · DS-DEV-337 判据口径更正交付",
-        "level": 2
-      },
-      {
-        "round": "回合 DEV-087 · 2026-12-16 · DS-DEV-337 交付件三必答字段补齐",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1422 · 2026-12-16 · DS-DEV-337/338 复签闭环（补交付→受理+粗评→待复核→R11 预取）",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1424 · 2026-12-16 · DS-QA-313/314 派单（DS-DEV-337/338 独立复核）",
-        "level": 3
-      },
-      {
-        "round": "回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记）",
-        "level": 4
-      },
-      {
-        "round": "回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS",
-        "level": 3
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1413 · 2026-12-16 · DS-DEV-337 全自动流转剩余需求范围界定",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1415 · 2026-12-16 · DS-DEV-337 派单（全自动流转剩余需求收口 G1–G8）",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1416 · 2026-12-16 · DS-DEV-337 派单后实测修正（G3 根因改判 + G7 前提不成立）",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1417 · 2026-12-16 · DS-DEV-337 派单 T4 范围修正（常驻/detached 并入核心）",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1418 · 2026-12-16 · DS-DEV-337 退回 dev 补交付（SHA256 更正 + dev 回合补落）",
-        "level": 2,
-        "rollback": true
-      },
-      {
-        "round": "回合 DEV-083 · 2026-12-16 · DS-DEV-337 交付（补齐 SHA256 声明与台账回合）",
-        "level": 2,
-        "rollback": true
-      },
-      {
-        "round": "回合 DEV-084 · 2026-12-16 · DS-DEV-337 判据口径更正交付",
-        "level": 2,
-        "rollback": false
-      },
-      {
-        "round": "回合 DEV-087 · 2026-12-16 · DS-DEV-337 交付件三必答字段补齐",
-        "level": 2,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1422 · 2026-12-16 · DS-DEV-337/338 复签闭环（补交付→受理+粗评→待复核→R11 预取）",
-        "level": 3,
-        "rollback": false
-      },
-      {
-        "round": "回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记）",
-        "level": 4,
-        "rollback": false
-      },
-      {
-        "round": "回合 QA-314 · 2026-12-16 · DS-QA-314 R11 独立复核 DS-DEV-338：PASS",
-        "level": 3,
-        "rollback": false
-      }
-    ],
-    "peak_level": 4,
-    "last_judged_round": "回合 QA-313 · 2026-12-16 · DS-QA-313 R11 独立复核 DS-DEV-337：PASS（带注记）",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {

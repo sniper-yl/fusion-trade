@@ -5090,3 +5090,4 @@
 {"at": "2026-12-22T09:45:13Z", "task": "SL-DEV-054", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
 {"at": "2026-12-22T09:45:13Z", "task": "SL-DEV-055", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
 {"at": "2026-12-22T09:47:08Z", "task": "DS-QA-335", "reasons": ["stage_missing: front-matter 无 stage 键（legacy，不拒收）（DS-DEV-354 D-4）"]}
+{"at": "2026-12-22T09:48:25Z", "task": "DS-QA-335", "reasons": ["await_sign@pm-review/accept"]}

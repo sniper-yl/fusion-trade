@@ -1,10 +1,13 @@
 # HOLD：DS-DEV-318（索引 #646）
 
-- 时间：2026-12-20T05:20:27Z｜类型：drift
+- 时间：2026-12-22T09:45:11Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- R11.1 时序倒挂未在豁免名单：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md（QA=DS-QA-297 不在 orchestrator/v1/config/justified_exceptions.json → 停单 hold；既判历史须 PM 先登记名单，否则不得静默放行）
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
+
+## 警告（不阻断）
+- R11.1 元数据污染（非真实倒挂）：复核报告-DS-QA-297-独立复核-DS-DEV-318-测试质量.md mtime 早于 复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md 系复核单 mtime 被工作区复原刷新所致（该 mtime 早于其首次入库 1797833730，并落在 reflog reset 时刻 1797743742 的 2s 邻域；报告首次入库 1797201986 且工作区 sha256 与入库 blob 一致） → 警告不 hold，报 PM 追核
 
 ## 三源快照
 ```json
@@ -23,32 +26,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-318",
-    "rounds_mentioning": 10,
-    "evidence_level": 5,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1361 · DS-DEV-318 结案（自流转适配层 M5 zcode 适配器；粗评 PASS_WITH_CAVEAT + 派",
-        "level": 5
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1359 · 2026-12-14 · DS-DEV-317 派单 + DS-DEV-318 派单（自流转适配层 M3 唤醒器 ",
-        "level": 1,
-        "rollback": false
-      },
-      {
-        "round": "回合 PM-1361 · DS-DEV-318 结案（自流转适配层 M5 zcode 适配器；粗评 PASS_WITH_CAVEAT + 派",
-        "level": 5,
-        "rollback": false
-      }
-    ],
-    "peak_level": 5,
-    "last_judged_round": "回合 PM-1361 · DS-DEV-318 结案（自流转适配层 M5 zcode 适配器；粗评 PASS_WITH_CAVEAT + 派",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {
@@ -68,7 +51,22 @@
         "epoch": 1797201398.3101647,
         "qa_order": "DS-QA-297",
         "order_timing": "inverted",
-        "order_file": "复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md"
+        "order_file": "复核单-DS-QA-297-独立复核-DS-DEV-318-测试质量.md",
+        "mtime_pollution": {
+          "polluted": true,
+          "error": null,
+          "report_git_epoch": 1797201986,
+          "report_sha256": "1b53cd134b950d9826d4355565e9bad3ce4ea68c46918195e1e50c0a2eaa37b3",
+          "report_git_sha256": "1b53cd134b950d9826d4355565e9bad3ce4ea68c46918195e1e50c0a2eaa37b3",
+          "report_sha_matches_git": true,
+          "order_mtime_epoch": 1797743744,
+          "order_first_add_epoch": 1797833730,
+          "order_at_mtime_untracked": true,
+          "reset_match": {
+            "reset_epoch": 1797743742,
+            "delta_seconds": 2
+          }
+        }
       }
     ],
     "flow_dir": "/home/super/workbuddy/fusion-trade/虚拟团队/流转"

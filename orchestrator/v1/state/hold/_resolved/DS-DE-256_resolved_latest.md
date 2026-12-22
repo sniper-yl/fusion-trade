@@ -1,6 +1,6 @@
 # HOLD：DS-DE-256（索引 #535）
 
-- 时间：2026-12-12T02:00:56Z｜类型：drift
+- 时间：2026-12-22T09:45:04Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
@@ -63,7 +63,19 @@
         "epoch": 1796192978.2258625,
         "qa_order": "DS-QA-175",
         "order_timing": "inverted",
-        "order_file": "复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md"
+        "order_file": "复核单-DS-QA-175-独立复核-DS-DE-256-A批-stock_xdxr_event增量回补-测试质量.md",
+        "mtime_pollution": {
+          "polluted": false,
+          "error": null,
+          "report_git_epoch": 1796374781,
+          "report_sha256": "98cb79b0555d7f00324d7792ca3a965c2d161680974be1a5350d6b2879d324b4",
+          "report_git_sha256": "98cb79b0555d7f00324d7792ca3a965c2d161680974be1a5350d6b2879d324b4",
+          "report_sha_matches_git": true,
+          "order_mtime_epoch": 1796194710,
+          "order_first_add_epoch": 1796374781,
+          "order_at_mtime_untracked": true,
+          "reset_match": null
+        }
       },
       {
         "name": "复核报告-DS-QA-176-独立复核-DS-DE-256-B批-快照族增量回补-测试质量.md",

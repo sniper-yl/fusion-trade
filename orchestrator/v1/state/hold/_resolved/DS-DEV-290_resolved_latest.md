@@ -1,10 +1,10 @@
 # HOLD：DS-DEV-290（索引 #607）
 
-- 时间：2026-12-09T10:28:35Z｜类型：drift
+- 时间：2026-12-22T09:45:09Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-1225 · 2026-12-09 · DS-DEV-290 R11 DS-QA-255 PASS 核收（待复核·结案门=用户视）
+- 读② 台账无该单任何结论回合，索引却标「结案」（无依据）
 
 ## 三源快照
 ```json
@@ -13,8 +13,8 @@
     "found": true,
     "row": 607,
     "section": "DS",
-    "status_raw": "**复核通过**",
-    "status_word": "复核通过",
+    "status_raw": "**结案**",
+    "status_word": "结案",
     "invalid_word": false,
     "tid_in_row": true,
     "row_head": "**DS-DEV-290**（交互统一规范：统一个股详情抽屉（K线5页签）+ 热区规则 + 中文命名 + 设置参数说明，",
@@ -23,54 +23,12 @@
   },
   "ledger": {
     "tid": "DS-DEV-290",
-    "rounds_mentioning": 5,
-    "evidence_level": 5,
-    "judged_rounds": [
-      {
-        "round": "回合 PM-1220 · 2026-12-09 · DS-DEV-290 已派发交互统一规范（抽屉/热区/命名/设置说明）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1221 · 2026-12-09 · DS-DEV-290 派单开发（已派发）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1222 · 2026-12-09 · DS-DEV-290 执行中（开发承接·派发投递）",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1224 · 2026-12-09 · DS-DEV-290 交付核收（PM-review·派R11 DS-QA-255）",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1225 · 2026-12-09 · DS-DEV-290 R11 DS-QA-255 PASS 核收（待复核·结案门=用户视",
-        "level": 5
-      }
-    ],
-    "subject_rounds": [
-      {
-        "round": "回合 PM-1220 · 2026-12-09 · DS-DEV-290 已派发交互统一规范（抽屉/热区/命名/设置说明）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1221 · 2026-12-09 · DS-DEV-290 派单开发（已派发）",
-        "level": 1
-      },
-      {
-        "round": "回合 PM-1222 · 2026-12-09 · DS-DEV-290 执行中（开发承接·派发投递）",
-        "level": 2
-      },
-      {
-        "round": "回合 PM-1224 · 2026-12-09 · DS-DEV-290 交付核收（PM-review·派R11 DS-QA-255）",
-        "level": 3
-      },
-      {
-        "round": "回合 PM-1225 · 2026-12-09 · DS-DEV-290 R11 DS-QA-255 PASS 核收（待复核·结案门=用户视",
-        "level": 5
-      }
-    ],
-    "peak_level": 5,
-    "last_judged_round": "回合 PM-1225 · 2026-12-09 · DS-DEV-290 R11 DS-QA-255 PASS 核收（待复核·结案门=用户视",
+    "rounds_mentioning": 0,
+    "evidence_level": null,
+    "judged_rounds": [],
+    "subject_rounds": [],
+    "peak_level": null,
+    "last_judged_round": null,
     "source": "/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md"
   },
   "artifacts": {
