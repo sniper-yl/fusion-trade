@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-QA-336",
+  "index_row": 687,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-DEV-355 自流转收尾卫生 R11 独立复核",
+  "state": "done",
+  "created_at": "2026-12-22T11:54:18Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T11:54:18Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T12:04:00Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-22T13:42:14Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-22T13:42:14Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797941040.8918087
+  }
+}

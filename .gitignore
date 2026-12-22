@@ -40,6 +40,8 @@ script.log
 # 审计信号已由 history.jsonl / alarm.jsonl 承载；以下为可再生运行时态，不入版本库
 orchestrator/v1/state/wakeup.jsonl
 orchestrator/v1/state/zcode_app/
+# DS-DEV-355（#686）：桥整目录出库（含 recon/ out/ 与两只 json）；桥产物不再入版本库，磁盘保留
+orchestrator/v1/state/bridge/
 orchestrator/v1/state/bridge/heartbeat.json
 orchestrator/v1/state/bridge/watchdog_state.json
 orchestrator/v1/state/chain_probe.json

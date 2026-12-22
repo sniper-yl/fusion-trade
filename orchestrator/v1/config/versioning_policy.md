@@ -20,8 +20,6 @@
 | `orchestrator/v1/sessions/*/{PENDING,DONE}_*.md` | 投递件 / 交付回执 |
 | `orchestrator/v1/tasks/{done,rejected,check,archive}/*` | 任务卡与归档审计 |
 | `orchestrator/v1/state/{todo,hold}/`、`state/rejected_*.json` | 待办 / 挂起 / 拒绝态审计 |
-| `orchestrator/v1/state/bridge/recon/*.md` | 对账取证报告（PM 裁决） |
-| `orchestrator/v1/state/bridge/out/*.md` | 桥侧状态核查结论（PM-1508 补：桥 per-card 核查报告，低量非 tick churn，审计可追溯） |
 | `orchestrator/v1/config/versioning_policy.md` | 本文件自身（A/B/C 边界唯一源，改动属审计，PM-1508 补） |
 | `虚拟团队/流转/00-任务闭环索引.md`、`虚拟团队/流转/00-流转索引.md` | 流转索引（任务闭环主表 + 重建文件清单），审计核心件，PM-1508 补 |
 | `虚拟团队/05-台账.md` | 台账（回合流水，规则与裁决依据的唯一流水源），审计核心件，PM-1510 补 |
@@ -35,8 +33,7 @@
 ```
 orchestrator/v1/state/wakeup.jsonl            # 高频投递流水（每 tick 追加）
 orchestrator/v1/state/zcode_app/              # 角色适配器运行时：host.pid/req/resp/status.json/host.log/dedup.json
-orchestrator/v1/state/bridge/heartbeat.json   # 心跳运行时
-orchestrator/v1/state/bridge/watchdog_state.json
+orchestrator/v1/state/bridge/              # 整目录（含 recon/ out/ 与 heartbeat/watchdog_state.json）——DS-DEV-355 #686 · 2026-12-22 变更：DSH 桥退场，桥产物不再承载审计裁决；原 §1 类别 A 的 recon/out 两行同步移出，17 个旧跟踪件已 `git rm --cached` 出库（磁盘保留）
 orchestrator/v1/state/chain_probe.json        # 链探针缓存（每次探针重写）
 orchestrator/v1/state/agents_runtime.json     # 会话运行时映射
 orchestrator/v1/state/advance_cron.last_rc    # 上轮返回码

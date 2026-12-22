@@ -149,3 +149,33 @@
 
 > **⚠️ 派单前必须完成前置状态核实表，未填不准派单。白名单任务必须三读一核；派单明确注明「不派 R11 / 纯文档单」者按 AGENTS.md §二.4 R7 注记降为二读（台账回合 + 交付件 mtime）。**
 > **§十 四字段（归属/编号/结案判据/交付物边界）派单时锁定，结案人不再改；结案提交按锁定值执行。**
+
+---
+
+## §十一 派单三步 + 三条验证（建卡入管道 · 2026-12-22 DS-DEV-355 补）
+
+> **背景**：骨架推进只认 `orchestrator/v1/tasks/*/*.json` 任务卡；只落盘派单件 + 改索引状态列、**不建卡 = 单子不进管道**（此前由 DSH 看板投影代劳建卡，平台退场后暴露）。
+> **不建卡的后果**：PM-1517 实测 DS-DEV-353/354 派单件落盘 **14 小时**、`tasks/` 七目录全空、`wakeup.jsonl` 零投递（0 投递 / 0 回执 / 0 交付，表面「已派发」实则空转）；补 `create` 建卡 + `advance` 后 **40 秒内** 两单各产生 `delivered`（`stage=check` / `role=dev`）。
+
+### ① 派单三步（缺一不可）
+
+1. **落盘派单件**：写 `虚拟团队/流转/派单-<单号>-<简称>-<角色>.md`（前置核实表已填、`pre_dispatch_check.sh <单号>` rc=0）。
+2. **改索引状态列**：本线任务表该单状态列改为「已派发」（受控六词）。
+3. **`create` 建卡（进管道）**：
+   ```bash
+   .venv/bin/python orchestrator/v1/orchestrator.py create --index-row <N> --task-id <单号> --role <DE|DEV|QA|AR> --title "<简称>"
+   ```
+
+### ② 三条验证（派单后 5 分钟内必须看到）
+
+- `orchestrator.py board` 列出该单，且状态与索引词对齐；
+- `orchestrator/v1/state/hold/<单号>.md` 出现（`await_done` 为正常态）；
+- `orchestrator/v1/state/wakeup.jsonl` 出现该单 `delivered` 记录，且 `stage` / `role` 正确。
+
+### ③ `create` 报「已存在于骨架」的处理
+
+说明该单**已在管道**：**不得重复建卡**，改用 `orchestrator.py board` / `show` 查现状；状态若与索引不一致，按流程修正而非重建。
+
+### ④ 回执落点（2026-12-22 PM-1518 补 · DS-DEV-355 本单踩到的坑）
+
+执行方交付回执**必须**投 `orchestrator/v1/sessions/<role>/DONE_<单号>.md`（与本角色 `PENDING_<单号>.md` 同目录，骨架收取侧 `locate` 只扫 `sessions/<role>/`）；`orchestrator/v1/state/receipts/` 只是骨架收取**通过后**归档落点（`v1bridge.collect` 自行 `_move_keep` 过去），**不得作为投递点**。投错目录 → `locate` 看不见 → 卡片停在原阶段不收取（表面已交付、实则空等）。
