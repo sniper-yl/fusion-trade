@@ -24,6 +24,8 @@
 | `orchestrator/v1/state/bridge/out/*.md` | 桥侧状态核查结论（PM-1508 补：桥 per-card 核查报告，低量非 tick churn，审计可追溯） |
 | `orchestrator/v1/config/versioning_policy.md` | 本文件自身（A/B/C 边界唯一源，改动属审计，PM-1508 补） |
 | `虚拟团队/流转/00-任务闭环索引.md`、`虚拟团队/流转/00-流转索引.md` | 流转索引（任务闭环主表 + 重建文件清单），审计核心件，PM-1508 补 |
+| `虚拟团队/05-台账.md` | 台账（回合流水，规则与裁决依据的唯一流水源），审计核心件，PM-1510 补 |
+| `虚拟团队/流转/01-任务变更流水.md` | 任务变更流水（五列，只增不删的状态变化留痕），审计核心件，PM-1510 补 |
 | `orchestrator/v1/config/escalations.jsonl` | 升级审计 |
 
 ## 2. 类别 B — 加入 .gitignore（高频机器态 / 运行时缓存 / 可再生派生）
