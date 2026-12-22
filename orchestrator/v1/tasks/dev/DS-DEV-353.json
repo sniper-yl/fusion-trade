@@ -21,10 +21,23 @@
       "event": "sync_from_index[执行中]",
       "to": "dev",
       "at": "2026-12-22T07:27:38Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-22T08:05:02Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-22T08:26:15Z",
+      "who": "pm",
+      "reason": "PM-1521 受理检查",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-22T07:35:02Z",
+    "at": "2026-12-22T08:30:02Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -32,6 +45,7 @@
   },
   "pending_at": {
     "check": 1797922340.6062307,
-    "dev": 1797924458.1097581
-  }
+    "dev": 1797928192.876844
+  },
+  "pm_step": null
 }

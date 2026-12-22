@@ -8047,3 +8047,48 @@
 {"at": "2026-12-22T07:35:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
 {"at": "2026-12-22T07:35:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
 {"at": "2026-12-22T07:35:02Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T07:40:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T07:40:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T07:40:02Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T07:45:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T07:45:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T07:45:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T07:50:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T07:50:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T07:50:02Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T07:55:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T07:55:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T07:55:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:00:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:00:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:00:02Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:05:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:05:02Z", "task": "DS-DEV-353", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-22T08:05:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:05:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:05:03Z", "task": "DS-DEV-355", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2026-12-22T08:10:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:10:02Z", "task": "DS-DEV-353", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:10:03Z", "task": "DS-DEV-355", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:15:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:15:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:15:02Z", "task": "DS-DEV-353", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:15:02Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:15:02Z", "task": "DS-DEV-355", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:20:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:20:03Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:20:03Z", "task": "DS-DEV-353", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:20:04Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:20:04Z", "task": "DS-DEV-355", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:25:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:25:03Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:25:03Z", "task": "DS-DEV-353", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:25:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:25:03Z", "task": "DS-DEV-355", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:26:15Z", "task": "DS-DEV-353", "event": "reject_back_to_dev", "to": "dev", "who": "pm", "reason": "PM-1521 受理检查", "back_to": null}
+{"at": "2026-12-22T08:26:15Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:26:15Z", "task": "DS-DEV-353", "event": "rejected", "kind": "accept_failed", "reasons": ["受理检查不过（交付-DS-DEV-353-因子准入账务口径O1O2-is_latest与admitted判据-开发.md）：缺三必答字段「数据口径声明」", "受理检查不过（交付-DS-DEV-353-因子准入账务口径O1O2-is_latest与admitted判据-开发.md）：缺三必答字段「指标来源声明」", "→ 打回 dev（派单 §三 E5）"]}
+{"at": "2026-12-22T08:29:52Z", "task": "DS-DEV-353", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-22T08:30:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:30:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:30:03Z", "task": "DS-DEV-355", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
