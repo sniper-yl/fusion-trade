@@ -39,6 +39,7 @@ import time
 from pathlib import Path
 
 import safeio
+import done_receipt
 
 from .base import DeliveryResult, ExceptionSafeAdapter, ProbeResult
 from .zcode_cli import pointer_message
@@ -83,27 +84,16 @@ def _log_path(task_id: str, stage: str) -> Path:
     return _oneshot_dir() / f"{task_id}__{stage}.log"
 
 
-def _done_exists(task_id: str, role: str | None) -> bool:
-    """DONE 是否已落盘（receipts 收取目录 + 角色会话目录双路径，与 wakeup._done_landed 同口径
-    并额外覆盖「advance 尚未收取、但角色已写 DONE」的窗口）。"""
-    candidates: list[Path] = [_v1_root() / "state" / "receipts"]
-    if role:
-        candidates.append(_v1_root() / "sessions" / role)
-    exact = {f"DONE_{task_id}.md"}
-    if role:
-        exact.add(f"DONE_{role}_{task_id}.md")
-    for d in candidates:
-        if not d.is_dir():
-            continue
-        try:
-            for p in d.iterdir():
-                if not p.is_file():
-                    continue
-                if p.name in exact or (p.name.startswith("DONE_") and task_id in p.name):
-                    return True
-        except OSError:
-            continue
-    return False
+def _done_exists(task_id: str, role: str | None,
+                 stage: str | None = None) -> bool:
+    """DONE 是否已落盘（receipts 收取目录 + 角色会话目录双路径）且**属于当前阶段**。
+
+    DS-DEV-352 D1 根治：判据键 = `(单号, 阶段)` 复合键，与 `wakeup._done_landed` 共用
+    同一实现 `done_receipt.done_landed`（口径不得各写一套）。旧「只看单号」实现已删除：
+    同单 dev 阶段回执会让 test / pm-review 阶段被判 completed（静默假成功，DS-DEV-351
+    实测 5 次 skipped_duplicate、QA 从未被唤起）。
+    `stage` 缺省时按无阶段处理 → 判未完成（fail-safe）。"""
+    return done_receipt.done_landed(task_id, stage, role, root=_v1_root())
 
 
 def _pid_alive(pid: int) -> bool:
@@ -255,12 +245,24 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
 
     def _deliver(self, role: str, task_id: str,
                  pointer_path: str, stage: str) -> DeliveryResult:
-        # 1) DONE 已落盘 → 完成；顺手清掉进程状态（进程必然已退出或即将退出）
-        if _done_exists(task_id, role):
+        # 1) 本阶段 DONE 已落盘 → 完成；顺手清掉进程状态（进程必然已退出或即将退出）。
+        #    DS-DEV-352 D1：只看 (单号, 阶段) 复合键的回执——同单别的阶段回执不算。
+        done_obs: list[str] = []
+        done_res = done_receipt.stage_events(task_id, stage, role,
+                                             root=_v1_root(), observations=done_obs)
+        if done_res["done"]:
             self._remove_state(task_id, stage)
             return DeliveryResult(ok=True, channel=self.name, turn_state="completed",
                                   skipped_duplicate=True,
                                   detail="DONE 已落盘，无需重投（一次性）")
+        # 1-a) 同一 task_id 别阶段回执在案（只告警，不当作本阶段完成）→ 继续走存活/墙钟/
+        #      spawn 判定；同时在结果里带 warnings 便于 wakeup 留痕（可观测日志）。
+        other_stage = done_receipt.other_stage_hits(task_id, stage, role,
+                                                    root=_v1_root())
+        if other_stage:
+            done_obs.append(
+                f"{task_id}: 阶段 {stage} 未见回执，但同单其它阶段回执在案 "
+                f"→ {', '.join(other_stage)}（按未完成处理，值得重投）")
         st = self._read_state(task_id, stage)
         pid = int(st.get("pid") or 0) if st else 0
         alive = _pid_alive(pid)
@@ -289,11 +291,21 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
             res = self._spawn(role, task_id, pointer_path, stage)
             if res is not None and res.ok:
                 res.detail = f"超墙钟 {int(self._max_runtime_s)}s 无 DONE → 已 killpg 旧进程 pid={pid} 并重投：{res.detail}"
-            return res if res is not None else DeliveryResult(
+            return self._note_obs(res, done_obs) if res is not None else DeliveryResult(
                 ok=False, channel=self.name, retryable=True, detail="墙钟超时后重 spawn 失败")
         # 4) 无状态 / 进程已死 → 视同可重投（DONE 判据未满足）
-        return self._spawn(role, task_id, pointer_path, stage) or DeliveryResult(
-            ok=False, channel=self.name, retryable=True, detail="一次性 spawn 未执行")
+        return self._note_obs(
+            self._spawn(role, task_id, pointer_path, stage) or DeliveryResult(
+                ok=False, channel=self.name, retryable=True, detail="一次性 spawn 未执行"),
+            done_obs)
+
+    @staticmethod
+    def _note_obs(res: DeliveryResult | None, obs: list[str]) -> DeliveryResult:
+        """把可观测日志串进 detail（A3：无法归属阶段的告警必须可观测、不得静默）。"""
+        if res is not None and obs:
+            res.detail = f"{res.detail}｜观测：{'；'.join(obs)}" if res.detail else \
+                f"观测：{'；'.join(obs)}"
+        return res
 
     def _probe(self, role: str) -> ProbeResult:
         if not self._base_command():

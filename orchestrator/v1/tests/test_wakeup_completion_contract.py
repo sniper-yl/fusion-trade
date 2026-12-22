@@ -35,12 +35,18 @@ from tests.test_wakeup import (  # noqa: E402
 )
 
 
-def _write_done(sb: WakeupSandbox, task_id: str, *, role: str | None = None) -> None:
-    """在沙箱 state/receipts/ 落 DONE 文件（完成契约的判据来源）。"""
+def _write_done(sb: WakeupSandbox, task_id: str, *, role: str | None = None,
+                stage: str = "dev") -> None:
+    """在沙箱 state/receipts/ 落 DONE 文件（完成契约的判据来源）。
+
+    DS-DEV-352 D1：DONE 判定改为 (单号, 阶段) 复合键，回执须带 frontmatter `stage:`
+    才算本阶段完成——夹具默认写 `stage: dev`（本文件场景卡片均在 dev 阶段）。"""
     receipts = sb.root / "state" / "receipts"
     receipts.mkdir(parents=True, exist_ok=True)
     name = f"DONE_{role}_{task_id}.md" if role else f"DONE_{task_id}.md"
-    (receipts / name).write_text(f"# DONE · {task_id}\n", encoding="utf-8")
+    (receipts / name).write_text(
+        f"---\ntask_id: {task_id}\nstage: {stage}\n---\n\n# DONE · {task_id}\n",
+        encoding="utf-8")
 
 
 class FakeAdapterTurn(FakeAdapter):

@@ -117,7 +117,8 @@ class TestAdapterSpawn(OneshotSandbox):
         self.assertIn("存活", r.detail)
 
     def test_t3_done_receipts(self):
-        (self.root / "state" / "receipts" / "DONE_DS-TEST-3.md").write_text("x", encoding="utf-8")
+        (self.root / "state" / "receipts" / "DONE_DS-TEST-3.md").write_text(
+            "---\ntask_id: DS-TEST-3\nstage: check\n---\nx", encoding="utf-8")
         r = self.adapter().deliver("qa", "DS-TEST-3", "p.md", "check")
         self.assertTrue(r.ok)
         self.assertEqual(r.turn_state, "completed")
@@ -126,7 +127,8 @@ class TestAdapterSpawn(OneshotSandbox):
     def test_t3b_done_in_sessions_role(self):
         d = self.root / "sessions" / "qa"
         d.mkdir(parents=True, exist_ok=True)
-        (d / "DONE_qa_DS-TEST-3B.md").write_text("x", encoding="utf-8")
+        (d / "DONE_qa_DS-TEST-3B.md").write_text(
+            "---\ntask_id: DS-TEST-3B\nstage: check\n---\nx", encoding="utf-8")
         r = self.adapter().deliver("qa", "DS-TEST-3B", "p.md", "check")
         self.assertEqual(r.turn_state, "completed")
         self.assertTrue(r.skipped_duplicate)
@@ -203,7 +205,8 @@ class TestWakeupOneshot(OneshotSandbox):
     def test_w3_done_receipts_completed_no_n(self):
         self.add_hold("DS-TEST-W3", "await_done")
         self.add_card("DS-TEST-W3", "check")
-        (self.root / "state" / "receipts" / "DONE_DS-TEST-W3.md").write_text("x", encoding="utf-8")
+        (self.root / "state" / "receipts" / "DONE_DS-TEST-W3.md").write_text(
+            "---\ntask_id: DS-TEST-W3\nstage: check\n---\nx", encoding="utf-8")
         rc = self.run_wakeup([self.adapter()])
         self.assertEqual(rc, 0)
         events = [r["event"] for r in self.jsonl("state/wakeup.jsonl")]

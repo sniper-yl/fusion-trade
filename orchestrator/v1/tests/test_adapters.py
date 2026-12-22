@@ -419,11 +419,11 @@ class TestLoader(unittest.TestCase):
         env.update({f"FT_{r.upper()}_ORCA_SESSION": f"orca_{r}"
                     for r in ("pm", "dev", "qa")})
         env["ORCA_BIN"] = "orca-ide"
-        for role, expect in (("pm", ["zcode_app", "orca_cli", "fs_queue"]),
-                             ("dev", ["zcode_app", "orca_cli", "fs_queue"]),
+        for role, expect in (("pm", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
+                             ("dev", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
                              ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
                              ("ar", ["zcode_app", "fs_queue"]),
-                             ("de", ["zcode_app", "fs_queue"]),
+                             ("de", ["zcode_oneshot", "zcode_app", "fs_queue"]),
                              ("guardian", ["zcode_app", "fs_queue"]),
                              ("supervisor", ["zcode_app", "fs_queue"])):
             ch, warns = loader.load_chain(role, config_path=real,

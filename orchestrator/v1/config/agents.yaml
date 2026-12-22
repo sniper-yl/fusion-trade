@@ -12,11 +12,17 @@
 roles:
   pm:
     adapters:
+      # DS-DEV-352 推广（Gap-1）：先修 D1「DONE 阶段盲」再推 —— zcode_oneshot 前置到
+      #   pm/dev/de 三角色链首（与 qa 同款：一次性非 resume，无 resident_deactivated）。
+      #   D1 修复 = (单号, 阶段) 复合键判据（done_receipt.done_landed），depend on 本单；
+      #   观察期回滚：本行删去 zcode_oneshot 即回落 zcode_app（见交付件）。
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_PM_SESSION}"}
       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_PM_ORCA_SESSION}"}
       - {type: fs_queue}
   dev:
     adapters:
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_DEV_ORCA_SESSION}"}
       - {type: fs_queue}
@@ -25,7 +31,6 @@ roles:
       # PM-1463 方案A 灰度（qa 先行）：一次性非 resume 无常驻运行时，从根上消除
       #   resident_deactivated(-32004)/turn_killed；完成判据=DONE（343 契约不变）。
       #   zcode_app 保留为兜底（oneshot 二进制缺失 retryable=False → 链式降级）。
-      #   灰度验收（3–5 真实派单零异常）通过后再推 dev/de/pm。
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_QA_ORCA_SESSION}"}
@@ -36,6 +41,7 @@ roles:
       - {type: fs_queue}
   de:
     adapters:
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DE_SESSION}"}
       - {type: fs_queue}
   guardian:

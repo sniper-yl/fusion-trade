@@ -39,6 +39,8 @@ sys.path.insert(0, str(BASE))
 
 import safeio  # noqa: E402
 import state_map as sm  # noqa: E402
+import done_receipt  # noqa: E402
+
 from adapters import loader  # noqa: E402
 
 WAKE_LOG = "state/wakeup.jsonl"
@@ -391,26 +393,16 @@ def _pending_hold_kinds(hold_dir: Path) -> dict[str, set[str]]:
     return out
 
 
-def _done_landed(task_id: str, role: str | None) -> bool:
-    """DONE 是否已落入 `state/receipts/`（收取成功 = 产出已确认）。只读探活。
+def _done_landed(task_id: str, role: str | None,
+                 stage: str | None = None) -> bool:
+    """DONE 是否已落入 `state/receipts/` 且**属于当前阶段**（DS-DEV-352 复合键）。
 
-    DS-DEV-337 T1-b 判据 C：回执已归档 → episode 解除。双路径匹配（精确名与含单号，
-    与 T3 的 DONE 命名兼容一致）。"""
-    d = _v1_root() / RECEIPTS_DIR
-    if not d.is_dir():
-        return False
-    exact = {f"DONE_{task_id}.md"}
-    if role:
-        exact.add(f"DONE_{role}_{task_id}.md")
-    try:
-        for p in d.iterdir():
-            if not p.is_file():
-                continue
-            if p.name in exact or (p.name.startswith("DONE_") and task_id in p.name):
-                return True
-    except OSError:
-        return False
-    return False
+    DS-DEV-337 T1-b 判据 C：回执已归案 → episode 解除。
+    DS-DEV-352 D1 根治：判据键由「单号」改为 `(单号, 阶段)` —— 同单 dev 阶段回执
+    不得让 test / pm-review 阶段被判已完成（旧实现「任一 DONE_*<单号>* 落盘即完成」
+    已造成 DS-DEV-351 五次 skipped_duplicate 静默假成功）。唯一实现见 `done_receipt.py`
+    （与一次性通道适配器的 `_done_exists` 共用同一函数，口径不得各写一套）。"""
+    return done_receipt.done_landed(task_id, stage, role, root=_v1_root())
 
 
 def clear_on_progress(now: datetime | None = None,
@@ -452,7 +444,7 @@ def clear_on_progress(now: datetime | None = None,
             reasons.append("stage_advanced")
         if expect is not None and card_dir is None and tid in holds:
             reasons.append("card_moved_out_of_stage")
-        if _done_landed(tid, r.get("role")):
+        if _done_landed(tid, r.get("role"), stg):
             reasons.append("done_landed")
         if not reasons:
             continue
@@ -648,6 +640,28 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
 
         chain, chain_warnings = loader.load_chain(
             role, config_path=config_path, runtime_path=runtime_path, env=env)
+        # DS-DEV-352 D1：投递**前**先做 (单号, 阶段) 复合键判定——本阶段回执已在案 →
+        # 不投递，记 completed（旧实现只查单号：同单 dev 回执会让 test 阶段跳过）。
+        pre_obs: list[str] = []
+        pre_res = done_receipt.stage_events(hold.task_id, stage, role,
+                                            root=_v1_root(), observations=pre_obs)
+        if pre_res["done"]:
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "completed",
+                "channel": "(stage-composite)",
+                "detail": f"本阶段 DONE 已在案 → 不重投（done_hits={','.join(pre_res['hits'])}）",
+                "turn_state": "completed",
+                "done_file": True,
+                "done_stage": stage,
+                "done_hits": pre_res["hits"],
+                "warnings": warnings + chain_warnings + cfg_warnings + pre_obs,
+            })
+            continue
+        warnings = warnings + pre_obs
         result, adapter, attempts = deliver_chain(
             chain, role, hold.task_id, pointer_for(hold.task_id, stage), stage)
         if result is None:
@@ -686,9 +700,14 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             continue
 
         # DS-DEV-343 ①：投递成功后立即查 DONE 文件（唯一完成判据）。
+        #   DS-DEV-352 D1：判据键 = (单号, 阶段) 复合键，只认本阶段回执 —— 同单 dev 回执
+        #   不能让 test / pm-review 阶段被判 completed（旧缺陷静默假成功已根治）。
         #   DONE 已落盘 → 记 completed 事件（完成由文件确认，不依赖 turn_state）。
         #   DONE 未落盘 → 记 delivered 事件（仍在等角色产出），并检查墙钟超时。
-        done_landed = _done_landed(hold.task_id, role)
+        done_obs: list[str] = []
+        done_res = done_receipt.stage_events(hold.task_id, stage, role,
+                                             root=_v1_root(), observations=done_obs)
+        done_landed = done_res["done"]
         if done_landed:
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -700,7 +719,9 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
                 "detail": str(getattr(result, "detail", "")),
                 "turn_state": turn_state or "accepted",
                 "done_file": True,
-                "warnings": warnings + chain_warnings + cfg_warnings,
+                "done_stage": stage,
+                "done_hits": done_res["hits"],
+                "warnings": warnings + chain_warnings + cfg_warnings + done_obs,
             })
             # DONE 已落盘 → clear_on_progress 下一轮会清 hold；本轮不递增 n
             # （completed 不计入 max_wakes 计数——完成不是「角色不响应」）
@@ -729,6 +750,10 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
         #   → 记 skipped_duplicate，不计 n、不触发升级。
         #   否则长任务每退避窗重查一次都会把 n 推到 max_wakes 假升级。
         if getattr(result, "skipped_duplicate", False):
+            # 通道本轮未发新投递：本阶段 DONE 已在 → 上方 completed 分支已处理（不会到这里）；
+            # 走到这里只剩「同 (单号, 阶段) 已有存活进程」（进程存活守卫，保留
+            # skipped_duplicate 语义：wakeup 不计 n 不升级）。DS-DEV-352 起通道内 DONE 判据
+            # 同样是 (单号, 阶段) 复合键，不会因它阶段回执跳过。
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "task_id": hold.task_id,
@@ -738,7 +763,7 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
                 "channel": getattr(result, "channel", getattr(adapter, "name", "")),
                 "detail": str(getattr(result, "detail", "")),
                 "turn_state": turn_state or "accepted",
-                "warnings": warnings + chain_warnings + cfg_warnings,
+                "warnings": warnings + chain_warnings + cfg_warnings + done_obs,
             })
             continue
 

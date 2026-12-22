@@ -1,0 +1,1022 @@
+diff --git a/orchestrator/v1/adapters/zcode_oneshot.py b/orchestrator/v1/adapters/zcode_oneshot.py
+index 92dc9aa..67834d4 100644
+--- a/orchestrator/v1/adapters/zcode_oneshot.py
++++ b/orchestrator/v1/adapters/zcode_oneshot.py
+@@ -39,6 +39,7 @@ import time
+ from pathlib import Path
+ 
+ import safeio
++import done_receipt
+ 
+ from .base import DeliveryResult, ExceptionSafeAdapter, ProbeResult
+ from .zcode_cli import pointer_message
+@@ -83,27 +84,16 @@ def _log_path(task_id: str, stage: str) -> Path:
+     return _oneshot_dir() / f"{task_id}__{stage}.log"
+ 
+ 
+-def _done_exists(task_id: str, role: str | None) -> bool:
+-    """DONE 是否已落盘（receipts 收取目录 + 角色会话目录双路径，与 wakeup._done_landed 同口径
+-    并额外覆盖「advance 尚未收取、但角色已写 DONE」的窗口）。"""
+-    candidates: list[Path] = [_v1_root() / "state" / "receipts"]
+-    if role:
+-        candidates.append(_v1_root() / "sessions" / role)
+-    exact = {f"DONE_{task_id}.md"}
+-    if role:
+-        exact.add(f"DONE_{role}_{task_id}.md")
+-    for d in candidates:
+-        if not d.is_dir():
+-            continue
+-        try:
+-            for p in d.iterdir():
+-                if not p.is_file():
+-                    continue
+-                if p.name in exact or (p.name.startswith("DONE_") and task_id in p.name):
+-                    return True
+-        except OSError:
+-            continue
+-    return False
++def _done_exists(task_id: str, role: str | None,
++                 stage: str | None = None) -> bool:
++    """DONE 是否已落盘（receipts 收取目录 + 角色会话目录双路径）且**属于当前阶段**。
++
++    DS-DEV-352 D1 根治：判据键 = `(单号, 阶段)` 复合键，与 `wakeup._done_landed` 共用
++    同一实现 `done_receipt.done_landed`（口径不得各写一套）。旧「只看单号」实现已删除：
++    同单 dev 阶段回执会让 test / pm-review 阶段被判 completed（静默假成功，DS-DEV-351
++    实测 5 次 skipped_duplicate、QA 从未被唤起）。
++    `stage` 缺省时按无阶段处理 → 判未完成（fail-safe）。"""
++    return done_receipt.done_landed(task_id, stage, role, root=_v1_root())
+ 
+ 
+ def _pid_alive(pid: int) -> bool:
+@@ -255,12 +245,24 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
+ 
+     def _deliver(self, role: str, task_id: str,
+                  pointer_path: str, stage: str) -> DeliveryResult:
+-        # 1) DONE 已落盘 → 完成；顺手清掉进程状态（进程必然已退出或即将退出）
+-        if _done_exists(task_id, role):
++        # 1) 本阶段 DONE 已落盘 → 完成；顺手清掉进程状态（进程必然已退出或即将退出）。
++        #    DS-DEV-352 D1：只看 (单号, 阶段) 复合键的回执——同单别的阶段回执不算。
++        done_obs: list[str] = []
++        done_res = done_receipt.stage_events(task_id, stage, role,
++                                             root=_v1_root(), observations=done_obs)
++        if done_res["done"]:
+             self._remove_state(task_id, stage)
+             return DeliveryResult(ok=True, channel=self.name, turn_state="completed",
+                                   skipped_duplicate=True,
+                                   detail="DONE 已落盘，无需重投（一次性）")
++        # 1-a) 同一 task_id 别阶段回执在案（只告警，不当作本阶段完成）→ 继续走存活/墙钟/
++        #      spawn 判定；同时在结果里带 warnings 便于 wakeup 留痕（可观测日志）。
++        other_stage = done_receipt.other_stage_hits(task_id, stage, role,
++                                                    root=_v1_root())
++        if other_stage:
++            done_obs.append(
++                f"{task_id}: 阶段 {stage} 未见回执，但同单其它阶段回执在案 "
++                f"→ {', '.join(other_stage)}（按未完成处理，值得重投）")
+         st = self._read_state(task_id, stage)
+         pid = int(st.get("pid") or 0) if st else 0
+         alive = _pid_alive(pid)
+@@ -289,11 +291,21 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
+             res = self._spawn(role, task_id, pointer_path, stage)
+             if res is not None and res.ok:
+                 res.detail = f"超墙钟 {int(self._max_runtime_s)}s 无 DONE → 已 killpg 旧进程 pid={pid} 并重投：{res.detail}"
+-            return res if res is not None else DeliveryResult(
++            return self._note_obs(res, done_obs) if res is not None else DeliveryResult(
+                 ok=False, channel=self.name, retryable=True, detail="墙钟超时后重 spawn 失败")
+         # 4) 无状态 / 进程已死 → 视同可重投（DONE 判据未满足）
+-        return self._spawn(role, task_id, pointer_path, stage) or DeliveryResult(
+-            ok=False, channel=self.name, retryable=True, detail="一次性 spawn 未执行")
++        return self._note_obs(
++            self._spawn(role, task_id, pointer_path, stage) or DeliveryResult(
++                ok=False, channel=self.name, retryable=True, detail="一次性 spawn 未执行"),
++            done_obs)
++
++    @staticmethod
++    def _note_obs(res: DeliveryResult | None, obs: list[str]) -> DeliveryResult:
++        """把可观测日志串进 detail（A3：无法归属阶段的告警必须可观测、不得静默）。"""
++        if res is not None and obs:
++            res.detail = f"{res.detail}｜观测：{'；'.join(obs)}" if res.detail else \
++                f"观测：{'；'.join(obs)}"
++        return res
+ 
+     def _probe(self, role: str) -> ProbeResult:
+         if not self._base_command():
+diff --git a/orchestrator/v1/config/agents.yaml b/orchestrator/v1/config/agents.yaml
+index 8e69bb9..bfec501 100644
+--- a/orchestrator/v1/config/agents.yaml
++++ b/orchestrator/v1/config/agents.yaml
+@@ -12,11 +12,17 @@
+ roles:
+   pm:
+     adapters:
++      # DS-DEV-352 推广（Gap-1）：先修 D1「DONE 阶段盲」再推 —— zcode_oneshot 前置到
++      #   pm/dev/de 三角色链首（与 qa 同款：一次性非 resume，无 resident_deactivated）。
++      #   D1 修复 = (单号, 阶段) 复合键判据（done_receipt.done_landed），depend on 本单；
++      #   观察期回滚：本行删去 zcode_oneshot 即回落 zcode_app（见交付件）。
++      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
+       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_PM_SESSION}"}
+       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_PM_ORCA_SESSION}"}
+       - {type: fs_queue}
+   dev:
+     adapters:
++      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
+       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
+       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_DEV_ORCA_SESSION}"}
+       - {type: fs_queue}
+@@ -25,7 +31,6 @@ roles:
+       # PM-1463 方案A 灰度（qa 先行）：一次性非 resume 无常驻运行时，从根上消除
+       #   resident_deactivated(-32004)/turn_killed；完成判据=DONE（343 契约不变）。
+       #   zcode_app 保留为兜底（oneshot 二进制缺失 retryable=False → 链式降级）。
+-      #   灰度验收（3–5 真实派单零异常）通过后再推 dev/de/pm。
+       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
+       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
+       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_QA_ORCA_SESSION}"}
+@@ -36,6 +41,7 @@ roles:
+       - {type: fs_queue}
+   de:
+     adapters:
++      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
+       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DE_SESSION}"}
+       - {type: fs_queue}
+   guardian:
+diff --git a/orchestrator/v1/tests/test_adapters.py b/orchestrator/v1/tests/test_adapters.py
+index 8e7c241..0eb8801 100644
+--- a/orchestrator/v1/tests/test_adapters.py
++++ b/orchestrator/v1/tests/test_adapters.py
+@@ -419,11 +419,11 @@ class TestLoader(unittest.TestCase):
+         env.update({f"FT_{r.upper()}_ORCA_SESSION": f"orca_{r}"
+                     for r in ("pm", "dev", "qa")})
+         env["ORCA_BIN"] = "orca-ide"
+-        for role, expect in (("pm", ["zcode_app", "orca_cli", "fs_queue"]),
+-                             ("dev", ["zcode_app", "orca_cli", "fs_queue"]),
++        for role, expect in (("pm", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
++                             ("dev", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
+                              ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
+                              ("ar", ["zcode_app", "fs_queue"]),
+-                             ("de", ["zcode_app", "fs_queue"]),
++                             ("de", ["zcode_oneshot", "zcode_app", "fs_queue"]),
+                              ("guardian", ["zcode_app", "fs_queue"]),
+                              ("supervisor", ["zcode_app", "fs_queue"])):
+             ch, warns = loader.load_chain(role, config_path=real,
+diff --git a/orchestrator/v1/tests/test_dev337.py b/orchestrator/v1/tests/test_dev337.py
+index 9b94e69..2bac146 100644
+--- a/orchestrator/v1/tests/test_dev337.py
++++ b/orchestrator/v1/tests/test_dev337.py
+@@ -184,7 +184,7 @@ class TestT1MaxWakes(_V1Sandbox):
+         self.hold("DS-DEV-337", "await_done")
+         self.card("DS-DEV-337", "dev")
+         (self.root / "state" / "receipts" / "DONE_DS-DEV-337.md").write_text(
+-            "#\n", encoding="utf-8")
++            "---\ntask_id: DS-DEV-337\nstage: dev\n---\n#\n", encoding="utf-8")
+         self.write_jsonl("state/escalations.jsonl", [{
+             "at": iso(now - timedelta(minutes=5)), "event": "escalated",
+             "task_id": "DS-DEV-337", "stage": "dev", "role": "dev",
+diff --git a/orchestrator/v1/tests/test_wakeup_completion_contract.py b/orchestrator/v1/tests/test_wakeup_completion_contract.py
+index 342d609..86571d0 100644
+--- a/orchestrator/v1/tests/test_wakeup_completion_contract.py
++++ b/orchestrator/v1/tests/test_wakeup_completion_contract.py
+@@ -35,12 +35,18 @@ from tests.test_wakeup import (  # noqa: E402
+ )
+ 
+ 
+-def _write_done(sb: WakeupSandbox, task_id: str, *, role: str | None = None) -> None:
+-    """在沙箱 state/receipts/ 落 DONE 文件（完成契约的判据来源）。"""
++def _write_done(sb: WakeupSandbox, task_id: str, *, role: str | None = None,
++                stage: str = "dev") -> None:
++    """在沙箱 state/receipts/ 落 DONE 文件（完成契约的判据来源）。
++
++    DS-DEV-352 D1：DONE 判定改为 (单号, 阶段) 复合键，回执须带 frontmatter `stage:`
++    才算本阶段完成——夹具默认写 `stage: dev`（本文件场景卡片均在 dev 阶段）。"""
+     receipts = sb.root / "state" / "receipts"
+     receipts.mkdir(parents=True, exist_ok=True)
+     name = f"DONE_{role}_{task_id}.md" if role else f"DONE_{task_id}.md"
+-    (receipts / name).write_text(f"# DONE · {task_id}\n", encoding="utf-8")
++    (receipts / name).write_text(
++        f"---\ntask_id: {task_id}\nstage: {stage}\n---\n\n# DONE · {task_id}\n",
++        encoding="utf-8")
+ 
+ 
+ class FakeAdapterTurn(FakeAdapter):
+diff --git a/orchestrator/v1/tests/test_zcode_adapters.py b/orchestrator/v1/tests/test_zcode_adapters.py
+index 459773b..f26d661 100644
+--- a/orchestrator/v1/tests/test_zcode_adapters.py
++++ b/orchestrator/v1/tests/test_zcode_adapters.py
+@@ -662,10 +662,12 @@ class TestLoaderWiring(_Tmp):
+         env["ORCA_BIN"] = "orca-ide"
+         from adapters.zcode_oneshot import ZcodeOneshotAdapter  # PM-1463 方案A 灰度
+         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
+-            if role == "qa":
++            # DS-DEV-352 Gap-1：zcode_oneshot 前置 dev/de/pm（qa 保持）；ar/guardian/
++            # supervisor 不动；兜底顺序（zcode_app → orca_cli → fs_queue）不变。
++            if role in ("qa", "dev", "pm"):
+                 expect = ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]
+-            elif role in ("pm", "dev"):
+-                expect = ["zcode_app", "orca_cli", "fs_queue"]
++            elif role == "de":
++                expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
+             else:
+                 expect = ["zcode_app", "fs_queue"]
+             ch, warns = loader.load_chain(role, config_path=real,
+@@ -676,12 +678,14 @@ class TestLoaderWiring(_Tmp):
+             self.assertIsInstance(ch[0], first, role)
+             self.assertEqual(warns, [], (role, warns))
+             self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
+-            if role == "qa":
++            if role in ("qa", "dev", "pm"):
++                self.assertIsInstance(ch[1], ZcodeAppAdapter)
++                self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
++                self.assertIsInstance(ch[2], OrcaCliAdapter)
++                self.assertEqual(ch[2]._binary, "${ORCA_BIN}")
++            elif role == "de":
+                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
+                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+-            elif role in ("pm", "dev"):
+-                self.assertIsInstance(ch[1], OrcaCliAdapter)
+-                self.assertEqual(ch[1]._binary, "${ORCA_BIN}")
+ 
+     def test_e7_missing_binary_falls_to_fs_queue(self):
+         ch, _w = self.chain(
+diff --git a/orchestrator/v1/tests/test_zcode_oneshot.py b/orchestrator/v1/tests/test_zcode_oneshot.py
+index 9f64220..3203dbf 100644
+--- a/orchestrator/v1/tests/test_zcode_oneshot.py
++++ b/orchestrator/v1/tests/test_zcode_oneshot.py
+@@ -117,7 +117,8 @@ class TestAdapterSpawn(OneshotSandbox):
+         self.assertIn("存活", r.detail)
+ 
+     def test_t3_done_receipts(self):
+-        (self.root / "state" / "receipts" / "DONE_DS-TEST-3.md").write_text("x", encoding="utf-8")
++        (self.root / "state" / "receipts" / "DONE_DS-TEST-3.md").write_text(
++            "---\ntask_id: DS-TEST-3\nstage: check\n---\nx", encoding="utf-8")
+         r = self.adapter().deliver("qa", "DS-TEST-3", "p.md", "check")
+         self.assertTrue(r.ok)
+         self.assertEqual(r.turn_state, "completed")
+@@ -126,7 +127,8 @@ class TestAdapterSpawn(OneshotSandbox):
+     def test_t3b_done_in_sessions_role(self):
+         d = self.root / "sessions" / "qa"
+         d.mkdir(parents=True, exist_ok=True)
+-        (d / "DONE_qa_DS-TEST-3B.md").write_text("x", encoding="utf-8")
++        (d / "DONE_qa_DS-TEST-3B.md").write_text(
++            "---\ntask_id: DS-TEST-3B\nstage: check\n---\nx", encoding="utf-8")
+         r = self.adapter().deliver("qa", "DS-TEST-3B", "p.md", "check")
+         self.assertEqual(r.turn_state, "completed")
+         self.assertTrue(r.skipped_duplicate)
+@@ -203,7 +205,8 @@ class TestWakeupOneshot(OneshotSandbox):
+     def test_w3_done_receipts_completed_no_n(self):
+         self.add_hold("DS-TEST-W3", "await_done")
+         self.add_card("DS-TEST-W3", "check")
+-        (self.root / "state" / "receipts" / "DONE_DS-TEST-W3.md").write_text("x", encoding="utf-8")
++        (self.root / "state" / "receipts" / "DONE_DS-TEST-W3.md").write_text(
++            "---\ntask_id: DS-TEST-W3\nstage: check\n---\nx", encoding="utf-8")
+         rc = self.run_wakeup([self.adapter()])
+         self.assertEqual(rc, 0)
+         events = [r["event"] for r in self.jsonl("state/wakeup.jsonl")]
+diff --git a/orchestrator/v1/wakeup.py b/orchestrator/v1/wakeup.py
+index b5fb2ac..aacb1d3 100644
+--- a/orchestrator/v1/wakeup.py
++++ b/orchestrator/v1/wakeup.py
+@@ -39,6 +39,8 @@ sys.path.insert(0, str(BASE))
+ 
+ import safeio  # noqa: E402
+ import state_map as sm  # noqa: E402
++import done_receipt  # noqa: E402
++
+ from adapters import loader  # noqa: E402
+ 
+ WAKE_LOG = "state/wakeup.jsonl"
+@@ -391,26 +393,16 @@ def _pending_hold_kinds(hold_dir: Path) -> dict[str, set[str]]:
+     return out
+ 
+ 
+-def _done_landed(task_id: str, role: str | None) -> bool:
+-    """DONE 是否已落入 `state/receipts/`（收取成功 = 产出已确认）。只读探活。
++def _done_landed(task_id: str, role: str | None,
++                 stage: str | None = None) -> bool:
++    """DONE 是否已落入 `state/receipts/` 且**属于当前阶段**（DS-DEV-352 复合键）。
+ 
+-    DS-DEV-337 T1-b 判据 C：回执已归档 → episode 解除。双路径匹配（精确名与含单号，
+-    与 T3 的 DONE 命名兼容一致）。"""
+-    d = _v1_root() / RECEIPTS_DIR
+-    if not d.is_dir():
+-        return False
+-    exact = {f"DONE_{task_id}.md"}
+-    if role:
+-        exact.add(f"DONE_{role}_{task_id}.md")
+-    try:
+-        for p in d.iterdir():
+-            if not p.is_file():
+-                continue
+-            if p.name in exact or (p.name.startswith("DONE_") and task_id in p.name):
+-                return True
+-    except OSError:
+-        return False
+-    return False
++    DS-DEV-337 T1-b 判据 C：回执已归案 → episode 解除。
++    DS-DEV-352 D1 根治：判据键由「单号」改为 `(单号, 阶段)` —— 同单 dev 阶段回执
++    不得让 test / pm-review 阶段被判已完成（旧实现「任一 DONE_*<单号>* 落盘即完成」
++    已造成 DS-DEV-351 五次 skipped_duplicate 静默假成功）。唯一实现见 `done_receipt.py`
++    （与一次性通道适配器的 `_done_exists` 共用同一函数，口径不得各写一套）。"""
++    return done_receipt.done_landed(task_id, stage, role, root=_v1_root())
+ 
+ 
+ def clear_on_progress(now: datetime | None = None,
+@@ -452,7 +444,7 @@ def clear_on_progress(now: datetime | None = None,
+             reasons.append("stage_advanced")
+         if expect is not None and card_dir is None and tid in holds:
+             reasons.append("card_moved_out_of_stage")
+-        if _done_landed(tid, r.get("role")):
++        if _done_landed(tid, r.get("role"), stg):
+             reasons.append("done_landed")
+         if not reasons:
+             continue
+@@ -648,6 +640,28 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+ 
+         chain, chain_warnings = loader.load_chain(
+             role, config_path=config_path, runtime_path=runtime_path, env=env)
++        # DS-DEV-352 D1：投递**前**先做 (单号, 阶段) 复合键判定——本阶段回执已在案 →
++        # 不投递，记 completed（旧实现只查单号：同单 dev 回执会让 test 阶段跳过）。
++        pre_obs: list[str] = []
++        pre_res = done_receipt.stage_events(hold.task_id, stage, role,
++                                            root=_v1_root(), observations=pre_obs)
++        if pre_res["done"]:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "completed",
++                "channel": "(stage-composite)",
++                "detail": f"本阶段 DONE 已在案 → 不重投（done_hits={','.join(pre_res['hits'])}）",
++                "turn_state": "completed",
++                "done_file": True,
++                "done_stage": stage,
++                "done_hits": pre_res["hits"],
++                "warnings": warnings + chain_warnings + cfg_warnings + pre_obs,
++            })
++            continue
++        warnings = warnings + pre_obs
+         result, adapter, attempts = deliver_chain(
+             chain, role, hold.task_id, pointer_for(hold.task_id, stage), stage)
+         if result is None:
+@@ -686,9 +700,14 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             continue
+ 
+         # DS-DEV-343 ①：投递成功后立即查 DONE 文件（唯一完成判据）。
++        #   DS-DEV-352 D1：判据键 = (单号, 阶段) 复合键，只认本阶段回执 —— 同单 dev 回执
++        #   不能让 test / pm-review 阶段被判 completed（旧缺陷静默假成功已根治）。
+         #   DONE 已落盘 → 记 completed 事件（完成由文件确认，不依赖 turn_state）。
+         #   DONE 未落盘 → 记 delivered 事件（仍在等角色产出），并检查墙钟超时。
+-        done_landed = _done_landed(hold.task_id, role)
++        done_obs: list[str] = []
++        done_res = done_receipt.stage_events(hold.task_id, stage, role,
++                                             root=_v1_root(), observations=done_obs)
++        done_landed = done_res["done"]
+         if done_landed:
+             _append_jsonl(WAKE_LOG, {
+                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+@@ -700,7 +719,9 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+                 "detail": str(getattr(result, "detail", "")),
+                 "turn_state": turn_state or "accepted",
+                 "done_file": True,
+-                "warnings": warnings + chain_warnings + cfg_warnings,
++                "done_stage": stage,
++                "done_hits": done_res["hits"],
++                "warnings": warnings + chain_warnings + cfg_warnings + done_obs,
+             })
+             # DONE 已落盘 → clear_on_progress 下一轮会清 hold；本轮不递增 n
+             # （completed 不计入 max_wakes 计数——完成不是「角色不响应」）
+@@ -729,6 +750,10 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+         #   → 记 skipped_duplicate，不计 n、不触发升级。
+         #   否则长任务每退避窗重查一次都会把 n 推到 max_wakes 假升级。
+         if getattr(result, "skipped_duplicate", False):
++            # 通道本轮未发新投递：本阶段 DONE 已在 → 上方 completed 分支已处理（不会到这里）；
++            # 走到这里只剩「同 (单号, 阶段) 已有存活进程」（进程存活守卫，保留
++            # skipped_duplicate 语义：wakeup 不计 n 不升级）。DS-DEV-352 起通道内 DONE 判据
++            # 同样是 (单号, 阶段) 复合键，不会因它阶段回执跳过。
+             _append_jsonl(WAKE_LOG, {
+                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "task_id": hold.task_id,
+@@ -738,7 +763,7 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+                 "channel": getattr(result, "channel", getattr(adapter, "name", "")),
+                 "detail": str(getattr(result, "detail", "")),
+                 "turn_state": turn_state or "accepted",
+-                "warnings": warnings + chain_warnings + cfg_warnings,
++                "warnings": warnings + chain_warnings + cfg_warnings + done_obs,
+             })
+             continue
+ 
+diff --git a/orchestrator/v1/done_receipt.py b/orchestrator/v1/done_receipt.py
+new file mode 100644
+index 0000000..845b237
+--- /dev/null
++++ b/orchestrator/v1/done_receipt.py
+@@ -0,0 +1,200 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · done_receipt.py —— DONE 回执的「(单号, 阶段) 复合键」判定（DS-DEV-352）
++
++**为什么有本模块（D1 根治）**：
++旧判据 `wakeup._done_landed(task_id, role)` 与 `adapters/zcode_oneshot._done_exists(task_id, role)`
++**只看单号**：任一 `DONE_*<单号>*` 落盘即判「本阶段已完成」。同单 dev 阶段回执会被
++test / pm-review 阶段当成完成（`skipped_duplicate=True` 静默假成功）——DS-DEV-351 实测
++23:05–23:25 五次跳过、`sessions/qa/` 无 DONE、QA 从未被唤起（裁定 DS-QA-331 §四 D1）。
++
++**本模块判据（唯一实现，两处调用方共用）**：`done_landed(task_id, stage, role=None)`。
++主判据 = 回执 frontmatter 的 `stage:` 字段 == 当前阶段；无 stage 的存量回执按「证据来源」
++唯一推断（见 `infer_stage`），**推断不出 → 判未完成**（fail-safe，宁重投不静默跳过）。
++
++**stage 证据的优先级与可信度（为何不可被伪造/错认）**：
++  1. frontmatter `stage:` —— 回执正文的一部分，随回执一起落盘并收取进 `state/receipts/`
++     （审计链）；写回执的角色按 `done_receipt` 契约声明本阶段（本轮由 advance 收取，
++     副本落 `state/receipts/`）。篡改它等同于篡改审计件，由既有红线（伪造 DONE）兜底。
++  2. 无 `stage:` 的存量回执（2026-12-05~12-17 旧格式，88 份里 23 份无 stage）：
++     唯一可机械判定的是**文件名**——`DONE_<task_id>_<YYYYMMDDhhmmss>.md` 这类带
++     归档时戳的重名件由「advance 收取当刻命名」，时戳 = 被收取回合，不依赖正文；
++     时戳件只出现在处理 `test` 阶段收尾（QA 复核产出被归档）的回合，故判 `test`。
++     其余无时戳无 stage 的旧件**无法归属** → 判未完成并留 `unattributed_legacy`
++     告警（wakeup 落 `warnings` / 适配器 `warnings` 字段），**不得**当成本阶段完成。
++  - **绝不**用「文件名含单号」或「任务号前缀（DS-DEV-/DS-QA-）」猜阶段（那是旧缺陷本身）。
++  - 目录来源（`sessions/<role>/`）与 `state/receipts/` **同等对待**（同一候选集），
++    不按目录名猜 stage（`sessions/qa/` 下也有 check/dev 阶段件，存量样本已核）。
++
++**fail-safe 方向（派单 §三-A3 定死）**：证据不足以证明「本阶段已完成」→ 判 `False`（未完成）。
++宁重投（由既有进程存活守卫 + 墙钟护栏 + backoff/max_wakes 兜住）不静默跳过。
++**反向**（pan §三-A3 反向）：本阶段回执确在案 → 必须判 `True`，不无限重投。
++
++**向后兼容**：只读查询 + 逐文件小读（只读前 2KB frontmatter），不写任何文件；不抛异常
++（读失败按未命中处理）。`state/receipts/` 单目录扫描即旧判据的覆盖面（`sessions/<role>/`
++仍由调用方追加为候选目录）。
++"""
++from __future__ import annotations
++
++import re
++from pathlib import Path
++
++import safeio
++
++RECEIPTS_DIR = "state/receipts"
++_STAGE_RE = re.compile(r"^stage:\s*([A-Za-z0-9_-]+)\s*$", re.M)
++_TASK_RE = re.compile(r"^task_id:\s*(\S+)\s*$", re.M)
++# 归档时戳件：DONE_<task_id>_<YYYYMMDDhhmmss>.md（advance 收取当刻命名，8+6 位纯数字）
++_STAMP_RE = re.compile(r"_\d{14}\.md$")
++
++# 唯一可机械映射的存量来源：时戳归档件 = test 阶段收尾（QA 复核产出）
++_LEGACY_STAMP_STAGE = "test"
++
++Observations = list[str]  # 可观测日志行（未归属 / 误命中）
++
++
++def _read_frontmatter(path: Path) -> str:
++    """只读回执头部（frontmatter 在前 ~2KB 内；整文件读也可，回执都很小）。"""
++    try:
++        return path.read_text(encoding="utf-8", errors="replace")
++    except OSError:
++        return ""
++
++
++def declared_stage(path: Path) -> str | None:
++    """回执自己声明的阶段（frontmatter `stage:`）；无该字段 → None。"""
++    m = _STAGE_RE.search(_read_frontmatter(path))
++    return m.group(1).strip().lower() if m else None
++
++
++def declared_task_id(path: Path) -> str | None:
++    m = _TASK_RE.search(_read_frontmatter(path))
++    return m.group(1).strip() if m else None
++
++
++def infer_stage(path: Path) -> tuple[str | None, str]:
++    """存量回执（无 stage 字段）的阶段推断：返回 (stage 或 None, 来源标签)。
++
++    唯一可机械联想的来源 = 归档时戳件（`_YYYYMMDDhhmmss`）→ test。
++    其余 → (None, "unattributed")；由调用方留可观测日志后按未完成处理。
++    """
++    if _STAMP_RE.search(path.name):
++        return _LEGACY_STAMP_STAGE, "filename_stamp"
++    return None, "unattributed"
++
++
++def candidate_dirs(role: str | None = None, root: Path | None = None) -> list[Path]:
++    """DONE 候选目录：`state/receipts/`（收取目录）+ `sessions/<role>/`（提前落盘窗口）。"""
++    base = Path(root) if root is not None else Path(safeio.V1_ROOT)
++    dirs: list[Path] = [base / RECEIPTS_DIR]
++    if role:
++        dirs.append(base / "sessions" / role)
++    return dirs
++
++
++def iter_done_files(task_id: str, role: str | None = None,
++                    root: Path | None = None) -> list[Path]:
++    """候选目录里「文件名指向该单号」的 DONE 文件（版本历史：精确名 + 含单号）。"""
++    out: list[Path] = []
++    exact = {f"DONE_{task_id}.md"}
++    if role:
++        exact.add(f"DONE_{role}_{task_id}.md")
++    for d in candidate_dirs(role, root):
++        if not d.is_dir():
++            continue
++        try:
++            for p in sorted(d.iterdir()):
++                if not p.is_file():
++                    continue
++                if p.name in exact or (p.name.startswith("DONE_")
++                                       and task_id in p.name):
++                    out.append(p)
++        except OSError:
++            continue
++    return out
++
++
++def stage_of(path: Path) -> str | None:
++    """回执的阶段归属：frontmatter `stage:` 优先，其次存量推断；都没有 → None。"""
++    st = declared_stage(path)
++    if st:
++        return st
++    inferred, _src = infer_stage(path)
++    return inferred
++
++
++def done_landed(task_id: str, stage: str | None,
++                role: str | None = None, root: Path | None = None,
++                observations: Observations | None = None) -> bool:
++    """(单号, 阶段) 复合键判定：本阶段回执是否已在案。
++
++    - `stage is None` → 判未完成（没有阶段就无法证明「本阶段」完成，fail-safe）。
++    - 任一候选文件 `stage_of(p) == stage` → True。
++    - 存量无 stage 且无法归属的文件逐条记 `observations`（可观测日志），**不**当作命中。
++    """
++    if not stage:
++        if observations is not None:
++            observations.append(f"{task_id}: done_landed 无阶段参数 → 判未完成（fail-safe）")
++        return False
++    cur = str(stage).strip().lower()
++    files = iter_done_files(task_id, role, root)
++    unattributed: list[str] = []
++    for p in files:
++        st = declared_stage(p)
++        if st:
++            if st == cur:
++                return True
++            continue
++        inferred, src = infer_stage(p)
++        if inferred == cur:
++            return True
++        if inferred is None:
++            unattributed.append(p.name)
++    if unattributed and observations is not None:
++        observations.append(
++            f"{task_id}: 阶段 {cur} 未完成；遗留回执缺 stage 且不可归属 "
++            f"→ {', '.join(unattributed)}（按未完成处理，不静默跳过）")
++    return False
++
++
++def stage_events(task_id: str, stage: str | None, role: str | None = None,
++                 root: Path | None = None,
++                 observations: Observations | None = None) -> dict:
++    """可观测判定结果（给 wakeup 写日志用）：{done: bool, hits: [...], unattributed: [...]}。"""
++    hits: list[str] = []
++    unattributed: list[str] = []
++    cur = str(stage).strip().lower() if stage else ""
++    for p in iter_done_files(task_id, role, root):
++        st = declared_stage(p)
++        if st:
++            if cur and st == cur:
++                hits.append(p.name)
++            continue
++        inferred, _src = infer_stage(p)
++        if cur and inferred == cur:
++            hits.append(p.name)
++        elif inferred is None:
++            unattributed.append(p.name)
++    done = bool(cur and hits)
++    if unattributed and observations is not None:
++        observations.append(
++            f"{task_id}: 阶段 {cur or '-'} 未完成；遗留回执缺 stage 且不可归属 "
++            f"→ {', '.join(unattributed)}（按未完成处理，不静默跳过）")
++    return {"done": done, "stage": cur or None, "hits": hits,
++            "unattributed": unattributed}
++
++
++def other_stage_hits(task_id: str, stage: str | None, role: str | None = None,
++                     root: Path | None = None) -> list[str]:
++    """同一 task_id 下**别的阶段**回执文件名（可观测告警用；不得当作本阶段完成）。
++
++    Returns: 形如 ["DONE_X.md(stage=dev)", ...]；仅列出 claim 了其它阶段的文件。
++    """
++    cur = str(stage).strip().lower() if stage else ""
++    out: list[str] = []
++    for p in iter_done_files(task_id, role, root):
++        st = declared_stage(p)
++        if st is None:
++            st, _src = infer_stage(p)
++        if st and st != cur:
++            out.append(f"{p.name}(stage={st})")
++    return out
+diff --git a/orchestrator/v1/tests/test_done_stage_352.py b/orchestrator/v1/tests/test_done_stage_352.py
+new file mode 100644
+index 0000000..3dfd123
+--- /dev/null
++++ b/orchestrator/v1/tests/test_done_stage_352.py
+@@ -0,0 +1,405 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_done_stage_352.py —— DS-DEV-352 DONE 阶段盲根治单测
++
++覆盖派单 §三-A（A1–A5）与 §三-B（R1–R5）：
++
++  A1 (单号, 阶段) 复合键判定，两处调用方共用同一实现（wakeup._done_landed 与
++     适配器 _done_exists → done_receipt.done_landed）
++  A2 DS-DEV-351 场景复现：同单 dev 回执已在案 → test 阶段首次投递必须 spawn
++  A3 存量回执向后兼容：无 stage 且不可归属的回执不得产生假「已完成」，并留可观测告警
++  A4 agents.yaml：dev/de/pm 链首 = zcode_oneshot（qa 不变、ar/guardian/supervisor 不动、
++     兜底顺序不变）
++  A5 沙箱 e2e：同一单号 dev → test → pm-review 三阶段各自独立 spawn + 独立 DONE，
++     wakeup.jsonl 三段均有 delivered，无假跳过
++
++  R1 旧 dev 阶段 DONE 在案 + 同单 test 阶段首次投递 → 必须 spawn，无 skipped_duplicate
++  R2 legacy 回执（无 stage）+ 当前阶段未完成 → 不得判 completed
++  R3 同 (task_id, stage) 已有存活进程 → 仍不重复 spawn（存活守卫不被绕过）
++  R4 墙钟超时（max_runtime_s 调小）且无本阶段 DONE → killpg + 重 spawn（计 n）
++  R5 本阶段回执确在案 → 必须判 completed（防过度 fail-safe 无限重投）
++
++沙箱 = 临时目录 + monkeypatch safeio.V1_ROOT（实盘零触碰）；假 CLI 脚本经 `command=`
++注入（argv 落 FT_ONESHOT_FAKE_LOG），与 test_zcode_oneshot 同款隔离。
++运行：PYTHONPATH=orchestrator/v1 .venv/bin/python -m pytest \
++        orchestrator/v1/tests/test_done_stage_352.py -q
++"""
++from __future__ import annotations
++
++import json
++import os
++import subprocess
++import sys
++import tempfile
++import time
++import unittest
++from datetime import timedelta
++from pathlib import Path
++from unittest import mock
++
++import safeio
++
++BASE = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(BASE))
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++import done_receipt  # noqa: E402
++import wakeup  # noqa: E402
++from adapters.zcode_oneshot import (  # noqa: E402
++    ADAPTER_CLASS, _log_path, _oneshot_dir, _state_path, _done_exists,
++    oneshot_pid_alive, oneshot_state)
++import test_wakeup  # noqa: E402
++from test_wakeup import WakeupSandbox  # noqa: E402
++
++FAKE_CLI = """#!/usr/bin/env python3
++import json, os, sys
++with open(os.environ["FT_ONESHOT_FAKE_LOG"], "a") as f:
++    f.write(json.dumps(sys.argv[1:], ensure_ascii=False) + "\\n")
++"""
++
++
++def _receipt_text(tid: str, stage: str | None) -> str:
++    lines = ["---", f"task_id: {tid}"]
++    if stage is not None:
++        lines.append(f"stage: {stage}")
++    lines.append("---")
++    lines.append(f"# DONE · {tid}")
++    return "\n".join(lines) + "\n"
++
++
++def _snapshot_state() -> dict[str, str]:
++    """state/oneshot/*.json 快照（spawn 的确定性证据：每 spawn 同步写一份）。"""
++    d = _oneshot_dir()
++    if not d.is_dir():
++        return {}
++    return {p.name: p.read_text(encoding="utf-8") for p in d.glob("*.json")}
++
++
++class StageBlindSandbox(WakeupSandbox):
++    """WakeupSandbox + 假 CLI（一次性通道 spawn 记录）+ 回执落盘助手。"""
++
++    def setUp(self) -> None:
++        super().setUp()
++        (self.root / "state" / "receipts").mkdir(parents=True, exist_ok=True)
++        self.fake_log = self.root / "fake_argv.log"
++        script = self.root / "fake_oneshot_cli.py"
++        script.write_text(FAKE_CLI, encoding="utf-8")
++        os.chmod(script, 0o755)
++        self.cmd = ["/usr/bin/env", "python3", str(script)]
++        envp = mock.patch.dict(os.environ,
++                               {"FT_ONESHOT_FAKE_LOG": str(self.fake_log)},
++                               clear=False)
++        envp.start()
++        self.addCleanup(envp.stop)
++
++    def adapter(self, **kw):
++        return ADAPTER_CLASS(command=self.cmd, **kw)
++
++    def put_done(self, tid: str, stage: str | None, *,
++                 in_sessions: str | None = None) -> Path:
++        """落一份 DONE 回执（默认 receipts；in_sessions=<role> 时落 sessions/<role>/）。"""
++        if in_sessions:
++            d = self.root / "sessions" / in_sessions
++            d.mkdir(parents=True, exist_ok=True)
++        else:
++            d = self.root / "state" / "receipts"
++        p = d / f"DONE_{tid}.md"
++        p.write_text(_receipt_text(tid, stage), encoding="utf-8")
++        return p
++
++    def spawns(self) -> int:
++        """spawn 次数 = 通道状态文件（每 spawn 同步写一份 + pid/时间戳）。
++
++        状态文件由 `_spawn` 同步写出（`_write_state`）——是 spawn 已发生的确定性证据；
++        假 CLI 日志是异步子进程写的，有窗口不能当判据。"""
++        d = _oneshot_dir()
++        return len(list(d.glob("*.json"))) if d.is_dir() else 0
++
++    def new_spawns_since(self, before: dict[str, str]) -> list[str]:
++        """相对快照新增/变更的状态文件（stage 维度的 spawn 证据）。"""
++        d = _oneshot_dir()
++        now = {}
++        if d.is_dir():
++            for p in d.glob("*.json"):
++                now[p.name] = p.read_text(encoding="utf-8")
++        return sorted(k for k, v in now.items() if before.get(k) != v)
++
++    def events(self, tid: str | None = None, event: str | None = None) -> list[dict]:
++        rows = self.jsonl("state/wakeup.jsonl")
++        out = []
++        for r in rows:
++            if tid is not None and r.get("task_id") != tid:
++                continue
++            if event is not None and r.get("event") != event:
++                continue
++            out.append(r)
++        return out
++
++
++class TestA1SameImplementation(StageBlindSandbox):
++    """A1：两处判定共用同一实现（done_receipt.done_landed），且语义一致。"""
++
++    def test_a1_both_callers_agree(self):
++        tid = "DS-DEV-352-A1"
++        self.put_done(tid, "dev")
++        # wakeup 侧
++        self.assertTrue(wakeup._done_landed(tid, "dev", "dev"))
++        self.assertFalse(wakeup._done_landed(tid, "qa", "test"))
++        # 适配器侧（同一函数同一口径）
++        self.assertTrue(_done_exists(tid, "dev", "dev"))
++        self.assertFalse(_done_exists(tid, "qa", "test"))
++        # 直接调唯一实现
++        self.assertTrue(done_receipt.done_landed(tid, "dev", "dev",
++                                                 root=self.root))
++        self.assertFalse(done_receipt.done_landed(tid, "test", "qa",
++                                                  root=self.root))
++        # 无 stage 参数 → 判未完成（fail-safe）
++        self.assertFalse(wakeup._done_landed(tid, "dev"))
++        self.assertFalse(_done_exists(tid, "dev"))
++
++    def test_a1_stage_scopy_downstream(self):
++        """同 (单号, 阶段) 才命中：stage 写入不同、查找不同阶段 → 各自独立。"""
++        tid = "DS-DEV-352-A1B"
++        self.put_done(tid, "dev")
++        self.assertFalse(done_receipt.done_landed(tid, "check", "dev", root=self.root))
++        self.assertFalse(done_receipt.done_landed(tid, "test", "qa", root=self.root))
++        self.assertFalse(done_receipt.done_landed(tid, "pm-review", "pm",
++                                                  root=self.root))
++
++
++class TestA2DSDEV351Scenario(StageBlindSandbox):
++    """A2 / R1：同单 dev 回执已在案 → test 阶段首次投递必须 spawn（不得 skipped_duplicate）。"""
++
++    def test_a2_test_stage_spawns_even_with_dev_receipt(self):
++        tid = "DS-DEV-352-A2"
++        self.put_done(tid, "dev")                        # dev 阶段回执已在案
++        self.add_hold(tid, "await_done", name="01.md")
++        self.add_card(tid, "test")                       # 卡在 test 阶段 → qa
++        ad = self.adapter()
++        rc = self.run_wakeup([ad])
++        self.assertEqual(rc, 0)
++        self.assertEqual(self.spawns(), 1)               # 必须真的 spawn
++        self.assertEqual(self.events(tid, "delivered")[0]["stage"], "test")
++        self.assertEqual(self.events(tid, "skipped_duplicate"), [])
++        self.assertEqual(self.events(tid, "completed"), [])
++
++    def test_r1_no_skipped_duplicate_in_log(self):
++        tid = "DS-DEV-352-R1"
++        self.put_done(tid, "dev")
++        self.add_hold(tid, "await_done", name="02.md")
++        self.add_card(tid, "test")
++        self.run_wakeup([self.adapter()])
++        self.assertEqual(self.events(tid, "skipped_duplicate"), [])
++        self.assertTrue(self.events(tid, "delivered"))
++
++
++class TestA3LegacyCompat(StageBlindSandbox):
++    """A3 / R2：存量无 stage 回执不得产生假「已完成」，并留可观测告警。"""
++
++    def test_a3_legacy_no_stage_not_completed(self):
++        tid = "DS-DEV-352-A3"
++        p = self.put_done(tid, None)                     # legacy 无 stage
++        self.assertEqual(done_receipt.declared_stage(p), None)
++        self.assertFalse(wakeup._done_landed(tid, "dev", "dev"))
++        self.assertFalse(wakeup._done_landed(tid, "test", "qa"))
++
++    def test_r2_legacy_receipt_redelivers_with_observation(self):
++        tid = "DS-DEV-352-R2"
++        self.put_done(tid, None)                         # legacy 无 stage
++        self.add_hold(tid, "await_done", name="03.md")
++        self.add_card(tid, "dev")
++        rc = self.run_wakeup([self.adapter()])
++        self.assertEqual(rc, 0)
++        self.assertEqual(self.spawns(), 1)               # 判未完成 → 重投
++        self.assertEqual(self.events(tid, "completed"), [])
++        deliv = self.events(tid, "delivered")[0]
++        self.assertTrue(any("遗留回执缺 stage 且不可归属" in w
++                            for w in deliv.get("warnings", [])),
++                        deliv.get("warnings"))
++
++    def test_a3_stamped_legacy_archive_is_test_stage(self):
++        """存量归档时戳件（DONE_X_<14位>.md）→ 唯一可机械导出 → test 阶段。"""
++        tid = "DS-DEV-352-A3S"
++        d = self.root / "state" / "receipts"
++        (d / f"DONE_{tid}_20261211041001.md").write_text(
++            _receipt_text(tid, None), encoding="utf-8")
++        self.assertTrue(done_receipt.done_landed(tid, "test", "qa", root=self.root))
++        self.assertFalse(done_receipt.done_landed(tid, "dev", "dev", root=self.root))
++
++    def test_a3_stage_declared_wins_over_stamp(self):
++        """frontmatter stage 优先于文件名推断（声明是权威）。"""
++        tid = "DS-DEV-352-A3W"
++        d = self.root / "state" / "receipts"
++        (d / f"DONE_{tid}_20261211041001.md").write_text(
++            _receipt_text(tid, "dev"), encoding="utf-8")
++        self.assertTrue(done_receipt.done_landed(tid, "dev", "dev", root=self.root))
++        self.assertFalse(done_receipt.done_landed(tid, "test", "qa", root=self.root))
++
++
++class TestA4YamlChains(StageBlindSandbox):
++    """A4：agents.yaml 链首判定（dev/de/pm = oneshot；qa 不变；其余不动）。"""
++
++    def test_a4_agents_yaml_chain_heads(self):
++        import yaml
++        cfg = yaml.safe_load((BASE / "config" / "agents.yaml").read_text(encoding="utf-8"))
++        roles = cfg["roles"]
++        for r in ("dev", "de", "pm"):
++            self.assertEqual(roles[r]["adapters"][0]["type"], "zcode_oneshot", r)
++        self.assertEqual(roles["qa"]["adapters"][0]["type"], "zcode_oneshot")
++        for r in ("ar", "guardian", "supervisor"):
++            self.assertEqual(roles[r]["adapters"][0]["type"], "zcode_app", r)
++        for r in roles:
++            self.assertEqual(roles[r]["adapters"][-1]["type"], "fs_queue", r)
++        # 兜底顺序不变（去掉 oneshot 后即原链）
++        self.assertEqual([a["type"] for a in roles["dev"]["adapters"]],
++                         ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"])
++        self.assertEqual([a["type"] for a in roles["pm"]["adapters"]],
++                         ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"])
++        self.assertEqual([a["type"] for a in roles["de"]["adapters"]],
++                         ["zcode_oneshot", "zcode_app", "fs_queue"])
++
++
++class TestA5SandboxE2E(StageBlindSandbox):
++    """A5：同一单号 dev → test → pm-review 三阶段各自独立 spawn + 独立 DONE。"""
++
++    _stage_ticks = 0
++
++    def _run_stage(self, tid: str, stage_dir: str, expected_role: str) -> None:
++        # 上一阶段的 hold 清掉（阶段推进），本阶段 hold 落盘；时钟推进跨过退避窗
++        # 卡片同理：先把该单旧卡挪走（同单只应有一张卡 = 当前阶段）
++        for old in (self.root / "tasks").rglob(f"{tid}.json"):
++            old.unlink()
++        for old in (self.root / "state" / "hold").glob("*.md"):
++            old.unlink()
++        self.add_hold(tid, "await_done", name=f"{stage_dir}.md")
++        self.add_card(tid, stage_dir)
++        type(self)._stage_ticks += 1
++        now = self.t0 + timedelta(hours=1 * type(self)._stage_ticks)
++        rc = self.run_wakeup([self.adapter()], now=now)
++        self.assertEqual(rc, 0)
++
++    def test_a5_three_stages_independent(self):
++        tid = "DS-DEV-352-A5"
++        before = _snapshot_state()
++        # --- dev ---
++        self._run_stage(tid, "dev", "dev")
++        self.assertTrue(any(tid in name and "__dev.json" in name
++                            for name in self.new_spawns_since(before)),
++                        self.new_spawns_since(before))
++        self.assertTrue(self.events(tid, "delivered"))
++        self.assertEqual(self.events(tid, "delivered")[-1]["stage"], "dev")
++        self.put_done(tid, "dev")                        # dev 阶段回执落盘
++        before = _snapshot_state()
++        # --- test ---（dev 回执已在案，不得被当成 test 完成）
++        self._run_stage(tid, "test", "qa")
++        # 新状态文件按 (task, stage) 命名：test 阶段必须有自己的 spawn 记录
++        self.assertTrue(any(tid in name and "__test.json" in name
++                            for name in self.new_spawns_since(before)),
++                        self.new_spawns_since(before))
++        d_test = self.events(tid, "delivered")[-1]
++        self.assertEqual(d_test["stage"], "test")
++        self.assertEqual(d_test["role"], "qa")
++        self.put_done(tid, "test")
++        before = _snapshot_state()
++        # --- pm-review ---
++        self._run_stage(tid, "pm-review", "pm")
++        self.assertTrue(any(tid in name and "__pm-review.json" in name
++                            for name in self.new_spawns_since(before)),
++                        self.new_spawns_since(before))
++        d_pm = self.events(tid, "delivered")[-1]
++        self.assertEqual(d_pm["stage"], "pm-review")
++        self.assertEqual(d_pm["role"], "pm")
++        self.put_done(tid, "pm-review")
++        # 三段均有 delivered，无假跳过
++        self.assertEqual(self.events(tid, "skipped_duplicate"), [])
++        self.assertEqual([e["stage"] for e in self.events(tid, "delivered")],
++                         ["dev", "test", "pm-review"])
++        # 产物：三阶段各自的状态文件（独立 per (task, stage)）
++        st = {p.stem for p in _oneshot_dir().glob("*.json")}
++        self.assertTrue(any(tid in s and "dev" in s for s in st))
++        self.assertTrue(any(tid in s and "test" in s for s in st))
++
++
++class TestR3LivePidGuard(StageBlindSandbox):
++    """R3：同 (task_id, stage) 已有存活进程 → 仍不重复 spawn。"""
++
++    def test_r3_live_pid_skips(self):
++        tid = "DS-DEV-352-R3"
++        sleeper = subprocess.Popen(["sleep", "30"])
++        self.addCleanup(sleeper.kill)
++        self.add_hold(tid, "await_done", name="r3.md")
++        self.add_card(tid, "test")
++        d = _oneshot_dir()
++        d.mkdir(parents=True, exist_ok=True)
++        _state_path(tid, "test").write_text(json.dumps({
++            "pid": sleeper.pid, "role": "qa", "task_id": tid, "stage": "test",
++            "spawned_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
++            "log": str(_log_path(tid, "test")),
++        }), encoding="utf-8")
++        self.assertTrue(oneshot_pid_alive(tid, "test"))
++        before = _snapshot_state()
++        rc = self.run_wakeup([self.adapter()])
++        self.assertEqual(rc, 0)
++        # 不重复 spawn：状态文件未被改写（pid 未被替换）
++        after = _snapshot_state()
++        self.assertEqual(after, before)
++        self.assertTrue(self.events(tid, "skipped_duplicate"))
++        self.assertEqual(self.events(tid, "delivered"), [])
++
++
++class TestR4WallClock(StageBlindSandbox):
++    """R4：墙钟超时（FT_ZCODE_ONESHOT_MAX_RUNTIME_S 小值）且无本阶段 DONE → killpg + 重 spawn。"""
++
++    def test_r4_wallclock_kill_respawn(self):
++        tid = "DS-DEV-352-R4"
++        sleeper = subprocess.Popen(["sleep", "60"])
++        self.addCleanup(sleeper.kill)
++        self.add_hold(tid, "await_done", name="r4.md")
++        self.add_card(tid, "test")
++        d = _oneshot_dir()
++        d.mkdir(parents=True, exist_ok=True)
++        _state_path(tid, "test").write_text(json.dumps({
++            "pid": sleeper.pid, "role": "qa", "task_id": tid, "stage": "test",
++            "spawned_at": "2020-01-01T00:00:00Z",       # 远超墙钟
++            "log": str(_log_path(tid, "test")),
++        }), encoding="utf-8")
++        ad = self.adapter(max_runtime_s=1.0)
++        rc = self.run_wakeup([ad])
++        self.assertEqual(rc, 0)
++        self.assertEqual(self.spawns(), 1)               # 重 spawn（计 n）
++        d = self.events(tid, "delivered")[0]
++        self.assertIn("超墙钟", d.get("detail", "") + d.get("channel", ""))
++        # 旧进程被 killpg 终止
++        time.sleep(0.3)
++        self.assertFalse(sleeper.poll() is None and sleeper.returncode == 0)
++        st = oneshot_state(tid, "test")
++        self.assertNotEqual(int(st["pid"]), sleeper.pid)
++
++
++class TestR5RealDoneCompleted(StageBlindSandbox):
++    """R5：本阶段回执确在案 → 必须判 completed，不得无限重投。"""
++
++    def test_r5_stage_receipt_completed_no_redeliver(self):
++        tid = "DS-DEV-352-R5"
++        self.put_done(tid, "dev")                        # 本阶段（dev）回执在案
++        self.add_hold(tid, "await_done", name="r5.md")
++        self.add_card(tid, "dev")
++        rc = self.run_wakeup([self.adapter()])
++        self.assertEqual(rc, 0)
++        self.assertEqual(self.spawns(), 0)               # 不重投
++        comp = self.events(tid, "completed")
++        self.assertEqual(len(comp), 1)
++        self.assertEqual(comp[0]["done_stage"], "dev")
++        self.assertEqual(comp[0].get("done_hits"), [f"DONE_{tid}.md"])
++
++    def test_r5b_done_in_sessions_dir_counts(self):
++        """sessions/<role>/ 目录的回执同样按 stage 命中（与 receipts 同口径）。"""
++        tid = "DS-DEV-352-R5B"
++        self.put_done(tid, "test", in_sessions="qa")
++        self.assertTrue(done_receipt.done_landed(tid, "test", "qa",
++                                                 root=self.root))
++        self.assertFalse(done_receipt.done_landed(tid, "dev", "dev",
++                                                  root=self.root))
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -184,7 +184,7 @@ class TestT1MaxWakes(_V1Sandbox):
         self.hold("DS-DEV-337", "await_done")
         self.card("DS-DEV-337", "dev")
         (self.root / "state" / "receipts" / "DONE_DS-DEV-337.md").write_text(
-            "#\n", encoding="utf-8")
+            "---\ntask_id: DS-DEV-337\nstage: dev\n---\n#\n", encoding="utf-8")
         self.write_jsonl("state/escalations.jsonl", [{
             "at": iso(now - timedelta(minutes=5)), "event": "escalated",
             "task_id": "DS-DEV-337", "stage": "dev", "role": "dev",

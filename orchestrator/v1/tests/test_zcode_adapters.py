@@ -662,10 +662,12 @@ class TestLoaderWiring(_Tmp):
         env["ORCA_BIN"] = "orca-ide"
         from adapters.zcode_oneshot import ZcodeOneshotAdapter  # PM-1463 方案A 灰度
         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
-            if role == "qa":
+            # DS-DEV-352 Gap-1：zcode_oneshot 前置 dev/de/pm（qa 保持）；ar/guardian/
+            # supervisor 不动；兜底顺序（zcode_app → orca_cli → fs_queue）不变。
+            if role in ("qa", "dev", "pm"):
                 expect = ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]
-            elif role in ("pm", "dev"):
-                expect = ["zcode_app", "orca_cli", "fs_queue"]
+            elif role == "de":
+                expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
             else:
                 expect = ["zcode_app", "fs_queue"]
             ch, warns = loader.load_chain(role, config_path=real,
@@ -676,12 +678,14 @@ class TestLoaderWiring(_Tmp):
             self.assertIsInstance(ch[0], first, role)
             self.assertEqual(warns, [], (role, warns))
             self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
-            if role == "qa":
+            if role in ("qa", "dev", "pm"):
                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
-            elif role in ("pm", "dev"):
-                self.assertIsInstance(ch[1], OrcaCliAdapter)
-                self.assertEqual(ch[1]._binary, "${ORCA_BIN}")
+                self.assertIsInstance(ch[2], OrcaCliAdapter)
+                self.assertEqual(ch[2]._binary, "${ORCA_BIN}")
+            elif role == "de":
+                self.assertIsInstance(ch[1], ZcodeAppAdapter)
+                self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
 
     def test_e7_missing_binary_falls_to_fs_queue(self):
         ch, _w = self.chain(
