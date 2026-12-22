@@ -4,7 +4,7 @@
   "role": "QA",
   "line": "DS",
   "title": "DS-DEV-354 R11 独立复核（D-3 隔离 worktree + D-4 stage 比对）",
-  "state": "check",
+  "state": "pm-review",
   "created_at": "2026-12-22T09:21:50Z",
   "history": [
     {
@@ -16,10 +16,15 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-22T09:22:47Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-22T09:47:08Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-22T09:40:02Z",
+    "at": "2026-12-22T09:47:07Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -27,5 +32,6 @@
   },
   "pending_at": {
     "check": 1797931367.8578608
-  }
+  },
+  "pm_step": "accept"
 }
