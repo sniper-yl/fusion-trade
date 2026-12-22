@@ -137,5 +137,32 @@
 - T1~T5 每条附只读 SQL + 实测输出；取证落 `data/sldede142/`（`T1_margin_schema.json`/`T1_margin_state.json`/`T2_T5_main_tables.json`/`T2_T3_T4_T5.json`/`T5_join.json`，结案同批删除）。
 - 红线全守：只读 URI、两融库走 `idx_margin_hist_date` 未触发 120s 超时、无写库/无快照/无复制、无第三套复权口径、产物 SL- 前缀。
 - 未查证·待核 1 项（两融 Windows 源端 11-07~12-21 是否曾产出，本机 parquet 缺失），证据链已附。
-- 台账交付回合取 **AR-114**（双查通过）。
+- 台账交付回合取 **AR-114**（双查通过，派单阶段取号；粗评回合已落 **AR-115**）。
 - 等 SL-QA-135（#5039）R11 独立复核 + 守门人结案评审；结论供 SL-AR-038（#5036）各族可验证状态引用。
+
+---
+
+### 【R7 更正注记（追加，不删原文）—— 2026-12-22 · SL-DE-142 返工更正】
+
+粗评回合 **AR-115**（PASS_WITH_CAVEAT）定位到 T4/C1/C2 两条退回级事实错误，按 `纲领/04-红线与约束.md` §四 R7 口径：**更正注记仅追加至交付件末尾，不删原文；正文原数字保留，以本注记为准**。
+
+#### C1 · PEAD 对象类型与四项数字更正
+守门人粗评亲核（`python3 -I` + `mode=ro` 只读复跑，零写库，R3 未消耗）：
+- `stock_pead_factor` **不是 view，是 table**；行数 **140,165**（非 6,397）；`announce_date` 范围 **2007-10-30 ~ 2026-11-18**（非 2009-04-21 ~ 2026-12-22）；`distinct announce_date` **4,497**（非 6,397）。
+- 原交付件 T4 行 98 所写「`announce_date` 2009-04-21 ~ 2026-12-22，6,397 行」与亲核不符，**6,397 数字删除**（不写明过滤口径，因未核实过滤条件，误删即误引）。
+- 正确口径：`SELECT COUNT(*) FROM stock_pead_factor` → 140,165；`SELECT MIN(announce_date), MAX(announce_date)` → 2007-10-30 / 2026-11-18；`SELECT COUNT(DISTINCT announce_date)` → 4,497。
+
+#### C2 · gdhq 族名更正 + 本库无股东户数族
+- `stock_gdhq_factor`（71,212 行，2005-05-15 ~ 2026-12-04）+`stock_gdhq_change`（71,472 行）语义为 **「高管增减持」**（含 person_name/position/change_date/direction/strength_amount），**不是「股东户数」**。
+- **本库无股东户数族**；原交付件「股东户数最新 2026-09-30（季报频率，属正常滞后非断档）」误判，删除。
+- 族名统一改为 **「高管增减持」**；T5 表中「股东户数 `gdhq`」行改为「高管增减持 `gdhq`」。
+
+#### 三档清单同步（与原「三、三档清单」同口径）
+| 档 | 项（更正后） |
+|---|---|
+| **现在可用** | 大宗 `stock_dzjy_detail`（2010~12-18）/ 涨停结构 `stock_limit_up`（2010~12-21）/ 龙虎榜明细 `stock_lhb_detail`（2005~12-18）/ PEAD `stock_pead_factor`（table，2007-10-30 ~ 2026-11-18）/ **高管增减持** `stock_gdhq_factor`（2005-05-15 ~ 2026-12-04）/ `universe_snapshot`（2010~11-20） |
+| **需回补** | 席位画像 `stock_lhb_seat`（仅 2026-11-11~12-01，21 天）/ 机构画像 `stock_lhb_inst_portrait_daily`（仅 2026-11-19 单日）/ `seat_alias` 空表（断链）/ **两融保鲜** `sys_margin_stock_daily_hist`（停更 2026-11-06，补 11-07~12-21 约 70,000 行，源料待 Windows 端同步） |
+| **永久受限** | 资金流 `stock_l4_fund_flow_eastmoney` + `moneyflow_sector`（仅 2026-05-11 起约 7 月，源端只给近段）→ **不可用于长周期 OOS** |
+
+注：本注记为 R7 更正，零写库、零执行、R3 未消耗、不改索引、不写复核报告、不提交 git。
+
