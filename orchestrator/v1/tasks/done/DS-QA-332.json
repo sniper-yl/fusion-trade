@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-QA-332",
+  "index_row": 690,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-DEV-314 R11 独立复核（信号台账展示放开 confidence/trigger_factor 两列 + 全景页边界文案）",
+  "state": "done",
+  "created_at": "2026-12-22T11:24:09Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T11:24:09Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T11:32:04Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-22T11:45:02Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-22T13:40:16Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-22T13:40:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [
+      "R11.1 既判豁免（名单内）：复核报告-DS-QA-332-DS-DEV-314信号台账展示放开-测试质量-更正版.md mtime 早于 派单-DS-QA-332-独立复核-DS-DEV-314信号台账展示放开-测试质量.md（QA=DS-QA-332 已在 PM 维护的既判豁免名单 → 警告不 hold，报 PM 追核）",
+      "R11.1 既判豁免（名单内）：复核报告-DS-QA-332-DS-DEV-314信号台账展示放开-测试质量.md mtime 早于 派单-DS-QA-332-独立复核-DS-DEV-314信号台账展示放开-测试质量.md（QA=DS-QA-332 已在 PM 维护的既判豁免名单 → 警告不 hold，报 PM 追核）"
+    ],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797939124.9293687
+  },
+  "pm_step": "accept"
+}

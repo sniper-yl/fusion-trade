@@ -448,7 +448,7 @@ export const BacktestView: React.FC = () => {
           />
         </Card>
 
-        {/* 信号台账 8 列（列序：日期/代码名称/方向/依据批次/信号价/现价/5日收益/结果） */}
+        {/* 信号台账 10 列（列序：日期/代码名称/方向/置信度/触发因子/依据批次/信号价/现价/5日收益/结果；DS-DEV-314 放开 confidence/trigger_factor，操作建议列仍不展示） */}
         <Card size="small" title="信号台账" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>按日期倒序 · 行点击→个股抽屉</span>}>
           <Table
             rowKey="id" size="small" bordered
@@ -461,6 +461,8 @@ export const BacktestView: React.FC = () => {
               { title: '日期', dataIndex: 'data_date', width: 100 },
               { title: '代码/名称', dataIndex: 'code', width: 120 },
               { title: '方向', dataIndex: 'signal_type', width: 64, render: (v: string | null) => v === 'buy' ? <ProtoTag tone="red">买入</ProtoTag> : v === 'sell' ? <ProtoTag tone="green">卖出</ProtoTag> : (v ?? DSH) },
+              { title: '置信度', dataIndex: 'confidence', width: 76, render: (v: number | null) => (v != null ? `${(Number(v) * 100).toFixed(1)}%` : DSH) },
+              { title: '触发因子', dataIndex: 'trigger_factor', width: 110, render: (v: string | null) => v ?? DSH },
               { title: '依据 / 批次', dataIndex: 'source', width: 120, render: (v: string | null) => v ?? DSH },
               { title: '信号价', key: 'sp', width: 76, render: (_: any, r: any) => fmt2(r.signal_price) },
               { title: '现价', key: 'cp', width: 76, render: (_: any, r: any) => fmt2(r.cur_price) },

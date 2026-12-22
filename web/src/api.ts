@@ -322,7 +322,7 @@ export const api = {
       as_of?: string | null;
       verification_status: string;
     }>(`/api/sector?code=${encodeURIComponent(code)}&mode=${mode}&offset=${offset}&limit=${limit}`),
-  // DS-DEV-075：信号台账（只读；前端仅渲染事实列，R-C1 禁展示 confidence/trigger_factor/position_suggestion）
+  // DS-DEV-075：信号台账（只读；前端仅渲染事实列。DS-DEV-314 起放开展示 confidence/trigger_factor；操作建议列仍禁展示）
   signals: (date = '') =>
     get<{
       data_date: string | null;

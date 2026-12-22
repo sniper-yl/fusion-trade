@@ -300,7 +300,7 @@ export const POSITION = {
 export const PANORAMA = {
   title: '标的全景',
   desc: 'K线形态 + 关键形态标记 + 一句话解读，不展示因子卡片/执行入口。',
-  boundary: '本页不输出 score/rank/信号方向/买卖指令；不展示 IC/门槛/通过率等研究结论。',
+  boundary: '本页不输出 score/rank/信号方向/买卖指令。',
   colPattern: '形态',
   colDate: '日期',
   colSignal: '信号',
