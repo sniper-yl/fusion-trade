@@ -10,6 +10,7 @@
 > 1. **回执落点 = `orchestrator/v1/sessions/dev/DONE_DS-DEV-355.md`**（与 `sessions/dev/PENDING_DS-DEV-355.md` 一致）。§六 写的 `orchestrator/v1/state/receipts/DONE_DS-DEV-355.md` 是**骨架收取通过后的归档目录**（`v1bridge.collect` 收取时自己 `_move_keep` 过去），投到那里 `locate` **看不见**（只扫 `sessions/<role>/`）→ 上一次投递（`pid 3163430`，07:00:25Z）已把交付件 + patch + 回执全部产出，**唯独回执投错了目录**，卡片因此停在 `dev` 未收取。`state/receipts/DONE_DS-DEV-355.md`（07:15Z 那份）PM 不动、也不认作回执。
 > 2. **本次只需「核验 + 在正确落点重投回执」，不得重做交付件**：`虚拟团队/流转/交付-DS-DEV-355-*.md`（22,238B）与 `patch-DS-DEV-355-*.patch`（233,343B，MD5 `168bf6ce6ddd…`）已在盘；请复核 A1–A6 仍成立（尤其 A1：17 个 bridge 文件磁盘仍在、`git ls-files` 为空；A4：主仓 `test_m6_346` 仍 14 passed/75 subtests），然后在正确落点重写回执（front-matter `task_id` / `stage: dev` / `role: dev`）。若复核发现交付件与磁盘现状不符，按实修正交付件并在「如实登记」栏写明。
 > 3. **§乙 追加要求 5**（本单新增，须写进 `dispatch_template.md` 新节）：**「回执落点」必须是 `sessions/<role>/DONE_<单号>.md`**；`state/receipts/` 只是收取通过后的归档目录，不得作为投递点。这一条正是本单踩到的坑，A5 的「只增不删」口径不变。
+> 4. **（PM-1519 追加）执行通道已切换**：`orchestrator/v1/config/agents.yaml` 的 `roles.dev.adapters` 已临时只留 `fs_queue`，骨架**不再自动投递**本单的 dev 回合——原因是 `zcode_oneshot` 与本机常驻 GUI 开发会话并发时**挂在启动阶段、零模型请求**（实测墙钟 22min / CPU 2s）。本次收尾回合请由 **GUI 常驻开发会话**（`state/agents_runtime.json` 的 `dev.zcode_app`）执行；交付件与 patch 已在盘，**只做核验 + 在正确落点重写回执**（注记 2 口径不变）。**结案回合下界：PM-1519 已被本回合占用 → ≥PM-1520；此后按「台账最大 PM 号 +1」取，不再逐回合改号。**
 
 ---
 

@@ -22,9 +22,15 @@ roles:
       - {type: fs_queue}
   dev:
     adapters:
-      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
-      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
-      - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_DEV_ORCA_SESSION}"}
+      # 2026-12-22 PM-1519 临时开关（用户裁定：dev 改走 GUI 常驻会话人工通道）
+      #   实测：与常驻 GUI 会话并发时 zcode_oneshot **挂在启动阶段不发模型请求**
+      #   （墙钟 22min / CPU 2s / rollout 零请求，pid 3187198·3187212·3197534）；
+      #   而 zcode_app 会把同一单重复推进用户已手工排队的窗口。
+      #   故 dev 链暂只留 fs_queue：落 state/dispatch/dev/ 指针留痕，不 spawn、不推送。
+      #   卡片状态与回执收取**不受影响**（collect 在 orchestrator advance 里，不经 wakeup）。
+      #   **恢复口径**：353/354/355 三单结案后，把下面两行原样加回本块即可（不改代码）：
+      #     - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
+      #     - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
       - {type: fs_queue}
   qa:
     adapters:

@@ -11,6 +11,8 @@
 
 > **⚠️ R7 更正注记（2026-12-22 PM-1518，**口径优先于 §六**）**：**回执落点 = `orchestrator/v1/sessions/dev/DONE_DS-DEV-353.md`**（与 `sessions/dev/PENDING_DS-DEV-353.md` 一致）。§六 写的 `orchestrator/v1/state/receipts/DONE_*.md` 是**骨架收取通过后的归档目录**（`v1bridge.collect` 收取时自己 `_move_keep` 过去），投到那里 `locate` **看不见**（只扫 `sessions/<role>/`）→ 回执等于没交、卡片会停在 `dev`。front-matter 必含 `task_id` / `stage: dev` / `role: dev`（`stage` 取 `orchestrator.py board` 显示的该单当前阶段；本单当前为 `dev`）。
 
+> **⚠️ R7 追加注记（2026-12-22 PM-1519，执行通道变更）**：`config/agents.yaml` 的 `roles.dev.adapters` 已临时只留 `fs_queue`，骨架**不再自动投递**本单（`zcode_oneshot` 与本机常驻 GUI 开发会话并发时挂在启动阶段、零模型请求）。本单改由 **GUI 常驻开发会话**（`state/agents_runtime.json` 的 `dev.zcode_app = sess_23a54d25-…`）单通道执行——该会话 15:14 已产出 `patch-DS-DEV-353-*.patch`（10 files changed, 567 insertions(+), 20 deletions(-)，`git apply --check` rc=0）。**待办：补交付件 + 回执**（回执按上面注记的落点与 front-matter 口径）。**结案回合下界：PM-1519 已被本回合占用 → ≥PM-1520；此后按「台账最大 PM 号 +1」取，不再逐回合改号。**
+
 ---
 
 ## §零 前置状态核实确认（PM 已核）
