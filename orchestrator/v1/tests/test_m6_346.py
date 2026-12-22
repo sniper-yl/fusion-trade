@@ -56,6 +56,27 @@ class LiveWriteExclusion(unittest.TestCase):
         self.d.e4_baseline = set()
         self.before = {}
         self.d.before = {}
+        # DS-DEV-354 D-3（方案 α）：_external_hb 的类 B 依赖磁盘
+        # `state/<host>/status.json`（读模块级 V1_ROOT，见 drill.m6_e2e_drill）。
+        # 干净 worktree 无运行时产物时，类 B 无法识别适配器活状态树 →
+        # LiveWriteExclusion 在隔离 worktree 误红（判据依赖了不该依赖的磁盘状态）。
+        # 测试侧自落临时哨兵 status.json，tearDown 精确清理；PM 主仓已有真实
+        # status.json 时不建、不覆盖 → 主仓行为零变化。**不放宽 _external_hb 判据**，
+        # 只补环境依赖；TRUE_POLLUTION 与负向断言原样保留。
+        self._status_sentinel = None
+        _zcode = drill.V1_ROOT / "state" / "zcode_app"
+        if not any(_zcode.rglob("status.json")):
+            _hb = _zcode / "dev" / "status.json"
+            _hb.parent.mkdir(parents=True, exist_ok=True)
+            _hb.write_text('{"_ds_dev_354_fixture": true}\n', encoding="utf-8")
+            self._status_sentinel = _hb
+    def tearDown(self):
+        # 仅清理本测试自建的哨兵，绝不触碰真实 status.json（PM 主仓）
+        if self._status_sentinel is not None:
+            try:
+                self._status_sentinel.unlink()
+            except FileNotFoundError:
+                pass
     def test_t1_live_write_surfaces_excluded(self):
         for rel in (LIVE,
                     "orchestrator/v1/state/zcode_app/dev/status.json",

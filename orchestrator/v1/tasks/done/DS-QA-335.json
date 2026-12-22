@@ -1,0 +1,55 @@
+{
+  "task_id": "DS-QA-335",
+  "index_row": 685,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-DEV-354 R11 独立复核（D-3 隔离 worktree + D-4 stage 比对）",
+  "state": "done",
+  "created_at": "2026-12-22T09:21:50Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T09:21:50Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T09:22:47Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-22T09:47:08Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "check",
+      "at": "2026-12-22T09:49:41Z",
+      "who": "pm",
+      "reason": "受理检查不过（派单 §四-3 缺项）：复核报告 1678B 未含 B1–B6 逐项实测 + 可复跑命令与原始输出 / 三必答声明 / O-1~O-4 结论 / Evidence Matrix，实质数字仅在 DONE_DS-QA-335.md 内且无原始输出。退回 check 要求 QA 出一份合并的合规报告（判据结论可沿用 DONE 的 B1–B6 数值，须附命令与输出原文）；被复核单 354 另需 sessions/qa/DONE_DS-DEV-354.md（stage: test/role: qa）",
+      "back_to": "check"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-22T11:15:02Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-22T13:03:24Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-22T13:40:45Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797932991.7708247
+  },
+  "pm_step": "accept"
+}

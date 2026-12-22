@@ -132,13 +132,25 @@ def validate(task: dict, done: Path, stage: str,
         reasons.append(f"角色自证不符：投于 sessions/{done.parent.name}/，本阶段期望 {exp}/")
     if fm.get("role") != exp:
         reasons.append(f"署名角色段不符：fm.role={fm.get('role')!r} ≠ 期望 {exp!r}")
+    # DS-DEV-354 D-4：front-matter stage 与期望阶段一致性。
+    #   比较基准 = validate 形参 stage（= board 当前阶段），不从文件名推断（infer_stage 未改动）。
+    #   - fm 有 stage 且 ≠ 期望 → 拒收，reason 前缀 `stage_mismatch:`（非 naming_drift，
+    #     故不进 warnings 通道、直接阻断）。
+    #   - fm 缺 stage → 不拒收（DS-DEV-352 A3 legacy 三态：旧回执无 stage 仍收），
+    #     记 `stage_missing:` warning（warnings 通道，不影响 ok）。
+    fm_stage = fm.get("stage")
+    if fm_stage is not None and fm_stage != stage:
+        reasons.append(f"stage_mismatch: fm.stage={fm_stage!r} ≠ 期望 {stage!r}"
+                       "（DS-DEV-354 D-4）")
     if pending_epoch is None:
         reasons.append("无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）")
     elif done.stat().st_mtime < pending_epoch:
         reasons.append("mtime 早于 PENDING 投递时刻（时序倒挂）→ 拒收")
     meta = {"task_id": task["task_id"], "stage": stage, "role_dir": done.parent.name,
             "fm_role": fm.get("role"), "fm": fm,
-            "warnings": [r for r in reasons if r.startswith("naming_drift:")],
+            "warnings": ([r for r in reasons if r.startswith("naming_drift:")]
+                         + ([f"stage_missing: front-matter 无 stage 键（legacy，不拒收）"
+                             "（DS-DEV-354 D-4）"] if fm_stage is None else [])),
             "done_mtime": datetime.fromtimestamp(done.stat().st_mtime,
                        timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     return (not [r for r in reasons if not r.startswith("naming_drift:")]), reasons, meta
