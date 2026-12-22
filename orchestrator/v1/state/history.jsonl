@@ -8092,3 +8092,12 @@
 {"at": "2026-12-22T08:30:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
 {"at": "2026-12-22T08:30:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
 {"at": "2026-12-22T08:30:03Z", "task": "DS-DEV-355", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:35:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:35:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:35:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:35:03Z", "task": "DS-DEV-355", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-22T08:38:14Z", "task": "DS-DEV-355", "event": "sign_back_to", "to": "dev", "who": "pm", "reason": "PM-1522 受理检查不过：sign_gate 机检缺「数据口径声明」「指标来源声明」（现文 §九 写「数据口径」「指标来源」）→ 仅格式补全，代码/patch 不动", "back_to": "dev"}
+{"at": "2026-12-22T08:38:14Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:38:19Z", "task": "DS-DEV-355", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-22T08:40:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:40:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}

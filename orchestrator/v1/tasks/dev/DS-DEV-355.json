@@ -21,10 +21,23 @@
       "event": "sync_from_index[执行中]",
       "to": "dev",
       "at": "2026-12-22T07:27:39Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-22T08:05:03Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-22T08:38:14Z",
+      "who": "pm",
+      "reason": "PM-1522 受理检查不过：sign_gate 机检缺「数据口径声明」「指标来源声明」（现文 §九 写「数据口径」「指标来源」）→ 仅格式补全，代码/patch 不动",
+      "back_to": "dev"
     }
   ],
   "last_check": {
-    "at": "2026-12-22T07:35:02Z",
+    "at": "2026-12-22T08:40:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -32,6 +45,7 @@
   },
   "pending_at": {
     "check": 1797922816.9138486,
-    "dev": 1797924459.4096537
-  }
+    "dev": 1797928699.7718356
+  },
+  "pm_step": null
 }
