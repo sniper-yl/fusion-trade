@@ -9,6 +9,8 @@
 > **基线**：`d5864b1`（= gitea master）　**R11**：适用，预取 **DS-QA-334**　**结案回合**：预取 **PM-1513**
 > **提示词**：见会话正文（场景 B）
 
+> **⚠️ R7 更正注记（2026-12-22 PM-1518，**口径优先于 §六**）**：**回执落点 = `orchestrator/v1/sessions/dev/DONE_DS-DEV-353.md`**（与 `sessions/dev/PENDING_DS-DEV-353.md` 一致）。§六 写的 `orchestrator/v1/state/receipts/DONE_*.md` 是**骨架收取通过后的归档目录**（`v1bridge.collect` 收取时自己 `_move_keep` 过去），投到那里 `locate` **看不见**（只扫 `sessions/<role>/`）→ 回执等于没交、卡片会停在 `dev`。front-matter 必含 `task_id` / `stage: dev` / `role: dev`（`stage` 取 `orchestrator.py board` 显示的该单当前阶段；本单当前为 `dev`）。
+
 ---
 
 ## §零 前置状态核实确认（PM 已核）
@@ -138,7 +140,7 @@ return "admitted" if n > 0 else "pending"
 - `虚拟团队/流转/交付-DS-DEV-353-因子准入账务口径O1O2-is_latest与admitted判据-开发.md`
   - 必含：影响面声明、A1–A7 逐条映射、R1–R6 实测、回归计数、三必答（数据口径 / 指标来源 / 未成交——本单属账务口径，未成交栏写「不适用+理由」）、**如实登记**（自曝项）、MD5 表。
 - `虚拟团队/流转/patch-DS-DEV-353-…-开发.patch`（`git diff` 生成，含新文件；MD5 写入交付件）
-- 回执：`orchestrator/v1/state/receipts/DONE_DS-DEV-353.md`（front-matter 必含 `task_id` / `stage: dev` / `role: dev`）
+- 回执：`orchestrator/v1/sessions/dev/DONE_DS-DEV-353.md`（front-matter 必含 `task_id` / `stage: dev` / `role: dev`）——**落点按 R7 注记（PM-1518）读，非 `state/receipts/`**（后者是收取通过后的归档目录，见 §十④）
 - **PM 可读落点硬规则**（`纲领/05 §一` 2/3）：patch + 交付件 + 回执须同批导出到 `虚拟团队/流转/` 与 `orchestrator/v1/state/receipts/`；**未导出 = 未交付**。
 - 取证临时件一律 `/tmp`，结案同批删除。
 
@@ -180,12 +182,13 @@ return "admitted" if n > 0 else "pending"
 系统线（DS-*）· PM 提交（`git add` 逐个点名，禁 `add .` / `add -A`）
 
 ### ② 预取编号
-开发单 **DS-DEV-353**（索引 #682）· R11 **DS-QA-334**（索引 #683 预取）· PM 结案回合 ~~**PM-1513**~~ → **≥ PM-1514** · O-4 预取 ~~**DS-DE-298**~~ → **DS-DE-299**（本单不立）
+开发单 **DS-DEV-353**（索引 #682）· R11 **DS-QA-334**（索引 #683 预取）· PM 结案回合 ~~**PM-1513**~~ → ~~**≥ PM-1514**~~ → **≥ PM-1519** · O-4 预取 ~~**DS-DE-298**~~ → **DS-DE-299**（本单不立）
 
 > **R7 更正注记（2026-12-22，PM-1513 回合追加）**：
 > 1. **结案回合**：原预取 `PM-1513` 已被 **PM-1513「SL-AR-037 裁定后 O-4 前置对账」** 回合占用（见台账 PM-1513）。本单结案回合**按结案时实际水位取号，不得低于 PM-1514**。派发回合 PM-1512 不变。
 > 2. **O-4 单号**：`DS-DE-298` 是已撤的误立号（架构 AR-112 §三 O-3 + 守门人观察项登记 §三），按「编号只增不复用」**不复用**；O-4 写库单改取 **DS-DE-299**（`DS-DE` 实测最大占用 297）。§五-7、§八-3 中出现的 `DS-DE-298` 一律按 `DS-DE-299` 读。
 > 3. **O-4 仍未到立单时点**：`SL-QA-131`（#5035）R11 报告未到账，且裁定 §二③ SQL 的写后校验 (3.2)/(3.4) 在实库必失败（实测剩余 201/201/202 与 601）→ 已出《对账结论-SL-AR-037-O4更正SQL可执行性-PM.md》交守门人转架构补口径。**本单的 A7 与 §五-7 不变**（O-4 不在本单、禁顺手改 `slde127_schema_backfill.py`）；本单 O-1 的取数口径唯一确定，正好是 601 行 CALIBRATED 关停的落点。
+> 4. **结案回合下界再抬（2026-12-22，PM-1518 回合追加）**：`PM-1514`~`PM-1518` 均已被占用（PM-1518 = 「管道复位：353/354/355 索引词 2→1 + 开工实测登记」）。本单结案回合**按结案时实际水位取号，不得低于 PM-1519**；上文与正文出现的 `PM-1514` 一律按此下界读。**另注**：本单目标文件 `src/data/storage.py`/`src/factors/admission.py`/`src/factors/cross_section.py`/`src/factors/pipeline.py`/`src/selection/engine.py` + `src/factors/validation_reader.py`（新增）+ `tests/test_ds_dev_353_admission_caliber.py`（新增）在 **2026-12-22 13:20–13:29** 已出现未提交改动（PM 只读实测），**但流转区无 `交付-DS-DEV-353-*.md`、`state/receipts/` 无 `DONE_DS-DEV-353.md`** → 按「未导出 = 未交付」论，**本单仍未交付**。承接角色须核验这批改动的归属与范围：若即本单实现，补齐交付件 + patch + 回执（回执 `stage` 取 `orchestrator.py board` 显示的当前阶段）；若不属于本单，须在交付件「如实登记」栏写明并**不得纳入 patch**。结案时 PM 以交付件 §七 MD5 表为准，**不以工作区既有改动为准**。
 
 ### ③ 结案判据
 - [ ] A1–A7 全过、R1–R6 全过、全量零新增失败、零写库

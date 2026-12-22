@@ -6,6 +6,11 @@
 > **立单时间**：2026-12-22　**基线**：`706d258`（= gitea master）
 > **R11**：适用，预取 **DS-QA-336**（索引 #687）　**结案回合**：预取 **≥PM-1518**
 
+> **⚠️ R7 更正注记（2026-12-22 PM-1518，**口径优先于 §六**；本单第二次投递专用）**：
+> 1. **回执落点 = `orchestrator/v1/sessions/dev/DONE_DS-DEV-355.md`**（与 `sessions/dev/PENDING_DS-DEV-355.md` 一致）。§六 写的 `orchestrator/v1/state/receipts/DONE_DS-DEV-355.md` 是**骨架收取通过后的归档目录**（`v1bridge.collect` 收取时自己 `_move_keep` 过去），投到那里 `locate` **看不见**（只扫 `sessions/<role>/`）→ 上一次投递（`pid 3163430`，07:00:25Z）已把交付件 + patch + 回执全部产出，**唯独回执投错了目录**，卡片因此停在 `dev` 未收取。`state/receipts/DONE_DS-DEV-355.md`（07:15Z 那份）PM 不动、也不认作回执。
+> 2. **本次只需「核验 + 在正确落点重投回执」，不得重做交付件**：`虚拟团队/流转/交付-DS-DEV-355-*.md`（22,238B）与 `patch-DS-DEV-355-*.patch`（233,343B，MD5 `168bf6ce6ddd…`）已在盘；请复核 A1–A6 仍成立（尤其 A1：17 个 bridge 文件磁盘仍在、`git ls-files` 为空；A4：主仓 `test_m6_346` 仍 14 passed/75 subtests），然后在正确落点重写回执（front-matter `task_id` / `stage: dev` / `role: dev`）。若复核发现交付件与磁盘现状不符，按实修正交付件并在「如实登记」栏写明。
+> 3. **§乙 追加要求 5**（本单新增，须写进 `dispatch_template.md` 新节）：**「回执落点」必须是 `sessions/<role>/DONE_<单号>.md`**；`state/receipts/` 只是收取通过后的归档目录，不得作为投递点。这一条正是本单踩到的坑，A5 的「只增不删」口径不变。
+
 ---
 
 ## §零 前置状态核实确认（PM 已核）
@@ -137,7 +142,7 @@
   - 必含：A1–A6 逐条映射、R1–R7 实测、`git ls-files` 前后差集清单（17 行）、A3 探针取证（建/删两次 `git status` 输出）、全量回归计数、`dispatch_template.md` 只增 diff、三必答（数据口径 / 指标来源 / 未成交——本单属工程卫生，后两栏写「不适用+理由」）、如实登记（自曝项）、MD5 表
 - `虚拟团队/流转/patch-DS-DEV-355-自流转收尾卫生bridge出库与派单SOP补建卡-开发.patch`
   - **注意**：`git rm --cached` 属索引变更，`git diff` 默认不体现；patch 须用 `git diff --cached --binary HEAD`（或等价方式）导出，并在交付件说明该 patch 的 apply 口径
-- 回执：`orchestrator/v1/state/receipts/DONE_DS-DEV-355.md`（front-matter 必含 `task_id` / `stage: dev` / `role: dev`）
+- 回执：`orchestrator/v1/sessions/dev/DONE_DS-DEV-355.md`（front-matter 必含 `task_id` / `stage: dev` / `role: dev`）——**落点按 R7 注记（PM-1518）读，非 `state/receipts/`**（后者是收取通过后的归档目录，见 §十④）
 - **PM 可读落点硬规则**（`纲领/05 §一`）：patch + 交付件 + 回执同批导出到 `虚拟团队/流转/` 与 `orchestrator/v1/state/receipts/`；**未导出 = 未交付**。
 - 取证临时件一律 `/tmp`，结案同批删除。
 
@@ -190,6 +195,10 @@
 开发单 **DS-DEV-355**（索引 **#686**）· R11 **DS-QA-336**（索引 **#687** 预取）· PM 结案回合 **≥PM-1518**
 
 > 说明：#683 / #685 已分别预取给 DS-QA-334 / DS-QA-335（未物化），按「编号只增不复用」本单顺延取 #686 / #687。
+>
+> **R7 更正注记 ①（2026-12-22，PM-1518 回合追加）**：
+> 1. **回执 `stage` 取值**：§六 示例写 `stage: dev`，但 352 复合键 `(task_id, stage)` 的**正确读法是「等于卡片当前阶段」**。本单卡片当前在 `check`（索引词「已派发」/台账证据级 1），因此回执写 **`stage: check`**；若 PM 随后登记「执行中」并把卡片推进到 `dev`，才写 `stage: dev`。判据唯一来源：`orchestrator.py board` 显示的该单当前阶段。**不得**照抄示例值——已投递的回执若 `stage` 与卡片不符，在 DS-DEV-354 的 `stage_mismatch:` 判据落地后会被拒收。
+> 2. **结案回合下界**：`PM-1518` 已被「管道复位」回合占用，本单结案按实际水位取 **≥PM-1519**（上文 §八-1 与 §十② 的 `≥PM-1518` 按此读）。
 
 ### ③ 结案判据
 - [ ] A1–A6 全过、R1–R7 全过、全量零新增失败、零写库

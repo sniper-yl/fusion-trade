@@ -7,6 +7,8 @@
 > **R11**：适用，预取 **DS-QA-335**（索引 #685）　**结案回合**：~~预取 **PM-1516**~~ → **≥PM-1517**（R7 注记见文末 §十②，2026-12-22 PM-1516 回合追加）
 > **提示词**：见会话正文（场景 B）
 
+> **⚠️ R7 更正注记（2026-12-22 PM-1518，**口径优先于 §六**）**：**回执落点 = `orchestrator/v1/sessions/dev/DONE_DS-DEV-354.md`**（与 `sessions/dev/PENDING_DS-DEV-354.md` 一致）。§六 写的 `orchestrator/v1/state/receipts/DONE_*.md` 是**骨架收取通过后的归档目录**（`v1bridge.collect` 收取时自己 `_move_keep` 过去），投到那里 `locate` **看不见**（只扫 `sessions/<role>/`）→ 回执等于没交、卡片会停在 `dev`。front-matter 必含 `task_id` / `stage: dev` / `role: dev`（`stage` 取 `orchestrator.py board` 显示的该单当前阶段；本单当前为 `dev`）。
+
 ---
 
 ## §零 前置状态核实确认（PM 已核）
@@ -135,7 +137,7 @@ if host_dir.is_dir() and any(host_dir.rglob("status.json")):
 - `虚拟团队/流转/交付-DS-DEV-354-测试基础设施与收取侧加固-开发.md`
   - 必含：影响面声明、A1–A6 逐条映射、R1–R6 实测、**两轮全量回归计数**、三必答（数据口径 / 指标来源 / 未成交——本单属工程加固，后两栏写「不适用+理由」）、如实登记（自曝项）、MD5 表、**方案选择理由**
 - `虚拟团队/流转/patch-DS-DEV-354-测试基础设施与收取侧加固-开发.patch`（`git diff` 含新文件，MD5 写入交付件）
-- 回执：`orchestrator/v1/state/receipts/DONE_DS-DEV-354.md`（front-matter 必含 `task_id` / `stage: dev` / `role: dev`）
+- 回执：`orchestrator/v1/sessions/dev/DONE_DS-DEV-354.md`（front-matter 必含 `task_id` / `stage: dev` / `role: dev`）——**落点按 R7 注记（PM-1518）读，非 `state/receipts/`**（后者是收取通过后的归档目录，见 §十④）
 - **PM 可读落点硬规则**（`纲领/05 §一` 2/3）：patch + 交付件 + 回执同批导出到 `虚拟团队/流转/` 与 `orchestrator/v1/state/receipts/`；**未导出 = 未交付**。
 - 取证临时件一律 `/tmp`，结案同批删除。
 
@@ -187,6 +189,10 @@ if host_dir.is_dir() and any(host_dir.rglob("status.json")):
 > **R7 更正注记（2026-12-22，PM-1516 回合追加）**：预取 **PM-1516** 已被 **PM-1516（DS-DEV-314 提示词补发）** 回合占用；本单结案回合按实际水位取 **≥PM-1517**。正文其余出现 PM-1516 处按此读。
 >
 > **R7 更正注记 ②（2026-12-22，PM-1517 回合追加）**：**PM-1517 已被 PM-1517（DS-DEV-353/354 补建卡入管道 + DS-DEV-355 派单）** 回合占用；本单结案回合按实际水位取 **≥PM-1518**。上一条注记中的「≥PM-1517」及正文其余出现处按此读。
+>
+> **R7 更正注记 ③（2026-12-22，PM-1518 回合追加）**：**PM-1518 已被 PM-1518（管道复位：353/354/355 索引词 2→1 + 开工实测登记）** 回合占用；本单结案回合按实际水位取 **≥PM-1519**。上文「≥PM-1517 / ≥PM-1518」及正文其余出现处按此读。
+>
+> **R7 更正注记 ④（2026-12-22，PM-1518 回合追加，与本单 D-4 直接相关）**：本单 D-4 将在 `v1bridge.validate` 增加 `fm.stage` 与期望 `stage` 的比较。**该判据一旦在结案时 apply 入主仓，卡片停在 `check` 而回执写 `stage: dev` 的回执会被 `stage_mismatch:` 拒收**。因此本单回执的 front-matter `stage` **必须等于 `orchestrator.py board` 显示的该单当前阶段**（当前为 `check`；PM 若已登记「执行中」并把卡片推进到 `dev`，则写 `dev`），不得照抄 §六 的示例值。此条为 352 复合键 `(task_id, stage)` 的正确读法，非新增口径。
 
 ### ③ 结案判据
 - [ ] A1–A6 全过、R1–R6 全过、两轮全量失败集逐一致、零写库
