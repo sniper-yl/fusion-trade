@@ -8104,3 +8104,19 @@
 {"at": "2026-12-22T08:41:17Z", "task": "DS-DEV-314", "event": "create", "index_row": 641}
 {"at": "2026-12-22T08:41:22Z", "task": "DS-DEV-314", "event": "sync_from_index[已派发]", "to": "check"}
 {"at": "2026-12-22T08:41:22Z", "task": "DS-DEV-314", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-22T08:43:31Z", "task": "DS-DE-299", "event": "create", "index_row": 688}
+{"at": "2026-12-22T08:43:31Z", "task": "DS-DE-299", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-22T08:43:31Z", "task": "DS-DE-299", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-22T08:45:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:45:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:45:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:50:02Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T08:50:02Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T08:50:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:50:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:50:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T08:55:02Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T08:55:02Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T08:55:03Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T08:55:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T08:55:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
