@@ -8171,3 +8171,31 @@
 {"at": "2026-12-22T09:25:05Z", "task": "DS-DEV-354", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 · PM-1518 · 2026-12-22 · 管道复位与开工登记：DS-DEV-353/354/355 执行中（三单 onesho）"]}
 {"at": "2026-12-22T09:25:16Z", "task": "DS-DE-288", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
 {"at": "2026-12-22T09:25:17Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T09:30:02Z", "task": "DS-DE-299", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 · PM-1528 · 2026-12-22 · DS-DE-299 粗评 PASS（写库受理 + 只读亲核 C1–C10 + 下游消）"]}
+{"at": "2026-12-22T09:30:03Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T09:30:03Z", "task": "DS-QA-335", "event": "hold_resolved"}
+{"at": "2026-12-22T09:30:03Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T09:30:04Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T09:30:04Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T09:30:16Z", "task": "DS-DE-288", "event": "hold_resolved"}
+{"at": "2026-12-22T09:31:23Z", "task": "DS-QA-337", "event": "create", "index_row": 689}
+{"at": "2026-12-22T09:31:24Z", "task": "DS-QA-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 · PM-1529 · 2026-12-22 · DS-QA-337 立项派发（对 DS-DE-299 的 R11 单 · 写库审计链）"]}
+{"at": "2026-12-22T09:31:24Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T09:31:24Z", "task": "DS-DE-299", "event": "sync_from_index[待复核]", "to": "test"}
+{"at": "2026-12-22T09:31:24Z", "task": "DS-DE-299", "event": "hold", "kind": "receipt_rejected", "reasons": ["角色自证不符：投于 sessions/de/，本阶段期望 qa/", "署名角色段不符：fm.role='de' ≠ 期望 'qa'", "stage_mismatch: fm.stage='check' ≠ 期望 'test'（DS-DEV-354 D-4）", "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"]}
+{"at": "2026-12-22T09:35:02Z", "task": "DS-QA-337", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 · PM-1529 · 2026-12-22 · DS-QA-337 立项派发（对 DS-DE-299 的 R11 单 · 写库审计链）"]}
+{"at": "2026-12-22T09:35:02Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T09:35:03Z", "task": "DS-QA-335", "event": "hold_resolved"}
+{"at": "2026-12-22T09:35:03Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T09:35:04Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T09:35:04Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T09:35:04Z", "task": "DS-DE-299", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-22T09:35:05Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T09:38:41Z", "task": "DS-QA-337", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-22T09:38:41Z", "task": "DS-QA-337", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-22T09:40:02Z", "task": "DS-DEV-314", "event": "hold_resolved"}
+{"at": "2026-12-22T09:40:02Z", "task": "DS-QA-335", "event": "hold_resolved"}
+{"at": "2026-12-22T09:40:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T09:40:03Z", "task": "DS-DEV-355", "event": "hold_resolved"}
+{"at": "2026-12-22T09:40:03Z", "task": "DS-DE-299", "event": "hold_resolved"}
+{"at": "2026-12-22T09:40:03Z", "task": "DS-DEV-354", "event": "hold_resolved"}

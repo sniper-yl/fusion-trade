@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-22T09:31:24Z",
+  "task": "DS-DE-299",
+  "stage": "test",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "角色自证不符：投于 sessions/de/，本阶段期望 qa/",
+    "署名角色段不符：fm.role='de' ≠ 期望 'qa'",
+    "stage_mismatch: fm.stage='check' ≠ 期望 'test'（DS-DEV-354 D-4）",
+    "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-DE-299.md",
+  "meta": {
+    "task_id": "DS-DE-299",
+    "stage": "test",
+    "role_dir": "de",
+    "fm_role": "de",
+    "fm": {
+      "task_id": "DS-DE-299",
+      "stage": "check",
+      "role": "de"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-22T09:22:10Z"
+  }
+}

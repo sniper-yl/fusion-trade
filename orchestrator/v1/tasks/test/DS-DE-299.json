@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "DS",
   "title": "O-4审计链更正写库执行(A′方案: is_latest降3行+INSERT 3行AUDIT_CORRECTION_PENDING)",
-  "state": "check",
+  "state": "test",
   "created_at": "2026-12-22T08:43:31Z",
   "history": [
     {
@@ -28,17 +28,23 @@
       "at": "2026-12-22T09:09:52Z",
       "who": "pm",
       "reason": "PM-1525：adapter 自起 headless app-server 承接且停滞（CPU 恒 00:04:16、idle_s 递增、零产物、用户 GUI 不可见），不构成开工；卡片退回 check 与索引「已派发」对齐"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-22T09:31:24Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-22T09:10:02Z",
+    "at": "2026-12-22T09:40:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "待复核"
   },
   "pending_at": {
     "check": 1797930601.4737027,
-    "dev": 1797930302.364672
+    "dev": 1797930302.364672,
+    "test": 1797932104.908072
   }
 }

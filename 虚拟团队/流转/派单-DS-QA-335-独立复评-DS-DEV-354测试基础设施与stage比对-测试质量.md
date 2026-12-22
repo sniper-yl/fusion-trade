@@ -46,6 +46,7 @@
 
 1. **报告落点**：`虚拟团队/流转/复核报告-DS-QA-335-DS-DEV-354-测试质量.md`（非 PM worktree 交付须同批导出，见 `纲领/05-公共条款.md` §一）。
 2. **回执**：`orchestrator/v1/sessions/qa/DONE_DS-QA-335.md`（**PM-1527 实测更正**：卡片 `role=QA` → 收取侧期望目录是 `sessions/**qa**/`，`advance` 已把 `PENDING_DS-QA-335.md` 投到 `sessions/qa/`；front-matter 必含 `task_id: DS-QA-335` / `stage: check` / `role: qa`，与卡片当前态一致；骨架只校验收取、绝不代写）。
+   > **2b. 回执双件（R7 补正 · PM-1530）**：**必须另写一件** `orchestrator/v1/sessions/qa/DONE_DS-DEV-354.md`，front-matter 为 `task_id: DS-DEV-354` / `stage: test` / `role: qa`——被复核单 354 的卡片当前在 `test` 态等这张回执（先例 `DONE_DS-DEV-351_20261221160502.md` / `DONE_DS-DEV-343.md` 同形）。**只写本单 335 那一件，354 的卡片会永远停在 `test`**（PM-1530 在 299 上实测踩过：单件回执使被复核单无法收口）。两件内容可同文，但 `task_id` / `stage` 必须各按其卡。骨架只校验收取，两件都由 QA 自己落盘。
 3. **报告必含**：结论（PASS / PASS_WITH_CAVEAT / FAIL）、B1–B6 逐项实测与可复跑命令、三必答声明（数据口径声明 / 指标来源声明 / 未成交/未执行记录——本单属工程加固，后两栏写「不适用 + 理由」）、CAVEAT 清单、观察项。
 4. **禁止**：不得改索引状态列 / 台账 / 交付件正文；不得判 gate、不得写库、不得消耗 R3、不得 `git add .` / `-A`、不得碰 `SL-*`、不得替 PM 结案。
 
