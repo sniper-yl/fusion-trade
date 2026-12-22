@@ -7995,3 +7995,15 @@
 {"at": "2026-12-21T16:09:26Z", "task": "DS-QA-331", "event": "hold_resolved"}
 {"at": "2026-12-21T16:09:26Z", "task": "DS-QA-331", "event": "sync_from_index[结案]", "to": "done"}
 {"at": "2026-12-21T16:09:27Z", "task": "DS-DEV-351", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-22T04:55:08Z", "task": "DS-DE-279", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2026-12-22T05:00:09Z", "task": "DS-DE-279", "event": "hold_resolved"}
+{"at": "2026-12-22T06:52:14Z", "task": "DS-DEV-353", "event": "create", "index_row": 682}
+{"at": "2026-12-22T06:52:14Z", "task": "DS-DEV-354", "event": "create", "index_row": 684}
+{"at": "2026-12-22T06:52:20Z", "task": "DS-DEV-353", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-22T06:52:20Z", "task": "DS-DEV-353", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-22T06:52:21Z", "task": "DS-DEV-354", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2026-12-22T06:52:21Z", "task": "DS-DEV-354", "event": "pending_feed", "stage": "check"}
+{"at": "2026-12-22T06:52:44Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T06:52:44Z", "task": "DS-DEV-354", "event": "hold_resolved"}
+{"at": "2026-12-22T06:55:02Z", "task": "DS-DEV-353", "event": "hold_resolved"}
+{"at": "2026-12-22T06:55:02Z", "task": "DS-DEV-354", "event": "hold_resolved"}
