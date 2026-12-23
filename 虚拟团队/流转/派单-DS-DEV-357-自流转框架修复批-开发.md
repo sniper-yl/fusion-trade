@@ -136,3 +136,36 @@
 - 台账回合：本单交付回合预取 **DEV-107**；PM 侧结案预取 **≥PM-1568**；R11 号 **DS-QA-340（#697）** 由本单结案后 PM 派发消耗。
 
 *PM · 2026-12-23 · PM-1567 · 派 DS-DEV-357（自流转框架修复批 8 项 D1–D8，P1 为主）*
+
+---
+
+## §七 R7 追加（PM-1569）· D9「常驻角色会话不能唤醒」根治（用户 2026-12-23 点名）
+
+> **用户问题**：「常驻角色会话不能唤醒的问题解决了吗」→ PM 实测回答：**未解决，且原 8 项未覆盖**，本回合追加 D9。
+
+**实测事实（PM 只读统计 `state/wakeup.jsonl` 全量）**：
+- `channel=zcode_app`（常驻/GUI 会话）累计：**turn_killed 725 次**（dev 291 / de 168 / pm 148 / ar 112 / qa 6）vs **delivered 仅 51 次**（dev 27 / pm 11 / qa 9 / de 3 / ar 1）→ 成功率 ≈ **6.6%**；
+- **2026-12-23 当日**：11 次 `turn_killed` 全部 `role=ar` + `channel=zcode_app` + `-32004: Session runtime is not ready`；当日 `zcode_app` **0 次成功**，成功投递全部走 `zcode_oneshot`（qa 7 / pm 3 / dev 2）或 `fs_queue`（dev 1）；
+- `ar` 链 = `[zcode_app, fs_queue]`，**无 oneshot**（裁定 8 选定的可靠通道在 ar/guardian/supervisor 三条链上不存在）→ 常驻不可用即彻底拉不起来。
+
+**代码根因（已定位，未修）**：
+1. `adapters/zcode_app.py:928` 先 `session/resume`，失败分支 `retryable=True` 但**不重建会话**；`_NOT_FOUND_HINTS=("sessionnotfound","session not found")` **不含** `Session runtime is not ready` → 该错误走通用 `_ProtocolError` 分支，且「send 被受理但 turn 被宿主 kill」路径返回 **`ok=True` + `turn_state="killed"`** → `wakeup.deliver_chain` 见 `ok=True` **立即停止**，不再尝试后续适配器（`wakeup.py:795-807` 记 `turn_killed` 后 `continue`）。
+2. `_escalate_turn_killed` 只写 escalations（且 escalations 无外发消费者 = D6/C-7）→ 告警静默。
+
+**D9 要求（三项全做，缺一即不合格）**：
+1. **-32004 两类分治**：`Session runtime is not ready`（瞬时）→ 有界自愈（`session/resume` 重试 + 短退避，最多 2 次）；`Session not found`（会话已销毁）→ **重建会话**（`session/new` + 角色/工作区绑定）后重投一次；两条路径都要留痕（`state/history.jsonl` 事件 `app_resume_retry` / `app_session_rebuilt`）。
+2. **链式降级**：上述仍失败时返回 **`ok=False, retryable=True`**（**禁止**用 `ok=True + killed` 掩盖），使 `deliver_chain` 继续下一适配器；`turn_killed` 事件保留（不计 delivered），并新增 `downgraded` 尝试明细（`attempts` 已含链序，只需在 `wakeup.jsonl` 记 `event=downgraded, from=<adapter>, to=<next>`）。
+3. **ar/guardian/supervisor 链尾补 `zcode_oneshot`**（依据 = **裁定 8 可靠通道 = oneshot detached spawn**；`zcode_oneshot` 非 resume、无常驻运行时依赖）→ `config/agents.yaml` 三条链改为 `[zcode_app, zcode_oneshot, fs_queue]`（顺序：常驻优先、oneshot 兜底、fs_queue 留痕）；交付件写明理由与**回滚口径**（删该行即回原链，零代码改动）。
+
+**D9 验收（E11）**：
+| 例 | 注入 | 期望 |
+|---|---|---|
+| ① | mock `runtime not ready` 后恢复 | 有界重试成功；`app_resume_retry` 留痕；**零 spawn 新会话**（正常情况下不换通道） |
+| ② | mock `Session not found` | 重建会话后投递成功；`app_session_rebuilt` 留痕 |
+| ③ | 两者都失败 | `deliver_chain` 继续下一适配器；`wakeup.jsonl` 记 `downgraded`；卡片**不因常驻失败而空转** |
+| ④ | ar 链在 zcode_app 全灭（沙箱 mock） | 落到 `zcode_oneshot` 且**真 spawn**（隔离沙箱，不碰真实 ar 会话）；`agents.yaml` 含该行 |
+| ⑤ | 回归 | `test_zcode_adapters` / `test_adapters` / `test_dev356_auto_flow` 全绿；`-32010` 既有自愈（`_send_with_32010_retry`）不被破坏 |
+
+**D9 边界**：禁改 `zcode_oneshot` 非 resume 语义；禁把 `turn_killed` 计入 delivered；禁在生产 `state/` 手工伪造事件；`agents.yaml` 改动只限上述三条链。
+
+*PM · 2026-12-23 · PM-1569 · R7 追加 D9（常驻会话唤醒根治：-32004 分治 + 链式降级 + ar 链补 oneshot）*
