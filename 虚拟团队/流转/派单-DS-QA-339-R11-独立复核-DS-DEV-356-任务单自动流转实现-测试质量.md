@@ -53,3 +53,23 @@
 - **C-4（系统级，最高优先）**：`wakeup.py:85` `WORD_ROLE` + `:205-206` 对 `await_done` 卡按索引词选角色，**不查该卡已有 DONE / claims / 是否已在办** → 对已交付、正等 R11 的被复核单 DS-DEV-356 于 10:15:46Z（pid 4155260）、13:40:47Z（pid 151197）两次 spawn `zcode_oneshot`「分身」读开发派单在主仓并发施工并删卡（两次卡片消失实证）。PM 已杀进程、二次恢复卡片至 `test`、索引 694 置「暂缓」精准停本单自动唤醒。QA-339 须独立核实该根因、评估 `claims.py` 是否已接入 wakeup 投递守卫、给出可执行修法（已有 DONE 跳过 / claims 优先 / 同单已在办不重投），并登记为 CAVEAT 或 FAIL 依据。
 - **C-5（F3 命名口径）**：`resolve_dispatch_pointer` 仅认 `派单-<tid>-R11-*.md` / `派单-<tid>-*.md`，与历史 R11 复核单 `复核单-*.md` 命名冲突；PM 已按实现口径改名并落指针件，重投 PENDING `pointer_path` 实测命中。QA-339 须判该口径是否应写入规范并兼容历史 `复核单-*`。
 
+---
+
+## §六 R7 追加（PM-1564）· 落盘硬要求（前两轮均「跑了不落盘」）
+
+**事实（PM 亲核）**：
+- 轮 1（`pid=151228`，05:40:47Z spawn）：`response`=「（请求参数有误，请检查后重试。）」，53,694 tokens，零落盘。
+- 轮 2（`pid=180570`，06:15:46Z spawn → 14:48 结束）：**80 次模型请求 / totalTokens 4,791,681（input 4,742,614 + output 49,067，cacheRead 3,585,024，reasoning 25,968）/ eventCount 9,335 / 产出 Final Report 全文（含 C1 起逐条判定与 `/tmp/wt356v1`、`/tmp/r11_qa339` 取证描述）**，但——
+  - `虚拟团队/流转/复核报告-DS-QA-339-*.md` **不存在**；
+  - `orchestrator/v1/sessions/qa/DONE_DS-QA-339.md` **不存在**；
+  - 唯一残留是 `/tmp/r11_qa339/`（`wt_baseline` / `wt_pristine` 两 worktree、`probe/probe_c2.py|probe_c3.py|probe_c3b.py|probe_c5.py`、`patched_fails.txt` / `pristine_fails.txt`）。
+  → 本轮复核的**实质工作已完成但结论随一次性会话退出而丢失**（`zcode_oneshot` 非 resume、rollout 已裁剪）。
+
+**本轮硬要求（第一动作即落盘，禁止「最后一次性写」）**：
+1. **开工第一件事**：先把 `虚拟团队/流转/复核报告-DS-QA-339-独立复核-DS-DEV-356-任务单自动流转实现-测试质量.md` 落盘（首行 `# 复核报告：…`，正文先写 §〇 结论=TBD + 判据清单骨架），**再开始跑探针**。
+2. **每完成一项 C 判据就追加落盘一次**（C1…C11 逐项写入命令 + 输出 + 判定），不允许攒到最后一次性写——本轮之所以零落盘，就是「跑完再回」的写法。
+3. **收尾三查后才允许回复**：`ls -la` 确认①报告文件存在且非空；②`DONE_DS-QA-339.md` 双件回执落 `orchestrator/v1/sessions/qa/`（front-matter `stage: test`，**不得写 `done`**，写 `done` 会被 `v1bridge` 判 `stage_mismatch` 拒收）；③报告 §〇 结论已填（非 TBD）。三查任一不过 → 先修文件，不得只回复。
+4. 若可用，直接复用 `/tmp/r11_qa339/` 既有取证物（两 worktree + 四探针 + 两 fail 集）继续，不必重做已完成的 E5 隔离 A/B。
+
+*PM · 2026-12-23 · PM-1564 · R7 追加落盘硬要求（S5「跑了不落盘」第 3 次复发，轮 2 已烧 4.79M tokens）*
+
