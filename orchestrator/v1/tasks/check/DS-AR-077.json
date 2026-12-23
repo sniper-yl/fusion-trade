@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-AR-077",
+  "index_row": 698,
+  "role": "AR",
+  "line": "DS",
+  "title": "",
+  "state": "check",
+  "created_at": "2026-12-23T11:30:52Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-23T11:30:52Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-23T11:30:52Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-23T11:30:52Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798025452.8504734
+  }
+}
