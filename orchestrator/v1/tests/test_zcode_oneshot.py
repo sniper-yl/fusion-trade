@@ -153,6 +153,20 @@ class TestAdapterSpawn(OneshotSandbox):
         self.assertFalse(r.ok)
         self.assertFalse(r.retryable)  # 永久失败 → 链式降级
 
+    def test_t5b_literal_binary_authoritative_no_env_fallback(self):
+        # DS-TEST-5 事故回归：显式**字面** binary 为权威，缺失 = 永久失败，
+        # 禁止回落 $ZCODE_BIN 真 spawn（事故现场 ZCODE_BIN 指向真实 zcode，
+        # test_t5 因此静默拉起真实会话）。${ENV} 占位仍走解析链（生产 yaml 写法）。
+        with mock.patch.dict(os.environ, {"ZCODE_BIN": sys.executable}):
+            ad = ADAPTER_CLASS(binary="/nonexistent/nope", command=None)
+            self.assertIsNone(ad._resolve_binary())
+            r = ad.deliver("qa", "DS-TEST-5B", "p.md", "check")
+            self.assertFalse(r.ok)
+            self.assertFalse(r.retryable)
+            self.assertIsNone(oneshot_state("DS-TEST-5B", "check"))  # 零 spawn 痕迹
+            ph = ADAPTER_CLASS(binary="${ZCODE_BIN}", command=None)
+            self.assertEqual(ph._resolve_binary(), sys.executable)
+
     def test_t6_wallclock_kill_respawn(self):
         sleeper = subprocess.Popen(["sleep", "60"])
         self.addCleanup(sleeper.kill)

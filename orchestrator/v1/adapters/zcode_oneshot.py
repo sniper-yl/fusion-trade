@@ -168,6 +168,14 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
     def _resolve_binary(self) -> str | None:
         if self._command:
             return None  # 测试注入模式：直接用 command
+        # DS-TEST-5 事故修复：显式指名的**字面** binary 为权威——缺失即判定
+        # 永久失败（None → _spawn 返回 retryable=False 链式降级），禁止回落
+        # $ZCODE_BIN / which("zcode")，否则「指名不存在路径」的用例会静默
+        # 拉起真实会话（test_t5 曾因此真 spawn）。${ENV} 占位（生产 yaml
+        # 写法 binary: "${ZCODE_BIN}"）与未指名仍走原解析链，生产不受影响。
+        raw = self._binary.strip() if isinstance(self._binary, str) else ""
+        if raw and not _ENV_RE.match(raw):
+            return raw if (Path(raw).is_file() and os.access(raw, os.X_OK)) else None
         for cand in (_expand(self._binary), os.environ.get("ZCODE_BIN", "").strip() or None,
                      shutil.which("zcode")):
             if cand and Path(cand).is_file() and os.access(cand, os.X_OK):
