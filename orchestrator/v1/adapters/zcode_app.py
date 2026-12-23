@@ -277,7 +277,10 @@ _APPROVAL_HINTS = ("permission", "approval", "approve", "needs_attention")
 _ATTENTION_STATUSES = {"needs_attention", "needs-attention", "awaiting_approval",
                        "awaiting-approval", "waiting_approval", "waiting-approval"}
 _ALIVE_STATUSES = {"idle", "running", "starting", "ready"}
-_NOT_FOUND_HINTS = ("sessionnotfound", "session not found")
+_NOT_FOUND_HINTS = ("sessionnotfound", "session not found", "session_not_found")
+_NOT_READY_HINTS = ("session runtime is not ready", "runtime is not ready")
+RESUME_RETRY_MAX = 2
+RESUME_BACKOFF_S = 0.5
 
 
 class _ProtocolError(Exception):
@@ -304,6 +307,99 @@ def _expand(value: str | None) -> str | None:
 def _is_session_not_found(err: _ProtocolError) -> bool:
     low = err.message.lower()
     return any(h in low for h in _NOT_FOUND_HINTS)
+
+
+def _is_session_runtime_not_ready(err: _ProtocolError) -> bool:
+    """D9：`-32004 Session runtime is not ready` 属瞬时错误（与 not found 分治）。"""
+    low = err.message.lower()
+    return any(h in low for h in _NOT_READY_HINTS)
+
+
+def _log_history_event(event: str, **fields) -> None:
+    """D9 留痕 → `state/history.jsonl`（事件 app_resume_retry / app_session_rebuilt）。
+
+    写失败仅忽略：留痕是旁路，不阻断投递主链路。
+    """
+    rec = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": event}
+    rec.update(fields)
+    try:
+        _append_jsonl(_v1_root() / "state" / "history.jsonl", rec)
+    except OSError:
+        pass
+
+
+def _session_id_of(res) -> str:
+    if not isinstance(res, dict):
+        return ""
+    inner = res.get("result") if isinstance(res.get("result"), dict) else res
+    for key in ("sessionId", "session_id", "id"):
+        val = inner.get(key) if isinstance(inner, dict) else None
+        if isinstance(val, str) and val:
+            return val
+    return ""
+
+
+def _rebuild_session(client, role: str, old_session: str | None, *,
+                     cwd=None, task_id: str = "", stage: str = "") -> str:
+    """D9：会话已销毁（Session not found）→ `session/new` 重建并绑定角色/工作区。"""
+    params: dict = {"role": role or "default"}
+    if cwd:
+        params["cwd"] = str(cwd)
+        params["workspacePath"] = str(cwd)
+    res = client.request("session/new", params)
+    new_sid = _session_id_of(res)
+    if not new_sid:
+        raise _ProtocolError(None, f"session/new 未返回 sessionId：{res}")
+    _log_history_event("app_session_rebuilt", role=role or "default",
+                       task_id=task_id, stage=stage,
+                       old_session=old_session, new_session=new_sid,
+                       cwd=str(cwd) if cwd else "")
+    return new_sid
+
+
+def _resume_with_heal(client, session_id: str, role: str, *, cwd=None,
+                      task_id: str = "", stage: str = "", retries=None,
+                      backoff=None, sleep=None) -> str:
+    """D9：`-32004` 两类分治的有界自愈；返回生效的会话 id。
+
+    - `Session runtime is not ready`（瞬时）→ `session/resume` 重试 + 短退避，最多 2 次；
+      每次重试写 `state/history.jsonl` 事件 `app_resume_retry`；
+    - `Session not found`（已销毁）→ `session/new` 重建（角色/工作区绑定）后重投一次，
+      写事件 `app_session_rebuilt`；
+    - 其余错误 / 重试耗尽 / 重建失败 → 原样上抛，由调用方返回
+      `ok=False, retryable=True` 让 `deliver_chain` 降级下一适配器。
+    """
+    max_retries = RESUME_RETRY_MAX if retries is None else int(retries)
+    wait_s = RESUME_BACKOFF_S if backoff is None else float(backoff)
+    sleeper = time.sleep if sleep is None else sleep
+    attempt = 0
+    while True:
+        try:
+            client.request("session/resume", {"sessionId": session_id})
+            return session_id
+        except _ProtocolError as exc:
+            if _is_session_not_found(exc):
+                try:
+                    new_sid = _rebuild_session(client, role, session_id, cwd=cwd,
+                                               task_id=task_id, stage=stage)
+                    client.request("session/resume", {"sessionId": new_sid})
+                    return new_sid
+                except _ProtocolError as exc2:
+                    # 保留原始 not-found 语义：调用方据此判 retryable=True 并降级下一适配器
+                    raise _ProtocolError(
+                        exc.code, f"{exc.message}（重建会话失败：{exc2.message}）") from exc2
+            if _is_session_runtime_not_ready(exc) and attempt < max_retries:
+                attempt += 1
+                _log_history_event("app_resume_retry", role=role or "default",
+                                   task_id=task_id, stage=stage,
+                                   session=session_id, attempt=attempt,
+                                   error=exc.message)
+                try:
+                    sleeper(wait_s * attempt)
+                except Exception:  # noqa: BLE001 退避失败不影响重试
+                    pass
+                continue
+            raise
 
 
 # ---- -32010 有界自愈（DS-DEV-342 缺陷①）-------------------------------------
@@ -881,11 +977,12 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                                       retryable=True, turn_state="killed")
             return None
         if resp.get("session_not_found") or resp.get("not_found"):
+            # D9：重建后仍失败 → ok=False, retryable=True 让 deliver_chain 降级
             return DeliveryResult(
                 ok=False, channel=ADAPTER_TYPE,
-                detail=("会话不存在（sessionNotFound）："
+                detail=("会话不存在（sessionNotFound，重建后仍失败）："
                         + str(resp.get("detail") or "Session not found")),
-                retryable=False, turn_state="killed")
+                retryable=True, turn_state="killed")
         state = str(resp.get("state") or "accepted").lower()
         detail = str(resp.get("detail") or "")
         retry_note = str(resp.get("retry_note") or "")
@@ -898,9 +995,10 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
             state = "completed"
             detail = f"host turn.completed；{detail}"
         elif state == "killed":
+            # D9：禁止用 ok=True + killed 掩盖常驻失败 → 如实降级下一适配器
             state = "killed"
             detail = f"host turn.killed；{detail}"
-            return DeliveryResult(ok=True, channel=ADAPTER_TYPE, detail=detail,
+            return DeliveryResult(ok=False, channel=ADAPTER_TYPE, detail=detail,
                                   retryable=True, turn_state=state,
                                   output_sha=sha)
         elif state in ("pending", "accepted"):
@@ -925,12 +1023,11 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
                                   retryable=True, turn_state="pending")
         client = _AppServerClient(proc, self._timeout)
         try:
-            res = client.request("session/resume", {"sessionId": self._session})
-            if not isinstance(res, dict) or not res.get("ok", True):
-                return DeliveryResult(ok=False, channel=ADAPTER_TYPE,
-                                      detail=f"resume 异常回执：{res}", retryable=True,
-                                      turn_state="pending")
-            sent, retry_note = _send_with_32010_retry(client, self._session, msg)
+            sid = _resume_with_heal(client, self._session, role,
+                                    cwd=self._cwd, task_id=task_id, stage=stage)
+            if sid != self._session:
+                self._session = sid
+            sent, retry_note = _send_with_32010_retry(client, sid, msg)
             if retry_note:   # 缺陷① 自愈留痕（inline 通道）
                 _log_delivery_event("send_retry", role, task_id, stage,
                                     via="inline", note=retry_note)
@@ -958,18 +1055,25 @@ class ZcodeAppAdapter(ExceptionSafeAdapter):
             # 仅 completed / 已退出可安全收尸；pending/accepted **绝不** terminate
             if proc.poll() is not None or state == "completed":
                 self._shutdown(proc)
+            if state == "killed":
+                # D9：禁止用 ok=True + killed 掩盖常驻失败 → 如实降级下一适配器
+                return DeliveryResult(
+                    ok=False, channel=ADAPTER_TYPE,
+                    detail=(f"session/send accepted（stateRevision={rev}）；"
+                            f"turn killed；{detail}"),
+                    retryable=True, turn_state="killed", output_sha=sha)
             return DeliveryResult(
                 ok=True, channel=ADAPTER_TYPE,
                 detail=f"session/send accepted（stateRevision={rev}）；{detail}",
-                retryable=state in ("killed", "pending"),
+                retryable=state == "pending",
                 turn_state=state, output_sha=sha)
         except _ProtocolError as exc:
             self._shutdown(proc)
             if _is_session_not_found(exc):
                 return DeliveryResult(
                     ok=False, channel=ADAPTER_TYPE,
-                    detail=f"会话不存在（sessionNotFound）：{exc.message}",
-                    retryable=False, turn_state="killed")
+                    detail=f"会话不存在（sessionNotFound，重建后仍失败）：{exc.message}",
+                    retryable=True, turn_state="killed")
             return DeliveryResult(ok=False, channel=ADAPTER_TYPE, detail=str(exc),
                                   retryable=True, turn_state="pending")
         except Exception as exc:  # noqa: BLE001
@@ -1135,12 +1239,16 @@ class _RoleHost:
         self._pump_stop.clear()
         threading.Thread(target=self._pump, daemon=True).start()
         try:
-            self._client.request("session/resume", {"sessionId": self.session})
-            self._write_status(ready=True, turn_state="idle")
+            # D9：-32004 两类分治（not ready 有界重试 / not found 重建会话后重投）
+            self.session = _resume_with_heal(
+                self._client, self.session, self.role, cwd=self.cwd,
+                task_id="", stage="host")
+            self._write_status(ready=True, turn_state="idle",
+                               session=self.session)
         except _ProtocolError as exc:
             if _is_session_not_found(exc):
                 self._write_status(ready=False, turn_state="killed",
-                                   detail=f"resume sessionNotFound: {exc.message}")
+                                   detail=f"resume sessionNotFound（重建失败）: {exc.message}")
                 raise
             self._write_status(ready=False, turn_state="unknown", detail=str(exc))
             raise

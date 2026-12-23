@@ -35,10 +35,12 @@ test / pm-review 阶段当成完成（`skipped_duplicate=True` 静默假成功�
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 import safeio
+import state_map as sm
 
 RECEIPTS_DIR = "state/receipts"
 _STAGE_RE = re.compile(r"^stage:\s*([A-Za-z0-9_-]+)\s*$", re.M)
@@ -122,6 +124,63 @@ def stage_of(path: Path) -> str | None:
     return inferred
 
 
+def _card_read(task_id: str, root: Path | None) -> dict | None:
+    base = Path(root) if root else Path(safeio.V1_ROOT)
+    for st in sm.SKELETON_STATES:
+        p = base / "tasks" / st / f"{task_id}.json"
+        if p.is_file():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+    return None
+
+
+def _stage_advanced(card: dict | None, stage: str) -> bool:
+    """卡片 history 是否已有 `stage_done[<stage>]`（该阶段已被推进过）。"""
+    ev = f"stage_done[{stage}]"
+    return any(isinstance(h, dict) and h.get("event") == ev
+               for h in ((card or {}).get("history") or []))
+
+
+def _pending_exists(task_id: str, root: Path | None) -> bool:
+    base = Path(root) if root else Path(safeio.V1_ROOT)
+    return any((base / "sessions").glob(f"*/PENDING_{task_id}.md"))
+
+
+def _cross_stage_delivered(task_id: str, cur: str, root: Path | None) -> bool:
+    """D3（R11 建议）跨阶段 DONE 语义：某 DONE 的 stage 是本卡**更早阶段**，且该阶段
+    已推进过（history 有 `stage_done[earlier]`）→ 视为「已交付过」。
+
+    保守条件：**当前阶段从未投递过**（无 PENDING）才命中。若当前阶段已有 PENDING，
+    说明骨架已正常派发过，必须按当前阶段判——否则会把正在等待的当前阶段误判完成
+    （静默停单），违反 DS-DEV-352 复合键语义与 fail-safe 方向。
+    """
+    card = _card_read(task_id, root)
+    if not card:
+        return False
+    try:
+        order = {s: i for i, s in enumerate(sm.SKELETON_STATES)}
+        cur_i = order.get(cur)
+        if cur_i is None:
+            return False
+        # 候选 = receipts + 各角色 sessions（role=None 时 iter_done_files 只扫 receipts，
+        # 跨阶段 DONE 常落在原阶段角色目录，必须自己扫全）
+        cands = list(iter_done_files(task_id, None, root))
+        for r in ("dev", "qa", "pm", "ar"):
+            cands.extend(iter_done_files(task_id, r, root))
+        for p in cands:
+            st = declared_stage(p)
+            if not st or st == cur:
+                continue
+            if order.get(st, 99) < cur_i and _stage_advanced(card, st) \
+                    and not _pending_exists(task_id, root):
+                return True
+    except Exception:  # noqa: BLE001  判据异常按未完成处理（fail-safe）
+        return False
+    return False
+
+
 def done_landed(task_id: str, stage: str | None,
                 role: str | None = None, root: Path | None = None,
                 observations: Observations | None = None) -> bool:
@@ -153,7 +212,8 @@ def done_landed(task_id: str, stage: str | None,
         observations.append(
             f"{task_id}: 阶段 {cur} 未完成；遗留回执缺 stage 且不可归属 "
             f"→ {', '.join(unattributed)}（按未完成处理，不静默跳过）")
-    return False
+    # D3：跨阶段 DONE（更早阶段已交付且已推进、当前阶段从未投递）→ 已交付过
+    return _cross_stage_delivered(task_id, cur, root)
 
 
 def stage_events(task_id: str, stage: str | None, role: str | None = None,

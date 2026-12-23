@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 import safeio
+import three_read
 import v1bridge
 
 REAL_V1 = Path(__file__).resolve().parent.parent  # orchestrator/v1
@@ -82,10 +83,17 @@ class TestIsolationGuard(unittest.TestCase):
             mock.patch.object(v1bridge, "SESSIONS", root / "sessions"),
             mock.patch.object(v1bridge, "STATE", root / "state"),
             mock.patch.object(v1bridge, "TASKS", root / "tasks"),
+            mock.patch.object(three_read, "AUTHORITY", {**three_read.AUTHORITY,
+                                                        "flow": root / "虚拟团队" / "流转"}),
         ]
         try:
             for p in patches:
                 p.start()
+            # D5（C-6）：落盘闸门要求交付件在案且 >200B（沙箱流转区，不触实盘）
+            flow = root / "虚拟团队" / "流转"
+            flow.mkdir(parents=True, exist_ok=True)
+            (flow / "交付-DS-DE-9000-夹具.md").write_text(
+                "# 交付：夹具\n\n" + "x" * 400, encoding="utf-8")
             d = safeio.V1_ROOT / "sessions" / "de" / "DONE_DS-DE-9000.md"
             d.write_text("---\ntask_id: DS-DE-9000\nrole: de\n---\n\n# t\n", encoding="utf-8")
             task = {"task_id": "DS-DE-9000", "role": "DE", "state": "dev",

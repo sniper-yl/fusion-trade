@@ -563,7 +563,10 @@ def _mtime_pollution(report_path: Path, order_path: Path) -> dict:
 
 
 # DS-DEV-077 ③：交付件三前缀并存**读取**（照现状，不改命名口径——命名归 DS-AR-071）
-ARTIFACT_GLOBS: tuple[str, ...] = ("交付-*.md", "裁定-*.md", "架构判定-*.md")
+# D7（C-8）：增 `复核报告-*.md`，仅用于**读③存在性**（QA 卡真实产物是复核报告）；
+# R11 的配对逻辑（reports）不变。
+ARTIFACT_GLOBS: tuple[str, ...] = ("交付-*.md", "裁定-*.md", "架构判定-*.md",
+                                   "复核报告-*.md")
 
 
 def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:

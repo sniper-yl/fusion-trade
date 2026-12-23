@@ -153,6 +153,15 @@ def _linked_files(task_id: str) -> list[str]:
     return hits
 
 
+def _belongs_to_task(path: str, task_id: str) -> bool:
+    """D8（C-9）：文件基本名是否以本单号命名（含 `DS-DEV-357` 与 `dsdev357` 两种写法）。"""
+    name = Path(path).name.lower()
+    tid = task_id.lower()
+    flat_tid = tid.replace("-", "").replace("_", "")
+    flat_name = name.replace("-", "").replace("_", "")
+    return tid in name or (flat_tid and flat_tid in flat_name)
+
+
 def run(task_id: str, apply: bool = False) -> int:
     deliverable = _find_deliverable(task_id)
     if deliverable is None:
@@ -201,8 +210,18 @@ def run(task_id: str, apply: bool = False) -> int:
                and not Path(p).name.startswith("_")  # 一次性辅助脚本（_*）不属交付链
                and p not in declared]
     if new_src:
-        problems.append("工作区新源码文件（未 tracked）未被 patch/E1/交付链声明，无法点名 add："
-                        + ", ".join(new_src))
+        # D8（C-9）：全量未 tracked 源码拦「本单自己的新文件」（343 型漏合保护不破），
+        # 但**他线/非本单**文件降级为警告——共享 worktree 下别的会话在途文件不该拦本单
+        # （PM-1566 实测被 scripts/slde143_*、scripts/sldev060_* 拦住）。
+        # 归属判据 = 文件名含本单号（DS-DEV-357 → dsdev357，兼容 -/_ 写法）。
+        own = [p for p in new_src if _belongs_to_task(p, task_id)]
+        foreign = [p for p in new_src if not _belongs_to_task(p, task_id)]
+        if own:
+            problems.append("工作区新源码文件（未 tracked）未被 patch/E1/交付链声明，无法点名 add："
+                            + ", ".join(own))
+        if foreign:
+            print("⚠ 警告：工作区存在他线/非本单未 tracked 源码（C-9 降级为警告，不拦本单结案）："
+                  + ", ".join(sorted(foreign)))
 
     print(f"===== 结案硬闸：{task_id} =====")
     print(f"交付件        : {drel}")

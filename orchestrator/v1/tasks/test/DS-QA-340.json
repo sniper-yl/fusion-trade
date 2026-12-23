@@ -1,0 +1,37 @@
+{
+  "task_id": "DS-QA-340",
+  "index_row": 697,
+  "role": "QA",
+  "line": "DS",
+  "title": "",
+  "state": "test",
+  "created_at": "2026-12-23T08:55:35Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-23T08:55:35Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-23T09:02:29Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-23T23:00:27Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-23T23:00:27Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798016549.7325392,
+    "test": 1798066828.4849486
+  }
+}

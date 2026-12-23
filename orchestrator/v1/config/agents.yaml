@@ -49,7 +49,10 @@ roles:
       - {type: fs_queue}
   ar:
     adapters:
+      # DS-DEV-357 D9（PM-1569 R7）：常驻优先、oneshot 兜底、fs_queue 留痕。
+      #   回滚口径：删去 zcode_oneshot 该行即回原链 [zcode_app, fs_queue]，零代码改动。
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_AR_SESSION}"}
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: fs_queue}
   de:
     adapters:
@@ -58,11 +61,15 @@ roles:
       - {type: fs_queue}
   guardian:
     adapters:
+      # DS-DEV-357 D9：同上（回滚：删 zcode_oneshot 行即回 [zcode_app, fs_queue]）
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_GUARDIAN_SESSION}"}
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: fs_queue}
   supervisor:
     adapters:
+      # DS-DEV-357 D9：同上（回滚：删 zcode_oneshot 行即回 [zcode_app, fs_queue]）
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_SUPERVISOR_SESSION}"}
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: fs_queue}
 
 fallback: fs_queue

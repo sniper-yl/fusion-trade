@@ -43,6 +43,7 @@ import safeio  # noqa: E402
 import state_map as sm  # noqa: E402
 import done_receipt  # noqa: E402
 import claims  # noqa: E402  DS-DEV-356 F4：认领（冲突即跳过、不重试）
+import artifacts  # noqa: E402  D2/D3：产物在案无回执探测（与 v1bridge 共用唯一实现）
 import levels  # noqa: E402  DS-DEV-356：L0–L4 / 三类熔断 / 分级告警 / heartbeat
 
 from adapters import loader  # noqa: E402
@@ -428,6 +429,104 @@ def _done_landed(task_id: str, role: str | None,
     return done_receipt.done_landed(task_id, stage, role, root=_v1_root())
 
 
+# ---------- D3（C-4）投递前三条守卫 ----------
+# 任一命中 → `skipped: guard`，不 spawn。语义：执行方已交付（等 advance 收）/
+# 已有在办认领（别人生抢）/索引已暂缓（非业务暂停），三种都不该再唤醒。
+
+def _done_any_stage_mtime_after(task_id: str, stage: str,
+                                pending_at: dict | None) -> Path | None:
+    """D3-1：存在任意阶段的 DONE（`DONE_<tid>.md`）且 mtime 晚于本阶段 pending_at。
+
+    「任意阶段」含 sessions 各角色目录 + state/receipts；mtime 早于 pending_at 的
+    旧回执不算（那是上一阶段的旧账）。pending_at 缺该阶段登记 → 无法比对，返回 None
+    （不误挡正常路径）。
+    """
+    epoch = (pending_at or {}).get(stage)
+    if not epoch:
+        return None
+    try:
+        threshold = parse_iso(str(epoch))
+    except (TypeError, ValueError):
+        return None
+    if threshold is None:
+        return None
+    root = _v1_root()
+    cands: list[Path] = []
+    for d in ("sessions/dev", "sessions/qa", "sessions/pm", "sessions/ar",
+              "state/receipts"):
+        cands.extend(sorted((root / d).glob(f"DONE_{task_id}*.md")))
+    for p in cands:
+        try:
+            mt = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc)
+        except OSError:
+            continue
+        if mt > threshold:
+            return p
+    return None
+
+
+def _claim_fresh(task_id: str, stage: str, now: datetime | None = None) -> dict | None:
+    """D3-2：`state/claims/<tid>__<stage>.json` 存在且心跳新鲜 → 有人在办。"""
+    try:
+        claim = claims.read(task_id, stage)
+    except Exception:  # noqa: BLE001  认领读取异常不阻断投递（与既有容错一致）
+        return None
+    if claim and claims.is_fresh(claim, now=now):
+        return claim
+    return None
+
+
+def _artifact_after_pending(task_id: str, stage: str, pending_at: dict | None,
+                            card: dict | None = None) -> Path | None:
+    """D2/D3（C-3）：交付/复核产物已在案且晚于本阶段 pending_at，但无 DONE → 不重投。
+
+    只在产物 mtime **晚于**本阶段投递时刻时命中：上一阶段遗留的旧产物不算（不挡正常路径）。
+    pending_at 无登记 → 返回 None（不误挡）。
+    """
+    epoch = (pending_at or {}).get(stage)
+    if not epoch:
+        return None
+    try:
+        threshold = parse_iso(str(epoch))
+    except (TypeError, ValueError):
+        return None
+    if threshold is None:
+        return None
+    art = artifacts.find_any(task_id, root=_v1_root(), flow_override=(card or {}).get("flow_override"))
+    if art is None:
+        return None
+    try:
+        if datetime.fromtimestamp(art.stat().st_mtime, timezone.utc) > threshold:
+            return art
+    except OSError:
+        return None
+    return None
+
+
+def _index_word_is_paused(task_id: str, index_row: int | None,
+                          card_state: str | None, card: dict | None = None) -> bool:
+    """D3-3：索引状态词 =「暂缓」→ 显式跳过（不再依赖 WORD_ROLE 无该词间接实现）。
+
+    索引覆盖路径（卡片 `index_override`，DS-DEV-356 F2 既有字段）优先，缺失时读权威索引。
+    """
+    word = None
+    try:
+        import three_read  # 延迟导入：正常路径不需要读索引
+        override = (card or {}).get("index_override")
+        if index_row is not None:
+            idx = three_read.read_index(index_row, task_id, override)
+            if idx.get("found") and idx.get("tid_in_row"):
+                word = idx.get("status_word")
+    except Exception:  # noqa: BLE001  读索引失败不得阻塞唤醒
+        word = None
+    if not word:
+        word = read_index_word(index_row, task_id)
+    if word:
+        return word.strip() == "暂缓"
+    # 索引读不到词时退回卡片状态：卡片已 done 也算「不该再投」（不是暂缓，但不投）
+    return card_state == "done"
+
+
 def clear_on_progress(now: datetime | None = None,
                       holds: dict[str, set[str]] | None = None) -> list[dict]:
     """推进对账（DS-DEV-337 T1-b / 设计 §4.12 G1-b）：同 (单号,阶段) 的 escalation
@@ -536,6 +635,31 @@ def _escalate_turn_killed(now: datetime, hold: Hold, stage: str, role: str,
         ])
     except Exception:  # noqa: BLE001  告警旁路不得影响唤醒主流程
         pass
+
+
+def _log_downgraded(task_id: str, stage: str, role: str,
+                    attempts: list[dict], now=None) -> None:
+    """D9：链式降级明细写入 wakeup.jsonl（event=downgraded, from=<adapter>, to=<next>）。
+
+    仅在前一适配器 ok=False 且链中还存在下一跳时记一条；成功在首跳则 0 条。
+    """
+    now = now or datetime.now(timezone.utc)
+    for i in range(len(attempts) - 1):
+        att = attempts[i]
+        if att.get("ok") is False:
+            try:
+                _append_jsonl(WAKE_LOG, {
+                    "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "task_id": task_id,
+                    "stage": stage,
+                    "role": role,
+                    "event": "downgraded",
+                    "from": att.get("channel"),
+                    "to": attempts[i + 1].get("channel"),
+                    "detail": str(att.get("detail") or ""),
+                })
+            except Exception:  # noqa: BLE001 留痕旁路不得影响主流程
+                pass
 
 
 def deliver_chain(chain, role: str, task_id: str, pointer: str,
@@ -683,6 +807,39 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
                 "warnings": warnings + chain_warnings + cfg_warnings,
             })
             continue
+        # D3（C-4）三条投递守卫：命中任一 → skipped: guard，不 spawn。
+        # 顺序：已有 DONE（等 advance 收）→ claims 在办 → 索引暂缓。
+        guard_reason = None
+        guard_detail = ""
+        done_path = _done_any_stage_mtime_after(
+            hold.task_id, stage, (card or {}).get("pending_at"))
+        if done_path is not None:
+            guard_reason, guard_detail = "done", str(done_path)
+        else:
+            claim = _claim_fresh(hold.task_id, stage, now)
+            if claim is not None:
+                guard_reason = "claim"
+                guard_detail = f"holder={((claim.get('claimant') or {}).get('session_id'))}"
+            elif _index_word_is_paused(hold.task_id, hold.index_row, card_state, card):
+                guard_reason, guard_detail = "paused", "index_word=暂缓"
+            else:
+                art = _artifact_after_pending(
+                    hold.task_id, stage, (card or {}).get("pending_at"))
+                if art is not None:
+                    # D2（C-3）：产物在案、无回执 → 不再按普通未响应重投，留痕交给 collect
+                    guard_reason, guard_detail = "no_receipt_but_artifact", str(art)
+        if guard_reason is not None:
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "skipped",
+                "reason": "guard",
+                "guard": guard_reason,
+                "detail": guard_detail,
+            })
+            continue
         # DS-DEV-356 F4：认领（O_EXCL + ttl 7200 + 心跳）。他人持有且心跳新鲜 → 跳过、不重试
         # nonce：默认每轮新 uuid（换指纹）；`FT_WAKE_NONCE` 可显式指定，供重投方验证幂等（E8）
         nonce = (os.environ.get("FT_WAKE_NONCE") or "").strip() or uuid.uuid4().hex
@@ -743,6 +900,8 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
         warnings = warnings + pre_obs
         result, adapter, attempts = deliver_chain(
             chain, role, hold.task_id, pointer_for(hold.task_id, stage), stage)
+        # D9：链式降级明细（from→to）——任一适配器 ok=False 且后面还有下一跳即记一条
+        _log_downgraded(hold.task_id, stage, role, attempts, now)
         # DS-DEV-356 F4：认领只作**本次投递尝试**的锁——投递结束即释放（只释放自己的 nonce）。
         #   持续占用会与 repeat_sec 重投语义冲突（ttl 7200s 会把 15min 重投全挡成 conflict）；
         #   角色侧自取可用 `orchestrator.py claim` 持锁，届时下一轮 wakeup 判 conflict 跳过。

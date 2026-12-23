@@ -28,11 +28,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import state_map as sm
+import artifacts  # noqa: E402  D5/D7：交付件查找唯一实现（v1bridge/wakeup 共用）
 from safeio import V1_ROOT, guard_move, v1_write
 
 SESSIONS = V1_ROOT / "sessions"
 STATE = V1_ROOT / "state"
 TASKS = V1_ROOT / "tasks"
+
+# D2（C-3）「报告/交付件在案但无 DONE」探测用：只查流转区存在性，不做 R11 配对。
+# 与 `three_read.ARTIFACT_GLOBS` 同族 + QA 卡真实产物 `复核报告-*`（见 D7）。
+ARTIFACT_GLOBS: tuple[str, ...] = artifacts.ARTIFACT_GLOBS
 
 # 阶段 → 期望角色（dev/check=承接角色段小写；test=R11 复核会话=qa，公共条款 §四）
 def expected_role(task: dict, stage: str) -> str:
@@ -156,11 +161,88 @@ def validate(task: dict, done: Path, stage: str,
     return (not [r for r in reasons if not r.startswith("naming_drift:")]), reasons, meta
 
 
+def done_landed(task_id: str, stage: str, role: str | None = None) -> bool:
+    """D2/D3 复合键判定入口（**唯一实现**在 `done_receipt.done_landed`，本函数是
+    供 advance 侧/外部调用方使用的具名 API；D3 跨阶段「已交付过」判定亦由其承载）。
+
+    保守条件：当前阶段若已有 PENDING（骨架已派发过），必须按当前阶段判，不把
+    更早阶段的 DONE 误当作本阶段完成（否则静默停单，违反 DS-DEV-352 复合键语义）。
+    """
+    import done_receipt
+    return done_receipt.done_landed(task_id, stage, role)
+
+
+def find_artifact(tid: str, flow_override=None) -> Path | None:
+    """D2（C-3）：流转区是否存在该单的交付/复核/裁定产物（存在性判定，不做配对）。"""
+    return artifacts.find_any(tid, flow_override=flow_override)
+
+
+def find_role_artifact(tid: str, role: str | None, *, min_size: int = 0,
+                       flow_override=None) -> Path | None:
+    """D5（C-6）：按角色前缀白名单找交付件；`size > min_size` 才算非空。
+
+    前缀顺序即优先级（D7：QA 段 `复核报告-` 先于 `交付-`）；同一前缀内按文件名序取首个。
+    白名单源 = `orchestrator.accept_prefixes`（延迟导入避免循环依赖）。
+    """
+    prefixes: tuple[str, ...] = ("交付-",)
+    try:
+        import orchestrator as _orch
+        prefixes = _orch.accept_prefixes(role)
+    except Exception:  # noqa: BLE001  兜底：宁可只认交付件，也不放宽到全匹配
+        pass
+    return artifacts.find(tid, prefixes, min_size=min_size, flow_override=flow_override)
+
+
+def _already_logged_no_receipt(tid: str, stage: str, pending_epoch) -> bool:
+    """同 (单号,阶段) 自本轮 pending 以来是否已记过该事实行（防每轮 advance 刷屏）。"""
+    hp = STATE / "history.jsonl"
+    try:
+        with hp.open("rb") as fh:
+            fh.seek(0, 2)
+            size = fh.tell()
+            fh.seek(max(0, size - 65536))
+            tail = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return False
+    for line in reversed(tail.splitlines()):
+        if "no_receipt_but_artifact" not in line or tid not in line:
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if rec.get("task") != tid or rec.get("stage") != stage:
+            continue
+        if pending_epoch and not str(rec.get("pending_epoch") or "") == str(pending_epoch):
+            continue
+        return True
+    return False
+
+
+def _log_no_receipt(tid: str, stage: str, art: Path, pending_epoch) -> None:
+    rec = {"at": now_iso(), "task": tid, "stage": stage,
+           "event": "no_receipt_but_artifact", "artifact": art.name,
+           "pending_epoch": pending_epoch,
+           "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+    try:
+        v1_write("state/history.jsonl", json.dumps(rec, ensure_ascii=False) + "\n",
+                 append=True)
+    except Exception:  # noqa: BLE001  留痕失败不影响收取主路径
+        pass
+
+
 def collect(task: dict) -> tuple[str, dict]:
     """收取一张 DONE：none | rejected | accepted。绝不写 DONE 内容。"""
     stage = task["state"]
     done, mis_dir, drifts = locate(task, stage)
     if done is None:
+        # D2（C-3）：报告/交付件已在流转区、但 sessions 下无 DONE → 记一条
+        # no_receipt_but_artifact 事实行（只留痕，不推进）。重投守卫见 wakeup D3。
+        art = find_artifact(task["task_id"], flow_override=task.get("flow_override"))
+        if art is not None:
+            pe = (task.get("pending_at") or {}).get(stage)
+            if not _already_logged_no_receipt(task["task_id"], stage, pe):
+                _log_no_receipt(task["task_id"], stage, art, pe)
         return "none", {}
     pending_epoch = (task.get("pending_at") or {}).get(stage)
     ok, reasons, meta = validate(task, done, stage, pending_epoch)
@@ -173,6 +255,21 @@ def collect(task: dict) -> tuple[str, dict]:
         v1_write(f"state/rejected_{task['task_id']}.json",
                  json.dumps(rec, ensure_ascii=False, indent=2) + "\n")
         return "rejected", rec
+
+    # D5（C-6）落盘闸门：DONE 在 ≠ 交付在。交付件必须存在且 >200B，
+    # 否则结构化退回（`rejected_no_artifact`）——只判「有没有」，不判 PASS/FAIL。
+    art = find_role_artifact(task["task_id"], sm.role_segment(task["task_id"]),
+                             min_size=200, flow_override=task.get("flow_override"))
+    if art is None:
+        dst = _move_keep(done, TASKS / "rejected")
+        rec = {"at": now_iso(), "task": task["task_id"], "stage": stage,
+               "verdict": "rejected_no_artifact",
+               "reasons": ["交付件缺失或 ≤200B（落盘闸门 C-6）：DONE 不能证明交付"],
+               "archived": str(dst.relative_to(V1_ROOT)), "meta": meta}
+        v1_write(f"state/rejected_{task['task_id']}.json",
+                 json.dumps(rec, ensure_ascii=False, indent=2) + "\n")
+        return "rejected_no_artifact", rec
+
     dst = _move_keep(done, STATE / "receipts")
     rec = {"task": task["task_id"], "stage": stage, "role": expected_role(task, stage),
            "at": now_iso(), "receipt_archived": str(dst.relative_to(V1_ROOT)),

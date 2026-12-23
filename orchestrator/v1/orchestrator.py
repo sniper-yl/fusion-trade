@@ -231,15 +231,17 @@ def _is_fixture_task(task_id: str) -> bool:
 def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
     """F3：解析派单文件相对路径（仓库相对）。**严格解析**——解析不到返回 None，不猜路径。
 
-    解析顺序（stage=test 时优先 R11 复核单，其余阶段取派单件）：
-      派单-<tid>-R11-*.md（仅 test）→ 派单-<tid>-*.md
-    命中多个取文件名序最后一件（与 wakeup.pointer_for 同口径）。
+    解析优先级（D4 · C-5；命中多个取文件名序最后一件，与 wakeup.pointer_for 同口径）：
+      1. `派单-<tid>-R11-*.md`（仅 test 阶段）
+      2. `派单-<tid>-*.md`
+      3. `复核单-<tid>-*.md`（**兜底**：历史 R11 复核单命名，只在 1/2 全未命中时使用）
     """
     flow = Path(FLOW_DIR)
     if not flow.is_dir():
         return None
-    pats = [f"派单-{task_id}-R11-*.md", f"派单-{task_id}-*.md"] if stage == "test" \
-        else [f"派单-{task_id}-*.md"]
+    pats = ([f"派单-{task_id}-R11-*.md", f"派单-{task_id}-*.md", f"复核单-{task_id}-*.md"]
+            if stage == "test"
+            else [f"派单-{task_id}-*.md", f"复核单-{task_id}-*.md"])
     for pat in pats:
         hits = sorted(p for p in flow.glob(pat) if p.is_file())
         if hits:
@@ -282,7 +284,8 @@ def ensure_pending(task: dict, stage: str) -> bool:
             f"pointer_path: {ptr or ''}\ncreated_at: {now_iso()}\n---\n\n"
             f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
             "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
-            "front-matter 必含 `task_id` / `role: " + exp + "`。\n"
+            f"front-matter **必含** `task_id` / `role: {exp}` / `stage: {stage}`"
+            "（**stage 必须写当前阶段实值，禁写 `done`**；`status: done` 是另一字段，另行写）。\n"
             + ptr_note +
             "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
     v1_write(str(p.relative_to(V1_ROOT)), body)
@@ -451,6 +454,13 @@ def cmd_advance(a) -> int:
                 log_event(task=tid, event="hold", kind="receipt_rejected", reasons=r)
                 print(f"  🚫 {tid}: DONE 校验不过 → 拒收 receipt_rejected，停在 {cur}（不补写）")
                 holds.append((tid, "receipt_rejected"))
+            elif verdict == "rejected_no_artifact":
+                # D5（C-6）：DONE 在但交付件缺失/≤200B → 结构化退回，不判 PASS/FAIL
+                r = info.get("reasons", ["交付件缺失或 ≤200B"])
+                write_hold(task, "receipt_no_artifact", r)
+                log_event(task=tid, event="hold", kind="receipt_no_artifact", reasons=r)
+                print(f"  🚫 {tid}: 交付件缺失/过小 → rejected_no_artifact，停在 {cur}（不补写、不判 PASS/FAIL）")
+                holds.append((tid, "receipt_no_artifact"))
             else:
                 # Fix ②: PENDING file exists but pending_at not registered → register first
                 exp_role = v1bridge.expected_role(task, cur)
@@ -505,11 +515,21 @@ def _flow_dir(task: dict) -> Path:
 
 
 def accept_prefixes(role: str | None) -> tuple[str, ...]:
-    """受理交付件前缀白名单（DS-DEV-079）：AR **角色段** {裁定-,架构判定-,交付-}，其余只认 交付-*。
+    """受理交付件前缀白名单（DS-DEV-079 + D7/C-8）：AR 段 {裁定-,架构判定-,交付-}；
+    **QA 段 {复核报告-,交付-}**（复核报告优先，见下）；其余只认 交付-*。
 
     入参是 `state_map.role_segment(tid)`（DE/DEV/QA/AR），**不是线别** `line_section`（DS/SL）。
+
+    D7（C-8）：QA 卡真实产物是 `复核报告-*.md`，历史实现只认 `交付-*` → 读③ 判「交付件
+    缺失」、close 闸门把 `交付-…指针.md` 当交付件报「缺 Evidence Matrix」（#695/#689 两例）。
+    返回元组顺序即优先级：`find_deliverable` 按序先查 `复核报告-`，命中即返回，
+    **不再回退到 `交付-`**（避免把指针件当交付件）。
     """
-    return ("裁定-", "架构判定-", "交付-") if role == "AR" else ("交付-",)
+    if role == "AR":
+        return ("裁定-", "架构判定-", "交付-")
+    if role == "QA":
+        return ("复核报告-", "交付-")
+    return ("交付-",)
 
 
 def preclose_integrity_gate(tid: str, deliverable: Path | None) -> tuple[bool, str]:
@@ -561,6 +581,10 @@ def validate_deliverable_head(deliverable_path: Path, tid: str) -> bool:
     name = deliverable_path.name
     if name.startswith(("裁定-", "架构判定-")):
         return any(first_line.startswith(p) for p in sign_gate.RULING_FIRST_LINES)
+    # D7（C-8）：QA 段 `复核报告-*` 也可以是交付件，首行按复核报告口径
+    if name.startswith("复核报告-"):
+        pattern = r"^#\s*复核报告：" + re.escape(tid) + r"(?![A-Za-z0-9_-])"
+        return re.match(pattern, first_line) is not None
 
     pattern = r"^#\s*交付：" + re.escape(tid) + r"(?![A-Za-z0-9_-])"
     return re.match(pattern, first_line) is not None
@@ -662,10 +686,16 @@ def validate_evidence_matrix(deliverable_path: Path,
 
 
 def find_deliverable(task: dict, tid: str, role: str | None) -> Path | None:
-    """按前缀白名单逐类查找本单交付件（禁 *.md 全匹配，R1）。"""
-    cands = sorted(p for pre in accept_prefixes(role)
-                   for p in _flow_dir(task).glob(f"{pre}*.md"))
-    return next((p for p in cands if _tid_pat(tid).search(p.name)), None)
+    """按前缀白名单逐类查找本单交付件（禁 *.md 全匹配，R1）。
+
+    D7：前缀元组顺序即优先级（QA 段 `复核报告-` 先于 `交付-`）。命中第一个前缀后
+    **不再回退**——否则 `交付-…指针.md` 会压过真正的复核报告（#695/#689 事故根因）。
+    """
+    pat = _tid_pat(tid)
+    for pre in accept_prefixes(role):
+        cands = sorted(p for p in _flow_dir(task).glob(f"{pre}*.md") if pat.search(p.name))
+        if cands:
+            return cands[-1]
 
 
 def cmd_sign(a) -> int:

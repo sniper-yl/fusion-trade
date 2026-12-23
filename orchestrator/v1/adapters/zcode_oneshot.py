@@ -84,6 +84,26 @@ def _log_path(task_id: str, stage: str) -> Path:
     return _oneshot_dir() / f"{task_id}__{stage}.log"
 
 
+def _resp_path(task_id: str, stage: str) -> Path:
+    return _oneshot_dir() / f"{task_id}__{stage}.resp.md"
+
+
+def _extract_response(text: str) -> str:
+    """取 `--json` 的 response；末行是 JSON 时用其 response 字段，否则退回原文。"""
+    for line in reversed(text.splitlines()):
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        r = obj.get("response")
+        if isinstance(r, str) and r.strip():
+            return r
+    return text
+
+
 def _done_exists(task_id: str, role: str | None,
                  stage: str | None = None) -> bool:
     """DONE 是否已落盘（receipts 收取目录 + 角色会话目录双路径）且**属于当前阶段**。
@@ -138,6 +158,32 @@ def _killpg(pid: int) -> None:
                 if not _pid_alive(pid):
                     return
                 time.sleep(0.1)
+
+
+def finalize_response(task_id: str, stage: str, *, max_bytes: int = 4096) -> Path | None:
+    """D5（C-6）：会话结束后把 response 摘要（前 4KB）落 `state/oneshot/<tid>__<stage>.resp.md`。
+
+    只作**诊断留痕**：不进流转区、不替代交付件、不参与收取判定。幂等：已存在非空文件
+    不重写（日志已写全的路径不重复）。写失败不阻断投递。
+    """
+    try:
+        rp = _resp_path(task_id, stage)
+        if rp.exists() and rp.stat().st_size > 0:
+            return None
+        lp = _log_path(task_id, stage)
+        if not lp.is_file() or lp.stat().st_size == 0:
+            return None
+        text = _extract_response(lp.read_text(encoding="utf-8", errors="replace"))
+        head = text[:max_bytes]
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(
+            f"# oneshot response 诊断留痕 · {task_id} · stage={stage}\n\n"
+            f"- task_id: {task_id}\n- stage: {stage}\n"
+            f"- source_log: {lp.name}\n- 截取: 前 {max_bytes} 字节\n\n{head}\n",
+            encoding="utf-8")
+        return rp
+    except OSError:
+        return None
 
 
 class ZcodeOneshotAdapter(ExceptionSafeAdapter):
@@ -211,6 +257,10 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
         except OSError:
             pass
 
+    def _finalize_response(self, task_id: str, stage: str, *, max_bytes: int = 4096) -> Path | None:
+        """D5（C-6）：会话结束后把 response 摘要（前 4KB）落盘作诊断留痕（幂等）。"""
+        return finalize_response(task_id, stage, max_bytes=max_bytes)
+
     def _spawn(self, role: str, task_id: str, pointer_path: str,
                stage: str) -> DeliveryResult | None:
         base = self._base_command()
@@ -260,6 +310,7 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
                                              root=_v1_root(), observations=done_obs)
         if done_res["done"]:
             self._remove_state(task_id, stage)
+            self._finalize_response(task_id, stage)
             return DeliveryResult(ok=True, channel=self.name, turn_state="completed",
                                   skipped_duplicate=True,
                                   detail="DONE 已落盘，无需重投（一次性）")
@@ -299,9 +350,11 @@ class ZcodeOneshotAdapter(ExceptionSafeAdapter):
             res = self._spawn(role, task_id, pointer_path, stage)
             if res is not None and res.ok:
                 res.detail = f"超墙钟 {int(self._max_runtime_s)}s 无 DONE → 已 killpg 旧进程 pid={pid} 并重投：{res.detail}"
+            self._finalize_response(task_id, stage)
             return self._note_obs(res, done_obs) if res is not None else DeliveryResult(
                 ok=False, channel=self.name, retryable=True, detail="墙钟超时后重 spawn 失败")
         # 4) 无状态 / 进程已死 → 视同可重投（DONE 判据未满足）
+        self._finalize_response(task_id, stage)
         return self._note_obs(
             self._spawn(role, task_id, pointer_path, stage) or DeliveryResult(
                 ok=False, channel=self.name, retryable=True, detail="一次性 spawn 未执行"),

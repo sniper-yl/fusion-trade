@@ -37,22 +37,30 @@ def mk_task(stage: str = "dev", with_pending: bool = True) -> dict:
 def _make_sandbox() -> Path:
     root = Path(tempfile.mkdtemp(prefix="v1ut_done_"))
     for sub in ("sessions", "state", "state/receipts", "state/done_inbox",
-                "tasks", "tasks/rejected"):
+                "tasks", "tasks/rejected", "虚拟团队/流转"):
         (root / sub).mkdir(parents=True, exist_ok=True)
     return root
 
 
 class SandboxCase(unittest.TestCase):
-    """把 v1 状态路径整体指向 tempfile 沙箱；tearDown 只删沙箱句柄。"""
+    """把 v1 状态路径整体指向 tempfile 沙箱；tearDown 只删沙箱句柄。
+
+    D5/D7（C-6/C-8）补丁：`three_read.AUTHORITY["flow"]` 与 `orchestrator.FLOW_DIR`
+    是模块级常量，一并 rebind 到沙箱流转区，避免收取器在真实流转区找交付件。
+    """
 
     def setUp(self):
         self.sandbox = _make_sandbox()
+        import three_read  # 延迟导入，保持本文件既有的模块级导入风格
+        auth = dict(three_read.AUTHORITY)
+        auth["flow"] = self.sandbox / "虚拟团队" / "流转"
         self._patches = [
             mock.patch.object(safeio, "V1_ROOT", self.sandbox),
             mock.patch.object(v1bridge, "V1_ROOT", self.sandbox),
             mock.patch.object(v1bridge, "SESSIONS", self.sandbox / "sessions"),
             mock.patch.object(v1bridge, "STATE", self.sandbox / "state"),
             mock.patch.object(v1bridge, "TASKS", self.sandbox / "tasks"),
+            mock.patch.object(three_read, "AUTHORITY", auth),
         ]
         for p in self._patches:
             p.start()
@@ -61,6 +69,16 @@ class SandboxCase(unittest.TestCase):
         for p in reversed(self._patches):
             p.stop()
         shutil.rmtree(self.sandbox, ignore_errors=True)
+
+
+def write_artifact(name: str = f"交付-{TID}-测试.md", size: int = 400,
+                   root: Path | None = None) -> Path:
+    """D5 落盘闸门用：沙箱流转区放一个 >200B 的交付件（默认名带单号）。"""
+    base = (root if root is not None else _make_sandbox()) / "虚拟团队" / "流转"
+    base.mkdir(parents=True, exist_ok=True)
+    p = base / name
+    p.write_text("# 交付：夹具\n\n" + "x" * size, encoding="utf-8")
+    return p
 
 
 def write_done_as_executor(role_dir: str, fm_role: str, fm_task: str = TID,
@@ -147,6 +165,7 @@ class TestCollectFlow(SandboxCase):
         self.assertTrue(any(rej.glob(f"DONE_{TID}*")))
 
     def test_accepted_moves_only(self):
+        write_artifact(root=self.sandbox)  # D5：交付件在案且 >200B
         p = write_done_as_executor("de", "de")
         task = mk_task()
         verdict, info = v1bridge.collect(task)
@@ -159,6 +178,7 @@ class TestCollectFlow(SandboxCase):
     def test_two_stage_keys_coexist(self):
         """E6：双阶段回执键并存不覆盖（dev 已收后再收 test，旧键不被顶掉）。"""
         t = mk_task("dev")
+        write_artifact(root=self.sandbox)  # D5：交付件在案且 >200B
         write_done_as_executor("de", "de")  # dev 阶段执行方=de
         v1, _ = v1bridge.collect(t)
         self.assertEqual(v1, "accepted")

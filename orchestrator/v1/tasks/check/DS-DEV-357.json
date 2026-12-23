@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "",
-  "state": "check",
+  "state": "dev",
   "created_at": "2026-12-23T08:55:34Z",
   "history": [
     {
@@ -16,16 +16,21 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-23T08:55:35Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-23T22:58:13Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-23T09:00:03Z",
+    "at": "2026-12-23T23:00:02Z",
     "ok": false,
     "reasons": [
-      "三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 PM-1568 · 派单 DS-QA-340（#697）R11 独立复核 DS-DEV-357）"
+      "三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1573 · 粗评 DS-DEV-357 PASS（#696 待复核）+ 放行 DS-QA-340（#697）+ 用户两点拍板）"
     ],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "执行中"
   },
   "pending_at": {
     "check": 1798016135.3396015

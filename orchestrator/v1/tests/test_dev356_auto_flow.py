@@ -37,11 +37,16 @@ import orchestrator  # noqa: E402
 import safeio  # noqa: E402
 import state_map as sm  # noqa: E402
 import structure_gate  # noqa: E402
+import three_read  # noqa: E402
+import v1bridge  # noqa: E402
 import wakeup  # noqa: E402
 from adapters.base import DeliveryResult  # noqa: E402
 
 T0 = datetime(2026, 12, 23, 0, 0, 0, tzinfo=timezone.utc)
-TID = "DS-DEV-356"
+# D1（C-2 测试隔离）：合成单号，禁与真实卡同字。
+# 选 DS-DEV-956 而非 DS-TEST-356：state_map.TASK_ID_RE 只认 DS/SL + DE|DEV|QA|AR，
+# `DS-TEST-*` 会被 TASK_ID_RE 拒（实测），故用合法且当前全仓零命中的 956。
+TID = "DS-DEV-956"
 
 
 def sha(p: Path) -> str:
@@ -64,18 +69,43 @@ class FakeAdapter:
 
 
 class Sandbox(unittest.TestCase):
-    """隔离 v1_root 到临时目录（safeio.V1_ROOT 打补丁，实盘零触碰）。"""
+    """隔离 v1_root 到临时目录（safeio.V1_ROOT 打补丁，实盘零触碰）。
+
+    D1（C-2）补丁：**只 patch safeio.V1_ROOT 不够** —— orchestrator / v1bridge 在
+    import 期把 `V1_ROOT / "tasks" | "sessions" | "state"` 绑定成模块级常量，
+    `orchestrator.V1_ROOT` 与 `three_read.AUTHORITY["flow"]` 同理。
+    故 setUp 内把各模块的模块级常量一并 rebind 到沙箱，确保测试零真盘写入。
+    """
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_d356_")
         self.root = Path(self._tmp.name)
         for rel in ("state/hold", "state/claims", "tasks/check", "tasks/dev",
                     "tasks/test", "tasks/pm-review", "tasks/test-review", "tasks/done",
-                    "config", "sessions/dev", "sessions/qa"):
+                    "config", "sessions/dev", "sessions/qa",
+                    "虚拟团队/流转"):
             (self.root / rel).mkdir(parents=True, exist_ok=True)
-        p = mock.patch.object(safeio, "V1_ROOT", self.root)
-        p.start()
-        self.addCleanup(p.stop)
+        flow = self.root / "虚拟团队" / "流转"
+        # three_read.AUTHORITY 是模块级 dict（非动态解析），复制一份改 flow，避免改真值
+        auth = dict(three_read.AUTHORITY)
+        auth["flow"] = flow
+        patches = [
+            mock.patch.object(safeio, "V1_ROOT", self.root),
+            mock.patch.object(orchestrator, "V1_ROOT", self.root),
+            mock.patch.object(orchestrator, "TASKS", self.root / "tasks"),
+            mock.patch.object(orchestrator, "STATE", self.root / "state"),
+            mock.patch.object(orchestrator, "HOLD", self.root / "state" / "hold"),
+            mock.patch.object(orchestrator, "SESSIONS", self.root / "sessions"),
+            mock.patch.object(orchestrator, "FLOW_DIR", flow),
+            mock.patch.object(v1bridge, "V1_ROOT", self.root),
+            mock.patch.object(v1bridge, "TASKS", self.root / "tasks"),
+            mock.patch.object(v1bridge, "STATE", self.root / "state"),
+            mock.patch.object(v1bridge, "SESSIONS", self.root / "sessions"),
+            mock.patch.object(three_read, "AUTHORITY", auth),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
         self.addCleanup(self._tmp.cleanup)
 
     # ---- 夹具 -------------------------------------------------------------
@@ -360,7 +390,12 @@ class TestE5SingleLayerJudge(Sandbox):
         self.assertEqual(sm.state_for_word("复核通过"), "test-review")
 
     def test_advance_does_not_hold_on_internal_state(self):
-        """卡片 test-review + 索引「复核通过」→ 不 hold、不判 drift。"""
+        """卡片 test-review + 索引「复核通过」→ 不判 drift（内部态无对应词，不算三源不一致）。
+
+        D1 更正：隔离修好后本用例才真正跑到卡。骨架语义是 test-review 属 gate 态 →
+        写 `await_sign` hold 等签字（rc=3 属正常，非 drift）；用例真正要守的是
+        「不把内部态误判成 drift」，故断言 hold 类型而非只看 rc。
+        """
         self.add_card(TID, "test-review", row=901)
         with mock.patch.object(orchestrator, "three_read") as tr:
             tr.check.return_value = {
@@ -372,16 +407,24 @@ class TestE5SingleLayerJudge(Sandbox):
             with mock.patch.object(sm, "selfcheck", return_value=[]), \
                  contextlib.redirect_stdout(io.StringIO()):
                 rc = orchestrator.cmd_advance(mock.Mock(cmd="advance", only=TID))
-        self.assertNotEqual(rc, 3)   # 未 hold
+        hold = self.root / "state" / "hold" / f"{TID}.md"
+        self.assertIn(rc, (0, 3))  # 3 = gate 态 await_sign（正常），绝非 drift
+        if hold.exists():
+            self.assertIn("await_sign", hold.read_text(encoding="utf-8"))
+            self.assertNotIn("drift", hold.read_text(encoding="utf-8"))
 
     def test_advance_conflict_takes_card_stage(self):
-        """卡片 dev + 索引「结案」（倒退）→ 取卡片 stage，不 hold。"""
+        """卡片 dev + 索引「已派发」（倒退）→ 取卡片 stage，不 hold、不倒退。
+
+        D1 更正：原夹具用「结案」——那是**前进**方向（done 在 dev 之后），
+        骨架按索引前推属既定语义，用例名与断言自相矛盾；改为真正倒退的词。
+        """
         self.add_card(TID, "dev", row=902)
         with mock.patch.object(orchestrator, "three_read") as tr:
             tr.check.return_value = {
                 "ok": True, "reasons": [], "warnings": [],
                 "checked_at": "2026-12-23T00:00:00Z",
-                "snapshot": {"index": {"status_word": "结案"}},
+                "snapshot": {"index": {"status_word": "已派发"}},
             }
             tr.AUTHORITY = {"state_def": Path("/nonexistent")}
             with mock.patch.object(sm, "selfcheck", return_value=[]), \
@@ -497,7 +540,11 @@ class TestE8Idempotency(Sandbox):
         self.run_wakeup([ad], now=T0)
         self.assertEqual(ad.calls, [])                     # 未投递
         rows = self.jsonl("state/wakeup.jsonl")
-        self.assertTrue(any(r.get("reason") == "claim_conflict" for r in rows))
+        # D3（C-4）守卫前置后，认领冲突以 `skipped:guard`(guard=claim) 留痕；
+        # 旧的 claim_conflict reason 保留兼容（二者都保证零投递）
+        self.assertTrue(any(r.get("reason") in ("claim_conflict", "guard") for r in rows))
+        self.assertTrue(any(r.get("guard") == "claim" for r in rows),
+                        f"应有 guard=claim 记录：{rows}")
 
     def test_claim_released_after_delivery(self):
         """投递结束即释放认领（避免与 repeat_sec 重投语义冲突）。"""

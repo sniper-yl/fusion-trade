@@ -27,6 +27,23 @@ import v1bridge
 
 THREE = ("数据口径声明：无\n指标来源声明：无\n未成交：无\n")
 
+# D7（C-8）：`复核报告-*` 作为 QA 段交付件时，首行 + Evidence Matrix 七列都要在
+# （与 `交付-*` 同一套规则，不放宽）。夹具给一份结构完整的报告模板。
+_EVID = ("\n## Evidence Matrix\n\n"
+         "| E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |\n"
+         "|---|---|---|---|---|---|---|\n"
+         "| E1 | `python3 -m unittest` | OK | flow/x.md | 2026-12-23 | 420 | ab12cd |\n")
+
+
+def full_report(tid: str, verdict_line: str = "**PASS（放行）**", note: str = "") -> str:
+    """结构完整的复核报告夹具（结论/三必答/Evidence Matrix 齐全）。
+
+    R1 用例在结论后保留 FAIL/BLOCK 的**说明性**字样（测字面误拦），故 verdict 与
+    说明文字分离成参，避免夹具自身缺项把用例意图淹没。
+    """
+    return (f"# 复核报告：{tid}\n\n## 结论\n\n{verdict_line}\n{note}\n\n"
+            "## 三必答\n\n" + THREE + _EVID)
+
 INDEX_TMPL = """# 索引
 
 ## 系统线
@@ -133,7 +150,7 @@ class TestMinLoop(MinLoopSandbox):
                         "适用单必须派 QA PENDING")
         # QA 独立产出复核报告 + DONE 落盘 → advance 进 test-review → close
         (self.flow / "复核报告-DS-QA-901-独立复核-测试质量.md").write_text(
-            "# 复核报告：DS-QA-901\n\n## 结论\n\n**PASS（放行）**\n", encoding="utf-8")
+            full_report("DS-QA-901"), encoding="utf-8")
         # advance 前把索引/台账同步为 test 态对应的受控词（待复核），模拟真实已记账链路
         self.index.write_text(INDEX_TMPL.format(row=9901, tid="DS-QA-901", word="待复核",
                                                 remark="有代码改动，必派 R11"), encoding="utf-8")
@@ -180,6 +197,9 @@ class TestMinLoop(MinLoopSandbox):
         pend = self.root / "sessions" / "dev" / "PENDING_DS-DEV-901.md"
         self.assertTrue(pend.exists(), f"已派发单未投 PENDING（静默）：{text}")
         # 执行方按真实契约落盘 DONE（front-matter + 晚于 PENDING）→ 必须推进到受理检查
+        # D5 落盘闸门：DONE 之外还要有在案且 >200B 的交付件（否则按 C-6 退回）
+        (self.flow / "交付-DS-DEV-901-开发.md").write_text(
+            "# 交付：DS-DEV-901\n\n" + "x" * 400, encoding="utf-8")
         done = self.root / "sessions" / "dev" / "DONE_DS-DEV-901.md"
         done.write_text("---\ntask_id: DS-DEV-901\nrole: dev\n---\n# DONE\n", encoding="utf-8")
         # mtime 严格晚于 pending_at 登记秒，避免贴边时钟误判 done_before_pending（DS-DEV-337 测试加固）
@@ -216,11 +236,10 @@ class TestMinLoop(MinLoopSandbox):
                        remark="有代码改动，必派 R11", word="复核通过")
         self.write_delivery(tid)
         (self.flow / f"复核报告-{tid}-独立复核-测试质量.md").write_text(
-            f"# 复核报告：{tid}\n\n"
-            "## 结论：**PASS（放行）**\n\n"
-            "说明性文字：FAIL/BLOCK 字样不表示本单结论为 FAIL 或 BLOCK；\n"
-            "协议字段 PASS/FAIL/CAVEAT/blocked/exemption/evidence 均不抵扣，"
-            "这里只是解释，不是失败或阻断判定。\n",
+            full_report(tid, note=(
+                "说明性文字：FAIL/BLOCK 字样不表示本单结论为 FAIL 或 BLOCK；\n"
+                "协议字段 PASS/FAIL/CAVEAT/blocked/exemption/evidence 均不抵扣，"
+                "这里只是解释，不是失败或阻断判定。\n")),
             encoding="utf-8")
         rc, text = self.sign("close", reason="复核通过")
         self.assertEqual(rc, 0, f"PASS 结论后说明性 FAIL/BLOCK 字样被误拦：{text}")

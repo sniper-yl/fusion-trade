@@ -179,3 +179,16 @@
 ### ④ 回执落点（2026-12-22 PM-1518 补 · DS-DEV-355 本单踩到的坑）
 
 执行方交付回执**必须**投 `orchestrator/v1/sessions/<role>/DONE_<单号>.md`（与本角色 `PENDING_<单号>.md` 同目录，骨架收取侧 `locate` 只扫 `sessions/<role>/`）；`orchestrator/v1/state/receipts/` 只是骨架收取**通过后**归档落点（`v1bridge.collect` 自行 `_move_keep` 过去），**不得作为投递点**。投错目录 → `locate` 看不见 → 卡片停在原阶段不收取（表面已交付、实则空等）。
+
+> **回执 front-matter 示例**（2026-12-23 DS-DEV-357 D2 补 · 属示例补全、非规则变更）：
+>
+> ```
+> ---
+> task_id: <单号>
+> stage: <当前阶段实值，如 dev / test / check>   # 禁写 done（done 是 status 的取值）
+> role: <dev / qa / pm / ar>
+> status: done
+> ---
+> ```
+>
+> `stage` 缺失或写成 `done` → 骨架 `v1bridge` 判 `stage_mismatch` 拒收；`status: done` 才是「交付完成」的意思，二者不可混写。

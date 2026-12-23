@@ -326,9 +326,11 @@ class TestZcodeApp(_Tmp):
             self.assertNotIn("jsonrpc", q)
 
     def test_e6_session_not_found_permanent(self):
+        # DS-DEV-357 D9：not found 先尝试重建会话，重建仍失败 → ok=False retryable=True
+        # 让 deliver_chain 降级下一适配器（不再 retryable=False 永久失败）。
         ad = self.make(mode="notfound")
         r = ad.deliver("dev", "DS-DEV-901", "/abs/x.md", "dev")
-        self.assertEqual((r.ok, r.retryable), (False, False), r.detail)
+        self.assertEqual((r.ok, r.retryable), (False, True), r.detail)
         self.assertIn("sessionNotFound", r.detail)
 
     def test_e6_approval_signal(self):
@@ -662,8 +664,9 @@ class TestLoaderWiring(_Tmp):
         env["ORCA_BIN"] = "orca-ide"
         from adapters.zcode_oneshot import ZcodeOneshotAdapter  # PM-1463 方案A 灰度
         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
-            # DS-DEV-352 Gap-1：zcode_oneshot 前置 dev/de/pm（qa 保持）；ar/guardian/
-            # supervisor 不动；兜底顺序（zcode_app → orca_cli → fs_queue）不变。
+            # DS-DEV-352 Gap-1：zcode_oneshot 前置 dev/de/pm（qa 保持）；
+            # DS-DEV-357 D9（PM-1569 R7）：ar/guardian/supervisor 补 zcode_oneshot 兜底
+            # （[zcode_app, zcode_oneshot, fs_queue]；回滚=删该行）。
             if role in ("qa", "pm"):
                 expect = ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]
             elif role == "dev":
@@ -673,7 +676,7 @@ class TestLoaderWiring(_Tmp):
             elif role == "de":
                 expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
             else:
-                expect = ["zcode_app", "fs_queue"]
+                expect = ["zcode_app", "zcode_oneshot", "fs_queue"]
             ch, warns = loader.load_chain(role, config_path=real,
                                           runtime_path=self.reg, env=env)
             self.assertEqual([a.name for a in ch], expect, role)

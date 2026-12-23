@@ -34,6 +34,7 @@ sys.path.insert(0, str(BASE))
 
 import orchestrator  # noqa: E402
 import safeio  # noqa: E402
+import three_read  # noqa: E402
 import v1bridge  # noqa: E402
 from adapters import loader  # noqa: E402
 from adapters.base import (DeliveryResult, ExceptionSafeAdapter, ProbeResult,  # noqa: E402
@@ -424,10 +425,12 @@ class TestLoader(unittest.TestCase):
                              # dev orca_cli；补不补第四行待 PM 裁定，本单不擅自扩范围）
                              ("dev", ["zcode_oneshot", "zcode_app", "fs_queue"]),
                              ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
-                             ("ar", ["zcode_app", "fs_queue"]),
+                             # DS-DEV-357 D9（PM-1569 R7）：ar/guardian/supervisor 补
+                             # zcode_oneshot 兜底（[zcode_app, zcode_oneshot, fs_queue]）
+                             ("ar", ["zcode_app", "zcode_oneshot", "fs_queue"]),
                              ("de", ["zcode_oneshot", "zcode_app", "fs_queue"]),
-                             ("guardian", ["zcode_app", "fs_queue"]),
-                             ("supervisor", ["zcode_app", "fs_queue"])):
+                             ("guardian", ["zcode_app", "zcode_oneshot", "fs_queue"]),
+                             ("supervisor", ["zcode_app", "zcode_oneshot", "fs_queue"])):
             ch, warns = loader.load_chain(role, config_path=real,
                                           runtime_path=self.reg, env=env)
             self.assertEqual(self.types_of(ch), expect, role)
@@ -466,7 +469,7 @@ class _E2EBase(unittest.TestCase):
         for d in ("tasks/inbox", "tasks/check", "tasks/dev", "tasks/pm-review",
                   "tasks/test", "tasks/test-review", "tasks/done", "tasks/rejected",
                   "state/hold", "state/done_inbox", "state/receipts",
-                  "sessions/dev", "sessions/qa", "sessions/pm"):
+                  "sessions/dev", "sessions/qa", "sessions/pm", "虚拟团队/流转"):
             (self.root / d).mkdir(parents=True, exist_ok=True)
         patches = [
             mock.patch.object(safeio, "V1_ROOT", self.root),
@@ -479,6 +482,10 @@ class _E2EBase(unittest.TestCase):
             mock.patch.object(v1bridge, "STATE", self.root / "state"),
             mock.patch.object(v1bridge, "TASKS", self.root / "tasks"),
             mock.patch.object(v1bridge, "V1_ROOT", self.root),
+            # D5/D7：交付件查找走 three_read.AUTHORITY["flow"]，rebind 到沙箱流转区
+            mock.patch.object(three_read, "AUTHORITY",
+                              {**three_read.AUTHORITY,
+                               "flow": self.root / "虚拟团队" / "流转"}),
         ]
         for p in patches:
             p.start()
@@ -512,6 +519,9 @@ class TestEndToEnd(_E2EBase):
     def test_e10_full_loop_accept(self):
         """E10：deliver 指针 → watcher 写 DONE → v1bridge 三项校验（单号/角色自证/mtime）通过。"""
         task = self.make_task_card("dev")
+        # D5 落盘闸门：交付件必须在案且 >200B（C-6：防「假回执/占位件」混过收取）
+        (self.root / "虚拟团队" / "流转" / f"交付-{self.tid}-开发.md").write_text(
+            "# 交付：夹具\n\n" + "x" * 400, encoding="utf-8")
         ad = FsQueueAdapter()
         r = ad.deliver("dev", self.tid, "/abs/派单-DS-DEV-901-开发.md", "dev")
         self.assertTrue(r.ok, r.detail)

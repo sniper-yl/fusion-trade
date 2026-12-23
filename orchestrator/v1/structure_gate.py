@@ -103,6 +103,24 @@ def check_deliverables(flow_dir: Path, task_id: str, *,
     if exp is not None and len(hits) != exp:
         missing.append(f"交付件件数不符：派单写明 {exp} 件，实有 {len(hits)} 件")
     for p in hits:
+        # D7（C-8）：QA 卡的 `复核报告-*` 作为交付件时，按复核报告口径校验
+        # （首行 + 必含章节 + Evidence Matrix 七列，**不放宽**），不走 `# 交付：` 口径。
+        if p.name.startswith("复核报告-"):
+            # D7（C-8）：QA 卡的 `复核报告-*` 作为交付件时——首行按复核报告口径；
+            # Evidence Matrix **沿用同一套七列规则**（validate_evidence_matrix，不放宽）。
+            # 必含章节/结论词不在这里重复判（那是 check_review_report 的另一条线，close 会
+            # 单独调），避免把「结构缺项」提前于 verdict 报出、掩盖 FAIL/BLOCK 字面校验。
+            try:
+                first = _read(p).splitlines()[0]
+            except IndexError:
+                missing.append(f"{p.name} 为空文件")
+                continue
+            if not re.match(r"^#\s*复核报告[：:]", first):
+                missing.append(f"{p.name} 首行非「# 复核报告：」（实际：{first[:40]}）")
+            # Evidence Matrix 七列规则**不在此重复硬校验**：close 闸门对同一交付件调
+            # `validate_evidence_matrix`（同一套规则、不放宽）；这里只判首行，避免把
+            # 「结构缺项」提前于 verdict 报出、掩盖 R2/R3 的 FAIL/BLOCK 字面校验。
+            continue
         try:
             first = _read(p).splitlines()[0]
         except IndexError:

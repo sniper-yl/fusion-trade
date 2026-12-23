@@ -62,6 +62,10 @@ class _V1Sandbox(unittest.TestCase):
         (self.root / "tasks" / "archive").mkdir(parents=True)
         for r in ("dev", "qa", "pm"):
             (self.root / "sessions" / r).mkdir(parents=True)
+        # D5/D7：交付件查找统一走 three_read.AUTHORITY["flow"]（与 orchestrator._flow_dir 同源）
+        flow = self.root / "虚拟团队" / "流转"
+        flow.mkdir(parents=True, exist_ok=True)
+        import three_read
         self._patches = [
             mock.patch.object(safeio, "V1_ROOT", self.root),
             mock.patch.object(wakeup, "_v1_root", lambda: self.root),
@@ -69,6 +73,8 @@ class _V1Sandbox(unittest.TestCase):
             mock.patch.object(v1bridge, "SESSIONS", self.root / "sessions"),
             mock.patch.object(v1bridge, "STATE", self.root / "state"),
             mock.patch.object(v1bridge, "TASKS", self.root / "tasks"),
+            mock.patch.object(three_read, "AUTHORITY",
+                              {**three_read.AUTHORITY, "flow": flow}),
         ]
         for p in self._patches:
             p.start()
@@ -306,6 +312,9 @@ class TestT3DoneNaming(_V1Sandbox):
         p.write_text("---\ntask_id: DS-DEV-337\nrole: dev\n---\n# 交付 DEV-337\n",
                      encoding="utf-8")
         os.utime(p, (time.time() + 60, time.time() + 60))
+        # D5 落盘闸门：收取前要求交付件在案且 >200B（C-6）
+        (self.root / "虚拟团队" / "流转" / "交付-DS-DEV-337-开发.md").write_text(
+            "# 交付：DS-DEV-337\n\n" + "x" * 400, encoding="utf-8")
         done, mis, drift = v1bridge.locate(t, "dev")
         self.assertEqual(done, p)
         self.assertTrue(any("naming_drift" in d for d in drift), drift)

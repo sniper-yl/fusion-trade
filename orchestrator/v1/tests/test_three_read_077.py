@@ -129,8 +129,9 @@ class TestArtifactPrefixes(unittest.TestCase):
                          {"交付-", "裁定-", "架构判定-"})
 
     def test_prefix_constant(self):
+        # D7（C-8）：增 `复核报告-*.md`——只用于读③存在性，R11 配对逻辑不变
         self.assertEqual(three_read.ARTIFACT_GLOBS,
-                         ("交付-*.md", "裁定-*.md", "架构判定-*.md"))
+                         ("交付-*.md", "裁定-*.md", "架构判定-*.md", "复核报告-*.md"))
 
 
 class TestHoldVisible(unittest.TestCase):
