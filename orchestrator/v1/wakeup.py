@@ -28,8 +28,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,6 +42,8 @@ sys.path.insert(0, str(BASE))
 import safeio  # noqa: E402
 import state_map as sm  # noqa: E402
 import done_receipt  # noqa: E402
+import claims  # noqa: E402  DS-DEV-356 F4：认领（冲突即跳过、不重试）
+import levels  # noqa: E402  DS-DEV-356：L0–L4 / 三类熔断 / 分级告警 / heartbeat
 
 from adapters import loader  # noqa: E402
 
@@ -298,6 +302,25 @@ def _last_at(records: list[dict]) -> datetime | None:
     return None
 
 
+def nonce_seen(records: list[dict], task_id: str, stage: str, nonce: str,
+               now: datetime, window_s: float) -> bool:
+    """E8 幂等：同 (单号, 阶段, nonce) 在窗口内已投递/完成过 → 重复（跳过）。
+
+    换 nonce 即换指纹 → **必须放行**（幂等键含 nonce，不是只按单号+阶段去重）。
+    重投方若要「窗口内重新投递」，须换 nonce（`FT_WAKE_NONCE` 或新 uuid）。
+    """
+    for rec in reversed(records):
+        if rec.get("task_id") != task_id or rec.get("stage") != stage:
+            continue
+        if rec.get("event") not in ("delivered", "completed"):
+            continue
+        if rec.get("nonce") != nonce:
+            continue
+        at = parse_iso(rec.get("at")) if isinstance(rec.get("at"), str) else None
+        return bool(at) and (now - at).total_seconds() < window_s
+    return False
+
+
 def _last_delivered_at(records: list[dict], task_id: str,
                        stage: str,
                        since: datetime | None = None) -> datetime | None:
@@ -429,6 +452,8 @@ def clear_on_progress(now: datetime | None = None,
     for r in esc_records:
         if not _is_escalated_row(r):
             continue
+        if r.get("source") == "levels":   # DS-DEV-356：分级告警（L0–L4）不参与 hold 对账
+            continue
         tid = r.get("task_id") or "?"
         stg = r.get("stage") or "?"
         ep = r.get("episode") or _episode_key(tid, stg)
@@ -550,6 +575,9 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
 
     holds = sorted(hold_dir.glob("*.md")) if hold_dir.is_dir() else []
 
+    # DS-DEV-356 E6：heartbeat tick（全局熔断「heartbeat 停摆」判据的基线，每轮必写）
+    levels.heartbeat_tick(now)
+
     # DS-DEV-337 T1-b：先做推进对账再投递——episode 已解除（hold 消失 / 阶段推进 /
     # DONE 已收）→ 追加 cleared_on_progress，计数归零、允许重新投递与新升级。
     cleared = clear_on_progress(now)
@@ -566,13 +594,14 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             continue
         if hold.kind not in PUSH_TYPES:
             # 设计 §4.6 第 6 步：drift 不推送，仅留审计（人工裁决）
+            # DS-DEV-356：非推送类 hold（drift / stopped_l4）按 kind 记 reason，便于区分停单原因
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "task_id": hold.task_id,
                 "stage": None,
                 "role": None,
                 "event": "skipped",
-                "reason": "drift",
+                "reason": hold.kind,
             })
             continue
 
@@ -640,12 +669,62 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
 
         chain, chain_warnings = loader.load_chain(
             role, config_path=config_path, runtime_path=runtime_path, env=env)
+        # DS-DEV-356 E6/E7：熔断抑制（全局 / 角色）——只停自动投递，不判 PASS/FAIL
+        br = levels.suppress_dispatch(role, now)
+        if br:
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "skipped",
+                "reason": f"breaker:{br}",
+                "detail": f"熔断生效（{br}）→ 停自动投递、转人工；PM 修复通道后 resume",
+                "warnings": warnings + chain_warnings + cfg_warnings,
+            })
+            continue
+        # DS-DEV-356 F4：认领（O_EXCL + ttl 7200 + 心跳）。他人持有且心跳新鲜 → 跳过、不重试
+        # nonce：默认每轮新 uuid（换指纹）；`FT_WAKE_NONCE` 可显式指定，供重投方验证幂等（E8）
+        nonce = (os.environ.get("FT_WAKE_NONCE") or "").strip() or uuid.uuid4().hex
+        cst, crec = claims.acquire(hold.task_id, stage, role, now=now, nonce=nonce,
+                                   pointer_path=pointer_for(hold.task_id, stage))
+        if cst == claims.CONFLICT:
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "skipped",
+                "reason": "claim_conflict",
+                "detail": f"holder_nonce={crec.get('nonce')} "
+                          f"holder_pid={(crec.get('claimant') or {}).get('pid')} "
+                          f"heartbeat_at={crec.get('heartbeat_at')}",
+                "warnings": warnings + chain_warnings + cfg_warnings,
+            })
+            continue
+        # DS-DEV-356 E8：幂等键 = (单号, 阶段, nonce)；窗口内同 nonce 重投 → 跳过，换 nonce 放行
+        if nonce_seen(recs, hold.task_id, stage, nonce, now, repeat_sec):
+            claims.release(hold.task_id, stage, nonce)
+            _append_jsonl(WAKE_LOG, {
+                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "task_id": hold.task_id,
+                "stage": stage,
+                "role": role,
+                "event": "skipped",
+                "reason": "nonce_dedup",
+                "nonce": nonce,
+                "detail": f"同 nonce 在 {int(repeat_sec)}s 窗口内已投递 → 幂等跳过（换 nonce 可放行）",
+                "warnings": warnings + chain_warnings + cfg_warnings,
+            })
+            continue
         # DS-DEV-352 D1：投递**前**先做 (单号, 阶段) 复合键判定——本阶段回执已在案 →
         # 不投递，记 completed（旧实现只查单号：同单 dev 回执会让 test 阶段跳过）。
         pre_obs: list[str] = []
         pre_res = done_receipt.stage_events(hold.task_id, stage, role,
                                             root=_v1_root(), observations=pre_obs)
         if pre_res["done"]:
+            claims.release(hold.task_id, stage, nonce)   # 完成 → 释放本 tick 认领
+            levels.record_success(hold.task_id, stage, role, now=now)
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "task_id": hold.task_id,
@@ -664,16 +743,44 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
         warnings = warnings + pre_obs
         result, adapter, attempts = deliver_chain(
             chain, role, hold.task_id, pointer_for(hold.task_id, stage), stage)
+        # DS-DEV-356 F4：认领只作**本次投递尝试**的锁——投递结束即释放（只释放自己的 nonce）。
+        #   持续占用会与 repeat_sec 重投语义冲突（ttl 7200s 会把 15min 重投全挡成 conflict）；
+        #   角色侧自取可用 `orchestrator.py claim` 持锁，届时下一轮 wakeup 判 conflict 跳过。
+        claims.release(hold.task_id, stage, nonce)
         if result is None:
+            # DS-DEV-356 E6/E7：分级处置（L0 重投 / L1 换通道已由链序完成 / L3 告警 / L4 停单）
+            lv = levels.record_failure(hold.task_id, stage, role, "deliver_failed",
+                                       detail=f"attempts={len(attempts)}", now=now)
+            rolef = levels.record_role_failure(role, hold.task_id, now=now)
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "task_id": hold.task_id,
                 "stage": stage,
                 "role": role,
                 "event": "failed",
+                "level": lv["level"],
+                "fails": lv["fails"],
+                "next_action": lv["action"],
+                "nonce": nonce,
                 "attempts": attempts,
                 "warnings": warnings + chain_warnings + cfg_warnings,
             })
+            # 告警 nonce 由「单号:阶段:级别:失败次数」派生：同失败数幂等、失败数变化即换指纹（E8）
+            enonce = f"{hold.task_id}:{stage}:{lv['level']}:{lv['fails']}"
+            if lv["level"] in ("L3", "L4"):
+                levels.escalate(lv["level"], hold.task_id, stage, role, "deliver_failed",
+                                detail=f"{lv['fails']} 次投递失败；{lv['action']}",
+                                action=lv["action"], nonce=enonce, now=now)
+            if lv["level"] == "L4":
+                # 单卡停单（只停该卡，其余在途卡继续推进 → E7 隔离）
+                levels.stop_card(hold.task_id, stage,
+                                 [f"L4 停单：{lv['fails']} 次投递失败（{lv['action']}）"], now=now)
+            if rolef["tripped"]:
+                levels.escalate("L3", hold.task_id, stage, role, "role_breaker",
+                                detail=f"同角色连续 {len(rolef['cards'])} 张卡失败：{rolef['cards']}",
+                                action="停用该角色自动投递（全转人工），PM 修复通道后 resume",
+                                nonce=f"{role}:{stage}:role_breaker:{len(rolef['cards'])}",
+                                now=now)
             continue
 
         # DS-DEV-343 ① 完成契约：DONE 文件为唯一完成判据，turn_state 降级为提示。
@@ -709,6 +816,8 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
                                              root=_v1_root(), observations=done_obs)
         done_landed = done_res["done"]
         if done_landed:
+            claims.release(hold.task_id, stage, nonce)   # 完成 → 释放本 tick 认领（F4）
+            levels.record_success(hold.task_id, stage, role, now=now)
             _append_jsonl(WAKE_LOG, {
                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "task_id": hold.task_id,
@@ -776,8 +885,10 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             "channel": getattr(result, "channel", getattr(adapter, "name", "")),
             "detail": str(getattr(result, "detail", "")),
             "turn_state": turn_state or "accepted",
+            "nonce": nonce,
             "warnings": warnings + chain_warnings + cfg_warnings,
         })
+        levels.record_success(hold.task_id, stage, role, now=now)  # 投递成功 → 失败计数清零
         n += 1
         probe_status = "unknown"
         try:

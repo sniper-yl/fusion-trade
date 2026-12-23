@@ -664,8 +664,12 @@ class TestLoaderWiring(_Tmp):
         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
             # DS-DEV-352 Gap-1：zcode_oneshot 前置 dev/de/pm（qa 保持）；ar/guardian/
             # supervisor 不动；兜底顺序（zcode_app → orca_cli → fs_queue）不变。
-            if role in ("qa", "dev", "pm"):
+            if role in ("qa", "pm"):
                 expect = ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]
+            elif role == "dev":
+                # DS-DEV-356 E1：dev 按派单字面恢复三项（PM-1519 实删三行含 dev orca_cli；
+                # 补不补第四行待 PM 裁定，本单不擅自扩范围）
+                expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
             elif role == "de":
                 expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
             else:
@@ -678,11 +682,16 @@ class TestLoaderWiring(_Tmp):
             self.assertIsInstance(ch[0], first, role)
             self.assertEqual(warns, [], (role, warns))
             self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
-            if role in ("qa", "dev", "pm"):
+            if role in ("qa", "pm"):
                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
                 self.assertIsInstance(ch[2], OrcaCliAdapter)
                 self.assertEqual(ch[2]._binary, "${ORCA_BIN}")
+            elif role == "dev":
+                # DS-DEV-356 E1：dev 三项链（无 orca_cli）→ ch[2] 是链尾 fs_queue
+                self.assertIsInstance(ch[1], ZcodeAppAdapter)
+                self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+                self.assertIsInstance(ch[2], FsQueueAdapter)
             elif role == "de":
                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")

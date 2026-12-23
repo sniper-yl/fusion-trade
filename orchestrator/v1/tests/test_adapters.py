@@ -420,7 +420,9 @@ class TestLoader(unittest.TestCase):
                     for r in ("pm", "dev", "qa")})
         env["ORCA_BIN"] = "orca-ide"
         for role, expect in (("pm", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
-                             ("dev", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
+                             # DS-DEV-356 E1：dev 链按派单字面恢复为三项（PM-1519 实删三行含
+                             # dev orca_cli；补不补第四行待 PM 裁定，本单不擅自扩范围）
+                             ("dev", ["zcode_oneshot", "zcode_app", "fs_queue"]),
                              ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
                              ("ar", ["zcode_app", "fs_queue"]),
                              ("de", ["zcode_oneshot", "zcode_app", "fs_queue"]),

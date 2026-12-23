@@ -250,8 +250,10 @@ class TestA4YamlChains(StageBlindSandbox):
         for r in roles:
             self.assertEqual(roles[r]["adapters"][-1]["type"], "fs_queue", r)
         # 兜底顺序不变（去掉 oneshot 后即原链）
+        # DS-DEV-356 E1：dev 链按派单字面恢复为 [zcode_oneshot, zcode_app, fs_queue]
+        # （PM-1519 实删三行含 dev orca_cli；补不补第四行待 PM 裁定，本单不擅自扩范围）
         self.assertEqual([a["type"] for a in roles["dev"]["adapters"]],
-                         ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"])
+                         ["zcode_oneshot", "zcode_app", "fs_queue"])
         self.assertEqual([a["type"] for a in roles["pm"]["adapters"]],
                          ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"])
         self.assertEqual([a["type"] for a in roles["de"]["adapters"]],

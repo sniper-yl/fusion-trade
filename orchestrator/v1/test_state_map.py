@@ -28,14 +28,28 @@ class TestMapping(unittest.TestCase):
         self.assertEqual(sm.SKELETON_STATES,
                          ["inbox", "check", "dev", "pm-review", "test", "test-review", "done"])
 
-    def test_state_to_word(self):  # 立项单 §二 表逐行
+    def test_state_to_word(self):  # 立项单 §二 表逐行（test-review 按 DS-DEV-356 F8 落 None）
         expect = {"inbox": "暂缓", "check": "已派发", "dev": "执行中",
-                  "pm-review": None, "test": "待复核", "test-review": "复核通过", "done": "结案"}
+                  "pm-review": None, "test": "待复核", "test-review": None, "done": "结案"}
         self.assertEqual(sm.STATE_TO_WORD, expect)
 
-    def test_word_to_state_inverse(self):  # 六词反查唯一
+    def test_word_to_state_inverse(self):  # 六词反查唯一（内部态 key 为 None，不参与双向断言）
         for w, s in sm.WORD_TO_STATE.items():
+            if sm.STATE_TO_WORD[s] is None:
+                continue  # pm-review / test-review：骨架内部态，反向条目只服务索引→卡片对齐
             self.assertEqual(sm.STATE_TO_WORD[s], w, f"双向映射断裂：{w}<->{s}")
+        # 内部态的索引→卡片方向仍必须可解析（事件 7「复核通过」推进 test → test-review）
+        self.assertEqual(sm.state_for_word("复核通过"), "test-review")
+        self.assertEqual(sm.STATE_TO_WORD["test-review"], None)
+
+    def test_test_review_no_word_but_compatible(self):
+        # DS-DEV-356 F8：test-review 期间索引持「复核通过」（事件 7 写回）或滞后「待复核」都不判 drift
+        self.assertIsNone(sm.STATE_TO_WORD["test-review"])
+        self.assertIsNone(sm.word_of("test-review"))
+        self.assertTrue(sm.is_compatible("test-review", "复核通过"))
+        self.assertTrue(sm.is_compatible("test-review", "待复核"))
+        self.assertFalse(sm.is_compatible("test-review", "执行中"))
+        self.assertFalse(sm.is_compatible("test-review", "结案"))
 
     def test_pm_review_no_word_but_compatible(self):
         self.assertIsNone(sm.STATE_TO_WORD["pm-review"])

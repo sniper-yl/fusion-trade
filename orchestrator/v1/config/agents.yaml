@@ -28,9 +28,15 @@ roles:
       #   而 zcode_app 会把同一单重复推进用户已手工排队的窗口。
       #   故 dev 链暂只留 fs_queue：落 state/dispatch/dev/ 指针留痕，不 spawn、不推送。
       #   卡片状态与回执收取**不受影响**（collect 在 orchestrator advance 里，不经 wakeup）。
-      #   **恢复口径**：353/354/355 三单结案后，把下面两行原样加回本块即可（不改代码）：
-      #     - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
-      #     - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
+      #   **恢复口径**：353/354/355 三单结案后，把下面两行原样加回本块即可（不改代码）。
+      #   **已按口径恢复（DS-DEV-356 · 裁定 1② 用户拍板 2026-12-23）**：353/354/355 三单
+      #   已结案，两行原样加回；回滚口径不变（删这两行即回 fs_queue 单通道，零代码改动）。
+      #   ⚠️ 事实补记（DS-DEV-356 实测 git 4a3193f）：PM-1519 当时实删**三行**（含本块
+      #   orca_cli），与本注释「两行」不符。本单按派单 §三 E1 字面只恢复两行
+      #   `[zcode_oneshot, zcode_app, fs_queue]`，**不擅自补回 dev orca_cli**；
+      #   是否补第四行交 PM 裁定（已登记为观察项）。
+      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
+      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
       - {type: fs_queue}
   qa:
     adapters:

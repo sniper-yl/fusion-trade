@@ -7,7 +7,11 @@ DONE 权属 = 执行方会话落盘；本文件与 v1bridge **无任何写 DONE 
 advance 每轮语义：
   0) C3 防线：state_map vs 01 受控六词漂移 → 整体拒跑（exit 2）
   1) 三读一核（前置门）：不一致 → hold(原因=drift) + 报警，禁自动推进
-  2) 对齐索引：不兼容时仅允许**前进**同步（sync_from_index）；索引倒退视为漂移 → hold
+  2) 对齐索引（F8 单层判定 · DS-DEV-356）：卡片 stage 为唯一事实源、索引为派生视图。
+     - 不兼容且索引**前进** → 同步（sync_from_index，索引先行的人工/骨架写回路径）
+     - 卡片处骨架内部态（pm-review / test-review，`word_of=None`）→ 不判漂移、不 hold，
+       索引侧只提示「刷新为 <stage> 视图」（E5 冲突样本取卡片）
+     - 索引**倒退**（卡片与索引都有词且冲突）→ 取卡片 stage + 提示刷新，**不 hold**
   3) 阶段处理（dev/test）：v1bridge.collect——
        accepted → dev→pm-review / test→test-review（等 PM/QA 签字=任务3 范围）
        rejected → 保持当前态 + hold(receipt_rejected)，不补写
@@ -43,12 +47,16 @@ import state_map as sm  # noqa: E402
 import writeback  # noqa: E402  DS-DEV-320：close 写回索引状态与流水
 import three_read  # noqa: E402
 import v1bridge  # noqa: E402
+import claims  # noqa: E402  DS-DEV-356 F4：认领（state/claims）
+import levels  # noqa: E402  DS-DEV-356：L0–L4 / 三类熔断 / 分级告警
+import structure_gate  # noqa: E402  DS-DEV-356 F7：结构门（只判结构，不判 PASS/FAIL）
 from safeio import V1_ROOT, v1_write  # noqa: E402
 
 TASKS = V1_ROOT / "tasks"
 STATE = V1_ROOT / "state"
 HOLD = STATE / "hold"
 SESSIONS = V1_ROOT / "sessions"
+FLOW_DIR = safeio.REPO_ROOT / "虚拟团队" / "流转"  # 派单/交付/复核报告权威落点
 
 STATE_ORDER = sm.SKELETON_STATES  # 链序：inbox→check→dev→pm-review→test→test-review→done
 # 2026-12-11：check（索引「已派发」）纳入执行阶段。此前 check 既非执行阶段也非闸门态，
@@ -192,15 +200,16 @@ def resolve_hold(task_id: str) -> None:
         log_event(task=task_id, event="hold_resolved")
 
 
-def alarm(task_id: str, reasons: list[str]) -> None:
+def alarm(task_id: str, reasons: list[str], level: str | None = None) -> None:
     # [DS-DE-268 夹具单告警噪音隔离] 判定标志=task json index_override 含 tests/fixtures/
     # → 写独立流 alarm_fixture.jsonl（测试重跑的漂移产出，不混入真实巡检主流）。
     # 仅动告警分流，不动状态机流转；任务缺失/不可读 fail-safe 落主流（不漏真实告警）。
     dest = ("state/alarm_fixture.jsonl" if _is_fixture_task(task_id)
             else "state/alarm.jsonl")
-    v1_write(dest, json.dumps(
-        {"at": now_iso(), "task": task_id, "reasons": reasons}, ensure_ascii=False) + "\n",
-        append=True)
+    rec = {"at": now_iso(), "task": task_id, "reasons": reasons}
+    if level:  # DS-DEV-356：分级告警（L2 结构退回等）；缺省保持旧字段集不变
+        rec["level"] = level
+    v1_write(dest, json.dumps(rec, ensure_ascii=False) + "\n", append=True)
 
 
 FIXTURE_OVERRIDE_MARK = "tests/fixtures/"
@@ -219,16 +228,62 @@ def _is_fixture_task(task_id: str) -> bool:
 
 # ---------- PENDING 投递（执行方唤醒提示，非 DONE） ----------
 
+def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
+    """F3：解析派单文件相对路径（仓库相对）。**严格解析**——解析不到返回 None，不猜路径。
+
+    解析顺序（stage=test 时优先 R11 复核单，其余阶段取派单件）：
+      派单-<tid>-R11-*.md（仅 test）→ 派单-<tid>-*.md
+    命中多个取文件名序最后一件（与 wakeup.pointer_for 同口径）。
+    """
+    flow = Path(FLOW_DIR)
+    if not flow.is_dir():
+        return None
+    pats = [f"派单-{task_id}-R11-*.md", f"派单-{task_id}-*.md"] if stage == "test" \
+        else [f"派单-{task_id}-*.md"]
+    for pat in pats:
+        hits = sorted(p for p in flow.glob(pat) if p.is_file())
+        if hits:
+            try:
+                return str(hits[-1].relative_to(safeio.REPO_ROOT))
+            except ValueError:
+                return str(hits[-1])
+    return None
+
+
 def ensure_pending(task: dict, stage: str) -> bool:
     exp = v1bridge.expected_role(task, stage)
     p = SESSIONS / exp / f"PENDING_{task['task_id']}.md"
     if p.exists():
         return False
+    # F3（DS-DEV-356 E2 / 裁定 3）：PENDING front-matter 增 `pointer_path`（仓相对路径）。
+    #
+    # **两段判据**（裁定 3 §三③ 与 需求分解 §八 8.3 合并读，二者不可混为一谈）：
+    #   ① 骨架侧（本函数）：派单件尚未落盘 → 照旧投 PENDING（既有契约 K5：已派发单 advance
+    #      必须真会动＝投 PENDING + hold），`pointer_path` 留空 + 标注「dispatch 待补」。
+    #      此处**不猜路径、不投假指针**。
+    #   ② 取件侧（角色自取时）：PENDING 在但 `pointer_path` 缺失或路径不存在 →
+    #      **跳过该卡 + L3 告警「dispatch 待补」，绝不猜路径**（需求分解 §八 8.3 首行原文
+    #      「PENDING 在但 `dispatch:` 解析不到（F3 未补齐）」）。
+    # 附注：若在骨架侧就跳过该卡，会使「上游未派单」被误判为「dispatch 待补」，
+    #      且违反既有契约 K5（合成单/派单未落盘时也须投 PENDING）。
+    ptr = resolve_dispatch_pointer(task["task_id"], stage)
+    if ptr is None:
+        alarm(task["task_id"],
+              [f"dispatch 待补：{stage} 阶段未找到派单文件"
+               f"（派单-{task['task_id']}-*.md）→ PENDING 照常投，pointer_path 留空，不猜路径"],
+              level="L2")
+        log_event(task=task["task_id"], event="pending_no_pointer", stage=stage,
+                  reason="dispatch_missing")
+        ptr_note = ("派单件 `pointer_path` 暂空（dispatch 待补，见告警）；"
+                    "角色自取时**不得猜路径**，按 §八 8.3 跳过该卡并报 PM 补派单。\n")
+    else:
+        ptr_note = "派单文件见 front-matter `pointer_path`（角色自取时直接读该路径，不猜）。\n"
     body = (f"---\ntask_id: {task['task_id']}\nstage: {stage}\nrole: {exp}\n"
-            f"created_at: {now_iso()}\n---\n\n"
+            f"pointer_path: {ptr or ''}\ncreated_at: {now_iso()}\n---\n\n"
             f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
             "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
             "front-matter 必含 `task_id` / `role: " + exp + "`。\n"
+            + ptr_note +
             "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
     v1_write(str(p.relative_to(V1_ROOT)), body)
     # 关键：从盘上重读再登记 pending_at——内存 task 可能滞后于本轮 move_task 的新态目录
@@ -345,11 +400,21 @@ def cmd_advance(a) -> int:
         # 若后续 move_task/write_hold 也会调用 resolve_hold，此处调用是幂等的（无 hold 文件时 no-op）
         resolve_hold(tid)
 
-        # 2) 对齐索引（仅前进；倒退=漂移）
+        # 2) 对齐索引（F8 单层判定 · DS-DEV-356：卡片 stage 为唯一事实源，索引为派生视图）
         cur = task["state"]
         if not sm.is_compatible(cur, word):
             tgt = sm.state_for_word(word)
-            if STATE_ORDER.index(tgt) > STATE_ORDER.index(cur):
+            if tgt is None:  # 防御：索引词不可映射（正常不会发生，受控六词全覆盖）
+                print(f"  ⚠️ {tid}: 索引词「{word}」无法映射到骨架态，跳过对齐")
+            elif sm.word_of(cur) is None:
+                # 骨架内部态（pm-review / test-review）：索引无对应词 ≠ 漂移。
+                # 不 hold、不反向推进；索引侧只提示「刷新为 <cur> 视图」（E5 冲突样本取卡片）
+                hint = f"刷新为 {cur} 视图"
+                print(f"  ℹ️ {tid}: 卡片 {cur} 为骨架内部态（索引无对应词），"
+                      f"索引「{word}」→ 提示{hint}（不 hold）")
+                log_event(task=tid, event="index_view_hint", card_state=cur,
+                          index_word=word, hint=hint)
+            elif STATE_ORDER.index(tgt) > STATE_ORDER.index(cur):
                 move_task(tid, tgt, event=f"sync_from_index[{word}]")
                 print(f"  ✅ {tid}: 对齐索引「{word}」{cur}→{tgt}")
                 cur = tgt
@@ -357,13 +422,13 @@ def cmd_advance(a) -> int:
             elif STATE_ORDER.index(tgt) == STATE_ORDER.index(cur):
                 cur = tgt  # 同位替换（如 dev↔pm-review 归一），不动目录序
             else:
-                r = [f"索引态倒退：当前 {cur}（{sm.STATE_TO_WORD.get(cur)}）vs 索引「{word}」——视为漂移，停单"]
-                write_hold(task, "drift", r, res["warnings"], res["snapshot"], idempotent=True)
-                alarm(tid, r)
-                log_event(task=tid, event="hold", kind="index_regress", reasons=r)
-                print(f"  ⛔ {tid}: {'；'.join(r)}")
-                holds.append((tid, "index_regress"))
-                continue
+                # 冲突（索引倒退）：取卡片 stage，索引侧只提示刷新——不 hold（F8 / 纲领 01 §二）
+                cw = sm.word_of(cur)
+                hint = f"刷新为 {cw} 视图"
+                print(f"  ℹ️ {tid}: 索引「{word}」落后于卡片 {cur}（{cw}）→ 取卡片 stage，"
+                      f"提示{hint}（不 hold）")
+                log_event(task=tid, event="index_view_hint", card_state=cur,
+                          index_word=word, hint=hint)
 
         # 3) 阶段处理：DONE 只校验收取
         if cur in STAGE_ROLES:
@@ -664,6 +729,28 @@ def cmd_sign(a) -> int:
             log_event(task=tid, event="rejected", kind="accept_failed", reasons=fails)
             print(f"  ⛔ {tid}: {'；'.join(fails)}")
             return 1
+        # ③-B F7 结构门（DS-DEV-356 E4）：**只判结构、不判 PASS/FAIL**；缺章节/缺件 → L2 退回
+        # **受 structure_gate.enforced() 门控**（§四-9：默认 dormant，存量交付不受影响；
+        # 与 close 复核报告路径同一口径，避免 ③-B 无差别拒存量/沙箱交付件——DS-DEV-356 回归 k2/k4）。
+        sg: list[str] = []
+        if structure_gate.enforced(_flow_dir(task)):
+            ptr = resolve_dispatch_pointer(tid, "check")
+            if ptr:
+                g = structure_gate.check_dispatch(safeio.REPO_ROOT / ptr)
+                if not g["ok"]:
+                    sg += [f"派单结构缺项（{Path(ptr).name}）：{m}" for m in g["missing"]]
+            gd = structure_gate.check_deliverables(_flow_dir(task), tid,
+                                                   prefixes=tuple(prefixes))
+            if not gd["ok"]:
+                sg += [f"交付件结构缺项：{m}" for m in gd["missing"]]
+            if sg:
+                move_task(tid, structure_gate.back_to("dispatch"), event="structure_back_to",
+                          extra=hist_extra, set_fields={"pm_step": None})
+                alarm(tid, sg, level="L2")
+                log_event(task=tid, event="rejected", kind="structure_gate", reasons=sg)
+                print(f"  ⛔ {tid}: L2 结构退回（只判结构、不判 PASS/FAIL）→ "
+                      f"{structure_gate.back_to('dispatch')}：{'；'.join(sg)}")
+                return 1
         move_task(tid, "pm-review", event="pm_accept", extra=hist_extra,
                   set_fields={"pm_step": "review"})  # 子步前进：accept→review
         print(f"  ✅ {tid}: 受理检查通过（交付件齐全+首行/必答校验）→ pm-review，下一步子步 review")
@@ -774,6 +861,21 @@ def cmd_sign(a) -> int:
                     fails.append(
                         f"复核报告 {latest['name']} 结论明确为 FAIL/BLOCK → 不得结案（打回 test）"
                     )
+                # F7 结构门（DS-DEV-356 E4）：复核报告必含章节 + Evidence Matrix，**只判结构**
+                rp = Path(art["flow_dir"]) / latest["name"]
+                sg_rep = structure_gate.check_review_report(rp)
+                if not sg_rep["ok"]:
+                    if structure_gate.enforced(rp):
+                        no_report = True
+                        fails.append(
+                            f"复核报告结构缺项（{latest['name']}）：{', '.join(sg_rep['missing'])}"
+                            " → L2 结构退回 test（只判结构，不判 PASS/FAIL）")
+                    else:
+                        # 存量豁免（STRUCTURE_GATE_SINCE 未设）：只告警不退回，不阻断结案
+                        log_event(task=tid, event="structure_warn", kind="review_report",
+                                  file=latest["name"], missing=sg_rep["missing"])
+                        print(f"  ⚠️ {tid}: 复核报告结构缺项（未设 STRUCTURE_GATE_SINCE，"
+                              f"只告警不退回）：{', '.join(sg_rep['missing'])}")
 
         if fails:
             if verdict_blocked:
@@ -938,6 +1040,63 @@ def cmd_pending(a) -> int:
     return 3
 
 
+# ---------- DS-DEV-356：认领（F4）/ 结构门（F7）/ 分级状态（L0–L4） ----------
+
+def cmd_claim(a) -> int:
+    """F4 认领：acquired/extended → rc=0；conflict → rc=3（后来者**跳过、不重试**）。"""
+    st, rec = claims.acquire(a.id, a.stage, a.role, session_id=a.session_id or "",
+                             pointer_path=a.pointer_path, ttl_s=a.ttl, nonce=a.nonce)
+    print(json.dumps({"status": st, "claim": rec}, ensure_ascii=False, indent=2))
+    return 0 if st in (claims.ACQUIRED, claims.EXTENDED) else 3
+
+
+def cmd_claim_hb(a) -> int:
+    ok = claims.heartbeat(a.id, a.stage, a.nonce)
+    print(f"{'✅' if ok else '⛔'} claim 心跳"
+          f"{'续期成功' if ok else '失败（无认领 / nonce 不符 / 已过期）'}：{a.id}__{a.stage}")
+    return 0 if ok else 3
+
+
+def cmd_claim_release(a) -> int:
+    ok = claims.release(a.id, a.stage, a.nonce)
+    print(f"{'✅' if ok else 'ℹ️'} claim 释放"
+          f"{'成功' if ok else '跳过（无认领 / nonce 不符）'}：{a.id}__{a.stage}")
+    return 0 if ok else 3
+
+
+def cmd_structure_gate(a) -> int:
+    """F7 结构门：只判结构，不判 PASS/FAIL。rc=0 合规 / rc=3 L2 退回。"""
+    if a.kind == "deliverable":
+        if not a.task_id:
+            print("⛔ deliverable 结构门须给 --task-id")
+            return 2
+        dtext = Path(a.dispatch).read_text(encoding="utf-8") if a.dispatch else None
+        res = structure_gate.check_deliverables(Path(a.path), a.task_id, dispatch_text=dtext)
+    elif a.kind == "dispatch":
+        res = structure_gate.check_dispatch(Path(a.path))
+    else:
+        res = structure_gate.check_review_report(Path(a.path))
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    if res["ok"]:
+        print(f"✅ 结构合规（kind={a.kind}）——本门只判结构，不产 PASS/FAIL")
+        return 0
+    print(f"⛔ L2 结构退回 → {structure_gate.back_to(a.kind)}（只判结构，不判 PASS/FAIL）："
+          f"{'；'.join(res['missing'])}")
+    return 3
+
+
+def cmd_levels(_a) -> int:
+    print(json.dumps(levels.status(), ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_resume(a) -> int:
+    ok = levels.resume_card(a.id)
+    print(f"{'✅' if ok else 'ℹ️'} {a.id}: "
+          f"{'已 resume（L4 hold 与失败计数已清）' if ok else '无 L4 hold，无需 resume'}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="orchestrator.py(v1)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -979,10 +1138,40 @@ def main() -> int:
     p.add_argument("--stage", required=True, choices=list(STAGE_ROLES),
                    help="骨架执行阶段（check/dev/test）")
     p.add_argument("--note", default="", help="手工登记说明（入 history note）")
+    # DS-DEV-356 F4：认领（O_EXCL / ttl / 心跳 / 三态）
+    c = sub.add_parser("claim")
+    c.add_argument("--id", required=True)
+    c.add_argument("--stage", required=True, choices=list(STAGE_ROLES))
+    c.add_argument("--role", required=True)
+    c.add_argument("--session-id", default="")
+    c.add_argument("--pointer-path", default=None)
+    c.add_argument("--ttl", type=int, default=claims.TTL_S_DEFAULT)
+    c.add_argument("--nonce", default=None)
+    h = sub.add_parser("claim-hb")
+    h.add_argument("--id", required=True)
+    h.add_argument("--stage", required=True, choices=list(STAGE_ROLES))
+    h.add_argument("--nonce", required=True)
+    rl = sub.add_parser("claim-release")
+    rl.add_argument("--id", required=True)
+    rl.add_argument("--stage", required=True, choices=list(STAGE_ROLES))
+    rl.add_argument("--nonce", default=None)
+    # DS-DEV-356 F7：结构门（只判结构，不判 PASS/FAIL）
+    g = sub.add_parser("structure-gate")
+    g.add_argument("--kind", required=True,
+                   choices=["dispatch", "deliverable", "review_report"])
+    g.add_argument("--path", required=True)
+    g.add_argument("--task-id", default=None)
+    g.add_argument("--dispatch", default=None, help="派单件（deliverable 件数口径来源）")
+    sub.add_parser("levels")
+    rs = sub.add_parser("resume")
+    rs.add_argument("--id", required=True)
     a = ap.parse_args()
     return {"create": cmd_create, "repoint": cmd_repoint, "advance": cmd_advance,
             "sign": cmd_sign, "board": cmd_board, "show": cmd_show,
-            "selfcheck": cmd_selfcheck, "pending": cmd_pending}[a.cmd](a)
+            "selfcheck": cmd_selfcheck, "pending": cmd_pending,
+            "claim": cmd_claim, "claim-hb": cmd_claim_hb,
+            "claim-release": cmd_claim_release, "structure-gate": cmd_structure_gate,
+            "levels": cmd_levels, "resume": cmd_resume}[a.cmd](a)
 
 
 if __name__ == "__main__":

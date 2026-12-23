@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-QA-339",
+  "index_row": 695,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-356 任务单自动流转实现",
+  "state": "done",
+  "created_at": "2026-12-23T05:38:32Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-23T05:38:32Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-23T05:39:46Z"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-23T07:57:02Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-23T08:05:14Z",
+      "who": "pm",
+      "reason": "PM-1565 结案评审：R11 PASS_WITH_CAVEAT（报告25,425B+回执5,291B），抽样亲核E1-E8全过，5项CAVEAT全部转修复单",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-23T08:05:15Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-23T08:05:15Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1798004503.7557185
+  },
+  "pm_step": null
+}

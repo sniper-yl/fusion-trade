@@ -9,6 +9,12 @@ DS-DEV-051 任务1 交付物。依据：
   - 骨架只读索引状态列判当前态，映射用于对齐；本模块不产生任何写索引/台账/流水的行为。
   - pm-review 是 PM 多步审查第一段（受理+粗评），介于 执行中/待复核 之间，**索引不落词**——
     与「执行中」兼容，但不参与 WORD_TO_STATE 反向映射（反向唯一落 dev）。
+  - **test-review 是骨架内部态（F8 单层判定，DS-DEV-356 / 纲领 01 §二）**：R11 回执通过后
+    卡片进入 test-review，`STATE_TO_WORD` 落 None（索引侧不因「卡片有态、索引无词」判漂移）。
+    索引侧可持「复核通过」（事件 7 写回），故 `STATE_COMPATIBLE_WORDS["test-review"]` 收
+    {待复核, 复核通过}：两者都不判 drift；`WORD_TO_STATE["复核通过"]` 保留，仅用于
+    「索引 → 卡片」对齐方向（事件 7 之后 advance 把 test 推进到 test-review），**不构成
+    卡片 → 索引 的双向映射**（STATE_TO_WORD 该 key 为 None）。
 
 变更本表 = 变更制度口径，须先经架构/PM 确认（不属骨架日常运行范围）。
 """
@@ -28,18 +34,20 @@ CONTROLLED_WORDS: list[str] = [
 ]
 WORD_LEVEL: dict[str, int] = {w: i for i, w in enumerate(CONTROLLED_WORDS)}
 
-# 7 态 → 六词（pm-review 索引不落词 → None）
+# 7 态 → 六词（pm-review / test-review 均为骨架内部态，索引不落词 → None；F8 单层判定）
 STATE_TO_WORD: dict[str, str | None] = {
     "inbox": "暂缓",
     "check": "已派发",
     "dev": "执行中",
     "pm-review": None,          # 介于执行中与待复核之间，索引不落词
     "test": "待复核",
-    "test-review": "复核通过",
+    "test-review": None,        # DS-DEV-356 F8：R11 通过后骨架内部态，索引侧可持「复核通过」
     "done": "结案",
 }
 
 # 六词 → 7 态（唯一反向；执行中规范态取 dev）
+# 注：test-review 的「复核通过」条目只服务「索引 → 卡片」对齐方向（事件 7 后 advance 推进），
+#     不构成 STATE_TO_WORD 的双向映射（该 key 为 None，见上表）。
 WORD_TO_STATE: dict[str, str] = {
     "暂缓": "inbox",
     "已派发": "check",
@@ -54,6 +62,9 @@ STATE_COMPATIBLE_WORDS: dict[str, set[str]] = {
     # 2026-12-11：pm-review 同时兼容「已派发」——执行方在索引尚未由 PM 从已派发改为执行中时
     # 交付落盘，受理段不应被误判"索引态倒退"停单（check 纳入执行阶段后的配套）。
     "pm-review": {"执行中", "已派发"},
+    # DS-DEV-356 F8：test-review 期间索引侧可持「复核通过」（事件 7 写回）或仍滞后在
+    # 「待复核」（PM 未刷新视图）——两者都不判 drift（索引降级为派生视图）。
+    "test-review": {"复核通过", "待复核"},
 }
 
 # 单号归属角色段（公共条款 §八）
