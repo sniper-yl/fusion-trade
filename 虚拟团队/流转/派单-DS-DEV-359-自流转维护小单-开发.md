@@ -1,0 +1,90 @@
+# 派单：DS-DEV-359 · 自流转维护小单（F-5 禁 PM 自动签 + data 副本清理 + K-1/K-2/K-3 + C-11）· 开发
+
+> **单号**：DS-DEV-359｜**索引**：#701｜**派发回合**：PM-1584｜**派发角色**：PM（系统线）
+> **承接角色**：开发｜**性质**：代码 + 脚本维护（不改纲领正文）
+> **基线**：commit `126e9bc`
+> **R11**：另出 DS-QA-342（#702，交付后放行）
+> **来源**：PM-1582/1583 结案评审（K-1/K-2/K-3）、PM-1577（data 清理根因）、PM-1579/PM-1583（F-5 两次实证）、C-11 阶段映射（连续三单踩坑）
+
+---
+
+## §一 维护项总表（M1–M6，按优先级）
+
+| # | 代号 | 内容 | 优先级 |
+|---|---|---|---|
+| **M1** | **F-5（业主 2026-12-24 指定为本单第一项）** | **禁止 pm 角色在 `pm-review` / `test-review` 阶段被自动 spawn** | **P0** |
+| M2 | data 副本清理 | 新增 `scripts/data_copy_sweep.py`（每周机械跑：按目录+前缀保留 N=2，只删超期且**未被引用**的快照，dry-run 默认） | P1 |
+| M3 | C-11 | 阶段映射：建卡即落执行态，或收取回执时接受「本卡曾处阶段」 | P1 |
+| M4 | K-1 | `seal` 机械体检补「禁改路径 grep」（交付/补丁不得含 `data/`、`SL-*`、纲领正文） | P2 |
+| M5 | K-2 | `queue_ticket.py cmd_expire` 自身校验 `lease_until` | P3 |
+| M6 | K-3 | `queue_monitor` 的 `timed_out` 流水行单独落 | P3 |
+
+---
+
+## §二 逐项要求
+
+### M1 · F-5：禁止 PM 在签字段被自动 spawn（P0）
+
+**事实**：2026-12-24 两次实证——`DS-QA-340`（08:00）、`DS-QA-341`（09:40）进入 `test-review` 后，`wakeup` 按 pm 链首 `zcode_oneshot` **自动起了 PM 会话**：第一次真的替 PM 做了结案评审并 commit（`6f59ac5`），第二次空转 45 分钟（kill 后无签字）。**这是「PM 判定权不外包」的直接冲突。**
+
+**要求（只改投递侧，不改判定逻辑）**：
+1. `wakeup.py` 在角色为 `pm` 且 `stage ∈ {pm-review, test-review}` 时：**不做任何 adapter 投递**（零 spawn）；改为
+   - 写 `state/pm_inbox/<单号>.md`（若目录不存在则建）一条「待人工签」摘要：单号 / 阶段 / 待签动作（accept/review/close）/ 文件路径；
+   - 记 `wakeup.jsonl` 事件 `manual_sign_required`（带 stage、reason=`pm_sign_not_automatable`）；
+   - **不进入 backoff/max_wakes 计数**（这是设计行为，不是失败重试）。
+2. `agents.yaml` 不动（链序保留），行为在 `wakeup` 侧短路；若你判断改链更清晰，可只改 `pm.adapters` 增加 `{type: manual}` 之类**但不得引入新 adapter 依赖**（二选一，交付件写理由）。
+3. 不得影响非 PM 角色、不得影响 `pm` 在 `check`/`dev`/`test` 阶段的正常投递（PM 仍有派单/受理等动作需要被叫起）。
+
+**验收 E1**：故障注入 4 例——①`pm+test-review` → 零 spawn + `manual_sign_required` + `pm_inbox` 有摘要；②`pm+pm-review` 同；③`pm+test`（R11 派发阶段）→ **正常 spawn**；④非 pm 角色 test-review（理论上不存在）→ 不受影响。
+
+### M2 · data 副本清理脚本（P1）
+
+- 新增 `scripts/data_copy_sweep.py`：扫描 `data/*/`（含一层子目录）；
+- 规则：**同目录内按 `*.db` 保留 mtime 最新 N=2**（N 可参数，默认 2）；**只删 mtime 早于 `--older-than-days`（默认 3）** 的；**先 grep `虚拟团队/流转/`+`虚拟团队/05-台账.md`，被引用的文件名一律跳过**；`-wal/-shm` 随主文件一起删；
+- **默认 dry-run**，`--apply` 才真删；每次输出「将删除/已删除 N 个、合计 X GB」并追加日志到 `data/_cleanup_log_<YYYYMMDD>.md`；
+- **红线**：绝不删 `data/*.db` 顶层文件（主库/分钟线/两融/实时库）、绝不删被引用件；脚本只读 `PRAGMA` 之类一律不做。
+- **验收 E2**：沙箱造 5 个假 db（3 老 2 新）+ 1 个被引用件 → dry-run 只报 3 个、`--apply` 后真删 3 个且引用件保留；顶层 `backup_*.db` 零触碰。
+
+### M3 · C-11 阶段映射（P1）
+
+- 复现：建卡走「已派发→`check`」，执行方按卡片实态写 `stage: check`；索引改「执行中」后 `advance` 把卡推到 `dev` → 回执 `stage_mismatch` 拒收（357/358 连续踩）。
+- 二选一并写死（**不得两套并存**）：①**建卡即执行态**（DEV 卡 create 后直接落 `dev`，`check` 只用于派单前受理）；②**收取端接受「本卡曾处阶段」**（`v1bridge.done_landed` 允许回执 `stage` ∈ 该卡历史出现过的阶段且晚于该阶段 `pending_at`）。
+- **验收 E3**：造卡→交付→索引推进→`advance` 收 DONE 全链跑通，回执不因阶段推进被拒；反例（跨阶段伪造回执）仍拒。
+
+### M4 · K-1 禁改路径体检（P2）
+
+- `scripts/queue_ticket.py seal` 增一项：对交付件正文 + patch 文件列表做 **grep**，命中 `data/`、`SL-`、`纲领/0[0-8]-` 任一路径 → 该体检项 ❌（**只报不判**，与现有体检同权）。
+- **验收 E4**：造三个反例（正文含 `data/x.db`、patch 改 `SL-DEV-x`、改 `纲领/03`）→ 均 ❌ 且 seal 失败；正常件 ✅。
+
+### M5 · K-2 `cmd_expire` 校验租约（P3）
+
+- `expire` 子命令自己检查目标票 `lease_until` 是否已过；未过则拒绝（退出码非 0），不依赖调用方。
+- **验收 E5**：未过期票 `expire` → 拒；过期票 → 回盘。
+
+### M6 · K-3 `timed_out` 流水（P3）
+
+- `queue_monitor` 在杀超时会话后，往 `_log/` 写一行 `timed_out`（含 tid/stage/pid/耗时）。
+- **验收 E6**：假 spawn + 极短 timeout → 有 `timed_out` 行。
+
+---
+
+## §三 边界
+
+- **禁改**：纲领正文、`state_map` 六词映射、R11 语义、`v1bridge` 之外的其他骨架语义（M3 例外，限 `done_landed`/建卡）；
+- 禁 `data/` 任何写（M2 只删、且默认 dry-run）；禁 `SL-*`；禁 `git add .`/`-A`；禁 R3；
+- 改动域：`wakeup.py`、`v1bridge.py`（仅 M3）、`orchestrator.py`（仅 M3 建卡路径）、`scripts/queue_ticket.py`、`scripts/queue_monitor.py`、`scripts/data_copy_sweep.py`(新)、对应测试；
+- 不写复核报告、不判 gate、不改索引/台账既有结论。
+
+## §四 交付契约
+
+- 交付件：`流转/交付-DS-DEV-359-自流转维护小单-开发.md`（首行 `# 交付：DS-DEV-359 …`；含 `## Evidence Matrix` 七列 + 三必答 + M1–M6 逐项命令/输出/判定）；
+- patch：`流转/patch-DS-DEV-359-*.patch`（基线 `126e9bc`，`--check` rc=0）；
+- 诊断：`/tmp/maint359/`（沙箱录像：假 db 集、seal 反例、wakeup 注入日志）；
+- 回执：`sessions/dev/DONE_DS-DEV-359.md`（`stage: check`、`status: done`）；
+- 台账：追加 `DEV-110` 回合。
+
+## §五 验收汇总
+
+E1 M1 四例｜E2 M2 假 db 集｜E3 M3 全链 + 反例｜E4 M4 三反例｜E5 M5 两例｜E6 M6 一例｜E7 回归 `orchestrator/v1` unittest 全绿（≥91）+ `test_dev357_fixes` 全绿｜E8 零越权（禁改域清单）。
+
+*PM · 2026-12-24 · PM-1584 · 派 DS-DEV-359（维护小单，M1=F-5 禁 PM 自动签）*
