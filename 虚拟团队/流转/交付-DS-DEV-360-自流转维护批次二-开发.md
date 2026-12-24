@@ -204,3 +204,5 @@ orchestrator/v1/tests/test_dev360_fixes.py (新文件，30 例测试)
 3. `git add -u` 已跟踪文件 + 逐个点名新文件；
 4. 提交并 push gitee；
 5. 不推 R11（另出 DS-QA-344）。
+
+**R7（PM-1604，C-4 表述更正）**：§二/§五 原写「`seal` 已有禁改路径守卫 → 只补测，不重写」**不准确**——`_forbidden_domain_refs()` 实为本 patch **新增**（基线 `e135dd5` 的 `scripts/queue_ticket.py` 中该函数出现 **0** 次，当前 HEAD 出现 **2** 次）；`safeio.FORBIDDEN_PATHS` 才是既有守卫。**功能正确、测试覆盖到位，仅表述更正**，不影响交付判定（R11 DS-QA-344 C4 已登记为 CAVEAT，非 FAIL）。
