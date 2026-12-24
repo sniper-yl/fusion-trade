@@ -1,0 +1,50 @@
+{
+  "task_id": "DS-QA-343",
+  "index_row": 703,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-359 M1/F-5",
+  "state": "done",
+  "created_at": "2026-12-24T12:40:03Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-24T12:40:03Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-24T12:40:07Z"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-24T12:55:03Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-24T13:02:25Z",
+      "who": "pm",
+      "reason": "PM-1602 结案评审：R11 PASS_WITH_CAVEAT（9,487B/34fb0104）；C-1 扩围断言级接受；C-4 validate_evidence_matrix E3 行号误伤（E5 的 L305 实指 wakeup.py:305）→ 按既有兜底走索引 sync 收口",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-24T13:02:50Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-24T13:02:50Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "test": 1798116007.6105523
+  },
+  "pm_step": null
+}
