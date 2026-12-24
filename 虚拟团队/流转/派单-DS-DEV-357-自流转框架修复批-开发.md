@@ -169,3 +169,25 @@
 **D9 边界**：禁改 `zcode_oneshot` 非 resume 语义；禁把 `turn_killed` 计入 delivered；禁在生产 `state/` 手工伪造事件；`agents.yaml` 改动只限上述三条链。
 
 *PM · 2026-12-23 · PM-1569 · R7 追加 D9（常驻会话唤醒根治：-32004 分治 + 链式降级 + ar 链补 oneshot）*
+
+
+---
+
+## §八 R7 追加（PM-1579）· R11（DS-QA-340）FAIL → 返工要求（单号不变，仅修 D3）
+
+**R11 结论**：`复核报告-DS-QA-340-…-测试质量.md`（17,489B / MD5 `0f61c2fb6a305c562e15539bccf75560`）判 **FAIL（C4 阻断）**；其余 C1/C3/C5–C10 PASS，C2/C8 带注通过。
+
+**缺陷（已由 R11 + PM 双重复现）**：
+- 生产端 `orchestrator.py:295` 写 `pending_at[stage] = time.time()` → 卡片里是 **epoch float**（实测 `DS-DEV-358.json`: `{"check": 1798067018.6435943}`）；
+- 守卫读取端 `wakeup.py:446/490` 用 `parse_iso(str(pending_at))` → **只认 ISO8601，浮点串返回 None** → `done` 守卫与 `no_receipt_but_artifact` 守卫**在真实数据上恒不命中（空转）**，只有 claim/paused 两条有效；
+- 影响：执行方已交付、advance 尚未收卡的窗口内仍会重复 spawn（C-4 病原样存在）。
+
+**返工要求（只改这一处口径，禁扩围）**：
+1. **二选一并写死**（不得引入第三套时间口径）：①守卫读取端兼容 epoch float（`float()` 解析成功即视为有效时间戳，`parse_iso` 失败时回落）②写入端统一改 ISO 并做存量兼容读取；
+2. **补生产格式用例**：`done` 与 `no_receipt_but_artifact` 两条守卫各至少 1 例，输入用**真实卡格式**（epoch float）驱动，断言命中；再各补 1 例 ISO 对照，断言同样命中（防回归成"只认新格式"）；
+3. **不改** D3 之外的任何逻辑；`claims`/`paused` 两条守卫语义不动；
+4. 交付件在原文末尾追加「§R7 返工记录」：缺陷定位、改动位置、两条守卫新旧对照、复跑命令与输出；patch 另出（基线 = 当前 HEAD `6f59ac5` 之后的 PM 提交，交付件写明实际基线 commit）。
+
+**验收**：E1 真实格式两条守卫命中；E2 ISO 对照命中；E3 回归 `orchestrator/v1` unittest 全绿（≥91）+ `test_dev357_fixes` 全绿；E4 零扩围（diff 仅 wakeup.py + 测试文件）；E5 回执 `stage: dev`。
+
+*PM · 2026-12-24 · PM-1579 · R7 返工要求（D3 格式兼容）*
