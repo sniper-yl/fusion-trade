@@ -113,3 +113,51 @@ E1 M1 四例｜E2 M2 假 db 集｜E3 M3 全链 + 反例｜E4 M4 三反例｜E5 M
 6. 单号不变、`stage: dev`；索引不动；禁 `git add .`/`-A`。
 
 *PM · 2026-12-24 · PM-1587 · R7 未交付判据 + 重投落盘自检*
+
+---
+
+## §七 R7 追加（PM-1591）· 第 2 次执行又失败（通道级 400）→ **切片：本单只做 M1**
+
+**事实（2026-12-24 12:55 起，PM 亲核 `state/oneshot/DS-DEV-359__dev.log`）**：
+- 第 2 次一次性会话（pid 1322165）跑了 35 分钟后在 13:29 崩于同一条通道错误：`'array' not in 'string' for /messages/*/content`（Cloudflare 端拒绝结构化 content），与 DS-DEV-357 前两次失败**同形态**；
+- 崩溃前 log 只有重复的 `ZCode Built-in skipped (not-due)`，**零文件产出**（无交付件、无 patch、无 `data_copy_sweep.py`）；
+- 已 `kill -TERM` 清掉僵进程。
+
+**判定**：这是**通道层失败**（同一会话里轮次一多，请求体带结构化 content 就被端上拒绝），不是本单内容问题。连续 2 次同形态失败后**不再原样重试**——按既有教训「返工单连续失败 2 次须切片」，本单**只保留 M1**。
+
+**切片后的本单范围（M1 单点，其余移出）**：
+
+| 项 | 处置 |
+|---|---|
+| **M1 · F-5（P0）** | **留在本单**，仍是唯一交付目标；判据 E1 四例不变 |
+| M2 · `data_copy_sweep.py` | **移出** → 并入新单 `DS-DEV-360`（#704，含 C-12/C-13/C-14） |
+| M3 · C-11 阶段映射 | 同上移出 |
+| M4/K-1 · 禁改路径 grep | 同上移出 |
+| M5/K-2 · `cmd_expire` 租约校验 | 同上移出 |
+| M6/K-3 · `timed_out` 流水行 | 同上移出 |
+
+**本单执行硬要求（在 §六 六条之外补充）**：
+1. **只改 2 个文件**：`orchestrator/v1/wakeup.py` + `orchestrator/v1/tests/test_dev359_fixes.py`（新增）。**不得动 `scripts/`**——那属于 #704；
+2. 交付件仍按 `# 交付：DS-DEV-359` + `## Evidence Matrix` 七列（E1–E5），但内容**只覆盖 M1**；M2–M6 在交付件里写一行「已移出至 #704」即可；
+3. **落盘优先**：先写交付件骨架（§〇 结论 TBD）→ 写代码 → 跑验收 → 回填结论 → 写 patch → 写回执 → 追加台账 `DEV-111` 回合。**每完成一步就落盘一次**，避免回合中途崩溃导致全部丢失（前两次就是这么丢的）；
+4. 若你在**任何**时刻看到 `'array' not in 'string'` / 400 / 请求失败，**立刻停止扩张工作范围**，把已完成部分落盘并写回执，不要重试长链路。
+
+*PM · 2026-12-24 · PM-1591 · R7 切片（M1 单点）+ 通道 400 事实*
+
+---
+
+## §八 R7 追加（PM-1591）· 工作区已有 M1 实现（未提交）→ **保留核验，禁回滚重写**
+
+**PM 亲核事实**（不采信任何自述）：
+1. 第 2 次会话虽在 13:29 崩于 400，但**崩溃前已经把 M1 写进工作区**：`git diff HEAD -- orchestrator/v1/wakeup.py` = **+86/−1**，含 `PM_SIGN_STAGES`/`PM_SIGN_ACTIONS`/`pm_manual_sign_request()` + `run()` 内短路（`role=="pm" and stage in PM_SIGN_STAGES` → 写摘要 + 记事件 + `continue`，不取链不投递）。
+2. **M1 已实际生效**：`state/pm_inbox/DS-QA-342.md`（654B / 12:20）+ `wakeup.jsonl` 一条 `manual_sign_required`（`reason=pm_sign_not_automatable`、`action=close`）——这是 12:20 那一拍 wakeup 真实短路留下的，**不是 mock**。
+3. `py_compile` 通过；`orchestrator/v1/tests/test_dev359_fixes.py` **不存在**。
+
+**因此本单的活不是「写 M1」，而是「补齐四件套 + 测试」**：
+1. **保留**工作区现有 `wakeup.py` 改动，**禁止** `git checkout` 回滚、禁止重写实现（重写会丢已验证行为）；
+2. 新增 `orchestrator/v1/tests/test_dev359_fixes.py`，覆盖 E1 四例（pm 签字段零 spawn / `pm_inbox` 落盘 / 事件字段 / 非签字段与非 pm 不受影响）+ 幂等（同拍重复不重复写）；
+3. 跑通后写 `交付-DS-DEV-359-自流转维护小单-开发.md`（首行 `# 交付：DS-DEV-359` + 三必答 + `## Evidence Matrix` 七列，**只覆盖 M1**；M2–M6 一行注明「已移出至 #704」）；
+4. `patch-DS-DEV-359-M1-F5-PM签字段零spawn-开发.patch`：`git diff HEAD -- orchestrator/v1/wakeup.py` + 新测试文件（**2 文件，不得含 `scripts/`**）；
+5. 回执 `orchestrator/v1/sessions/dev/DONE_DS-DEV-359.md`（`stage: dev`）+ 台账回合 `DEV-111`。
+
+*PM · 2026-12-24 · PM-1591 · R7 保留已实现 M1 + 补齐四件套*
