@@ -1,6 +1,6 @@
 # 协议 · 自流转目录待办盘 v2 · 常驻会话轮询唤醒 · PM
 
-> **版本**：v2（草案，待用户拍板后生效）｜**出具**：PM｜**回合**：PM-1596｜**日期**：2026-12-24
+> **版本**：v2（**已获用户批准 2026-12-24，立单实施 DS-DEV-361 / #706**）｜**出具**：PM｜**回合**：PM-1596｜**日期**：2026-12-24
 > **v1**：`协议-自流转目录待办盘-v1-PM.md`（DS-DEV-358 已交付工具，DS-QA-341 已复核）
 > **v2 改什么**：只改**唤醒方式**。票的格式、领取、租约、交货、盖章、体检、PM 验收——全部沿用 v1，一字不改。
 > **拍板依据（用户 2026-12-24）**：「允许角色的常驻会话（开着的 GUI 窗口）定时自动去读待办盘」
@@ -86,17 +86,45 @@
 
 ---
 
-## 六、要改的东西（落地清单）
+## 六、v2 落地清单（实施 DS-DEV-361 / #706；含机制取舍：停用 / 保留）
 
-| # | 改哪 | 改什么 | 归属 |
-|---|---|---|---|
-| 1 | `scripts/queue_monitor.py` | 删「起会话」；加「向常驻会话投轮询消息」（复用 `adapters/zcode_app.py` 的 `session/send`）；`--no-spawn` 改为默认行为 | 开发单 |
-| 2 | `orchestrator/v1/config/cron_queue_monitor.sh.example` | cron 只跑 `advance` + `queue_monitor`（无 `--no-spawn` 之外的通道）；去掉 `wakeup.py` | 开发单 |
-| 3 | `orchestrator/v1/wakeup.py` | **停用**（不删文件，cron 不再调；保留 `manual_sign_required` 一段挪到值班员） | 开发单 |
-| 4 | `虚拟团队/agents/*.md` | 各角色加「收到【待办盘】怎么办」一条 | 开发单（纯文档） |
-| 5 | C-15 / M5（#704 已在途） | monitor 缺 `--repo-root` 必须 fail-fast；`expire` 必须校验租约 | 已派 |
+### 6.1 要改的东西（DS-DEV-361 承接，基线 `8fcdf1a`）
 
-**不动**：`queue_ticket.py` 的票逻辑、`seal` 体检、卡片状态机、`advance`、索引/台账三件套、`sign` 闸门、三读一核、R11。
+| # | 改哪 | 改什么 |
+|---|---|---|
+| 1 | `scripts/queue_monitor.py` | 删「起会话」；新增「向常驻会话投轮询消息」（复用 `adapters/zcode_app.py` 的 `session/resume`+`session/send`）：消息按 §二模板（**不带单号**、无票不打扰）；resume/send 失败 → 流水 `kind=poll_failed`、票留 `inbox/`，**不重试不计 attempt**；同角色轮询冷却 ≥30 分钟（可配），冷却内跳过并留痕；`--no-spawn`/`--spawn-cooldown-s` 保留为兼容 no-op |
+| 2 | `queue_ticket.py seal` → `advance` 接缝 | seal 通过时同步写 `orchestrator/v1/sessions/<role>/DONE_<tid>.md`（`stage` 取卡片当前阶段，读不到卡用票上 stage；`status: done`），否则 `advance` 收不到货、卡片推不动 |
+| 3 | `scripts/advance_cron.sh` + `orchestrator/v1/config/cron_queue_monitor.sh.example` | `advance_cron.sh` 去 `wakeup` 调用（flock/timeout/last_rc 语义不动）；example 更新为 advance + queue_monitor 两条；真实 crontab 由 PM 部署侧改 |
+| 4 | `虚拟团队/agents/*.md`（7 份） | 各加「收到【待办盘】消息怎么办」一条（§四 文本）；改完跑 `./scripts/sync_agents.sh` 并 `--check` 确认（AGENTS 硬规矩 8） |
+| 5 | `orchestrator/v1/wakeup.py` 弃用注记 | **本单 patch 禁含 `wakeup.py`**——该文件现挂 #701 在办未提交改动（M1 +86/−1）；弃用注记并入 #701 收口批（cron 停调已由 6.1-3 达成，注记不阻塞） |
+| 6 | C-15/M5/K-1/K-3/C-11~C-14/M2 | #704（DS-DEV-360）已在途，v2 直接复用，本单不重复做 |
+
+### 6.2 停用清单（**只停用、不物理删除**；真单彩排 + 连续 10 单四指标（误售票=0 / 假交付=0 / 卡死单=0）全过后再分批删）
+
+| 机制 | 停用方式 |
+|---|---|
+| `wakeup.py` 扫 hold 投递 | cron 不再调（6.1-3）+ 弃用注记（随 #701 收口批） |
+| `zcode_oneshot` 自动 spawn | 值班员删除 spawn 分支（6.1-1） |
+| `scripts/claims.py`（同角色防抢） | 由 `queue_ticket claim` 原子 rename 替代 |
+| `orchestrator/v1/structure_gate.py`（dormant 未启用） | 由 `seal` 八项体检替代 |
+| `levels.py` L0–L4 熔断 / `escalations.jsonl` | 由租约回盘 + 3 次进 `bad/` 替代 |
+| `scripts/_pending_digest.py`（待转发清单） | 由 `pm_inbox` 提醒替代 |
+| `scripts/role_prompt.py`（带单号提示词） | v2 轮询消息不带单号 |
+| DS-DEV-359 M1（禁 PM 签字段 spawn） | v2 从不 spawn PM，原始威胁不复存在；代码留档，#701 按自身流程收口 |
+
+### 6.3 保留清单（与唤醒无关，或 v2 直接复用）
+
+| 机制 | 原因 |
+|---|---|
+| 票据协调层（`queue_ticket.py` / `queue_monitor.py` 的体检·回盘·提醒） | 方案 A 本体 |
+| `adapters/zcode_app.py` 协议客户端（resume/send/-32010 自愈） | v2 投轮询直接复用（PM-1596 实测 `de` 可达） |
+| `state/hold/*.md` 三读 drift 保护面 | drift 保护保留，只停 wakeup 对它的投递消费 |
+| 卡片状态机 + `advance` + `sync_from_index` | 流程记录与推进，从未坏 |
+| `sign` 闸门 / 三必答 / Evidence Matrix / R11 / 受控六词 / 三读一核 / 单号归属校验 / 台账·索引·流水 | 制度与判定，不可丢 |
+| C-12 / C-13 / C-14（close 闸门缺陷修复，#704） | 不修则 QA/DEV 结案仍被拒、仍靠 sync 兜底 |
+| M2 `data_copy_sweep.py`（#704） | 纯磁盘卫生，防 data 540G 复发 |
+
+**不动**：`queue_ticket.py` 票逻辑与 `seal` 体检判据（只加 DONE 接缝）、卡片状态机、`advance`、索引/台账三件套、`sign` 闸门、三读一核、R11。
 
 ---
 
@@ -109,10 +137,10 @@
 
 ---
 
-## 八、待拍板 / 风险
+## 八、拍板与风险
 
-- **拍板项**：v2 是否生效（生效后 v1 的「值班员起会话」路径下线）。
-- **已知风险**：`pm` 与 `dev` 会话实测 `resume` 20s 超时（会话重、历史长）。对策：轮询失败只记流水不重试轰炸，票留 `inbox/` 等人工「推进」兜底；若后续仍不稳，可考虑给 PM/dev 会话做上下文裁剪或换更轻的会话。
-- **本草案未做**：未改任何代码、未改 cron、未动 `wakeup.py`。
+- **已拍板（2026-12-24）**：用户批准 v2 生效——「允许角色的常驻会话（开着的 GUI 窗口）定时自动去读待办盘」；v1 的「值班员起会话」路径随实施（DS-DEV-361）下线。
+- **已知风险**：`pm`/`dev` 会话实测 `resume` 20s 超时（会话重、历史长）→ 轮询失败只记流水不重试轰炸，票留 `inbox/` 等人工「推进」兜底；后续仍不稳再议会话裁剪。
+- **PM-1596 时点声明**：本协议当时为草案，未改代码、未改 cron、未动 `wakeup.py`；实施以 DS-DEV-361 交付为准。
 
-*PM · 2026-12-24 · PM-1596 · 协议 v2 草案（常驻轮询唤醒）*
+*PM · 2026-12-24 · PM-1596 出具 · PM-1597 补落地清单与拍板 · 协议 v2*
