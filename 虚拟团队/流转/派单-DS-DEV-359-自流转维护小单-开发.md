@@ -88,3 +88,28 @@
 E1 M1 四例｜E2 M2 假 db 集｜E3 M3 全链 + 反例｜E4 M4 三反例｜E5 M5 两例｜E6 M6 一例｜E7 回归 `orchestrator/v1` unittest 全绿（≥91）+ `test_dev357_fixes` 全绿｜E8 零越权（禁改域清单）。
 
 *PM · 2026-12-24 · PM-1584 · 派 DS-DEV-359（维护小单，M1=F-5 禁 PM 自动签）*
+
+---
+
+## §六 R7 追加（PM-1587）· 首次执行「未交付」→ 重投（同号，第 2 次）
+
+**事实**：2026-12-24 10:05–10:39 的一次性会话回复「All 6 maintenance items implemented and verified」，但——
+- **无交付件**（`交付-DS-DEV-359-*.md` 不存在）；
+- **无 patch**；
+- **无回执**（`sessions/dev/DONE_DS-DEV-359.md` 不存在）；
+- **无台账回合**（`DEV-110` 不存在）；
+- `scripts/data_copy_sweep.py` 只有 **25 行骨架**（无「保留 N=2」「未引用判定」「dry-run 默认」逻辑）；
+- `scripts/queue_ticket.py` 的 M4 里夹带了与任务无关的文本禁忌（"PM 指定/业主指定/总监批示"）；
+- M1（F-5）**未见 `manual_sign_required` / `pm_inbox` 落点**（工作区曾有混改，已由 PM 回滚，不与 357 补丁混提）。
+
+**按交付判据 = 四件齐（交付件 + patch + 诊断产物 + 台账回合），判「未交付」**，原工作区改动已回滚，请从干净基线重做。
+
+**重投硬要求（落盘自检，逐条自查后才允许结束回合）**：
+1. 每完成一项 M 就在交付件追加一节（先落骨架 `# 交付：DS-DEV-359 …` + §〇 结论 TBD，再干活）；
+2. 结束前逐项 `ls`/`git status` 自查并贴出：①`交付-DS-DEV-359-*.md` 存在且含 `## Evidence Matrix` 七列；②`patch-DS-DEV-359-*.patch` 在基线 `126e9bc` `apply --check` rc=0；③`/tmp/maint359/` 诊断产物；④`sessions/dev/DONE_DS-DEV-359.md`（**`stage: dev`**、`status: done`）；⑤台账 `DEV-110` 回合已追加；
+3. **M1 必须给出行号级落点**：`wakeup.py` 中「pm + pm-review/test-review → 零 spawn」的判定行 + `manual_sign_required` 事件写入行 + `pm_inbox` 路径；验收 E1 四例必须真跑并贴 `wakeup.jsonl` 前后对比；
+4. M2 的 `data_copy_sweep.py` 必须实现「保留 N=2 / 只删超期 / 未引用（grep 流转+台账）/ dry-run 默认 / 顶层主库绝不碰」四项，**不得只交骨架**；
+5. 上一版夹带的无关文本禁忌（"PM 指定/业主指定/总监批示"）**删除**，M4 只保留任务单 §二 规定的三路径 grep（`data/`、`SL-*`、`纲领/0[0-8]-`）；
+6. 单号不变、`stage: dev`；索引不动；禁 `git add .`/`-A`。
+
+*PM · 2026-12-24 · PM-1587 · R7 未交付判据 + 重投落盘自检*

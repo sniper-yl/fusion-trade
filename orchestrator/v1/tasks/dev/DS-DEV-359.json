@@ -1,0 +1,37 @@
+{
+  "task_id": "DS-DEV-359",
+  "index_row": 701,
+  "role": "DEV",
+  "line": "DS",
+  "title": "",
+  "state": "dev",
+  "created_at": "2026-12-24T02:00:10Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-24T02:00:10Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-24T02:00:11Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-24T03:55:42Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-24T03:55:42Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798077611.5235672,
+    "dev": 1798084542.1130598
+  }
+}

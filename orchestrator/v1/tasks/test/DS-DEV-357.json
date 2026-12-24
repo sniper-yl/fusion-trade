@@ -1,0 +1,70 @@
+{
+  "task_id": "DS-DEV-357",
+  "index_row": 696,
+  "role": "DEV",
+  "line": "DS",
+  "title": "",
+  "state": "test",
+  "created_at": "2026-12-23T08:55:34Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-23T08:55:34Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-23T08:55:35Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-23T22:58:13Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-24T03:00:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-24T03:26:42Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-24T03:31:06Z",
+      "who": "pm",
+      "reason": "PM-1585 粗评 PASS：D3 守卫时间口径读端兼容 epoch float/ISO，2 文件零扩围，91+16 用例绿",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-24T03:33:15Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-24T03:55:03Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 暂缓(0) ≠ 台账证据级 2（末判回合：回合 · DEV-112 · 2026-12-24 · DS-DEV-357 R7 返工交付（D3 守卫 epoch float 兼容修复，）"
+    ],
+    "warnings": [],
+    "index_word": "暂缓"
+  },
+  "pending_at": {
+    "check": 1798016135.3396015,
+    "dev": 1798071603.8118858,
+    "test": 1798083195.0731742
+  },
+  "pm_step": null
+}

@@ -120,6 +120,39 @@ def parse_iso(value: str | None) -> datetime | None:
     return dt.astimezone(timezone.utc)
 
 
+def _epoch_or_iso_threshold(epoch: float | int | str | datetime | None) -> datetime | None:
+    """Convert epoch float/int or ISO string to UTC datetime threshold.
+
+    Accepts:
+    - int/float: epoch timestamp -> UTC datetime via fromtimestamp
+    - str: ISO8601 format (with Z/+00:00) -> parse_iso, or fallback to epoch
+    - datetime: return as-is (assumed UTC if naive)
+    - None: return None
+    """
+    if epoch is None:
+        return None
+    if isinstance(epoch, datetime):
+        if epoch.tzinfo is None:
+            return epoch.replace(tzinfo=timezone.utc)
+        return epoch.astimezone(timezone.utc)
+    if isinstance(epoch, (int, float)):
+        return datetime.fromtimestamp(epoch, timezone.utc)
+    if isinstance(epoch, str):
+        # Try ISO parsing first
+        try:
+            result = parse_iso(epoch)
+            if result is not None:
+                return result
+        except (TypeError, ValueError):
+            pass
+        # Fallback: try epoch conversion from string
+        try:
+            return datetime.fromtimestamp(float(epoch), timezone.utc)
+        except (TypeError, ValueError, OSError):
+            return None
+    return None
+
+
 def parse_hold(path: Path) -> tuple[Hold | None, str | None]:
     """解析 hold 文件。返回 (Hold, None) 或 (None, 跳过原因)。"""
     try:
@@ -445,7 +478,7 @@ def _done_any_stage_mtime_after(task_id: str, stage: str,
     if not epoch:
         return None
     try:
-        threshold = parse_iso(str(epoch))
+        threshold = _epoch_or_iso_threshold(epoch)
     except (TypeError, ValueError):
         return None
     if threshold is None:
@@ -487,7 +520,7 @@ def _artifact_after_pending(task_id: str, stage: str, pending_at: dict | None,
     if not epoch:
         return None
     try:
-        threshold = parse_iso(str(epoch))
+        threshold = _epoch_or_iso_threshold(epoch)
     except (TypeError, ValueError):
         return None
     if threshold is None:

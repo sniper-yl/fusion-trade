@@ -35,6 +35,9 @@ import safeio  # noqa: E402
 import structure_gate  # noqa: E402
 import three_read  # noqa: E402
 import v1bridge  # noqa: E402
+import time  # noqa: E402
+from datetime import datetime, timedelta, timezone  # noqa: E402
+import wakeup  # noqa: E402
 
 
 def _full_report(tid: str) -> str:
@@ -268,6 +271,114 @@ class TestD9ResumeHeal(_Sandbox):
             types = [a.get("type") for a in cfg["roles"][role]["adapters"]]
             self.assertEqual(types, ["zcode_app", "zcode_oneshot", "fs_queue"], role)
 
+
+
+class TestD3GuardEpochCompat(unittest.TestCase):
+    """6 例 D3 守卫兼容性测试：_epoch_or_iso_threshold 转换 + 两条守卫整体行为。
+
+    对应 §八 R7：wakeup.py 阶段只改读端（reading-end），写入端 time.time() 保持不变。
+    epoch float（生产真实口径）与 ISO8601（历史/测试卡）两种输入都必须可解析。
+    """
+
+    def _mk_sandbox(self, done_mtime_offset=None, artifact_name=None):
+        import os
+        import tempfile
+        root = Path(tempfile.mkdtemp(prefix="dsdev357_d3_"))
+        sd = root / "sessions" / "dev"
+        sd.mkdir(parents=True)
+        flow = root / "flow"
+        flow.mkdir()
+        if done_mtime_offset is not None:
+            done = sd / "DONE_DS-DEV-357.md"
+            done.write_text("# DONE\n", encoding="utf-8")
+            mt = time.time() + done_mtime_offset
+            os.utime(done, (mt, mt))
+        if artifact_name is not None:
+            art = flow / artifact_name
+            art.write_text("# 产物\n", encoding="utf-8")
+            mt = self._artifact_mtime
+            os.utime(art, (mt, mt))
+        return root, flow
+
+    def _patch_root(self, root):
+        return mock.patch.object(safeio, "V1_ROOT", root)
+
+    def test_t11_epoch_float_hit(self):
+        """epoch float（生产口径，time.time() 直接写入）晚于阈值 → 命中。"""
+        root, flow = self._mk_sandbox(done_mtime_offset=-10)  # DONE mtime = now-10
+        with self._patch_root(root):
+            # pending_at = now-100（投递时刻更早），DONE mtime(now-10) > pending → 命中
+            res = wakeup._done_any_stage_mtime_after(
+                "DS-DEV-357", "dev", {"dev": time.time() - 100})
+        self.assertIsNotNone(res, "epoch float late → guard should hit")
+        self.assertEqual(res.name, "DONE_DS-DEV-357.md")
+
+    def test_t12_epoch_float_not_block_when_done_older(self):
+        """epoch float 投递时刻晚于 DONE → 旧 DONE 不挡（正常路径）。"""
+        root, flow = self._mk_sandbox(done_mtime_offset=-100)  # DONE mtime = now-100
+        with self._patch_root(root):
+            # pending_at = now-10（投递时刻更晚），DONE mtime(now-100) < pending → 不挡
+            res = wakeup._done_any_stage_mtime_after(
+                "DS-DEV-357", "dev", {"dev": time.time() - 10})
+        self.assertIsNone(res, "old DONE before pending → should not block")
+
+    def test_t13_iso_string_hit(self):
+        """ISO 字符串（历史口径）晚于阈值 → 命中（对照）。"""
+        root, flow = self._mk_sandbox(done_mtime_offset=-10)
+        iso = (datetime.now(timezone.utc) - timedelta(seconds=100)) \
+            .isoformat().replace("+00:00", "Z")
+        with self._patch_root(root):
+            res = wakeup._done_any_stage_mtime_after(
+                "DS-DEV-357", "dev", {"dev": iso})
+        self.assertIsNotNone(res, "ISO string late → guard should hit")
+
+    def test_t14_iso_string_not_block_when_done_older(self):
+        """ISO 字符串投递时刻晚于 DONE → 不挡（对照）。"""
+        root, flow = self._mk_sandbox(done_mtime_offset=-100)
+        iso = (datetime.now(timezone.utc) - timedelta(seconds=10)) \
+            .isoformat().replace("+00:00", "Z")
+        with self._patch_root(root):
+            res = wakeup._done_any_stage_mtime_after(
+                "DS-DEV-357", "dev", {"dev": iso})
+        self.assertIsNone(res, "old DONE before ISO pending → should not block")
+
+    def test_t15_artifact_guard_epoch_float_hit(self):
+        """产物守卫：epoch float 口径，产物晚于 pending → 命中。"""
+        import os
+        import tempfile
+        root = Path(tempfile.mkdtemp(prefix="dsdev357_d3a_"))
+        (root / "sessions" / "dev").mkdir(parents=True)
+        flow = root / "flow"
+        flow.mkdir()
+        art = flow / "交付-DS-DEV-357-验证.md"
+        art.write_text("# 交付\n", encoding="utf-8")
+        mt = time.time() - 10
+        os.utime(art, (mt, mt))
+        with self._patch_root(root):
+            with mock.patch.object(three_read, "AUTHORITY",
+                                   dict(three_read.AUTHORITY, flow=flow)):
+                res = wakeup._artifact_after_pending(
+                    "DS-DEV-357", "dev", {"dev": time.time() - 100},
+                    {"flow_override": str(flow)})
+        self.assertIsNotNone(res, "epoch float artifact late → guard should hit")
+
+    def test_t16_artifact_guard_epoch_float_old_artifact_not_block(self):
+        """产物守卫：旧产物（早于 pending）不挡。"""
+        import os
+        import tempfile
+        root = Path(tempfile.mkdtemp(prefix="dsdev357_d3b_"))
+        (root / "sessions" / "dev").mkdir(parents=True)
+        flow = root / "flow"
+        flow.mkdir()
+        art = flow / "交付-DS-DEV-357-旧.md"
+        art.write_text("# 旧交付\n", encoding="utf-8")
+        mt = time.time() - 100
+        os.utime(art, (mt, mt))
+        with self._patch_root(root):
+            res = wakeup._artifact_after_pending(
+                "DS-DEV-357", "dev", {"dev": time.time() - 10},
+                {"flow_override": str(flow)})
+        self.assertIsNone(res, "old artifact before pending → should not block")
 
 if __name__ == "__main__":
     unittest.main()

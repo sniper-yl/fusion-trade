@@ -1,0 +1,13 @@
+---
+task_id: DS-QA-342
+stage: test
+role: qa
+pointer_path: 
+created_at: 2026-12-24T03:50:02Z
+---
+
+# 待执行：DS-QA-342（test，角色 qa）
+
+完成后由**执行方会话自己**落盘 `sessions/qa/DONE_DS-QA-342.md`，front-matter **必含** `task_id` / `role: qa` / `stage: test`（**stage 必须写当前阶段实值，禁写 `done`**；`status: done` 是另一字段，另行写）。
+派单件 `pointer_path` 暂空（dispatch 待补，见告警）；角色自取时**不得猜路径**，按 §八 8.3 跳过该卡并报 PM 补派单。
+骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。
