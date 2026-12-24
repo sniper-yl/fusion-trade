@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# orchestrator/v1/config/cron_queue_monitor.sh.example —— 自流转值班员定时薄壳（DS-DEV-358 · 示例）
+#
+# 用途：说明如何每分钟跑一轮 `scripts/queue_monitor.py`（协议 §五「值班员每轮四件事」）。
+# 本文件是**说明性样例**，不是安装脚本：不含本机绝对路径、不含真实会话标识、
+#       不做 git 操作、不写 DONE、**不改现网 crontab**。真实部署由部署人在仓库外自建。
+#
+# 参考 crontab（部署人按需改成真实路径；本文件不安装任何 cron）：
+#   * * * * *  ${FUSION_ROOT}/orchestrator/v1/config/cron_queue_monitor.sh >> ${FUSION_ROOT}/orchestrator/v1/cron_queue_monitor.log 2>&1
+#
+# 前置环境（由 crontab 头部或 shell profile 注入，本文件不硬编码）：
+#   FUSION_ROOT  仓库根路径
+#   ZCODE_BIN    真实角色会话二进制（**缺则值班员报错退出，绝不静默降级到 fs_queue**）
+#   （可选）FT_ZCODE_ONESHOT_MODE  guarded（缺省）
+#   （可选）FT_QUEUE_ROLE_TIMEOUT_S 覆盖单角色会话超时（缺省 dev/qa/de 3600s、ar 1800s）
+
+set -u
+
+: "${FUSION_ROOT:?请设置 FUSION_ROOT 为仓库根路径}"
+: "${ZCODE_BIN:?请设置 ZCODE_BIN（角色会话二进制），禁止留空降级}"
+
+cd "${FUSION_ROOT}" || { echo "⛔ 无法进入 ${FUSION_ROOT}" >&2; exit 1; }
+
+# 一轮四件事：看待办起会话 / 看超时回盘 / 看 outbox 机械体检 / 提醒（不带单号）。
+# 监控自身不阻塞：起会话用 `setsid -f timeout <s> $ZCODE_BIN …` 后台拉起，不 wait。
+# --repo-root 供 dev/de 的 patch `git apply --check` 使用（缺省=仓库根）。
+python3 scripts/queue_monitor.py \
+  --repo-root "${FUSION_ROOT}" \
+  >> "${FUSION_ROOT}/orchestrator/v1/cron_queue_monitor.log" 2>&1
+
+# 退出码：0 = 一轮完成；2 = 环境缺失（如未设 ZCODE_BIN）。
+exit $?

@@ -1,0 +1,746 @@
+#!/usr/bin/env python3
+"""scripts/queue_ticket.py —— 自流转 · 目录待办盘「票」的生命周期（DS-DEV-358 / T1）
+
+上位协议（唯一判据源）：`虚拟团队/流转/协议-自流转目录待办盘-v1-PM.md`
+旁路 sidecar，**不推翻现有 orchestrator**。本文件只负责“票”本身：
+  init    建 _queue 六区目录（沙箱/彩排由 PM 建真目录，脚本不硬编码真路径）
+  issue   PM 发票：写 inbox/<tid>.<attempt>.md（票只做索引，不复制规则）
+  claim   角色领活：同盘 os.replace 天然只成功一次 + claimant + lease_until=now+2h
+  seal    盖章 fail-closed：机械检查通过才写 DONE（stage=票上 stage 实值，禁 done）
+  return  退回：attempt+1，票回 inbox
+  expire  过期回盘：租约过期移回 inbox（attempt 不变），连续 3 次 → bad/
+  status  看票（只读）
+
+设计要点（派单 §三）：
+  1. 领活是一次移动：os.replace(inbox/x → claimed/<role>/x)；抢不到打印“无任务，待命”退 0。
+  2. 租约 lease_until = 领取时刻 + 2h；过期由监控移回 inbox，连续 3 次 → bad/ 并报 PM。
+  3. 盖章 fail-closed：检查项 = 协议 §五 表按角色；任一不过 → 退出码非 0、不写 DONE、不删产物。
+  4. DONE 的 stage = 票上 stage 实值（禁 `done`），status: done。
+  6. 票字段：tid/role/stage/priority/attempt/pointer/created_at/created_by。
+
+共享层：本文件的路径/票读写/机械体检函数被 `scripts/queue_monitor.py` 复用
+（`from queue_ticket import ...`），避免两套口径。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+# 真目录：虚拟团队/流转/_queue（运行态，.gitignore 忽略）。沙箱可用 --queue-root 覆盖。
+DEFAULT_QUEUE_ROOT = REPO_ROOT / "虚拟团队" / "流转" / "_queue"
+
+ROLES = ("dev", "qa", "de", "ar")
+# 并发上限（派单 §二 T2：dev1/qa2/de1/ar1）
+ROLE_LIMITS = {"dev": 1, "qa": 2, "de": 1, "ar": 1}
+# 角色中文名（启动词/摘要用）
+ROLE_CN = {"dev": "开发", "qa": "测试质量", "de": "数据工程", "ar": "架构"}
+
+PRIORITY_RANK = {"P0": 0, "P1": 1, "P2": 2}
+PRIORITIES = ("P0", "P1", "P2")
+DEFAULT_PRIORITY = "P1"
+
+# 单号第二段 → 角色（role 由单号自动校验）
+SEG_ROLE = {"DEV": "dev", "QA": "qa", "DE": "de", "AR": "ar"}
+
+# 连续过期上限
+EXPIRE_LIMIT = 3
+# 默认租约 2h
+LEASE_HOURS = 2.0
+
+TZ = timezone(timedelta(hours=8))
+
+
+# --------------------------------------------------------------------------- #
+# 时间 / 单号 / 角色
+# --------------------------------------------------------------------------- #
+def now_iso() -> str:
+    return datetime.now(TZ).isoformat(timespec="seconds")
+
+
+def parse_iso(s: str | None) -> datetime | None:
+    if not s:
+        return None
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=TZ)
+    return dt
+
+
+def role_from_tid(tid: str) -> str:
+    """由单号第二段推导角色：DS-DEV-*→dev / DS-QA-*→qa / SL-DE-*→de …"""
+    parts = str(tid).split("-")
+    if len(parts) < 3:
+        raise ValueError(f"单号格式非法（需 <线>-<角色>-<号>）：{tid!r}")
+    seg = parts[1].upper()
+    if seg not in SEG_ROLE:
+        raise ValueError(f"单号第二段无法映射角色：{tid!r}（段={seg}）")
+    return SEG_ROLE[seg]
+
+
+# --------------------------------------------------------------------------- #
+# frontmatter（极简 YAML 子集：仅 key: value 标量，保序）
+# --------------------------------------------------------------------------- #
+def split_frontmatter(text: str):
+    """返回 (fm: dict[str,str], body: str)。无 frontmatter → ({}, text)。"""
+    if not text.startswith("---"):
+        return {}, text
+    lines = text.split("\n")
+    if lines[0].strip() != "---":
+        return {}, text
+    end = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            end = i
+            break
+    if end is None:
+        return {}, text
+    fm: dict[str, str] = {}
+    for raw in lines[1:end]:
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if ":" not in raw:
+            continue
+        k, v = raw.split(":", 1)
+        fm[k.strip()] = v.strip()
+    body = "\n".join(lines[end + 1:])
+    return fm, body
+
+
+def render_frontmatter(fm: dict[str, str], body: str) -> str:
+    out = ["---"]
+    for k, v in fm.items():
+        out.append(f"{k}: {v}")
+    out.append("---")
+    return "\n".join(out) + "\n" + body
+
+
+# --------------------------------------------------------------------------- #
+# 路径
+# --------------------------------------------------------------------------- #
+class Queue:
+    def __init__(self, root: Path):
+        self.root = Path(root)
+
+    @property
+    def inbox(self) -> Path:
+        return self.root / "inbox"
+
+    @property
+    def claimed(self) -> Path:
+        return self.root / "claimed"
+
+    @property
+    def outbox(self) -> Path:
+        return self.root / "outbox"
+
+    @property
+    def bad(self) -> Path:
+        return self.root / "bad"
+
+    @property
+    def pm_inbox(self) -> Path:
+        return self.root / "pm_inbox"
+
+    @property
+    def log(self) -> Path:
+        return self.root / "_log"
+
+    @property
+    def state(self) -> Path:
+        return self.root / "_state"
+
+    def claimed_role(self, role: str) -> Path:
+        return self.claimed / role
+
+    def dirs(self) -> list[Path]:
+        ds = [self.inbox, self.outbox, self.bad, self.pm_inbox, self.log, self.state]
+        ds += [self.claimed_role(r) for r in ROLES]
+        return ds
+
+
+def ticket_basename(tid: str, attempt: int) -> str:
+    return f"{tid}.{attempt}.md"
+
+
+def read_ticket(path: Path) -> dict:
+    text = Path(path).read_text(encoding="utf-8")
+    fm, body = split_frontmatter(text)
+    t = dict(fm)
+    t["_body"] = body
+    t["_path"] = str(path)
+    return t
+
+
+def write_ticket(path: Path, fm: dict[str, str], body: str) -> None:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(render_frontmatter(fm, body), encoding="utf-8")
+
+
+def iter_tickets(dirpath: Path) -> list[dict]:
+    out = []
+    if not Path(dirpath).is_dir():
+        return out
+    for p in sorted(Path(dirpath).glob("*.md")):
+        t = read_ticket(p)
+        t["_path"] = str(p)
+        out.append(t)
+    return out
+
+
+def find_claimed(queue: Queue, tid: str) -> list[dict]:
+    hits = []
+    for role in ROLES:
+        d = queue.claimed_role(role)
+        if d.is_dir():
+            for p in sorted(d.glob(f"{tid}.*.md")):
+                t = read_ticket(p)
+                t["_path"] = str(p)
+                hits.append(t)
+    return hits
+
+
+def log_line(queue: Queue, kind: str, **fields) -> None:
+    """值班员/工具流水：_log/<date>.jsonl，append 一行 JSON。"""
+    queue.log.mkdir(parents=True, exist_ok=True)
+    rec = {"ts": now_iso(), "kind": kind}
+    rec.update(fields)
+    path = queue.log / (datetime.now(TZ).strftime("%Y-%m-%d") + ".jsonl")
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+# --------------------------------------------------------------------------- #
+# 排序（priority 插队 + created_at FIFO + 防饿死 3 次）
+# --------------------------------------------------------------------------- #
+def effective_rank(ticket: dict) -> int:
+    """P0 插队；被饿死 starved>=3 的票按 P0 处理（防饿死）。"""
+    starved = int(ticket.get("starved", "0") or 0)
+    base = PRIORITY_RANK.get(ticket.get("priority", DEFAULT_PRIORITY), 1)
+    if starved >= 3:
+        return 0
+    return base
+
+
+def order_key(ticket: dict):
+    created = ticket.get("created_at", "")
+    return (effective_rank(ticket), created, ticket.get("tid", ""), int(ticket.get("attempt", "1") or 1))
+
+
+def ordered(tickets: list[dict]) -> list[dict]:
+    return sorted(tickets, key=order_key)
+
+
+# --------------------------------------------------------------------------- #
+# 机械体检（协议 §五 表按角色；seal 与 monitor 复用同一实现）
+# --------------------------------------------------------------------------- #
+# 主交付件文件名前缀（按角色）
+DOC_GLOB = {
+    "dev": "交付-{tid}-*.md",
+    "qa": "复核报告-{tid}-*.md",
+    "ar": "裁定-{tid}-*.md",
+    "de": "交付-{tid}-*.md",
+}
+DOC_PREFIX = {
+    "dev": "# 交付：",
+    "qa": "# 复核报告：",
+    "ar": "# 裁定：",
+    "de": "# 交付：",
+}
+PATCH_ROLES = ("dev", "de")
+THREE_ANSWERS = ("数据口径声明", "指标来源声明", "未成交·未执行记录声明")
+MATRIX_HEADER = ("E 项", "命令", "输出摘要", "产物路径", "mtime", "size", "MD5")
+
+
+def _find_main_doc(outbox_dir: Path, role: str, tid: str) -> Path | None:
+    pat = DOC_GLOB.get(role, "交付-{tid}-*.md").format(tid=tid)
+    cands = sorted(outbox_dir.glob(pat))
+    # 排除 patch / 回执
+    cands = [p for p in cands if not p.name.startswith("patch-") and not p.name.startswith("DONE_")]
+    return cands[0] if cands else None
+
+
+def _first_nonempty_line(text: str) -> str:
+    for ln in text.split("\n"):
+        if ln.strip():
+            return ln.rstrip("\r")
+    return ""
+
+
+def _count_patch_lines(patch: Path) -> tuple[int, int]:
+    add = rem = 0
+    for ln in patch.read_text(encoding="utf-8", errors="replace").split("\n"):
+        if ln.startswith("+++") or ln.startswith("---"):
+            continue
+        if ln.startswith("+"):
+            add += 1
+        elif ln.startswith("-"):
+            rem += 1
+    return add, rem
+
+
+def _check_matrix(text: str) -> tuple[bool, str]:
+    """Evidence Matrix 七列表头在位 + E1..E5 行在位。"""
+    lines = text.split("\n")
+    start = None
+    for i, ln in enumerate(lines):
+        if "Evidence Matrix" in ln:
+            start = i
+            break
+    if start is None:
+        return False, "无 '## Evidence Matrix' 段"
+    # 找紧随其后的表头 + 分隔行
+    header_idx = None
+    for j in range(start, min(start + 8, len(lines))):
+        if lines[j].strip().startswith("|"):
+            header_idx = j
+            break
+    if header_idx is None:
+        return False, "Evidence Matrix 后无表格"
+    cols = [c.strip() for c in lines[header_idx].strip().strip("|").split("|")]
+    if len(cols) != 7:
+        return False, f"表头列数={len(cols)}（需 7）"
+    missing = [h for h in MATRIX_HEADER if h not in cols]
+    if missing:
+        return False, f"表头缺列：{missing}"
+    # E1..E5 行（行首形如 `| E1 |`）
+    body = "\n".join(lines[header_idx:])
+    miss_rows = [f"E{k}" for k in range(1, 6)
+                 if not re.search(rf"^\|\s*E{k}\s*\|", body, re.M)]
+    if miss_rows:
+        return False, f"矩阵缺行：{miss_rows}"
+    return True, "七列 + E1–E5 在位"
+
+
+def _check_patch(outbox_dir: Path, tid: str, role: str,
+                 repo_root: Path | None, baseline: str | None) -> tuple[bool, str]:
+    if role not in PATCH_ROLES:
+        return True, f"N/A（{role} 无 patch 要求）"
+    patches = sorted(outbox_dir.glob(f"patch-{tid}-*.patch"))
+    if not patches:
+        return False, "缺 patch-<单号>-*.patch"
+    patch = patches[0]
+    if repo_root is None:
+        return False, "未给 --repo-root，无法校验 patch"
+    repo = Path(repo_root)
+    if not (repo / ".git").exists():
+        return False, f"repo-root 非 git 仓库：{repo}"
+    # 基线校验：HEAD 前缀匹配（提醒口径漂移，不阻断 --check 本身）
+    head_note = ""
+    try:
+        head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                              capture_output=True, text=True, timeout=30).stdout.strip()
+        if baseline and not head.startswith(baseline):
+            head_note = f"（警告：HEAD={head[:12]} ≠ 基线 {baseline[:12]}）"
+    except Exception as e:  # noqa: BLE001
+        head_note = f"（警告：rev-parse 失败 {e}）"
+    proc = subprocess.run(["git", "-C", str(repo), "apply", "--check", "--whitespace=nowarn", str(patch)],
+                          capture_output=True, text=True, timeout=60)
+    if proc.returncode != 0:
+        return False, f"git apply --check rc={proc.returncode}：{proc.stderr.strip()[:200]}"
+    return True, f"git apply --check rc=0{head_note}（{patch.name}）"
+
+
+def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool) -> tuple[bool, str, dict]:
+    """> 回执 stage == 票上阶段、status: done。返回 (ok, detail, receipt_fm)。"""
+    done = outbox_dir / f"DONE_{tid}.md"
+    if not done.exists():
+        if require:
+            return False, "缺 DONE_<单号>.md", {}
+        return True, "回执由 seal 本步生成（现无既有回执）", {}
+    fm, _ = split_frontmatter(done.read_text(encoding="utf-8"))
+    if fm.get("stage") == "done":
+        return False, "既有回执 stage 写成 done（禁）", fm
+    if fm.get("stage") != stage:
+        return False, f"既有回执 stage={fm.get('stage')!r} ≠ 票上 {stage!r}", fm
+    if fm.get("status") != "done":
+        return False, f"既有回执 status={fm.get('status')!r}（需 done）", fm
+    return True, f"stage={stage} / status=done", fm
+
+
+def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: str,
+                   repo_root: Path | None = None, baseline: str | None = None,
+                   require_receipt: bool = True) -> list[dict]:
+    """跑协议 §五 机械体检，返回逐项结果 [{item, ok, detail}]。
+
+    seal:     require_receipt=False（本条回执由本步生成，但既有回执若有须合法）
+    monitor:  require_receipt=True （只处理已盖章的 outbox）
+    """
+    q = Queue(queue_root)
+    outbox_dir = q.outbox / f"{tid}.{attempt}"
+    results: list[dict] = []
+
+    def add(item, ok, detail):
+        results.append({"item": item, "ok": bool(ok), "detail": detail})
+
+    if not outbox_dir.is_dir():
+        add("交付目录存在", False, f"缺 {outbox_dir}")
+        return results
+    add("交付目录存在", True, str(outbox_dir))
+
+    # 1 交付文件存在 & >200B
+    doc = _find_main_doc(outbox_dir, role, tid)
+    if doc is None:
+        add("交付文件存在>200B", False, "缺交付主文件")
+        add("首行前缀", False, "无交付文件")
+        text = ""
+    else:
+        size = doc.stat().st_size
+        add("交付文件存在>200B", size > 200, f"{doc.name} {size}B")
+        text = doc.read_text(encoding="utf-8", errors="replace")
+        # 2 首行前缀
+        first = _first_nonempty_line(text)
+        pref = DOC_PREFIX.get(role, "# 交付：")
+        add("首行前缀", first.startswith(pref), f"首行={first[:40]!r}（需 {pref!r}）")
+
+    # 3 Evidence Matrix 七列 + E1–E5
+    ok_m, det_m = _check_matrix(text)
+    add("Evidence Matrix 七列(E1–E5)", ok_m, det_m)
+
+    # 4 三必答声明三字段
+    miss = [x for x in THREE_ANSWERS if x not in text]
+    add("三必答声明三字段", not miss, "齐" if not miss else f"缺：{miss}")
+
+    # 5 patch 可应用（dev/de）
+    ok_p, det_p = _check_patch(outbox_dir, tid, role, repo_root, baseline)
+    add("patch 可应用（基线 --check）", ok_p, det_p)
+
+    # 6 回执 stage/status
+    ok_r, det_r, _ = _check_receipt(outbox_dir, tid, stage, require_receipt)
+    add("回执 stage/status", ok_r, det_r)
+
+    return results
+
+
+# --------------------------------------------------------------------------- #
+# 命令实现
+# --------------------------------------------------------------------------- #
+def cmd_init(args) -> int:
+    q = Queue(Path(args.queue_root))
+    created = []
+    for d in q.dirs():
+        if not d.exists():
+            d.mkdir(parents=True, exist_ok=True)
+            created.append(str(d))
+    print(f"[init] queue_root={q.root}")
+    print(f"[init] 新建 {len(created)} 个目录（已存在则跳过）")
+    for d in q.dirs():
+        print(f"  - {d}")
+    return 0
+
+
+def cmd_issue(args) -> int:
+    q = Queue(Path(args.queue_root))
+    try:
+        role = role_from_tid(args.tid)
+    except ValueError as e:
+        print(f"[issue] 失败：{e}", file=sys.stderr)
+        return 2
+    if args.role and args.role != role:
+        print(f"[issue] 失败：--role={args.role} 与单号推导 {role} 不一致", file=sys.stderr)
+        return 2
+    stage = args.stage
+    if stage == "done":
+        print("[issue] 失败：stage 禁写 done", file=sys.stderr)
+        return 2
+    priority = args.priority
+    if priority not in PRIORITIES:
+        print(f"[issue] 失败：priority={priority} 不在 {PRIORITIES}", file=sys.stderr)
+        return 2
+    attempt = int(args.attempt)
+    dst = q.inbox / ticket_basename(args.tid, attempt)
+    if dst.exists():
+        print(f"[issue] 失败：票已存在 {dst}（不覆盖）", file=sys.stderr)
+        return 2
+    q.inbox.mkdir(parents=True, exist_ok=True)
+    fm = {
+        "tid": args.tid,
+        "role": role,
+        "stage": stage,
+        "priority": priority,
+        "attempt": str(attempt),
+        "pointer": args.pointer,
+        "created_at": now_iso(),
+        "created_by": args.by,
+        "starved": "0",
+    }
+    one_line = args.title or f"见 {args.pointer}"
+    body = (
+        f"# 待办：{args.tid}（{role}，第 {attempt} 次）\n\n"
+        f"> 一句话：{one_line}\n"
+        f"> 判据与交付契约：见 `{args.pointer}`（票只做索引，不复制规则）\n"
+    )
+    write_ticket(dst, fm, body)
+    log_line(q, "issue", tid=args.tid, role=role, attempt=attempt, priority=priority, path=str(dst))
+    print(f"[issue] 发票 {dst}")
+    print(f"[issue] role={role} stage={stage} priority={priority} attempt={attempt}")
+    return 0
+
+
+def cmd_claim(args) -> int:
+    q = Queue(Path(args.queue_root))
+    role = args.role
+    if role not in ROLES:
+        print(f"[claim] 失败：role={role} 不在 {ROLES}", file=sys.stderr)
+        return 2
+    tickets = [t for t in iter_tickets(q.inbox) if t.get("role") == role]
+    ordered_t = ordered(tickets)
+    claimant = args.claimant or os.environ.get("FT_SESSION_ID") or f"pid-{os.getpid()}"
+    for t in ordered_t:
+        src = Path(t["_path"])
+        dst = q.claimed_role(role) / src.name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.replace(src, dst)  # 同盘移动：抢到的那个进程成功，其余抛 FileNotFoundError
+        except (FileNotFoundError, OSError):
+            continue  # 被别的会话抢走，看下一张
+        # 抢到后写入 claimant / lease_until
+        fm, body = split_frontmatter(dst.read_text(encoding="utf-8"))
+        lease_until = (datetime.now(TZ) + timedelta(hours=args.lease_hours)).isoformat(timespec="seconds")
+        fm["claimant"] = claimant
+        fm["claimed_at"] = now_iso()
+        fm["lease_until"] = lease_until
+        write_ticket(dst, fm, body)
+        log_line(q, "claim", tid=t.get("tid"), role=role, attempt=t.get("attempt"),
+                 claimant=claimant, lease_until=lease_until, path=str(dst))
+        if args.json:
+            print(json.dumps({"status": "claimed", "tid": t.get("tid"), "role": role,
+                              "attempt": int(t.get("attempt", "1") or 1),
+                              "path": str(dst), "lease_until": lease_until,
+                              "stage": fm.get("stage"), "pointer": fm.get("pointer")},
+                             ensure_ascii=False))
+        else:
+            print(f"[claim] 领到 {t.get('tid')}（{role}，第 {t.get('attempt')} 次）")
+            print(f"[claim] 已移到 {dst}")
+            print(f"[claim] claimant={claimant} lease_until={lease_until}")
+            print("-" * 60)
+            print(body.rstrip())
+            print("-" * 60)
+        return 0
+    # 无票
+    if args.json:
+        print(json.dumps({"status": "idle", "role": role, "msg": "无任务，待命"}, ensure_ascii=False))
+    else:
+        print("无任务，待命")
+    return 0
+
+
+def cmd_seal(args) -> int:
+    q = Queue(Path(args.queue_root))
+    hits = find_claimed(q, args.tid)
+    if not hits:
+        # 也可能是 seal 前已被 monitor 处理/票不在 claimed：报错
+        print(f"[seal] 失败：claimed/ 下找不到 {args.tid}", file=sys.stderr)
+        return 2
+    if len(hits) > 1:
+        print(f"[seal] 失败：claimed/ 下 {args.tid} 有多张（{len(hits)}）", file=sys.stderr)
+        return 2
+    t = hits[0]
+    role = t.get("role")
+    stage = t.get("stage")
+    attempt = int(t.get("attempt", "1") or 1)
+    if args.role and args.role != role:
+        print(f"[seal] 失败：--role={args.role} 与票上 {role} 不一致", file=sys.stderr)
+        return 2
+    if stage == "done" or (args.stage and args.stage == "done"):
+        print("[seal] 失败：stage 禁写 done（fail-closed）", file=sys.stderr)
+        return 1
+    if args.stage and args.stage != stage:
+        print(f"[seal] 失败：--stage={args.stage} ≠ 票上 stage={stage}", file=sys.stderr)
+        return 1
+
+    repo_root = Path(args.repo_root) if args.repo_root else None
+    results = check_delivery(q.root, args.tid, role, attempt, stage,
+                             repo_root=repo_root, baseline=args.baseline,
+                             require_receipt=False)
+    print(f"[seal] 机械体检（{role} / {args.tid} / 第 {attempt} 次 / stage={stage}）")
+    all_ok = True
+    for r in results:
+        mark = "✅" if r["ok"] else "❌"
+        print(f"  {mark} {r['item']}：{r['detail']}")
+        if not r["ok"]:
+            all_ok = False
+    if not all_ok:
+        print("[seal] 失败：检查未过 → 不写 DONE、不删产物（fail-closed）", file=sys.stderr)
+        log_line(q, "seal_fail", tid=args.tid, role=role, attempt=attempt,
+                 failed=[r["item"] for r in results if not r["ok"]])
+        return 1
+
+    # 通过 → 写 DONE（stage=票上实值，status: done）
+    outbox_dir = q.outbox / f"{args.tid}.{attempt}"
+    done = outbox_dir / f"DONE_{args.tid}.md"
+    fm = {
+        "task_id": args.tid,
+        "tid": args.tid,
+        "role": role,
+        "stage": stage,
+        "attempt": str(attempt),
+        "status": "done",
+        "created_at": now_iso(),
+        "done_at": now_iso(),
+    }
+    body = f"# DONE · {args.tid} · 第 {attempt} 次\n\n> 机械体检通过，盖章。stage={stage} status=done\n"
+    write_ticket(done, fm, body)
+    log_line(q, "seal", tid=args.tid, role=role, attempt=attempt, stage=stage, done=str(done))
+    print(f"[seal] 通过 → 写 {done}（stage={stage} / status=done）")
+    return 0
+
+
+def cmd_return(args) -> int:
+    q = Queue(Path(args.queue_root))
+    hits = find_claimed(q, args.tid)
+    if not hits:
+        print(f"[return] 失败：claimed/ 下找不到 {args.tid}", file=sys.stderr)
+        return 2
+    if len(hits) > 1:
+        print(f"[return] 失败：claimed/ 下 {args.tid} 有多张（{len(hits)}）", file=sys.stderr)
+        return 2
+    t = hits[0]
+    src = Path(t["_path"])
+    role = t.get("role")
+    old_attempt = int(t.get("attempt", "1") or 1)
+    new_attempt = old_attempt + 1
+    fm, body = split_frontmatter(src.read_text(encoding="utf-8"))
+    fm["attempt"] = str(new_attempt)
+    fm.pop("claimant", None)
+    fm.pop("lease_until", None)
+    fm.pop("claimed_at", None)
+    fm["returned_at"] = now_iso()
+    fm["return_reason"] = args.reason or "退回"
+    fm["created_at"] = fm.get("created_at", now_iso())  # 保留原排队时间（FIFO 不因退回重置）
+    body = (
+        f"# 待办：{args.tid}（{role}，第 {new_attempt} 次）\n\n"
+        f"> 退回原因：{args.reason or '退回'}\n"
+        f"> 判据与交付契约：见 `{fm.get('pointer', '')}`（票只做索引，不复制规则）\n"
+    )
+    dst = q.inbox / ticket_basename(args.tid, new_attempt)
+    write_ticket(dst, fm, body)
+    src.unlink()
+    log_line(q, "return", tid=args.tid, role=role, old_attempt=old_attempt,
+             new_attempt=new_attempt, reason=fm["return_reason"], path=str(dst))
+    print(f"[return] {args.tid} 第 {old_attempt} 次退回 → inbox/{dst.name}（attempt={new_attempt}）")
+    return 0
+
+
+def cmd_expire(args) -> int:
+    """租约过期回盘：claimed 中 lease_until < now → inbox（attempt 不变）；
+    连续 3 次 → bad/ 并报 PM。供监控调用（单票）。"""
+    q = Queue(Path(args.queue_root))
+    hits = find_claimed(q, args.tid)
+    if not hits:
+        print(f"[expire] 无在领票 {args.tid}")
+        return 0
+    t = hits[0]
+    src = Path(t["_path"])
+    role = t.get("role")
+    fm, body = split_frontmatter(src.read_text(encoding="utf-8"))
+    cnt = int(fm.get("lease_expired_count", "0") or 0) + 1
+    fm["lease_expired_count"] = str(cnt)
+    fm.pop("claimant", None)
+    fm.pop("lease_until", None)
+    fm.pop("claimed_at", None)
+    log_line(q, "lease_expired", tid=args.tid, role=role, attempt=t.get("attempt"), count=cnt)
+    if cnt >= EXPIRE_LIMIT:
+        q.bad.mkdir(parents=True, exist_ok=True)
+        dst = q.bad / src.name
+        write_ticket(dst, fm, body + f"\n> 连续 {cnt} 次租约过期 → 退 bad，报 PM\n")
+        src.unlink()
+        log_line(q, "report_pm", tid=args.tid, reason=f"连续 {cnt} 次租约过期")
+        print(f"[expire] {args.tid} 连续 {cnt} 次过期 → bad/{dst.name}（报 PM）")
+        return 0
+    q.inbox.mkdir(parents=True, exist_ok=True)
+    dst = q.inbox / src.name  # attempt 不变
+    write_ticket(dst, fm, body)
+    src.unlink()
+    print(f"[expire] {args.tid} 第 {cnt} 次过期 → inbox/{dst.name}")
+    return 0
+
+
+def cmd_status(args) -> int:
+    q = Queue(Path(args.queue_root))
+    print(f"[status] queue_root={q.root}  exists={q.root.is_dir()}")
+    for label, d in (("inbox", q.inbox), ("outbox", q.outbox), ("bad", q.bad), ("pm_inbox", q.pm_inbox)):
+        tl = iter_tickets(d)
+        print(f"  {label}: {len(tl)}")
+        for t in tl:
+            print(f"    - {Path(t['_path']).name}  role={t.get('role')} prio={t.get('priority')} "
+                  f"att={t.get('attempt')} stage={t.get('stage')}")
+    for role in ROLES:
+        tl = iter_tickets(q.claimed_role(role))
+        print(f"  claimed/{role}: {len(tl)}")
+        for t in tl:
+            print(f"    - {Path(t['_path']).name} lease_until={t.get('lease_until')}")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="自流转 · 目录待办盘「票」生命周期（DS-DEV-358 T1）")
+    p.add_argument("--queue-root", default=str(DEFAULT_QUEUE_ROOT),
+                   help="联盘根目录（缺省=虚拟团队/流转/_queue；沙箱用 /tmp/...）")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sp = sub.add_parser("init", help="建 _queue 六区目录")
+    sp.set_defaults(func=cmd_init)
+
+    sp = sub.add_parser("issue", help="PM 发票")
+    sp.add_argument("--tid", required=True)
+    sp.add_argument("--stage", required=True)
+    sp.add_argument("--priority", default=DEFAULT_PRIORITY)
+    sp.add_argument("--pointer", required=True)
+    sp.add_argument("--role", default=None)
+    sp.add_argument("--attempt", default="1")
+    sp.add_argument("--by", default="PM")
+    sp.add_argument("--title", default=None)
+    sp.set_defaults(func=cmd_issue)
+
+    sp = sub.add_parser("claim", help="角色领活（移动 + 租约）")
+    sp.add_argument("--role", required=True)
+    sp.add_argument("--claimant", default=None)
+    sp.add_argument("--lease-hours", type=float, default=LEASE_HOURS)
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_claim)
+
+    sp = sub.add_parser("seal", help="盖章（fail-closed 机械体检）")
+    sp.add_argument("--tid", required=True)
+    sp.add_argument("--role", default=None)
+    sp.add_argument("--stage", default=None)
+    sp.add_argument("--repo-root", default=None)
+    sp.add_argument("--baseline", default=None)
+    sp.set_defaults(func=cmd_seal)
+
+    sp = sub.add_parser("return", help="退回（attempt+1）")
+    sp.add_argument("--tid", required=True)
+    sp.add_argument("--reason", default=None)
+    sp.set_defaults(func=cmd_return)
+
+    sp = sub.add_parser("expire", help="租约过期回盘（单票；连续 3 次 → bad）")
+    sp.add_argument("--tid", required=True)
+    sp.set_defaults(func=cmd_expire)
+
+    sp = sub.add_parser("status", help="看票（只读）")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_status)
+
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    # 子命令需要 queue_root（顶层参数）
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

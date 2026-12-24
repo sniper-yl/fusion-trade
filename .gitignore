@@ -52,3 +52,7 @@ orchestrator/v1/state/state_views.md
 orchestrator/v1/state/oneshot/
 虚拟团队/流转/*.mtime_log
 *.log.[0-9]
+
+# ===== 自流转·目录待办盘运行态（DS-DEV-358 · 协议 v1 §一）=====
+# 票 / 领活 / 收件是运行态，不入版本库；outbox 交付件最终仍由 PM 点名 add 入库
+虚拟团队/流转/_queue/
