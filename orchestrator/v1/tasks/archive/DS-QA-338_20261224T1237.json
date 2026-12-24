@@ -1,0 +1,47 @@
+{
+  "task_id": "DS-QA-338",
+  "index_row": 692,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-AR-075 任务单自动流转 9 项架构裁定（纯文档一致性）",
+  "state": "dev",
+  "created_at": "2026-12-22T23:07:06Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T23:07:06Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T23:09:54Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-23T01:15:04Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-24T04:09:54Z",
+      "who": "pm",
+      "reason": "PM-1588 补走五步以收口已结案单（R11 PASS_WITH_CAVEAT 已于 PM-1555 接受）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-24T04:35:03Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 QA-342 · 2026-12-23 · DS-QA-338 R11 独立复核 DS-AR-075（任务单自动流转架构裁定 9 项，）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797980994.4299376
+  },
+  "pm_step": null
+}
