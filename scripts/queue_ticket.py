@@ -197,6 +197,24 @@ def iter_tickets(dirpath: Path) -> list[dict]:
     return out
 
 
+def _check_lease(lease_raw: str | None) -> tuple[str, int]:
+    """M5/K-2 租约状态判定。返回 (state, 剩余秒数)。
+
+    state ∈ {"active"（未到期）, "expired"（已到期）, "unknown"（缺失/坏值）}。
+    缺失/坏值一律归入 unknown → 调用方按原行为回盘并留痕，不静默。
+    """
+    if not lease_raw:
+        return "unknown", 0
+    try:
+        deadline = datetime.fromisoformat(str(lease_raw).strip())
+    except (ValueError, TypeError):
+        return "unknown", 0
+    if deadline.tzinfo is None:                      # 裸时间按本地时区处理
+        deadline = deadline.replace(tzinfo=TZ)
+    remain = int((deadline - datetime.now(TZ)).total_seconds())
+    return ("active" if remain > 0 else "expired"), remain
+
+
 def find_claimed(queue: Queue, tid: str) -> list[dict]:
     hits = []
     for role in ROLES:
@@ -367,6 +385,41 @@ def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool) -> tup
     return True, f"stage={stage} / status=done", fm
 
 
+def _forbidden_domain_refs(paths: list[Path]) -> list[str]:
+    """K-1（DS-DEV-359 M4）：禁改路径 grep——交付/补丁正文出现禁改域引用即列命中。
+
+    命中判据（逐文件全文 grep，仅「文本出现」，不判断是否实际改动；fail-safe 宽口）：
+      1) `data/` ——任何写/删/拷贝 data 域的路径引用（`data/fusiontrader.db` 等）；
+      2) `SL-*` 策略线单号 token（SL-AR-032 / SL-DEV-061 形）；
+      3) 纲领正文路径（`虚拟团队/纲领/` 下 *.md，即 00–08 各份）。
+    返回命中描述列表（每项 `文件: 原因`），空列表 = 通过。
+    说明：本项是「机械 grep」而非「diff 判归属」——归属裁决（⑥-A）另归 PM，
+    此处只拦「交付件/patch 正文里带着禁改域」这一可机械复现的事实。
+    """
+    import re
+    pats = (
+        re.compile(r"data/[\w.*-]+"),          # data/ 任意路径引用
+        re.compile(r"\bSL-[A-Z]{1,4}-\d+\b"),  # 策略线单号 token
+        re.compile(r"虚拟团队/纲领/[\w.\-]+\.md"),
+    )
+    hits: list[str] = []
+    for p in paths:
+        try:
+            text = p.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        for i, pat in enumerate(pats):
+            m = pat.search(text)
+            if m:
+                reason = (
+                    "data/ 路径引用" if i == 0
+                    else "SL-* 策略线单号" if i == 1
+                    else "纲领正文路径"
+                )
+                hits.append(f"{p.name}: {reason} @ {m.group(0)!r}")
+    return hits
+
+
 def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: str,
                    repo_root: Path | None = None, baseline: str | None = None,
                    require_receipt: bool = True) -> list[dict]:
@@ -417,6 +470,14 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
     # 6 回执 stage/status
     ok_r, det_r, _ = _check_receipt(outbox_dir, tid, stage, require_receipt)
     add("回执 stage/status", ok_r, det_r)
+
+    # 7 K-1 禁改路径 grep（DS-DEV-359 M4）：交付件/补丁正文不得含
+    #    data/ 路径、SL-* 策略线单号、纲领正文路径——命中即该项 fail。
+    #    对既有单（基线已含此类引用）由 PM 在归属裁决时另判，不在此处静默放行：
+    #    此处只对**本次 outbox 交付件目录**内文件 grep（outbox_dir 全量）。
+    forbid_hits = _forbidden_domain_refs(list(outbox_dir.iterdir()) if outbox_dir.is_dir() else [])
+    add("禁改路径 grep（K-1）", not forbid_hits,
+        "零命中" if not forbid_hits else "命中：" + "；".join(forbid_hits[:5]))
 
     return results
 
@@ -633,7 +694,13 @@ def cmd_return(args) -> int:
 
 def cmd_expire(args) -> int:
     """租约过期回盘：claimed 中 lease_until < now → inbox（attempt 不变）；
-    连续 3 次 → bad/ 并报 PM。供监控调用（单票）。"""
+    连续 3 次 → bad/ 并报 PM。供监控调用（单票）。
+
+    M5/K-2（DS-DEV-360）：先读票头 `lease_until`——
+      - 未到期 → **拒绝**（打印剩余时长，exit≠0，**不动票**）；
+      - 到期 / 缺失 / 坏值 → 按原行为回盘（缺失/坏值留痕 `lease_unknown`，不静默）；
+      - `--force` → PM 手工强回盘（留痕 `force_expire`）。
+    """
     q = Queue(Path(args.queue_root))
     hits = find_claimed(q, args.tid)
     if not hits:
@@ -643,6 +710,25 @@ def cmd_expire(args) -> int:
     src = Path(t["_path"])
     role = t.get("role")
     fm, body = split_frontmatter(src.read_text(encoding="utf-8"))
+
+    # M5/K-2：租约校验（未到期拒绝；坏值留痕；--force 强回盘）
+    force = bool(getattr(args, "force", False))
+    lease_raw = fm.get("lease_until")
+    lease_state, remain_sec = _check_lease(lease_raw)
+    if lease_state == "active" and not force:
+        print(f"[expire] 拒绝：{args.tid} 租约未到期（lease_until={lease_raw}，"
+              f"剩余 {remain_sec // 60} 分 {remain_sec % 60} 秒）；"
+              f"如需强回盘加 --force")
+        return 1
+    if force and lease_state == "active":
+        log_line(q, "force_expire", tid=args.tid, role=role,
+                 reason="PM 手工强回盘（lease 未到期）", lease_until=lease_raw)
+        print(f"[expire] --force：{args.tid} 租约未到期仍强回盘（留痕 force_expire）")
+    elif lease_state == "unknown":
+        log_line(q, "lease_unknown", tid=args.tid, role=role,
+                 reason=f"lease_until 缺失或坏值({lease_raw!r})，按原行为回盘")
+        print(f"[expire] 注意：{args.tid} lease_until 缺失/坏值({lease_raw!r}) → 按原行为回盘（留痕 lease_unknown）")
+
     cnt = int(fm.get("lease_expired_count", "0") or 0) + 1
     fm["lease_expired_count"] = str(cnt)
     fm.pop("claimant", None)
@@ -727,6 +813,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("expire", help="租约过期回盘（单票；连续 3 次 → bad）")
     sp.add_argument("--tid", required=True)
+    sp.add_argument("--force", action="store_true",
+                    help="M5/K-2：PM 手工强回盘（租约未到期也回盘，留痕 force_expire）")
     sp.set_defaults(func=cmd_expire)
 
     sp = sub.add_parser("status", help="看票（只读）")

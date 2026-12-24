@@ -231,6 +231,56 @@ def _log_no_receipt(tid: str, stage: str, art: Path, pending_epoch) -> None:
         pass
 
 
+def stage_carryover(task: dict, done: Path, fm_stage: str | None,
+                    stage: str) -> tuple[bool, str]:
+    """M3/C-11（DS-DEV-359 方案②）：fm.stage ≠ 卡当前阶段时，判能否按「曾处阶段」沿用收取。
+
+    返回 (ok, note)。收取条件（全过才放行；任一不满足即维持原 `stage_mismatch:` 拒收，
+    失败安全）：
+      a) fm.stage ∈ 本卡**曾入**阶段——即 `task["pending_at"]` 登记键（cmd_create/
+         move_task 按阶段记入局时刻，即「曾处」实证；从未入局 → 拒）；
+      b) fm.stage 在 STATE_ORDER 上不晚于当前阶段（未来阶段提前 DONE → 拒）；
+      c) 两阶段期望收取角色一致（expected_role——跨角色阶段不得互收：test 的 qa 回执
+         永远不能被当 pm-review 回执收走）；
+      d) DONE mtime ≥ 该阶段入局时刻（打回重入后沿用上一轮旧回执 → 拒）。
+
+    选型理由（二选一，交付 §三 同文）：方案①「建卡即落执行态」把 check 受理态并进
+    dev，动的是「状态目录=状态」这一 advance/hold/索引对账的基准，牵一发动全身且
+    历史卡不可追改；方案②只改收取侧一个纯函数+一处收口，判据全部来自卡上既有登记，
+    失败安全、成功可留痕（stage_carryover 经既有 warnings→alarm 通道可见），故选②。
+    """
+    if not fm_stage or fm_stage == stage:
+        return False, ""
+    pend = task.get("pending_at") or {}
+    if not isinstance(pend, dict) or fm_stage not in pend:
+        return False, ""
+    # C-11：链序唯一源 = state_map.SKELETON_STATES（= orchestrator.STATE_ORDER）
+    # 修复：旧实现引用不存在的 sm.STATE_ORDER → 运行时 AttributeError。
+    try:
+        order = sm.SKELETON_STATES
+        if order.index(fm_stage) > order.index(stage):
+            return False, ""
+    except (ValueError, AttributeError):
+        pass
+    if expected_role(task, fm_stage) != expected_role(task, stage):
+        return False, ""
+    try:
+        arrival = float(pend[fm_stage])
+    except (TypeError, ValueError):
+        return False, ""
+    try:
+        mtime = done.stat().st_mtime
+    except OSError:
+        return False, ""
+    if mtime < arrival:
+        return False, ""
+    note = (f"stage_carryover: fm.stage={fm_stage!r} ∈ 本卡曾处阶段（入局 "
+            f"{datetime.fromtimestamp(arrival, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"
+            f"，DONE mtime 时序相符，期望角色 {expected_role(task, fm_stage)} 不变）"
+            f"→ 卡现处 {stage!r} 仍收取（DS-DEV-359 M3/C-11 方案②）")
+    return True, note
+
+
 def collect(task: dict) -> tuple[str, dict]:
     """收取一张 DONE：none | rejected | accepted。绝不写 DONE 内容。"""
     stage = task["state"]
@@ -247,6 +297,16 @@ def collect(task: dict) -> tuple[str, dict]:
     pending_epoch = (task.get("pending_at") or {}).get(stage)
     ok, reasons, meta = validate(task, done, stage, pending_epoch)
     meta.setdefault("warnings", []).extend(drifts)
+    # M3/C-11（DS-DEV-359 方案②）：stage_mismatch 且 fm.stage 为本卡曾处阶段（判据见
+    # stage_carryover）→ 沿用收取并记 `stage_carryover` 告警；其余拒收原因不受影响。
+    if not ok:
+        co_ok, co_note = stage_carryover(task, done, (meta.get("fm") or {}).get("stage"),
+                                         stage)
+        if co_ok:
+            reasons = [r for r in reasons if not r.startswith("stage_mismatch:")]
+            ok = all(r.startswith("naming_drift:") for r in reasons)
+            if ok:
+                meta["warnings"].append(co_note)
     if not ok:
         dst = _move_keep(done, TASKS / "rejected")
         rec = {"at": now_iso(), "task": task["task_id"], "stage": stage,

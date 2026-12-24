@@ -140,9 +140,50 @@ def _ls_files_untracked() -> list[str]:
     out = _git("ls-files", "--others", "--exclude-standard", check=False).stdout
     return [ln.strip() for ln in out.splitlines() if ln.strip()]
 
-def _find_deliverable(task_id: str) -> Path | None:
-    hits = sorted(DELIV_DIR.glob(f"交付-{task_id}-*.md"))
-    return hits[0] if hits else None
+def _accept_prefixes(role: str | None) -> tuple[str, ...]:
+    """C-13（DS-DEV-360）：与 `orchestrator.accept_prefixes` 同一份单一源。
+
+    找不到该模块时退回本地默认（仅 `交付-`），保持脚本可独立运行。
+    """
+    try:
+        sys.path.insert(0, str(REPO / "orchestrator" / "v1"))
+        import orchestrator  # type: ignore
+        return orchestrator.accept_prefixes(role)
+    except Exception:
+        return ("交付-",)
+
+
+def _task_role(task_id: str) -> str | None:
+    """从卡片 role 字段解析角色段（DE/DEV/QA/AR），取不到则 None。"""
+    for state in ("inbox", "check", "dev", "pm-review", "test", "test-review",
+                  "done", "rejected", "archive"):
+        p = REPO / "orchestrator" / "v1" / "tasks" / state / f"{task_id}.json"
+        if not p.is_file():
+            continue
+        try:
+            import json
+            role = str(json.loads(p.read_text(encoding="utf-8")).get("role") or "").upper()
+            if role.startswith("DEV"):
+                return "DEV"
+            if role.startswith("DE"):
+                return "DE"
+            if role.startswith("QA"):
+                return "QA"
+            if role.startswith("AR"):
+                return "AR"
+        except (OSError, ValueError):
+            return None
+    return None
+
+
+def _find_deliverable(task_id: str, role: str | None = None) -> Path | None:
+    """C-13：按 `accept_prefixes(role)` 找交付件（QA 卡认 `复核报告-*`）。"""
+    prefixes = _accept_prefixes(role)
+    for prefix in prefixes:                       # 顺序即优先级（复核报告优先）
+        hits = sorted(DELIV_DIR.glob(f"{prefix}{task_id}-*.md"))
+        if hits:
+            return hits[0]
+    return None
 
 
 def _linked_files(task_id: str) -> list[str]:
@@ -163,9 +204,11 @@ def _belongs_to_task(path: str, task_id: str) -> bool:
 
 
 def run(task_id: str, apply: bool = False) -> int:
-    deliverable = _find_deliverable(task_id)
+    role = _task_role(task_id)
+    deliverable = _find_deliverable(task_id, role)
     if deliverable is None:
-        print(f"❌ 未找到交付件：虚拟团队/流转/交付-{task_id}-*.md")
+        prefixes = "、".join(f"{p}{task_id}-*.md" for p in _accept_prefixes(role))
+        print(f"❌ 未找到交付件（role={role or '-'}）：虚拟团队/流转/{prefixes}")
         return 1
     drel = str(deliverable.relative_to(REPO))
     text = deliverable.read_text(encoding="utf-8")

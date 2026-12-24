@@ -146,8 +146,25 @@ def expire_round(q: qt.Queue, now: datetime, dry_run: bool) -> list[dict]:
     for role in qt.ROLES:
         for t in qt.iter_tickets(q.claimed_role(role)):
             lease = qt.parse_iso(t.get("lease_until"))
-            if lease is None or lease >= now:
+            # K-2（DS-DEV-359 M5）：lease 缺失/坏值不再默认过期——
+            # claimant/lease_until 双缺失 → lease_invalid 跳过（防误杀新 claim 单）；
+            # claimant 在场但 lease 缺失 → 同样记 lease_invalid（合法 claim 必带 lease_until）。
+            if t.get("claimant") in (None, ""):
+                if lease is None:
+                    qt.log_line(q, "lease_invalid", tid=t.get("tid"), role=role,
+                                reason="claimant_missing_and_lease_missing")
+                    continue
+            elif lease is None:
+                qt.log_line(q, "lease_invalid", tid=t.get("tid"), role=role,
+                            reason="claimant_present_but_lease_missing")
+            if lease is not None and lease >= now:
                 continue
+            # K-3（DS-DEV-359 M6）：timed_out 流水行单独落——超时判定即留痕
+            # （区别于 lease_expired/expire_move 的"已处置"流水），便于复盘
+            # 「哪张单在何时被判定超时」。dry-run 同落（判定事实，与是否移动无关）。
+            qt.log_line(q, "timed_out", tid=t.get("tid"), role=role,
+                        lease_until=str(t.get("lease_until") or ""),
+                        now=now.isoformat())
             src = Path(t["_path"])
             cnt = int(t.get("lease_expired_count", "0") or 0) + 1
             rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),
@@ -267,6 +284,22 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
         dfm, _ = qt.split_frontmatter(done.read_text(encoding="utf-8"))
         role = dfm.get("role") or qt.role_from_tid(tid)
         stage = dfm.get("stage")
+
+        # C-15（DS-DEV-360）：route 需要校验 patch 但 `repo_root is None` →
+        # **不判 failed**（那会把印章已过的正常票误判死、进 bad/ 并退回角色），
+        # 改判 `skipped` 并在摘要标注；monitor 进程 exit≠0 告警（见 main()）。
+        if repo_root is None and role in qt.PATCH_ROLES:
+            rec = {"tid": tid, "role": role, "attempt": attempt,
+                   "ok": None, "skipped": True,
+                   "failed": [],
+                   "note": "未提供 repo-root，patch 未校验（C-15：不误判死）"}
+            if dry_run:
+                rec["dry_run"] = True
+            out.append(rec)
+            qt.log_line(q, "route_skipped", tid=tid, role=role, attempt=attempt,
+                        reason="repo-root 缺失，patch 未校验")
+            continue
+
         results = qt.check_delivery(q.root, tid, role, attempt, stage,
                                     repo_root=repo_root, baseline=baseline,
                                     require_receipt=True)
@@ -404,10 +437,20 @@ def main(argv=None) -> int:
     for e in summary["expired"]:
         print(f"    - {e['tid']} 第 {e['count']} 次 → {e.get('to', 'bad/')}")
     print(f"  收件体检(route): {len(summary['routed'])}")
+    skipped_no_repo = []
     for r in summary["routed"]:
-        print(f"    - {r['tid']} {'合格' if r['ok'] else '不合格'} {r.get('failed', [])}")
+        if r.get("skipped"):
+            skipped_no_repo.append(r["tid"])
+            print(f"    - {r['tid']} ⏭ 跳过（{r.get('note')}）")
+        else:
+            print(f"    - {r['tid']} {'合格' if r['ok'] else '不合格'} {r.get('failed', [])}")
     for line in summary["reminders"]:
         print(f"  提醒：{line}")
+    # C-15：有票因缺 repo-root 被跳过 → 进程 exit≠0 告警（cron 可感知）
+    if skipped_no_repo:
+        print(f"⛔ 告警：{len(skipped_no_repo)} 张票因未提供 --repo-root 跳过 patch 校验："
+              f"{'、'.join(skipped_no_repo)}", file=sys.stderr)
+        return 2
     return 0
 
 

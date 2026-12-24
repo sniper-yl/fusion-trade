@@ -592,6 +592,24 @@ def validate_deliverable_head(deliverable_path: Path, tid: str) -> bool:
 
 # 证据矩阵表头必需列（E1）：E 项 / 命令 / 输出摘要 / 产物路径 / mtime / size / MD5
 _EVIDENCE_COLUMNS = ("E 项", "命令", "输出摘要", "产物路径", "mtime", "size", "MD5")
+# C-12（DS-DEV-360）：表头同义词集合——允许同义写法，但每列的语义必须命中其一
+# （缺任一语义列仍判不过；放宽不降标）。
+_EVIDENCE_COLUMN_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "E 项": ("E 项", "证据", "E"),
+    "命令": ("命令", "cmd", "操作"),
+    "输出摘要": ("输出摘要", "摘要", "输出"),
+    "产物路径": ("产物路径", "路径", "产物"),
+    "mtime": ("mtime", "修改时间", "时间"),
+    "size": ("size", "大小", "字节"),
+    "MD5": ("MD5", "md5", "哈希"),
+}
+
+
+def _header_has_column(header: str, canonical: str) -> bool:
+    """表头是否命中某语义列（同义词集合匹配，单元格级精确判定）。"""
+    cells = [c.strip().lower() for c in header.strip().strip("|").split("|")]
+    syns = {s.lower() for s in _EVIDENCE_COLUMN_SYNONYMS[canonical]}
+    return any(c in syns for c in cells)
 
 
 def _evidence_exempt_since() -> float | None:
@@ -654,7 +672,7 @@ def validate_evidence_matrix(deliverable_path: Path,
     # E1：表头必需列
     header = next((ln for ln in table if ln.strip().startswith("|")), "")
     reasons: list[str] = []
-    missing_cols = [c for c in _EVIDENCE_COLUMNS if c not in header]
+    missing_cols = [c for c in _EVIDENCE_COLUMNS if not _header_has_column(header, c)]
     if not header:
         reasons.append("证据矩阵无表头行")
     elif missing_cols:
