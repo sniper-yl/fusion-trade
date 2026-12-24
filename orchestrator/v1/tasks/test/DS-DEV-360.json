@@ -1,0 +1,70 @@
+{
+  "task_id": "DS-DEV-360",
+  "index_row": 704,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自流转维护批次二（M2–M6 + C-12/C-13/C-14/C-15）",
+  "state": "test",
+  "created_at": "2026-12-24T06:02:12Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-24T06:02:12Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-24T06:02:27Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-24T09:29:26Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-24T09:32:55Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-24T10:30:29Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-24T12:39:57Z",
+      "who": "pm",
+      "reason": "PM-1599 粗评PASS_WITH_CAVEAT（粗评-DS-DEV-360-维护批次二-PM.md）：M2-M6/C-11/C-13/C-14/C-15 逐项过（7文件已入HEAD/patch -R rc=0/30 passed/全量602 passed）；C-12 原判据不可满足→PM-1598 判据更正（R7）；C-1 预取号DEV-112未落盘（补记DEV-113）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-24T12:39:58Z",
+      "who": "pm",
+      "reason": "PM-1601 放行 DS-QA-344(#705) 待复核；R11 判据 C1-C11（M2-M6/C-11/C-13/C-14/C-15+C-12按R7更正后判据）；#704 置暂缓停投",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-24T12:40:13Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 暂缓(0) ≠ 台账证据级 3（末判回合：回合 · PM-1599 · 2026-12-24 · 粗评PASS · DS-DEV-360（#704 自流转维护批次二））"
+    ],
+    "warnings": [],
+    "index_word": "暂缓"
+  },
+  "pending_at": {
+    "check": 1798092147.1921976,
+    "dev": 1798104602.4769802,
+    "test": 1798115998.048703
+  },
+  "pm_step": null
+}

@@ -303,19 +303,24 @@ class TestA5SandboxE2E(StageBlindSandbox):
         self.put_done(tid, "test")
         before = _snapshot_state()
         # --- pm-review ---
+        # DS-DEV-359 M1/F-5：pm + pm-review 走人工签——**零 spawn**（PM 判定权不外包；
+        # 实证 #696 自动代签结案评审并 commit、#699 空转 45min 被 kill）。
+        # 故本段断言「无 spawn + manual_sign_required 留痕」，而非 delivered。
         self._run_stage(tid, "pm-review", "pm")
-        self.assertTrue(any(tid in name and "__pm-review.json" in name
-                            for name in self.new_spawns_since(before)),
-                        self.new_spawns_since(before))
-        d_pm = self.events(tid, "delivered")[-1]
-        self.assertEqual(d_pm["stage"], "pm-review")
-        self.assertEqual(d_pm["role"], "pm")
+        self.assertFalse(any(tid in name and "__pm-review.json" in name
+                             for name in self.new_spawns_since(before)),
+                         "M1：pm 签字段零投递，不得 spawn")
+        manual = [e for e in self.events(tid, "manual_sign_required")]
+        self.assertEqual(len(manual), 1)
+        self.assertEqual(manual[0]["stage"], "pm-review")
+        self.assertEqual(manual[0]["role"], "pm")
+        self.assertEqual(self.events(tid, "delivered")[-1]["stage"], "test")
         self.put_done(tid, "pm-review")
-        # 三段均有 delivered，无假跳过
+        # 三段无假跳过；dev/test 两段 delivered，pm-review 段为人工签
         self.assertEqual(self.events(tid, "skipped_duplicate"), [])
         self.assertEqual([e["stage"] for e in self.events(tid, "delivered")],
-                         ["dev", "test", "pm-review"])
-        # 产物：三阶段各自的状态文件（独立 per (task, stage)）
+                         ["dev", "test"])
+        # 产物：dev/test 阶段各自的状态文件（独立 per (task, stage)）
         st = {p.stem for p in _oneshot_dir().glob("*.json")}
         self.assertTrue(any(tid in s and "dev" in s for s in st))
         self.assertTrue(any(tid in s and "test" in s for s in st))

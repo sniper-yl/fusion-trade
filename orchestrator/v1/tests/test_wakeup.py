@@ -155,8 +155,15 @@ class TestE1ScanAndRole(WakeupSandbox):
         rc = self.run_wakeup([ad])
         self.assertEqual(rc, 0)
         roles = [c[0] for c in ad.calls]
-        self.assertEqual(roles, ["dev", "pm", "qa"])
-        self.assertEqual([c[3] for c in ad.calls], ["check", "pm-review", "test"])
+        # DS-DEV-359 M1/F-5：pm + pm-review 走人工签（零 spawn），故适配器只见 dev/qa。
+        self.assertEqual(roles, ["dev", "qa"])
+        self.assertEqual([c[3] for c in ad.calls], ["check", "test"])
+        # pm + pm-review 的角色/阶段解析改由人工签事件留痕（role=pm / stage=pm-review）
+        manual = [r for r in self.jsonl("state/wakeup.jsonl")
+                  if r.get("event") == "manual_sign_required"]
+        self.assertEqual(len(manual), 1)
+        self.assertEqual(manual[0]["role"], "pm")
+        self.assertEqual(manual[0]["stage"], "pm-review")
         skipped = [r for r in self.jsonl("state/wakeup.jsonl") if r.get("event") == "skipped"]
         self.assertEqual({r.get("reason") for r in skipped}, {"drift", "invalid_hold:empty"})
 
@@ -282,15 +289,33 @@ class TestE5EscalationAndBoard(WakeupSandbox):
         self.assertEqual(len(self.delivered()), 4)  # 墙钟窗口后重投一轮
 
     def test_needs_attention_escalates(self):
-        self.add_hold("DS-DEV-902", "await_sign")
-        self.add_card("DS-DEV-902", "pm-review")
+        # DS-DEV-359 M1/F-5：pm + pm-review 走人工签（零投递 → 无 probe → 不升级）。
+        # 故 needs_attention 升级路径改在**非 pm 签字段**（qa + test）验证，
+        # 保证 escalate() 本身仍被覆盖；pm 签字段的可见性另由 manual_sign_required 承担。
+        self.add_hold("DS-QA-902", "await_done")
+        self.add_card("DS-QA-902", "test")
         ad = FakeAdapter("A", probe_status="needs_attention")
         rc = self.run_wakeup([ad])
         self.assertEqual(rc, 0)
         esc = self.jsonl("state/escalations.jsonl")
         self.assertEqual(len(esc), 1)
         self.assertEqual(esc[0]["reason"], "needs_attention")
-        self.assertEqual(esc[0]["role"], "pm")
+        self.assertEqual(esc[0]["role"], "qa")
+
+    def test_pm_review_manual_sign_not_escalated(self):
+        """M1/F-5：pm + pm-review 零投递 → 既不记 delivered，也不写 needs_attention 升级。"""
+        self.add_hold("DS-DEV-902", "await_sign")
+        self.add_card("DS-DEV-902", "pm-review")
+        ad = FakeAdapter("A", probe_status="needs_attention")
+        rc = self.run_wakeup([ad])
+        self.assertEqual(rc, 0)
+        self.assertEqual(ad.calls, [], "M1：pm 签字段零投递，不得调用适配器")
+        esc = self.jsonl("state/escalations.jsonl")
+        self.assertEqual(esc, [], "M1：零投递即无 probe，不得升级")
+        manual = [r for r in self.jsonl("state/wakeup.jsonl")
+                  if r.get("event") == "manual_sign_required"]
+        self.assertEqual(len(manual), 1)
+        self.assertEqual(manual[0]["reason"], "pm_sign_not_automatable")
 
     def test_board_shows_esc_only_for_escalated(self):
         self.add_card("DS-DEV-901", "dev", row=901)

@@ -1,0 +1,70 @@
+{
+  "task_id": "DS-DEV-359",
+  "index_row": 701,
+  "role": "DEV",
+  "line": "DS",
+  "title": "",
+  "state": "test",
+  "created_at": "2026-12-24T02:00:10Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-24T02:00:10Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-24T02:00:11Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-24T03:55:42Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-24T08:25:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-24T10:30:29Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-24T12:39:54Z",
+      "who": "pm",
+      "reason": "PM-1598 粗评PASS_WITH_CAVEAT（粗评-DS-DEV-359-M1禁PM自动签-PM.md）：A1-A7 全过（patch apply rc=0/解出物4/4 MD5=工作区/6 passed/全量602 passed/R3不变式/生产实据）；C-1 扩围4文件vs白名单2（旧断言改写，接受）；C-2 预取号DEV-110未落盘（补记DEV-114）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-24T12:39:57Z",
+      "who": "pm",
+      "reason": "PM-1600 放行 DS-QA-343(#703) 待复核；R11 判据 C1-C10（通用件+M1专项）；#701 置暂缓停投",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-24T12:40:13Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 暂缓(0) ≠ 台账证据级 3（末判回合：回合 · PM-1598 · 2026-12-24 · 粗评PASS · DS-DEV-359（#701 M1/F-5 禁 PM 自动签））"
+    ],
+    "warnings": [],
+    "index_word": "暂缓"
+  },
+  "pending_at": {
+    "check": 1798077611.5235672,
+    "dev": 1798084542.1130598,
+    "test": 1798115997.734114
+  },
+  "pm_step": null
+}

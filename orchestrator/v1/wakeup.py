@@ -6,6 +6,10 @@
   2) 按卡片当前状态目录解析承接角色（check/dev→dev，test→qa，pm-review/test-review→pm）；
      卡片缺失 → 按 hold 类型与索引状态兜底并留痕；
   3) 取 `agents.yaml` 适配器链，依次 deliver 指针消息（单号 + 任务单路径 + 当前阶段）；
+     3b) M1/F-5（DS-DEV-359）：`role=pm` 且 `stage ∈ {pm-review, test-review}` 时**不做任何投递**
+         ——写 `state/pm_inbox/<单号>.md` 待人工签摘要 + `wakeup.jsonl` 记事件
+         `manual_sign_required`（reason=`pm_sign_not_automatable`，不写 delivered，
+         不入 backoff/max_wakes 计数；PM 判定权不外包，实证 #696/#699）；
   4) 成功记 `state/wakeup.jsonl`，同 (单号, 阶段) 按 `repeat_sec × backoff^n` 退避
      （n=退避计数：全部 attempts；**与升级计数分离**，DS-DEV-337 T2）；
   5) 达 `max_wakes` 或 probe=needs_attention → 写 `state/escalations.jsonl`
@@ -18,7 +22,8 @@
 边界（设计 §4.1 五不变量 + 派单 §五）：
 - 不写 `tasks/`、`state/hold/`、`DONE_*`、台账、索引、流水；本模块只写
   `state/wakeup.jsonl` 与 `state/escalations.jsonl`（均经 safeio 统一写入口；
-  escalations 含 `escalated` 与 `cleared_on_progress` 两类事件，均只追加）；
+  escalations 含 `escalated` 与 `cleared_on_progress` 两类事件，均只追加；
+  M1/F-5 起另写 `state/pm_inbox/<单号>.md`——仅 PM 签字段待人工签摘要，不改卡片/索引）；
 - 推送只投递指针，不注入提示词/范围/判据正文；
 - 适配器异常不阻塞、全部失败时退出码仍为 0；
 - 平台无关：不出现平台专名与绝对路径（差异全部在适配器与 yaml）；
@@ -63,6 +68,13 @@ STAGE_CARD_DIRS = {
 # hold 类型（设计 §4.6 第 1 步）
 HOLD_TYPES: tuple[str, ...] = ("await_done", "await_sign", "drift")
 PUSH_TYPES: tuple[str, ...] = ("await_done", "await_sign")
+# M1/F-5（DS-DEV-359）：PM 签字段——判定权不外包，此二段对 pm 零投递
+# （pm_inbox 待人工签 + manual_sign_required，不计 backoff/max_wakes）。
+PM_SIGN_STAGES: tuple[str, ...] = ("pm-review", "test-review")
+PM_SIGN_ACTIONS = {
+    "pm-review": "accept/review（受理检查 + 粗评放行）",
+    "test-review": "close（结案评审 + 签字 close）",
+}
 
 # DS-DEV-343 ① 完成契约：DONE 文件为唯一完成判据；turn_state 降级为提示。
 #   墙钟超时回收：投递后超过 DONE_TIMEOUT_S 仍未见 DONE 文件 → 再投一轮（不依赖易失通知）。
@@ -284,8 +296,22 @@ def _read_jsonl(rel: str) -> list[dict]:
     return out
 
 
+def _v1_write(rel: str, content: str, *, append: bool = False) -> None:
+    """v1 唯一写入口（R3 不变式：wakeup.py 内安全写入口只出现一次）。
+
+    DS-DEV-359 M1：pm_inbox 待签摘要（非 jsonl）也经此写，
+    故写入口仍是单点，审计日志与待签摘要共用同一守卫。
+    """
+    safeio.v1_write(rel, content, append=append)
+
+
 def _append_jsonl(rel: str, rec: dict) -> None:
-    safeio.v1_write(rel, json.dumps(rec, ensure_ascii=False) + "\n", append=True)
+    _v1_write(rel, json.dumps(rec, ensure_ascii=False) + "\n", append=True)
+
+
+def _write_text(rel: str, body: str) -> None:
+    """v1 内部文本写入口（非 jsonl；DS-DEV-359 M1 的 pm_inbox 待签摘要走这里）。"""
+    _v1_write(rel, body)
 
 
 def _is_escalated_row(r: dict) -> bool:
@@ -720,6 +746,72 @@ def deliver_chain(chain, role: str, task_id: str, pointer: str,
     return None, None, attempts
 
 
+# --------------------------------------------------------------------------- #
+# M1/F-5（DS-DEV-359）：PM 签字段零自动 spawn
+# --------------------------------------------------------------------------- #
+def pm_manual_sign_request(hold: Hold, stage: str, hp: Path,
+                           card: dict | None, now: datetime,
+                           warnings: list[str]) -> None:
+    """`pm` + `pm-review`/`test-review` 不投递任何适配器，改写「待人工签」。
+
+    - 写 `state/pm_inbox/<单号>.md` 待签摘要（单号 / 阶段 / 待签动作 / 文件路径）；
+    - 记 `wakeup.jsonl` 事件 `manual_sign_required`（reason=`pm_sign_not_automatable`）；
+    - **不写 delivered** → 天然不入 backoff/max_wakes 计数（设计行为，非失败重试，
+      派单 §M1.1 第 3 点）；
+    - 幂等：同单同阶段待签文件在位时本轮静默短路，不重写文件、不重复记事件
+      （cron 每 tick 一条会刷屏）；PM 签后删除该文件，hold 若仍未解除，下轮重挂待签。
+    """
+    rel = f"state/pm_inbox/{hold.task_id}.md"
+    path = _v1_root() / rel
+    if path.exists():
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            text = ""
+        if f"stage: {stage}" in text:
+            return
+    at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    action = PM_SIGN_ACTIONS.get(stage, "review")
+    body = "\n".join([
+        "---",
+        f"task_id: {hold.task_id}",
+        f"stage: {stage}",
+        "role: pm",
+        "event: manual_sign_required",
+        "reason: pm_sign_not_automatable",
+        f"created_at: {at}",
+        f"hold: {hold.kind}",
+        f"card_state: {(card or {}).get('state') or '-'}",
+        "---",
+        "",
+        f"# 待人工签 · {hold.task_id} · {stage}",
+        "",
+        f"- 单号：{hold.task_id}",
+        f"- 阶段：{stage}",
+        f"- 待签动作：{action}",
+        f"- 来源：state/hold/{hp.name}（{hold.kind}）",
+        "- 依据：DS-DEV-359 M1/F-5——PM 签字段 wakeup 零投递（判定权不外包；",
+        "  #696 自动代签结案评审、#699 空转 45min 被 kill 两次实证）。",
+        "- 处置：PM 本人评审并签字后删除本文件；hold 未解除则下轮自动重挂待签。",
+        "",
+    ])
+    try:
+        _write_text(rel, body)
+        detail = f"pm_inbox={rel} action={action}"
+    except Exception as exc:  # 落盘失败仍维持零投递口径，事件留痕供排障
+        detail = f"pm_inbox_write_failed:{type(exc).__name__}:{exc}"
+    _append_jsonl(WAKE_LOG, {
+        "at": at,
+        "task_id": hold.task_id,
+        "stage": stage,
+        "role": "pm",
+        "event": "manual_sign_required",
+        "reason": "pm_sign_not_automatable",
+        "detail": detail,
+        "warnings": warnings,
+    })
+
+
 def run(*, now: datetime | None = None, config_path: str | None = None,
         runtime_path: str | None = None, env: dict[str, str] | None = None) -> int:
     """扫描一轮 hold 并唤醒。永不抛异常（适配器/配置失败都降级为记录）。"""
@@ -779,6 +871,13 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
             })
             continue
         stage = stage or "unknown"
+
+        # M1/F-5（DS-DEV-359）：PM 签字段零自动 spawn——短路在投递侧最前端，
+        # 不取链不投递（E1①②）；manual_sign_required 非 delivered，不入下方
+        # backoff/max_wakes 计数（E1⑤）；非签字段 pm 与非 pm 角色不受影响（E1③④）。
+        if role == "pm" and stage in PM_SIGN_STAGES:
+            pm_manual_sign_request(hold, stage, hp, card, now, warnings)
+            continue
 
         recs = _read_jsonl(WAKE_LOG)
         esc = _read_jsonl(ESC_LOG)
