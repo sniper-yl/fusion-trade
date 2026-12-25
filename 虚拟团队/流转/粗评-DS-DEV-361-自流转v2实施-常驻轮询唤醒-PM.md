@@ -66,3 +66,44 @@
 2. #707（DS-QA-345）待复核 → **暂缓**：复核对象将变更，恢复时按该单 §六 R7 新判据（增 C12 端到端 poll 真跑）；
 3. 彩排票 `DS-QA-345.1.md` 撤出 inbox → `_queue/_state/withdrawn/`，`_log` 落 `withdraw`（避免返工期空转与误唤醒）；
 4. cron 条目已补 `. wakeup_env.sh`（本项属部署侧，与 D-1 无关，保留）。
+
+---
+
+## R7-2（PM-1610 · 2026-12-25）：返工版 M1 验收 **通过**；方向更正 → **再退回（新增 M2）**
+
+> **触发**：DEV-117 返工交付到账（卡已自动收到 `pm-review`）；同时用户 2026-12-25 当场质疑「常驻轮询是本人拍板」并给口径「**只要稳定的自流转方案，不限制任何方式**」。
+
+### 一、返工版 PM 亲核（M1 缺陷 D-1 已修）
+
+| # | 核项 | 实测 |
+|---|---|---|
+| 1 | 四件指纹 | 交付件 22,828B/`87889882ec8e`；patch 10,517B/`45d27467a2aa`（2 文件）；回执 `stage: dev`；台账 DEV-117 |
+| 2 | patch 可复现 | `8b7591f` 上 `git apply --check` rc=0；解出物 2/2 与工作区逐字节相等 |
+| 3 | 修复落点 | `poll_role` 改走 `adapters.loader.load_chain(role, probe_alive=False)` 取会话并注入 `ZcodeAppAdapter(session=…)`；`grep sess_ scripts/queue_monitor.py` rc=1（无硬编码） |
+| 4 | 单测 | **18/18 OK**（13 原有 + 5 新增，含拦截构造参数断言 session 非空的非 mock 用例） |
+| 5 | 禁改件 | `wakeup.py`、`data/` 相对 HEAD 零 diff |
+
+### 二、V1 真跑：卡从「代码」移到「通道」
+
+PM 自己发票（`_queue/inbox/DS-QA-345.1.md`，QA/attempt 1）+ `FT_ZCODE_MODE=host`，连跑 4 次（13:45 / 13:47 / 13:48 / 13:53）：
+
+```
+polled:[{role:qa, ok:false, detail:"host turn.killed；-32004: Session runtime is not ready"}]
+```
+
+- `state/zcode_app/qa/resp.jsonl` 有 4 条 `ok:false state:killed` 留痕；宿主进程 `alive=True / ready=True`（期间自愈过一次 `-32010`）。
+- 结论：`host_unavailable`（D-1 结构死路）已消失 → **M1 修复有效**；现在卡的是 zcode_app 常驻通道的会话运行时（`-32004`），dev 自述 13:21–13:23 曾 `ok=true` 一次，PM 4/4 未能复现。
+- 通道层属 **AR-077** 范围，不再靠加班次硬试。
+
+### 三、方向更正（PM 认领归属错误）
+
+- 用户 2026-12-25：**未确认**「2026-12-24 拍板常驻会话轮询」；口径为「只要稳定、不限方式」。
+- `裁定-DS-AR-077`（AR-136）A6/A7/A8 早已裁定：常驻面收缩至 PM·守门人，**worker 角色（qa/dev/de/ar）oneshot 一次性、永不 resume 为主**，zcode_app 降可选。v2「常驻轮询」与之相悖 → 系 PM 把自选方案记成「用户拍板」带偏，撤回该口径（协议 v2 头部已加 R7 更正注记）。
+- 因此返工版仍**退回**：新增 **M2 唤醒通道改正**（见派单件 §十三 R7）。
+
+### 四、处置
+
+1. #706 维持「执行中」；卡 `pm-review` → `tasks/dev`，PENDING 重投；
+2. M1 已验通过，**不得回退**；M2 见派单件 §十三 R7；
+3. #707（DS-QA-345）维持「暂缓」，待 M2 交付后再恢复（复核对象按新 MD5 取件）；
+4. 登记 C-21：PM 粗评对「通道是否可用」只核了符号与 mock 单测，与 C-20 同族（已两次复发 → 转维护批统一收口）。

@@ -160,3 +160,31 @@
 - 必须 source `wakeup_env.sh`（提供 `ZCODE_BIN` / `ZCODE_APP_BIN` / `FT_ZCODE_MODE=host` / `FT_ZCODE_HOST_IDLE_S=1800`），缺 `FT_ZCODE_MODE` 时 `_env_mode()` 缺省 `inline`，与 D-1 症状相同、易误判。
 - `--repo-root` 必带（缺省路径歧义是 360 的 C-15 教训）。
 - 备注：样例文件 `orchestrator/v1/config/cron_queue_monitor.sh.example:15` 写了 `FT_QUEUE_POLL_COOLDOWN_S`，但代码全仓 **0 处读取**（只有 `--poll-cooldown-s`，下限硬取 `max(1800, n)`）——文档-代码不一致，返工同件顺手改掉（登记 C-19，非阻断）。
+
+---
+
+## §十三 R7（PM-1610 · 2026-12-25）：再退回返工 —— 必改项 M2（唤醒通道改正）
+
+> **背景**：DEV-117 已把 M1 修好（PM 亲核通过：18/18、apply rc=0、解出物 2/2 相等、无硬编码）。但 V1 真跑 4/4 撞 `-32004: Session runtime is not ready`（zcode_app 常驻通道），且用户 2026-12-25 更正口径：**只要稳定的自流转方案，不限制任何方式**；「常驻轮询」系 PM 转述非用户拍板。按 `裁定-DS-AR-077`（AR-136）A6/A7/A8：常驻面收缩至 PM·守门人，**worker 角色（qa/dev/de/ar）走 oneshot 一次性、永不 resume 为主**，zcode_app 降为可选。→ 本单唤醒通道改回 AR-077 口径。**M1 修复不得回退。**
+
+### M2 要求：值班员唤醒 worker 角色改回 oneshot（一次性）
+
+1. `scripts/queue_monitor.poll_role` 不再只走 `_deliver_via_host`（zcode_app 常驻）；改为**任一稳定的「随用随建」通道**，二选一：
+   - (i) 恢复 v1 `spawn_role` 式：`zcode --prompt <§二 通用模板> --mode guarded --no-browser --json` + `setsid` + `timeout`（见 DS-DEV-358 版 `scripts/queue_monitor.py` 历史实现）；
+   - (ii) 走 `adapters.loader.load_chain(role)` 角色适配器链（`agents.yaml` 现链首即 `zcode_oneshot`）投 §二 通用模板。
+2. **消息仍不带单号**（AR-077 A2）：通用模板，票只做 inbox 索引；角色自己 `claim` 取票。
+3. **链式降级**：首通道失败按链降级，全链失败落 `poll_failed`（票留 inbox，不计 attempt）。
+4. 保留现有：无票不打扰、同角色冷却 ≥1800s、租约回盘、3 次死信。
+5. **`agents.yaml` 若需改动**（如 worker 角色链首改成 oneshot），一并给出 diff 并在交付件写理由；常驻 zcode_app 只留 PM/守门人。
+6. **不得**把 `FT_ZCODE_MODE=host` 当隐含前提：`FT_ZCODE_MODE` 未设（缺省 inline）时链也必须能投出去。
+
+### 验收判据（PM 复测会逐条真跑，不接受自述/mock）
+
+| # | 判据 | 取证方式 |
+|---|---|---|
+| W1 | 缺省 env（不 source，`FT_ZCODE_MODE` 未设）下，inbox 有 qa 票 → 一轮后 `ok=true`、`_log` 落 `poll_sent` | 真跑贴输出 |
+| W2 | 通道为 oneshot/spawn 类（日志/回执可辨），不再依赖常驻 host；`-32004` 不构成阻断 | 同上 |
+| W3 | 无票不投；30 分钟冷却内不重复；失败落 `poll_failed` 且票留 inbox | 真跑或沙箱 |
+| W4 | 端到端：投轮询后角色会话 `claim` 拿到票并有 `sealed`/DONE 链可走（PM 用 345 真单在放行时复测） | 放行时 PM 做 |
+| W5 | M1 不回退：18 单测保持绿（含 session 注入非 mock 用例）+ dev360 回归 30 + 全量 v1 602 无新增红 | 真跑 |
+| W6 | 零越权：只动 `scripts/queue_monitor.py` / 单测 /（如必要）`agents.yaml`；`wakeup.py`、`data/`、纲领零改 | `git diff --stat` |
