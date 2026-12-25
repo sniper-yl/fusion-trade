@@ -188,3 +188,31 @@
 | W4 | 端到端：投轮询后角色会话 `claim` 拿到票并有 `sealed`/DONE 链可走（PM 用 345 真单在放行时复测） | 放行时 PM 做 |
 | W5 | M1 不回退：18 单测保持绿（含 session 注入非 mock 用例）+ dev360 回归 30 + 全量 v1 602 无新增红 | 真跑 |
 | W6 | 零越权：只动 `scripts/queue_monitor.py` / 单测 /（如必要）`agents.yaml`；`wakeup.py`、`data/`、纲领零改 | `git diff --stat` |
+
+---
+
+## §十四 R7（PM-1611 · 2026-12-25）：再退回返工 —— 必改项 M3（修自引入的回归红）
+
+> **依据**：粗评件 R7-3。M1/M2 的方向与实现**不回退**（oneshot 随用随建已 PM 实测可用：缺省 env 下 `ok=true / channel=zcode_oneshot`、`poll_sent` 落盘、前台直跑真会话 `sess_65d7c1af…` 回 `oneshot-probe-ok`）。本次只修一件事：**M2 把 `ar` 链首改成 `zcode_oneshot` 时漏改两处测试断言，引入 2 个新红灯**，且交付件「全量 v1 602 passed」不可复现。
+
+### M3 要求
+
+1. 修掉本单自引入的两处红（PM 实测 `2 failed, 509 passed, 89 subtests`）：
+   - `orchestrator/v1/tests/test_done_stage_352.py:249`（A4 不变量断言 `ar` 链首 = `zcode_app`）
+   - `orchestrator/v1/tests/test_zcode_adapters.py::TestLoaderWiring::test_e7_real_config_file`（链序 `[zcode_app, zcode_oneshot, fs_queue]`）
+   - 两种改法**任选其一**并在交付件写理由：① 保留 `ar` = oneshot 链首（合 AR-077 A6/A8），则两处断言按新语义改写、注释标 `DS-DEV-361 M2`；② 回退 `ar` 链序，则同步说明 worker 化的角色范围。
+   - **`guardian` / `supervisor` 必须仍是 `zcode_app` 链首**（AR-077 A6 居民面只含 PM/守门人，不得顺手动）。
+2. **数字必须真跑可复现**：交付件贴出命令、cwd 与 pytest 原始末段（含收集数），禁再出现未注明口径的「602 passed」。
+3. 新增 W7（端到端半成品证据，替代「ok=true 即通过」）：沙箱票盘走一轮 → 除 `poll_sent` 外，还须给出**被拉起会话 `claim` 成功的痕迹**（`claimed/<role>/<tid>.<n>.md` + `_log` 的 `claim` 行）。`ok=true` 只代表进程被拉起，不得当交付证据。
+
+### 验收判据（PM 会逐条真跑）
+
+| # | 判据 | 取证 |
+|---|---|---|
+| X1 | `cd orchestrator/v1 && python -m pytest tests/ -q` → **0 failed**（贴原始末段与收集数） | PM 真跑 |
+| X2 | W1–W6 全部保持（含缺省 env 下 `poll_sent`、冷却、无票不投） | PM 真跑 |
+| X3 | W7 领票痕迹可指到具体文件路径 + mtime | 交付件 + PM 复核 |
+| X4 | 单测 24 项保持绿；`grep -c sess_ scripts/queue_monitor.py` = 0 | PM 真跑 |
+| X5 | 零越权：`wakeup.py`、`orchestrator.py`、`data/`、纲领零 diff；改动仍限 `scripts/queue_monitor.py`、`scripts/test_dev361_unit.py`、`orchestrator/v1/config/agents.yaml`、`orchestrator/v1/tests/test_*` | `git diff --stat` |
+
+交付同前：更新交付件 + patch（新 MD5、写明基线 = 当前 HEAD）+ 台账回合（回合头把「DS-DEV-361」与级别词放括号外同一子句）+ 回执 `sessions/dev/DONE_DS-DEV-361.md`（`stage: dev`）。

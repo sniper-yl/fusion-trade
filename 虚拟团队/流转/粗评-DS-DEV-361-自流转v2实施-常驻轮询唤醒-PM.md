@@ -107,3 +107,43 @@ polled:[{role:qa, ok:false, detail:"host turn.killed；-32004: Session runtime i
 2. M1 已验通过，**不得回退**；M2 见派单件 §十三 R7；
 3. #707（DS-QA-345）维持「暂缓」，待 M2 交付后再恢复（复核对象按新 MD5 取件）；
 4. 登记 C-21：PM 粗评对「通道是否可用」只核了符号与 mock 单测，与 C-20 同族（已两次复发 → 转维护批统一收口）。
+
+---
+
+## R7-3（PM-1611 · 2026-12-25）：M2 返工版（DEV-119）验收 —— **通道实测通过 / 回归引入 2 新红 → 再退回（M3）**
+
+### 一、M2 交付物 PM 亲核
+
+| # | 核项 | 实测 |
+|---|---|---|
+| 1 | 四件指纹 | 交付件 32,697B/`8a0cba447692e084892aed802464604e`；patch 27,661B/`305c9d2fc253be56d878967041ffe279`（5 文件）；回执 `stage: dev`；台账 DEV-119 |
+| 2 | patch 可复现 | 基线 `bea276d` 上 `git apply --check` rc=0；解出物 **5/5** 与工作区逐字节相等 |
+| 3 | 单测 | **24/24 OK**（18 + 新 6） |
+| 4 | 硬编码 | `grep -c sess_ scripts/queue_monitor.py` = 0；`wakeup.py`/`orchestrator.py`/`data/`/纲领 零 diff |
+| 5 | 文件域 | 除 §十三 W6 白名单 3 文件外，另动 `orchestrator/v1/tests/test_adapters.py`、`test_dev357_fixes.py`（`ar` 链序断言连带改写）→ 记 CAVEAT，同 359 C-1 同族 |
+
+### 二、随用随建通道：PM 独立实测（不采信 dev 沙箱自述）
+
+- 沙箱票盘 `/tmp/qpm1610` 发票 `DS-QA-902.1.md` → **缺省 env（不 source `wakeup_env.sh`、不设 `FT_ZCODE_MODE`，仅给 `ZCODE_BIN`）** 跑一轮：
+  `polled:[{role:qa, ok:true, channel:"zcode_oneshot"}]`，`_log` 落 `poll_sent`（16:22:11）；紧接第二轮落 `poll_cooldown`（16:24:00）→ W1/W2/W3 成立。
+- 同一条命令前台直跑取证（`zcode --prompt … --mode guarded --no-browser --json`）：真会话 `sess_65d7c1af-d4aa-4b0d-a1da-0ade1c8ae55f`、`response:"oneshot-probe-ok"`、`RC=0`、`totalTokenCount 18591` → 一次性会话确实起得来、答得出（W4 的机制前提成立）。
+- **反向证据（重要）**：值班员那轮 spawn 的 `poll-qa-*.log` 只有 node 警告、无 JSON 回执 → 印证「`ok=true` 仅表示进程被拉起，业务完成判据仍是 DONE 落盘」。彩排必须验到 claim/seal，不能停在 ok=true。
+
+### 三、阻断缺陷 D-2：M2 引入 2 处新回归红
+
+PM 真跑全量（cwd=`orchestrator/v1`，`python -m pytest tests/ -q`）：
+
+```
+2 failed, 509 passed, 89 subtests passed in 72.40s
+FAILED tests/test_done_stage_352.py::TestA4YamlChains::test_a4_agents_yaml_chain_heads
+FAILED tests/test_zcode_adapters.py::TestLoaderWiring::test_e7_real_config_file
+E  AssertionError: 'zcode_oneshot' != 'zcode_app'  : ar
+```
+
+- **归属**：M2 把 `agents.yaml` 的 `ar` 链首由 `zcode_app` 改为 `zcode_oneshot`，同步改了 `test_adapters.py`/`test_dev357_fixes.py`，**漏改** `test_done_stage_352.py:249` 与 `test_zcode_adapters.py::test_e7_real_config_file`。
+- **基线对照**：`git show bea276d:` 的 `ar` 链首为 `zcode_app`、两处断言当时成立 → 二者在基线绿，**新红由本单引入**，非环境/非他单。
+- **自述不实**：DEV-119 与交付件称「全量 v1 602 passed / 91 subtests」——PM 实测收集数 511、2 红，该数字不可复现（口径亦未注明运行目录/命令）。属 C-4 同族（交付数字与实跑不符）。
+
+### 四、结论与处置
+
+**M2 结论：通道方向正确、实测可用；但回归引入 2 新红 + 自述数字不实 → 不通过，再退回（M3）**。#706 维持「执行中」，卡 `pm-review` → `tasks/dev` 重投 PENDING。必改项见派单件 §十四 R7。#707（DS-QA-345）维持暂缓，复核对象改按 M3 版取件。
