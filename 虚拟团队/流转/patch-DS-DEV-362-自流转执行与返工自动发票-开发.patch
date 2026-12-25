@@ -1,0 +1,973 @@
+diff --git a/orchestrator/v1/orchestrator.py b/orchestrator/v1/orchestrator.py
+index 07ab4a6..9c5432d 100644
+--- a/orchestrator/v1/orchestrator.py
++++ b/orchestrator/v1/orchestrator.py
+@@ -50,6 +50,7 @@ import v1bridge  # noqa: E402
+ import claims  # noqa: E402  DS-DEV-356 F4：认领（state/claims）
+ import levels  # noqa: E402  DS-DEV-356：L0–L4 / 三类熔断 / 分级告警
+ import structure_gate  # noqa: E402  DS-DEV-356 F7：结构门（只判结构，不判 PASS/FAIL）
++import ticket_bridge  # noqa: E402  DS-DEV-362：阶段→待办票自动出票桥
+ from safeio import V1_ROOT, v1_write  # noqa: E402
+ 
+ TASKS = V1_ROOT / "tasks"
+@@ -226,6 +227,49 @@ def _is_fixture_task(task_id: str) -> bool:
+     return FIXTURE_OVERRIDE_MARK in str(t.get("index_override", ""))
+ 
+ 
++# ---------- DS-DEV-362：阶段→待办票自动出票桥 ----------
++def _blocking_hold(task_id: str) -> bool:
++    """该单是否存在**阻塞类** hold（drift/receipt_rejected/…）。
++
++    `await_done`/`await_sign` 是正常等待（非阻塞），kind 读不出（缺失/坏值）也按不阻塞处理，
++    避免因 hold 文件格式变动误停出票。只有明确为其他类型才判阻塞。
++    """
++    p = HOLD / f"{task_id}.md"
++    if not p.exists():
++        return False
++    kind = _hold_kind(p)
++    return kind is not None and kind not in ("await_done", "await_sign")
++
++
++def _bridge_reconcile(task: dict, stage: str, role: str, ptr: str | None,
++                      queue_root) -> None:
++    """骨架侧统一调用点：PENDING 在/新建都走一遍，保证「有且仅有一张当前轮次票」。
++
++    出票失败**不拖垮 advance**：记 L2 告警 + 事件留痕（可重跑自愈），与 drift 等真实故障区分。
++    """
++    try:
++        qr = ticket_bridge.resolve_queue_root(queue_root, v1_root=V1_ROOT)
++        if qr is None:  # 沙箱/未配置票盘：桥停用，绝不写正式票盘
++            return
++        tid = task["task_id"]
++        res = ticket_bridge.reconcile(
++            qr, task, stage, role=role, pointer=ptr,
++            fixture=_is_fixture_task(tid),
++            done_landed=(SESSIONS / role / f"DONE_{tid}.md").is_file(),
++            blocked=_blocking_hold(tid),
++        )
++        if res.get("issued"):
++            print(f"  🎫 {tid}: 自动出票 → inbox/{tid}.{res['attempt']}.md（{stage}/{role}）")
++        if res.get("voided"):
++            print(f"  🗑 {tid}: 作废旧票 {len(res['voided'])} 张（{res.get('reason')}）")
++        log_event(task=tid, event="ticket_bridge", stage=stage, role=role,
++                  issued=bool(res.get("issued")), attempt=res.get("attempt"),
++                  status=res.get("status"), reason=res.get("reason"))
++    except Exception as e:  # noqa: BLE001 —— 出票异常不得中断状态机推进
++        alarm(task["task_id"], [f"自动出票失败：{type(e).__name__}: {e}"], level="L2")
++        log_event(task=task["task_id"], event="ticket_bridge_error", error=str(e))
++
++
+ # ---------- PENDING 投递（执行方唤醒提示，非 DONE） ----------
+ 
+ def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
+@@ -252,52 +296,58 @@ def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
+     return None
+ 
+ 
+-def ensure_pending(task: dict, stage: str) -> bool:
++def ensure_pending(task: dict, stage: str, *, queue_root=None) -> bool:
+     exp = v1bridge.expected_role(task, stage)
+     p = SESSIONS / exp / f"PENDING_{task['task_id']}.md"
+-    if p.exists():
+-        return False
+-    # F3（DS-DEV-356 E2 / 裁定 3）：PENDING front-matter 增 `pointer_path`（仓相对路径）。
+-    #
+-    # **两段判据**（裁定 3 §三③ 与 需求分解 §八 8.3 合并读，二者不可混为一谈）：
+-    #   ① 骨架侧（本函数）：派单件尚未落盘 → 照旧投 PENDING（既有契约 K5：已派发单 advance
+-    #      必须真会动＝投 PENDING + hold），`pointer_path` 留空 + 标注「dispatch 待补」。
+-    #      此处**不猜路径、不投假指针**。
+-    #   ② 取件侧（角色自取时）：PENDING 在但 `pointer_path` 缺失或路径不存在 →
+-    #      **跳过该卡 + L3 告警「dispatch 待补」，绝不猜路径**（需求分解 §八 8.3 首行原文
+-    #      「PENDING 在但 `dispatch:` 解析不到（F3 未补齐）」）。
+-    # 附注：若在骨架侧就跳过该卡，会使「上游未派单」被误判为「dispatch 待补」，
+-    #      且违反既有契约 K5（合成单/派单未落盘时也须投 PENDING）。
++    # 派单指针：PENDING 新旧都解析一次（旧代码在 PENDING 存在时早退、不解析；DS-DEV-362 起
++    # 让票桥复用同一指针，保证「PENDING 在但票缺」也能补票，且不重复告警）。
+     ptr = resolve_dispatch_pointer(task["task_id"], stage)
+-    if ptr is None:
+-        alarm(task["task_id"],
+-              [f"dispatch 待补：{stage} 阶段未找到派单文件"
+-               f"（派单-{task['task_id']}-*.md）→ PENDING 照常投，pointer_path 留空，不猜路径"],
+-              level="L2")
+-        log_event(task=task["task_id"], event="pending_no_pointer", stage=stage,
+-                  reason="dispatch_missing")
+-        ptr_note = ("派单件 `pointer_path` 暂空（dispatch 待补，见告警）；"
+-                    "角色自取时**不得猜路径**，按 §八 8.3 跳过该卡并报 PM 补派单。\n")
+-    else:
+-        ptr_note = "派单文件见 front-matter `pointer_path`（角色自取时直接读该路径，不猜）。\n"
+-    body = (f"---\ntask_id: {task['task_id']}\nstage: {stage}\nrole: {exp}\n"
+-            f"pointer_path: {ptr or ''}\ncreated_at: {now_iso()}\n---\n\n"
+-            f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
+-            "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
+-            f"front-matter **必含** `task_id` / `role: {exp}` / `stage: {stage}`"
+-            "（**stage 必须写当前阶段实值，禁写 `done`**；`status: done` 是另一字段，另行写）。\n"
+-            + ptr_note +
+-            "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
+-    v1_write(str(p.relative_to(V1_ROOT)), body)
+-    # 关键：从盘上重读再登记 pending_at——内存 task 可能滞后于本轮 move_task 的新态目录
+-    src = task_path(task["task_id"])
+-    disk = json.loads(src.read_text(encoding="utf-8")) if src else task
+-    disk.setdefault("pending_at", {})[stage] = time.time()
+-    save_task(disk, disk["state"], in_place=True)
+-    task["pending_at"] = disk.get("pending_at")
+-    task["state"] = disk["state"]
+-    log_event(task=task["task_id"], event="pending_feed", stage=stage)
+-    return True
++    created = False
++    if not p.exists():
++        created = True
++        # F3（DS-DEV-356 E2 / 裁定 3）：PENDING front-matter 增 `pointer_path`（仓相对路径）。
++        #
++        # **两段判据**（裁定 3 §三③ 与 需求分解 §八 8.3 合并读，二者不可混为一谈）：
++        #   ① 骨架侧（本函数）：派单件尚未落盘 → 照旧投 PENDING（既有契约 K5：已派发单 advance
++        #      必须真会动＝投 PENDING + hold），`pointer_path` 留空 + 标注「dispatch 待补」。
++        #      此处**不猜路径、不投假指针**。
++        #   ② 取件侧（角色自取时）：PENDING 在但 `pointer_path` 缺失或路径不存在 →
++        #      **跳过该卡 + L3 告警「dispatch 待补」，绝不猜路径**（需求分解 §八 8.3 首行原文
++        #      「PENDING 在但 `dispatch:` 解析不到（F3 未补齐）」）。
++        # 附注：若在骨架侧就跳过该卡，会使「上游未派单」被误判为「dispatch 待补」，
++        #      且违反既有契约 K5（合成单/派单未落盘时也须投 PENDING）。
++        if ptr is None:
++            alarm(task["task_id"],
++                  [f"dispatch 待补：{stage} 阶段未找到派单文件"
++                   f"（派单-{task['task_id']}-*.md）→ PENDING 照常投，pointer_path 留空，不猜路径"],
++                  level="L2")
++            log_event(task=task["task_id"], event="pending_no_pointer", stage=stage,
++                      reason="dispatch_missing")
++            ptr_note = ("派单件 `pointer_path` 暂空（dispatch 待补，见告警）；"
++                        "角色自取时**不得猜路径**，按 §八 8.3 跳过该卡并报 PM 补派单。\n")
++        else:
++            ptr_note = "派单文件见 front-matter `pointer_path`（角色自取时直接读该路径，不猜）。\n"
++        body = (f"---\ntask_id: {task['task_id']}\nstage: {stage}\nrole: {exp}\n"
++                f"pointer_path: {ptr or ''}\ncreated_at: {now_iso()}\n---\n\n"
++                f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
++                "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
++                f"front-matter **必含** `task_id` / `role: {exp}` / `stage: {stage}`"
++                "（**stage 必须写当前阶段实值，禁写 `done`**；`status: done` 是另一字段，另行写）。\n"
++                + ptr_note +
++                "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
++        v1_write(str(p.relative_to(V1_ROOT)), body)
++        # 关键：从盘上重读再登记 pending_at——内存 task 可能滞后于本轮 move_task 的新态目录
++        src = task_path(task["task_id"])
++        disk = json.loads(src.read_text(encoding="utf-8")) if src else task
++        disk.setdefault("pending_at", {})[stage] = time.time()
++        save_task(disk, disk["state"], in_place=True)
++        task["pending_at"] = disk.get("pending_at")
++        task["state"] = disk["state"]
++        log_event(task=task["task_id"], event="pending_feed", stage=stage)
++    # DS-DEV-362：PENDING 在/新建都过一遍票桥 → 补齐「骨架投了 PENDING 但票盘无票」的缝。
++    # 出票资格与幂等全部收敛在 ticket_bridge（沙箱下自动停用，不写正式票盘）。
++    _bridge_reconcile(task, stage, exp, ptr, queue_root)
++    return created
+ 
+ 
+ # ---------- 命令 ----------
+@@ -376,6 +426,8 @@ def cmd_advance(a) -> int:
+         return 2
+     n = 0
+     holds: list[tuple[str, str]] = []  # DS-DEV-077 ④：本轮 HOLD 清单（单号, 类型）
++    # DS-DEV-362：票盘根只解析一次；生产默认真盘，沙箱自动停用（绝不写正式票盘）。
++    qr = ticket_bridge.resolve_queue_root(getattr(a, "queue_root", None), v1_root=V1_ROOT)
+     for task in iter_tasks():
+         if a.only and task["task_id"] != a.only:
+             continue
+@@ -469,7 +521,7 @@ def cmd_advance(a) -> int:
+                     task.setdefault("pending_at", {})[cur] = time.time()
+                     save_task(task, cur, in_place=True)
+                     print(f"  🔧 {tid}: PENDING 文件存在但 pending_at 缺登记 → 已补登记")
+-                if ensure_pending(task, cur):
++                if ensure_pending(task, cur, queue_root=qr):
+                     print(f"  📨 {tid}: {cur} 无 DONE → 已投 PENDING（sessions/{v1bridge.expected_role(task, cur)}/），等执行方落盘")
+                 else:
+                     write_hold(task, "await_done", [f"PENDING 已投（{cur}），执行方 DONE 未落盘——停在 {cur}，绝不伪造"],
+@@ -488,6 +540,32 @@ def cmd_advance(a) -> int:
+             log_event(task=tid, event="gate_hold", kind="await_sign", step=step)
+             print(f"  🖊 {tid}: {cur}/{step} 未签字 → 拒绝推进（hold=await_sign + 报警；签者 {who}）")
+             holds.append((tid, "await_sign"))
++    # DS-DEV-362：离态/阻塞清理——非执行阶段、阻塞 hold、夹具、已交货的残留 inbox 票一律作废。
++    # 目的：暂缓/终态/漂移停单的旧票不得被值班员投递（旧轮次不得吞掉/覆盖新轮次）；claimed
++    # 有效租约绝不抢。仅在票桥启用（生产/显式 --queue-root）时执行。
++    if qr is not None:
++        for task in iter_tasks():
++            tid = task["task_id"]
++            cur = task["state"]
++            role = v1bridge.expected_role(task, cur)
++            deliverable = (
++                cur in STAGE_ROLES
++                and not _is_fixture_task(tid)
++                and not _blocking_hold(tid)
++                and not (SESSIONS / role / f"DONE_{tid}.md").is_file()
++            )
++            if deliverable:
++                continue
++            try:
++                voided = ticket_bridge.void_stale(
++                    qr, tid=tid, keep_stage=cur, keep_attempt=-1,
++                    reason=f"off_state:{cur}")
++            except Exception as e:  # noqa: BLE001 —— 清票失败不得中断 advance
++                alarm(tid, [f"离态清票失败：{type(e).__name__}: {e}"], level="L2")
++                continue
++            if voided:
++                print(f"  🗑 {tid}: 离态作废 inbox 票 {len(voided)} 张（{cur}）")
++                log_event(task=tid, event="ticket_void_offstate", state=cur, count=len(voided))
+     if n == 0:
+         print("（骨架无任务，advance 空转）")
+     return report_holds(holds)
+@@ -1163,6 +1241,9 @@ def main() -> int:
+     r.add_argument("--flow-override", default=None)
+     adv = sub.add_parser("advance")
+     adv.add_argument("--only", default=None, help="仅处理指定单号（活体实测用）")
++    adv.add_argument("--queue-root", default=None,
++                     help="待办票盘根（DS-DEV-362：缺省=仓内 虚拟团队/流转/_queue；"
++                          "沙箱测试显式传临时根，禁回落到正式票盘）")
+     s = sub.add_parser("sign")
+     s.add_argument("--id", required=True)
+     s.add_argument("--who", required=True, choices=list(sign_gate.WHO_CHOICES),
+diff --git a/orchestrator/v1/tests/test_dev362_auto_issue.py b/orchestrator/v1/tests/test_dev362_auto_issue.py
+new file mode 100644
+index 0000000..aeb9d69
+--- /dev/null
++++ b/orchestrator/v1/tests/test_dev362_auto_issue.py
+@@ -0,0 +1,352 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_dev362_auto_issue.py —— DS-DEV-362 阶段→待办票自动出票定向回归
++
++覆盖派单 §三 验收门槛与反例：
++  E1 全新隔离系统线模拟单：立卡→advance 首次执行 PENDING，**未预置票、未手工发票** →
++     同轮次自动生成 1 张有效票（单号/角色/阶段/指针正确）；PENDING 在但票缺 → 下次 advance 补齐。
++  E2 正常执行后退回返工 / 暂缓恢复：当前轮次各只 1 张；旧轮次记录保留（void），旧票不吞新轮次；
++     同单两轮次可区分。
++  E3 重复 advance / 并发 / 中断重入：同轮次仅 1 张有效票、1 个成功领取者；中断恢复不丢不重。
++  E4 独立沙箱完整入口：骨架投 PENDING→自动出票→**真值班员 CLI** 发现→**隔离进程真 claim CLI** 领取。
++  E5 票与真工具链兼容：自动出票的票可被真 `queue_ticket.py status/claim` 消费（格式/字段零漂移）。
++  N1–N4 反例：审批段 / 终态 / 暂缓 / 夹具 / 无指针 / 开发卡冒充 QA，一律不出票。
++
++运行：cd orchestrator/v1 && python3 -m pytest tests/test_dev362_auto_issue.py -v
++隔离：全部在临时根；显式 --queue-root 指向沙箱票盘，禁回落正式票盘。
++"""
++from __future__ import annotations
++
++import json
++import subprocess
++import sys
++import tempfile
++import threading
++import unittest
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(BASE))
++
++import safeio  # noqa: E402
++import orchestrator  # noqa: E402
++import ticket_bridge  # noqa: E402
++import three_read  # noqa: E402
++import v1bridge  # noqa: E402
++
++SCRIPTS = Path(safeio.REPO_ROOT) / "scripts"
++TID = "DS-DEV-963"   # 合成单，全仓零命中
++QA_TID = "DS-QA-963"
++
++
++class Sandbox(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_d362_")
++        self.root = Path(self._tmp.name)
++        for rel in ("state/hold", "state/claims", "state/done_inbox",
++                    "tasks/inbox", "tasks/check", "tasks/dev", "tasks/test",
++                    "tasks/pm-review", "tasks/test-review", "tasks/done",
++                    "config", "sessions/dev", "sessions/qa", "sessions/de",
++                    "sessions/ar", "虚拟团队/流转"):
++            (self.root / rel).mkdir(parents=True, exist_ok=True)
++        flow = self.root / "虚拟团队" / "流转"
++        self.flow = flow
++        # 沙箱票盘（六区 + claimed 各角色）
++        self.qroot = flow / "_queue"
++        for rel in ("inbox", "outbox", "bad", "pm_inbox", "_log", "_state/void",
++                    "claimed/dev", "claimed/qa", "claimed/de", "claimed/ar"):
++            (self.qroot / rel).mkdir(parents=True, exist_ok=True)
++        auth = dict(three_read.AUTHORITY)
++        auth["flow"] = flow
++        patches = [
++            mock.patch.object(safeio, "V1_ROOT", self.root),
++            mock.patch.object(orchestrator, "V1_ROOT", self.root),
++            mock.patch.object(orchestrator, "TASKS", self.root / "tasks"),
++            mock.patch.object(orchestrator, "STATE", self.root / "state"),
++            mock.patch.object(orchestrator, "HOLD", self.root / "state" / "hold"),
++            mock.patch.object(orchestrator, "SESSIONS", self.root / "sessions"),
++            mock.patch.object(orchestrator, "FLOW_DIR", flow),
++            mock.patch.object(v1bridge, "V1_ROOT", self.root),
++            mock.patch.object(v1bridge, "TASKS", self.root / "tasks"),
++            mock.patch.object(v1bridge, "STATE", self.root / "state"),
++            mock.patch.object(v1bridge, "SESSIONS", self.root / "sessions"),
++            mock.patch.object(three_read, "AUTHORITY", auth),
++        ]
++        for p in patches:
++            p.start()
++            self.addCleanup(p.stop)
++        self.addCleanup(self._tmp.cleanup)
++
++    # ---- 夹具 ----
++    def add_card(self, tid, state, role="DEV", line="DS", **extra):
++        card = {
++            "task_id": tid, "index_row": 963, "role": role, "line": line,
++            "title": "", "state": state,
++            "created_at": "2026-12-25T00:00:00Z",
++            "history": [
++                {"event": "create", "to": "inbox", "at": "2026-12-25T00:00:00Z"},
++                {"event": "sync", "to": state, "at": "2026-12-25T00:00:01Z"},
++            ],
++            "pending_at": {},
++        }
++        card.update(extra)
++        p = self.root / "tasks" / state / f"{tid}.json"
++        p.parent.mkdir(parents=True, exist_ok=True)
++        p.write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
++        return p
++
++    def add_dispatch(self, tid, suffix="夹具-开发"):
++        p = self.flow / f"派单-{tid}-{suffix}.md"
++        p.write_text(f"# 派单：{tid}\n\n夹具派单（仅指针解析用）。\n", encoding="utf-8")
++        return p
++
++    def qt(self):
++        return ticket_bridge._qt()
++
++    def inbox(self):
++        return sorted((self.qroot / "inbox").glob("*.md"))
++
++    def void(self, tid):
++        return sorted((self.qroot / "_state" / "void").glob(f"{tid}.*.md"))
++
++    def read(self, p):
++        return self.qt().read_ticket(p)
++
++    def advance(self, only=TID, **over):
++        ns = mock.Mock(cmd="advance", only=only)
++        ns.queue_root = str(self.qroot)
++        for k, v in over.items():
++            setattr(ns, k, v)
++        with mock.patch.object(orchestrator, "three_read") as tr, \
++             mock.patch.object(orchestrator.sm, "selfcheck", return_value=[]), \
++             mock.patch.object(orchestrator.sm, "is_compatible", return_value=True):
++            tr.check.return_value = {
++                "ok": True, "reasons": [], "warnings": [],
++                "checked_at": "2026-12-25T00:00:00Z",
++                "snapshot": {},  # 无索引词；is_compatible 恒 True → 不做 index 对齐
++            }
++            tr.AUTHORITY = {"state_def": Path("/nonexistent")}
++            return orchestrator.cmd_advance(ns)
++
++
++# --------------------------------------------------------------------------- #
++# E1 全新单自动出票 + gap-fill
++# --------------------------------------------------------------------------- #
++class TestE1AutoIssue(Sandbox):
++    def test_e1_fresh_check_stage_issues_exactly_one_ticket(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        self.assertEqual(self.inbox(), [], "前置：未预置任何票")
++        self.advance()
++        files = self.inbox()
++        self.assertEqual(len(files), 1, [f.name for f in files])
++        t = self.read(files[0])
++        self.assertEqual(t["tid"], TID)
++        self.assertEqual(t["role"], "dev")
++        self.assertEqual(t["stage"], "check")
++        self.assertEqual(t["attempt"], "1")
++        self.assertEqual(t["created_by"], "orchestrator")
++        self.assertTrue(t["pointer"].endswith(f"派单-{TID}-夹具-开发.md"))
++        # 骨架旧行为不变：PENDING 也照常投
++        self.assertTrue((self.root / "sessions" / "dev" / f"PENDING_{TID}.md").is_file())
++
++    def test_e1_gap_fill_pending_exists_without_ticket(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        pend = self.root / "sessions" / "dev" / f"PENDING_{TID}.md"
++        pend.write_text(f"---\ntask_id: {TID}\nstage: check\nrole: dev\n---\n旧件\n",
++                        encoding="utf-8")
++        self.assertEqual(self.inbox(), [], "前置：只有 PENDING、没有票")
++        self.advance()
++        self.assertEqual(len(self.inbox()), 1, "PENDING 在但票缺 → 下次 advance 必须补票")
++
++
++# --------------------------------------------------------------------------- #
++# E2 返工 / 暂缓恢复的轮次切分
++# --------------------------------------------------------------------------- #
++class TestE2ReworkRounds(Sandbox):
++    def test_e2_rework_new_round_old_voided(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        self.advance()
++        first = self.read(self.inbox()[0])
++        a1 = int(first["attempt"])
++        # 真实退回入口：cmd_accept/cmd_sign 打回开发用的正是 move_task(..., "dev")
++        orchestrator.move_task(TID, "dev", event="reject_back_to_dev")
++        self.advance()
++        files = self.inbox()
++        self.assertEqual(len(files), 1, [f.name for f in files])
++        second = self.read(files[0])
++        self.assertEqual(second["stage"], "dev")
++        self.assertGreater(int(second["attempt"]), a1, "返工必须是新轮次")
++        voided = self.void(TID)
++        self.assertEqual(len(voided), 1, "旧轮次票保留在 _state/void")
++        self.assertEqual(self.read(voided[0])["status"], "void")
++        self.assertIn("superseded_by_round", self.read(voided[0])["void_reason"])
++
++    def test_e2b_suspend_voids_then_resume_new_round(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        self.advance()
++        a1 = int(self.read(self.inbox()[0])["attempt"])
++        # 暂缓：卡移回 inbox（派单 §零「卡 inbox、pending_at 空」）
++        orchestrator.move_task(TID, "inbox", event="suspend")
++        self.advance()
++        self.assertEqual(self.inbox(), [], "暂缓后残留 inbox 票必须作废，不得被投递")
++        self.assertEqual(len(self.void(TID)), 1)
++        # 恢复：回 check → 新轮次
++        orchestrator.move_task(TID, "check", event="resume")
++        self.advance()
++        files = self.inbox()
++        self.assertEqual(len(files), 1)
++        self.assertGreater(int(self.read(files[0])["attempt"]), a1, "恢复只新轮次有效")
++
++
++# --------------------------------------------------------------------------- #
++# E3 幂等 / 并发 / 中断重入
++# --------------------------------------------------------------------------- #
++class TestE3Idempotency(Sandbox):
++    def test_e3_repeat_advance_no_duplicate(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        self.advance()
++        self.advance()
++        self.advance()
++        self.assertEqual(len(self.inbox()), 1, "重复 advance 同轮次只 1 张")
++
++    def test_e3_concurrent_ensure_only_one_wins(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        ptr = "虚拟团队/流转/派单-DS-DEV-963-夹具-开发.md"
++        results = []
++
++        def worker(i):
++            results.append(ticket_bridge.ensure_ticket(
++                self.qroot, tid=TID, role="dev", stage="check", attempt=1, pointer=ptr))
++
++        threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
++        for th in threads:
++            th.start()
++        for th in threads:
++            th.join()
++        self.assertEqual(len(self.inbox()), 1, "并发 8 次只应落 1 张（O_EXCL 原子去重）")
++        self.assertEqual(sum(1 for r in results if r["status"] == "issued"), 1)
++
++    def test_e3_interruption_after_pending_recovers_without_dup(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        # 模拟中断：PENDING 已投、票未出
++        (self.root / "sessions" / "dev" / f"PENDING_{TID}.md").write_text(
++            f"---\ntask_id: {TID}\nstage: check\nrole: dev\n---\n", encoding="utf-8")
++        self.advance()  # 恢复：补票
++        self.advance()  # 再跑：不重
++        self.assertEqual(len(self.inbox()), 1)
++
++
++# --------------------------------------------------------------------------- #
++# E4 值班员真 CLI 发现 + 隔离进程真 claim
++# --------------------------------------------------------------------------- #
++class TestE4EndToEnd(Sandbox):
++    def test_e4_monitor_detects_and_isolated_process_claims(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        self.advance()
++        self.assertEqual(len(self.inbox()), 1)
++        # ① 值班员（真 CLI，独立进程，--dry-run 只算不写）发现该角色有票
++        mon = subprocess.run(
++            [sys.executable, str(SCRIPTS / "queue_monitor.py"),
++             "--queue-root", str(self.qroot), "--dry-run", "--json"],
++            capture_output=True, text=True, cwd=str(self.root))
++        self.assertEqual(mon.returncode, 0, mon.stderr)
++        summary = json.loads(mon.stdout)
++        roles = {w["role"] for w in summary.get("would_poll", [])}
++        self.assertIn("dev", roles, f"值班员应发现 dev 有票：{summary}")
++        # ② 隔离执行进程：真 claim CLI 领取（同盘 os.replace 原子）
++        cl = subprocess.run(
++            [sys.executable, str(SCRIPTS / "queue_ticket.py"),
++             "--queue-root", str(self.qroot), "claim",
++             "--role", "dev", "--claimant", "isolated-exec-362"],
++            capture_output=True, text=True)
++        self.assertEqual(cl.returncode, 0, cl.stderr)
++        claimed = list((self.qroot / "claimed" / "dev").glob(f"{TID}.*.md"))
++        self.assertEqual(len(claimed), 1, "真 claim 应把票移到 claimed/dev")
++        logs = list((self.qroot / "_log").glob("*.jsonl"))
++        self.assertTrue(logs, "_log 应有审计行")
++        text = "\n".join(p.read_text(encoding="utf-8") for p in logs)
++        self.assertIn('"claim"', text, "审计须记录 claim 行")
++
++
++# --------------------------------------------------------------------------- #
++# E5 票与真工具链兼容（自动出票可被真 CLI 消费）
++# --------------------------------------------------------------------------- #
++class TestE5ToolchainCompat(Sandbox):
++    def test_e5_issued_ticket_consumable_by_real_status_and_claim(self):
++        self.add_card(TID, "check")
++        self.add_dispatch(TID)
++        self.advance()
++        # status 真 CLI 读到该票
++        st = subprocess.run(
++            [sys.executable, str(SCRIPTS / "queue_ticket.py"),
++             "--queue-root", str(self.qroot), "status"],
++            capture_output=True, text=True)
++        self.assertEqual(st.returncode, 0, st.stderr)
++        self.assertIn(TID, st.stdout)
++        # claim 真 CLI 成功领取
++        cl = subprocess.run(
++            [sys.executable, str(SCRIPTS / "queue_ticket.py"),
++             "--queue-root", str(self.qroot), "claim", "--role", "dev"],
++            capture_output=True, text=True)
++        self.assertEqual(cl.returncode, 0, cl.stderr)
++        self.assertEqual(len(list((self.qroot / "claimed" / "dev").glob(f"{TID}.*.md"))), 1)
++
++
++# --------------------------------------------------------------------------- #
++# N1–N4 反例：一律不出票
++# --------------------------------------------------------------------------- #
++class TestN4NoTicketCases(Sandbox):
++    def _assert_no_ticket(self):
++        self.assertEqual(self.inbox(), [], "该场景不得出票")
++
++    def test_n1_approval_stage_no_ticket(self):
++        self.add_card(TID, "pm-review")
++        self.add_dispatch(TID)
++        self.advance()
++        self._assert_no_ticket()
++
++    def test_n2_terminal_done_no_ticket_and_voids_residual(self):
++        self.add_card(TID, "done")
++        self.add_dispatch(TID)
++        # 预置一张残留 inbox 票 → 终态应作废
++        fm = self.qt().make_ticket_fm(TID, "dev", "check", "P0", 1,
++                                      "虚拟团队/流转/派单-DS-DEV-963-夹具-开发.md", "seed")
++        self.qt().write_ticket(self.qroot / "inbox" / f"{TID}.1.md", fm, "seed")
++        self.advance()
++        self._assert_no_ticket()
++        self.assertEqual(len(self.void(TID)), 1, "终态残留票应作废保留审计")
++
++    def test_n3_fixture_task_no_ticket(self):
++        self.add_card(TID, "check", index_override="tests/fixtures/DS-DEV-963.json")
++        self.add_dispatch(TID)
++        self.advance()
++        self._assert_no_ticket()
++
++    def test_n3b_suspended_inbox_no_ticket(self):
++        self.add_card(TID, "inbox")
++        self.add_dispatch(TID)
++        self.advance()
++        self._assert_no_ticket()
++
++    def test_n4a_missing_dispatch_pointer_no_ticket(self):
++        self.add_card(TID, "check")  # 无派单件
++        self.advance()
++        self._assert_no_ticket()
++
++    def test_n4b_dev_card_at_test_stage_cannot_impersonate_qa(self):
++        self.add_card(TID, "test", role="DEV")  # 开发卡走到 test（不该发生，防御）
++        self.add_dispatch(TID, suffix="R11-夹具")
++        self.advance()
++        self._assert_no_ticket()
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/ticket_bridge.py b/orchestrator/v1/ticket_bridge.py
+new file mode 100644
+index 0000000..1a6a776
+--- /dev/null
++++ b/orchestrator/v1/ticket_bridge.py
+@@ -0,0 +1,266 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · ticket_bridge.py —— 骨架阶段 → 目录待办盘「票」的自动出票桥（DS-DEV-362 / T1）
++
++**补的是哪条缝**：`ensure_pending` 只投 `sessions/<role>/PENDING_<tid>.md`（旧唤醒件），
++不往 `_queue/inbox/` 出票；`scripts/queue_monitor.py` 按票盘选角（无票不投），于是
++「骨架确认进入执行阶段 / 退回返工」之后，执行角色不会被叫起来。本模块只补「出票」这一环，
++不改票格式、领取、租约、交货、盖章、体检（全部沿用 `scripts/queue_ticket.py`）。
++
++**唯一入队资格判断（架构 A1–A3 收敛）**：复用卡片状态（唯一事实源）、DONE 在案、派单指针、
++角色归属、夹具标记、暂停/阻塞 hold 与三读结论——不另造一套谓词、不扫历史派单重发。
++
++**幂等与轮次**：
++  · 轮次身份 = (单号, 阶段, 第 N 次)；N 由票盘各区的既有落点推导（见 `current_attempt`）。
++  · 同轮次已发（inbox）/已领（claimed）/交货中（outbox）/已完成（pm_inbox）→ no-op，不重发。
++  · 新轮次（返工 / 暂停恢复 / 死信 / 人工撤票）→ N 取「各区已见最大 attempt + 1」，天然不撞旧号。
++  · 旧轮次残留票 → 移到 `_state/void/` 并标 `status: void`（保留审计、不投递、不抢 claimed 有效租约）。
++
++**安全边界（绝不碰真盘）**：`resolve_queue_root` 只有在「当前 v1 根就是真实仓的 orchestrator/v1」
++（生产）时才默认落到真票盘；单元测试把 `safeio.V1_ROOT` / `orchestrator.V1_ROOT` 改写到临时目录后，
++自动推导返回 None（桥停用），除非显式 `--queue-root` / `FT_QUEUE_ROOT`。故任何既有测试调用
++`ensure_pending` / `cmd_advance` 都不会写到正式票盘。
++"""
++from __future__ import annotations
++
++import importlib.util
++import os
++from pathlib import Path
++
++import safeio
++
++EXEC_STAGES = ("check", "dev", "test")  # 与 orchestrator.STAGE_ROLES 同口径（有执行方 DONE 的阶段）
++_QT_MODULE: object | None = None
++
++
++# --------------------------------------------------------------------------- #
++# 共享票格式：直接复用 scripts/queue_ticket.py，避免两套口径
++# --------------------------------------------------------------------------- #
++def _qt():
++    """惰性加载 scripts/queue_ticket.py（与 PM 手工发票、值班员同一份实现）。"""
++    global _QT_MODULE
++    if _QT_MODULE is None:
++        path = Path(safeio.REPO_ROOT) / "scripts" / "queue_ticket.py"
++        spec = importlib.util.spec_from_file_location("_ft_queue_ticket_shared", path)
++        if spec is None or spec.loader is None:  # pragma: no cover - 防御
++            raise RuntimeError(f"无法加载共享票实现：{path}")
++        mod = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(mod)
++        _QT_MODULE = mod
++    return _QT_MODULE
++
++
++def expected_role(task: dict, stage: str) -> str:
++    """与 `v1bridge.expected_role` 同口径：test 阶段是 R11 复核会话=qa，其余取卡片角色小写。"""
++    return "qa" if stage == "test" else str(task.get("role", "")).lower()
++
++
++# --------------------------------------------------------------------------- #
++# 票盘根：生产默认真盘；沙箱自动推导返回 None（桥停用，绝不写正式票盘）
++# --------------------------------------------------------------------------- #
++def resolve_queue_root(explicit: str | os.PathLike | None = None, *, v1_root=None) -> Path | None:
++    # 只认真正的路径型显式值：cmd_advance 在测试里可能被喂 mock.Mock() 作 args，
++    # 其 .queue_root 是个 Mock（非 None），必须挡掉，否则 Path(Mock) 抛 TypeError。
++    if not isinstance(explicit, (str, os.PathLike)):
++        explicit = None
++    if explicit:
++        return Path(explicit)
++    env = os.environ.get("FT_QUEUE_ROOT")
++    if env:
++        return Path(env)
++    v1 = Path(v1_root) if isinstance(v1_root, (str, os.PathLike)) else safeio.V1_ROOT
++    real_v1 = Path(safeio.REPO_ROOT) / "orchestrator" / "v1"
++    try:
++        if Path(v1).resolve() == real_v1.resolve():
++            return Path(safeio.REPO_ROOT) / "虚拟团队" / "流转" / "_queue"
++    except OSError:
++        return None
++    return None
++
++
++# --------------------------------------------------------------------------- #
++# 轮次身份
++# --------------------------------------------------------------------------- #
++def _attempt_of(name: str, tid: str) -> int | None:
++    """`<tid>.<N>.md` → N；不匹配返回 None。"""
++    prefix, suffix = f"{tid}.", ".md"
++    if name.startswith(prefix) and name.endswith(suffix):
++        mid = name[len(prefix):-len(suffix)]
++        if mid.isdigit():
++            return int(mid)
++    return None
++
++
++def _entries(qt, q, tid: str) -> list[tuple[str, int, str | None]]:
++    """收集该单在票盘各区（含 void/bad/outbox）的 (zone, attempt, stage)。只读。"""
++    out: list[tuple[str, int, str | None]] = []
++    zones = (("inbox", q.inbox), ("pm_inbox", q.pm_inbox), ("bad", q.bad),
++             ("void", q.state / "void"))
++    for zone, d in zones:
++        if d.is_dir():
++            for p in sorted(d.glob(f"{tid}.*.md")):
++                a = _attempt_of(p.name, tid)
++                if a is None:
++                    continue
++                try:
++                    st = qt.read_ticket(p).get("stage")
++                except OSError:
++                    st = None
++                out.append((zone, a, st))
++    for role in qt.ROLES:
++        d = q.claimed_role(role)
++        if d.is_dir():
++            for p in sorted(d.glob(f"{tid}.*.md")):
++                a = _attempt_of(p.name, tid)
++                if a is None:
++                    continue
++                try:
++                    st = qt.read_ticket(p).get("stage")
++                except OSError:
++                    st = None
++                out.append(("claimed", a, st))
++    if q.outbox.is_dir():
++        for dd in sorted(q.outbox.glob(f"{tid}.*")):
++            if not dd.is_dir():
++                continue
++            a = _attempt_of(dd.name + ".md", tid)
++            if a is None:
++                continue
++            st = None
++            done = dd / f"DONE_{tid}.md"
++            if done.is_file():
++                try:
++                    st = qt.read_ticket(done).get("stage")
++                except OSError:
++                    st = None
++            out.append(("outbox", a, st))
++    return out
++
++
++def current_attempt(queue_root: Path, tid: str, stage: str) -> int:
++    """当前轮次号 N：有效且同阶段 → 复用（幂等）；否则各区最大 attempt + 1（新轮次）。"""
++    qt = _qt()
++    q = qt.Queue(Path(queue_root))
++    entries = _entries(qt, q, tid)
++    for zone, a, st in entries:
++        # 已发 / 已领 / 交货中 / 已完成：同阶段 → 就是当前轮次，直接复用，不重发
++        if zone in ("inbox", "claimed", "pm_inbox", "outbox") and st == stage:
++            return a
++    seen = [a for _z, a, _st in entries]
++    return (max(seen) if seen else 0) + 1
++
++
++# --------------------------------------------------------------------------- #
++# 出票（幂等 + 原子）与旧轮次作废
++# --------------------------------------------------------------------------- #
++def ensure_ticket(queue_root: Path, *, tid: str, role: str, stage: str, attempt: int,
++                  pointer: str, one_line: str | None = None, priority: str = "P0",
++                  by: str = "orchestrator") -> dict:
++    """保证 (tid, attempt) 这张票在盘：已在任一区 → no-op；否则 `O_EXCL` 原子写 inbox。"""
++    qt = _qt()
++    qr = Path(queue_root)
++    zones = qt.ticket_zone_state(qr, tid, attempt)
++    if zones:
++        return {"status": "exists", "attempt": attempt, "zones": zones}
++    q = qt.Queue(qr)
++    dst = q.inbox / qt.ticket_basename(tid, attempt)
++    fm = qt.make_ticket_fm(tid, role, stage, priority, attempt, pointer, by)
++    body = qt.make_ticket_body(tid, role, attempt, pointer, one_line)
++    if qt.atomic_create_ticket(dst, fm, body):
++        qt.log_line(q, "auto_issue", tid=tid, role=role, stage=stage,
++                    attempt=attempt, path=str(dst))
++        return {"status": "issued", "attempt": attempt, "path": str(dst)}
++    # 竞态：另一进程刚建 → 视为已发（不覆盖、不重复）
++    return {"status": "exists", "attempt": attempt,
++            "zones": qt.ticket_zone_state(qr, tid, attempt)}
++
++
++def void_stale(queue_root: Path, *, tid: str, keep_stage: str, keep_attempt: int,
++               reason: str) -> list[str]:
++    """把该单 inbox 中不属于 (keep_stage, keep_attempt) 的票移到 `_state/void/`。
++
++    · 只动 inbox（未领取）；claimed 中的有效租约**绝不抢**（不挪、不删）。
++    · void 件保留原票全部字段 + `status: void` / `void_reason` / `voided_at`，供审计与去重。
++    """
++    qt = _qt()
++    q = qt.Queue(Path(queue_root))
++    moved: list[str] = []
++    if not q.inbox.is_dir():
++        return moved
++    for p in sorted(q.inbox.glob(f"{tid}.*.md")):
++        a = _attempt_of(p.name, tid)
++        if a is None:
++            continue
++        try:
++            t = qt.read_ticket(p)
++        except OSError:
++            continue
++        if a == keep_attempt and t.get("stage") == keep_stage:
++            continue  # 当前轮次票，保留
++        fm = {k: v for k, v in t.items() if not k.startswith("_")}
++        fm["status"] = "void"
++        fm["void_reason"] = reason
++        fm["voided_at"] = qt.now_iso()
++        body = (t.get("_body") or "").rstrip() + (
++            f"\n\n> 作废：{reason}（DS-DEV-362 骨架自动出票：旧轮次/离态票不投递，保留审计）\n")
++        dst = q.state / "void" / p.name
++        qt.write_ticket(dst, fm, body)
++        try:
++            p.unlink()
++        except OSError:
++            pass
++        moved.append(str(dst))
++    return moved
++
++
++# --------------------------------------------------------------------------- #
++# 入队资格（唯一判断）
++# --------------------------------------------------------------------------- #
++def eligibility(task: dict, stage: str, *, role: str, pointer: str | None,
++                fixture: bool, done_landed: bool, blocked: bool) -> tuple[bool, str]:
++    """返回 (可出票, 原因)。覆盖派单 §二「无合法唯一映射时留痕、不猜、不代派」全部分支。"""
++    tid = task.get("task_id")
++    if stage not in EXEC_STAGES:
++        return False, f"非执行阶段({stage})"
++    if task.get("state") != stage:
++        return False, f"卡片态({task.get('state')})≠阶段({stage})"
++    if fixture:
++        return False, "测试夹具(tests/fixtures)不出票"
++    if blocked:
++        return False, "存在阻塞 hold(非 await_done)不出票"
++    if done_landed:
++        return False, "DONE 已落盘(交货中)不重发"
++    if not pointer:
++        return False, "派单指针解析不到(不猜路径)"
++    # 单号归属：票角色必须等于单号第二段推导角色（防开发卡冒充/预取号提前唤醒 QA）
++    try:
++        seg_role = _qt().role_from_tid(tid)
++    except ValueError:
++        return False, f"单号无法推导角色({tid})"
++    if role != seg_role:
++        return False, f"角色归属不符(票={role} 单号段={seg_role})"
++    # test 阶段只放行独立 QA 单，且须已有对应委托（R11 派单指针）
++    if stage == "test" and str(task.get("role", "")).upper() != "QA":
++        return False, "test 只放行 QA 独立单(不得用开发卡/预取号冒充)"
++    return True, "可出票"
++
++
++def reconcile(queue_root: Path, task: dict, stage: str, *, role: str,
++              pointer: str | None, fixture: bool, done_landed: bool,
++              blocked: bool) -> dict:
++    """一次判定 → 出票 / no-op / 作废旧票。返回可落日志的结果字典。"""
++    tid = task.get("task_id")
++    ok, why = eligibility(task, stage, role=role, pointer=pointer, fixture=fixture,
++                          done_landed=done_landed, blocked=blocked)
++    if not ok:
++        voided = void_stale(queue_root, tid=tid, keep_stage=stage, keep_attempt=-1,
++                            reason=f"off_state:{why}")
++        return {"issued": False, "reason": why, "voided": voided}
++    attempt = current_attempt(queue_root, tid, stage)
++    res = ensure_ticket(queue_root, tid=tid, role=role, stage=stage, attempt=attempt,
++                        pointer=pointer)
++    voided = void_stale(queue_root, tid=tid, keep_stage=stage, keep_attempt=attempt,
++                        reason="superseded_by_round")
++    res["issued"] = res.get("status") == "issued"
++    res["reason"] = why
++    res["voided"] = voided
++    return res
+diff --git a/scripts/queue_ticket.py b/scripts/queue_ticket.py
+index ff8b955..b5ef5dc 100644
+--- a/scripts/queue_ticket.py
++++ b/scripts/queue_ticket.py
+@@ -186,6 +186,83 @@ def write_ticket(path: Path, fm: dict[str, str], body: str) -> None:
+     Path(path).write_text(render_frontmatter(fm, body), encoding="utf-8")
+ 
+ 
++# --------------------------------------------------------------------------- #
++# 票格式与原子写（DS-DEV-362 T2：issue 与骨架桥 ticket_bridge 共用一套口径）
++# --------------------------------------------------------------------------- #
++def make_ticket_fm(tid: str, role: str, stage: str, priority: str, attempt: int,
++                   pointer: str, by: str, *, starved: str = "0") -> dict[str, str]:
++    """票 front-matter 唯一构造口径（字段顺序固定：tid/role/stage/priority/attempt/
++    pointer/created_at/created_by/starved）。issue 与骨架自动出票都走这里，避免两套格式。"""
++    return {
++        "tid": tid,
++        "role": role,
++        "stage": stage,
++        "priority": priority,
++        "attempt": str(attempt),
++        "pointer": pointer,
++        "created_at": now_iso(),
++        "created_by": by,
++        "starved": starved,
++    }
++
++
++def make_ticket_body(tid: str, role: str, attempt: int, pointer: str,
++                     one_line: str | None = None) -> str:
++    """票正文唯一构造口径（票只做索引，不复制规则）。"""
++    one_line = one_line or f"见 {pointer}"
++    return (
++        f"# 待办：{tid}（{role}，第 {attempt} 次）\n\n"
++        f"> 一句话：{one_line}\n"
++        f"> 判据与交付契约：见 `{pointer}`（票只做索引，不复制规则）\n"
++    )
++
++
++def atomic_create_ticket(path: Path, fm: dict[str, str], body: str) -> bool:
++    """原子创建票文件（`O_CREAT|O_EXCL`）：成功 True；已存在 False（不覆盖、不抛）。
++
++    并发/中途退出重入时，同 (tid, attempt) 只会有一次创建成功——这是骨架自动出票
++    的去重底座（不用 exists()+write 的竞态写法）。
++    """
++    path = Path(path)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    text = render_frontmatter(fm, body)
++    try:
++        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
++    except FileExistsError:
++        return False
++    with os.fdopen(fd, "w", encoding="utf-8") as f:
++        f.write(text)
++    return True
++
++
++def ticket_zone_state(queue_root: Path, tid: str, attempt: int) -> dict[str, str]:
++    """扫同一 (tid, attempt) 在各区的落点，返回 {zone: path}。
++
++    只读、不改。zone ∈ inbox/claimed/outbox/bad/pm_inbox/void。用于幂等判定：
++    同轮次已发/已领/交货中/已完成/死信/撤票各落一区，骨架据此决定 no-op 还是新轮次。
++    """
++    q = Queue(Path(queue_root))
++    want = ticket_basename(tid, attempt)
++    hit: dict[str, str] = {}
++    if (q.inbox / want).is_file():
++        hit["inbox"] = str(q.inbox / want)
++    for role in ROLES:
++        p = q.claimed_role(role) / want
++        if p.is_file():
++            hit["claimed"] = str(p)
++            break
++    if (q.outbox / f"{tid}.{attempt}").is_dir():
++        hit["outbox"] = str(q.outbox / f"{tid}.{attempt}")
++    if (q.bad / want).is_file():
++        hit["bad"] = str(q.bad / want)
++    if (q.pm_inbox / want).is_file():
++        hit["pm_inbox"] = str(q.pm_inbox / want)
++    void = q.state / "void" / want
++    if void.is_file():
++        hit["void"] = str(void)
++    return hit
++
++
+ def iter_tickets(dirpath: Path) -> list[dict]:
+     out = []
+     if not Path(dirpath).is_dir():
+@@ -523,24 +600,11 @@ def cmd_issue(args) -> int:
+         print(f"[issue] 失败：票已存在 {dst}（不覆盖）", file=sys.stderr)
+         return 2
+     q.inbox.mkdir(parents=True, exist_ok=True)
+-    fm = {
+-        "tid": args.tid,
+-        "role": role,
+-        "stage": stage,
+-        "priority": priority,
+-        "attempt": str(attempt),
+-        "pointer": args.pointer,
+-        "created_at": now_iso(),
+-        "created_by": args.by,
+-        "starved": "0",
+-    }
+-    one_line = args.title or f"见 {args.pointer}"
+-    body = (
+-        f"# 待办：{args.tid}（{role}，第 {attempt} 次）\n\n"
+-        f"> 一句话：{one_line}\n"
+-        f"> 判据与交付契约：见 `{args.pointer}`（票只做索引，不复制规则）\n"
+-    )
+-    write_ticket(dst, fm, body)
++    fm = make_ticket_fm(args.tid, role, stage, priority, attempt, args.pointer, args.by)
++    body = make_ticket_body(args.tid, role, attempt, args.pointer, args.title)
++    if not atomic_create_ticket(dst, fm, body):
++        print(f"[issue] 失败：票已存在 {dst}（不覆盖）", file=sys.stderr)
++        return 2
+     log_line(q, "issue", tid=args.tid, role=role, attempt=attempt, priority=priority, path=str(dst))
+     print(f"[issue] 发票 {dst}")
+     print(f"[issue] role={role} stage={stage} priority={priority} attempt={attempt}")

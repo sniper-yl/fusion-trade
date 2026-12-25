@@ -186,6 +186,83 @@ def write_ticket(path: Path, fm: dict[str, str], body: str) -> None:
     Path(path).write_text(render_frontmatter(fm, body), encoding="utf-8")
 
 
+# --------------------------------------------------------------------------- #
+# 票格式与原子写（DS-DEV-362 T2：issue 与骨架桥 ticket_bridge 共用一套口径）
+# --------------------------------------------------------------------------- #
+def make_ticket_fm(tid: str, role: str, stage: str, priority: str, attempt: int,
+                   pointer: str, by: str, *, starved: str = "0") -> dict[str, str]:
+    """票 front-matter 唯一构造口径（字段顺序固定：tid/role/stage/priority/attempt/
+    pointer/created_at/created_by/starved）。issue 与骨架自动出票都走这里，避免两套格式。"""
+    return {
+        "tid": tid,
+        "role": role,
+        "stage": stage,
+        "priority": priority,
+        "attempt": str(attempt),
+        "pointer": pointer,
+        "created_at": now_iso(),
+        "created_by": by,
+        "starved": starved,
+    }
+
+
+def make_ticket_body(tid: str, role: str, attempt: int, pointer: str,
+                     one_line: str | None = None) -> str:
+    """票正文唯一构造口径（票只做索引，不复制规则）。"""
+    one_line = one_line or f"见 {pointer}"
+    return (
+        f"# 待办：{tid}（{role}，第 {attempt} 次）\n\n"
+        f"> 一句话：{one_line}\n"
+        f"> 判据与交付契约：见 `{pointer}`（票只做索引，不复制规则）\n"
+    )
+
+
+def atomic_create_ticket(path: Path, fm: dict[str, str], body: str) -> bool:
+    """原子创建票文件（`O_CREAT|O_EXCL`）：成功 True；已存在 False（不覆盖、不抛）。
+
+    并发/中途退出重入时，同 (tid, attempt) 只会有一次创建成功——这是骨架自动出票
+    的去重底座（不用 exists()+write 的竞态写法）。
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = render_frontmatter(fm, body)
+    try:
+        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    except FileExistsError:
+        return False
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    return True
+
+
+def ticket_zone_state(queue_root: Path, tid: str, attempt: int) -> dict[str, str]:
+    """扫同一 (tid, attempt) 在各区的落点，返回 {zone: path}。
+
+    只读、不改。zone ∈ inbox/claimed/outbox/bad/pm_inbox/void。用于幂等判定：
+    同轮次已发/已领/交货中/已完成/死信/撤票各落一区，骨架据此决定 no-op 还是新轮次。
+    """
+    q = Queue(Path(queue_root))
+    want = ticket_basename(tid, attempt)
+    hit: dict[str, str] = {}
+    if (q.inbox / want).is_file():
+        hit["inbox"] = str(q.inbox / want)
+    for role in ROLES:
+        p = q.claimed_role(role) / want
+        if p.is_file():
+            hit["claimed"] = str(p)
+            break
+    if (q.outbox / f"{tid}.{attempt}").is_dir():
+        hit["outbox"] = str(q.outbox / f"{tid}.{attempt}")
+    if (q.bad / want).is_file():
+        hit["bad"] = str(q.bad / want)
+    if (q.pm_inbox / want).is_file():
+        hit["pm_inbox"] = str(q.pm_inbox / want)
+    void = q.state / "void" / want
+    if void.is_file():
+        hit["void"] = str(void)
+    return hit
+
+
 def iter_tickets(dirpath: Path) -> list[dict]:
     out = []
     if not Path(dirpath).is_dir():
@@ -523,24 +600,11 @@ def cmd_issue(args) -> int:
         print(f"[issue] 失败：票已存在 {dst}（不覆盖）", file=sys.stderr)
         return 2
     q.inbox.mkdir(parents=True, exist_ok=True)
-    fm = {
-        "tid": args.tid,
-        "role": role,
-        "stage": stage,
-        "priority": priority,
-        "attempt": str(attempt),
-        "pointer": args.pointer,
-        "created_at": now_iso(),
-        "created_by": args.by,
-        "starved": "0",
-    }
-    one_line = args.title or f"见 {args.pointer}"
-    body = (
-        f"# 待办：{args.tid}（{role}，第 {attempt} 次）\n\n"
-        f"> 一句话：{one_line}\n"
-        f"> 判据与交付契约：见 `{args.pointer}`（票只做索引，不复制规则）\n"
-    )
-    write_ticket(dst, fm, body)
+    fm = make_ticket_fm(args.tid, role, stage, priority, attempt, args.pointer, args.by)
+    body = make_ticket_body(args.tid, role, attempt, args.pointer, args.title)
+    if not atomic_create_ticket(dst, fm, body):
+        print(f"[issue] 失败：票已存在 {dst}（不覆盖）", file=sys.stderr)
+        return 2
     log_line(q, "issue", tid=args.tid, role=role, attempt=attempt, priority=priority, path=str(dst))
     print(f"[issue] 发票 {dst}")
     print(f"[issue] role={role} stage={stage} priority={priority} attempt={attempt}")

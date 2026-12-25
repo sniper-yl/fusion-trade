@@ -50,6 +50,7 @@ import v1bridge  # noqa: E402
 import claims  # noqa: E402  DS-DEV-356 F4：认领（state/claims）
 import levels  # noqa: E402  DS-DEV-356：L0–L4 / 三类熔断 / 分级告警
 import structure_gate  # noqa: E402  DS-DEV-356 F7：结构门（只判结构，不判 PASS/FAIL）
+import ticket_bridge  # noqa: E402  DS-DEV-362：阶段→待办票自动出票桥
 from safeio import V1_ROOT, v1_write  # noqa: E402
 
 TASKS = V1_ROOT / "tasks"
@@ -226,6 +227,49 @@ def _is_fixture_task(task_id: str) -> bool:
     return FIXTURE_OVERRIDE_MARK in str(t.get("index_override", ""))
 
 
+# ---------- DS-DEV-362：阶段→待办票自动出票桥 ----------
+def _blocking_hold(task_id: str) -> bool:
+    """该单是否存在**阻塞类** hold（drift/receipt_rejected/…）。
+
+    `await_done`/`await_sign` 是正常等待（非阻塞），kind 读不出（缺失/坏值）也按不阻塞处理，
+    避免因 hold 文件格式变动误停出票。只有明确为其他类型才判阻塞。
+    """
+    p = HOLD / f"{task_id}.md"
+    if not p.exists():
+        return False
+    kind = _hold_kind(p)
+    return kind is not None and kind not in ("await_done", "await_sign")
+
+
+def _bridge_reconcile(task: dict, stage: str, role: str, ptr: str | None,
+                      queue_root) -> None:
+    """骨架侧统一调用点：PENDING 在/新建都走一遍，保证「有且仅有一张当前轮次票」。
+
+    出票失败**不拖垮 advance**：记 L2 告警 + 事件留痕（可重跑自愈），与 drift 等真实故障区分。
+    """
+    try:
+        qr = ticket_bridge.resolve_queue_root(queue_root, v1_root=V1_ROOT)
+        if qr is None:  # 沙箱/未配置票盘：桥停用，绝不写正式票盘
+            return
+        tid = task["task_id"]
+        res = ticket_bridge.reconcile(
+            qr, task, stage, role=role, pointer=ptr,
+            fixture=_is_fixture_task(tid),
+            done_landed=(SESSIONS / role / f"DONE_{tid}.md").is_file(),
+            blocked=_blocking_hold(tid),
+        )
+        if res.get("issued"):
+            print(f"  🎫 {tid}: 自动出票 → inbox/{tid}.{res['attempt']}.md（{stage}/{role}）")
+        if res.get("voided"):
+            print(f"  🗑 {tid}: 作废旧票 {len(res['voided'])} 张（{res.get('reason')}）")
+        log_event(task=tid, event="ticket_bridge", stage=stage, role=role,
+                  issued=bool(res.get("issued")), attempt=res.get("attempt"),
+                  status=res.get("status"), reason=res.get("reason"))
+    except Exception as e:  # noqa: BLE001 —— 出票异常不得中断状态机推进
+        alarm(task["task_id"], [f"自动出票失败：{type(e).__name__}: {e}"], level="L2")
+        log_event(task=task["task_id"], event="ticket_bridge_error", error=str(e))
+
+
 # ---------- PENDING 投递（执行方唤醒提示，非 DONE） ----------
 
 def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
@@ -252,52 +296,58 @@ def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
     return None
 
 
-def ensure_pending(task: dict, stage: str) -> bool:
+def ensure_pending(task: dict, stage: str, *, queue_root=None) -> bool:
     exp = v1bridge.expected_role(task, stage)
     p = SESSIONS / exp / f"PENDING_{task['task_id']}.md"
-    if p.exists():
-        return False
-    # F3（DS-DEV-356 E2 / 裁定 3）：PENDING front-matter 增 `pointer_path`（仓相对路径）。
-    #
-    # **两段判据**（裁定 3 §三③ 与 需求分解 §八 8.3 合并读，二者不可混为一谈）：
-    #   ① 骨架侧（本函数）：派单件尚未落盘 → 照旧投 PENDING（既有契约 K5：已派发单 advance
-    #      必须真会动＝投 PENDING + hold），`pointer_path` 留空 + 标注「dispatch 待补」。
-    #      此处**不猜路径、不投假指针**。
-    #   ② 取件侧（角色自取时）：PENDING 在但 `pointer_path` 缺失或路径不存在 →
-    #      **跳过该卡 + L3 告警「dispatch 待补」，绝不猜路径**（需求分解 §八 8.3 首行原文
-    #      「PENDING 在但 `dispatch:` 解析不到（F3 未补齐）」）。
-    # 附注：若在骨架侧就跳过该卡，会使「上游未派单」被误判为「dispatch 待补」，
-    #      且违反既有契约 K5（合成单/派单未落盘时也须投 PENDING）。
+    # 派单指针：PENDING 新旧都解析一次（旧代码在 PENDING 存在时早退、不解析；DS-DEV-362 起
+    # 让票桥复用同一指针，保证「PENDING 在但票缺」也能补票，且不重复告警）。
     ptr = resolve_dispatch_pointer(task["task_id"], stage)
-    if ptr is None:
-        alarm(task["task_id"],
-              [f"dispatch 待补：{stage} 阶段未找到派单文件"
-               f"（派单-{task['task_id']}-*.md）→ PENDING 照常投，pointer_path 留空，不猜路径"],
-              level="L2")
-        log_event(task=task["task_id"], event="pending_no_pointer", stage=stage,
-                  reason="dispatch_missing")
-        ptr_note = ("派单件 `pointer_path` 暂空（dispatch 待补，见告警）；"
-                    "角色自取时**不得猜路径**，按 §八 8.3 跳过该卡并报 PM 补派单。\n")
-    else:
-        ptr_note = "派单文件见 front-matter `pointer_path`（角色自取时直接读该路径，不猜）。\n"
-    body = (f"---\ntask_id: {task['task_id']}\nstage: {stage}\nrole: {exp}\n"
-            f"pointer_path: {ptr or ''}\ncreated_at: {now_iso()}\n---\n\n"
-            f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
-            "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
-            f"front-matter **必含** `task_id` / `role: {exp}` / `stage: {stage}`"
-            "（**stage 必须写当前阶段实值，禁写 `done`**；`status: done` 是另一字段，另行写）。\n"
-            + ptr_note +
-            "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
-    v1_write(str(p.relative_to(V1_ROOT)), body)
-    # 关键：从盘上重读再登记 pending_at——内存 task 可能滞后于本轮 move_task 的新态目录
-    src = task_path(task["task_id"])
-    disk = json.loads(src.read_text(encoding="utf-8")) if src else task
-    disk.setdefault("pending_at", {})[stage] = time.time()
-    save_task(disk, disk["state"], in_place=True)
-    task["pending_at"] = disk.get("pending_at")
-    task["state"] = disk["state"]
-    log_event(task=task["task_id"], event="pending_feed", stage=stage)
-    return True
+    created = False
+    if not p.exists():
+        created = True
+        # F3（DS-DEV-356 E2 / 裁定 3）：PENDING front-matter 增 `pointer_path`（仓相对路径）。
+        #
+        # **两段判据**（裁定 3 §三③ 与 需求分解 §八 8.3 合并读，二者不可混为一谈）：
+        #   ① 骨架侧（本函数）：派单件尚未落盘 → 照旧投 PENDING（既有契约 K5：已派发单 advance
+        #      必须真会动＝投 PENDING + hold），`pointer_path` 留空 + 标注「dispatch 待补」。
+        #      此处**不猜路径、不投假指针**。
+        #   ② 取件侧（角色自取时）：PENDING 在但 `pointer_path` 缺失或路径不存在 →
+        #      **跳过该卡 + L3 告警「dispatch 待补」，绝不猜路径**（需求分解 §八 8.3 首行原文
+        #      「PENDING 在但 `dispatch:` 解析不到（F3 未补齐）」）。
+        # 附注：若在骨架侧就跳过该卡，会使「上游未派单」被误判为「dispatch 待补」，
+        #      且违反既有契约 K5（合成单/派单未落盘时也须投 PENDING）。
+        if ptr is None:
+            alarm(task["task_id"],
+                  [f"dispatch 待补：{stage} 阶段未找到派单文件"
+                   f"（派单-{task['task_id']}-*.md）→ PENDING 照常投，pointer_path 留空，不猜路径"],
+                  level="L2")
+            log_event(task=task["task_id"], event="pending_no_pointer", stage=stage,
+                      reason="dispatch_missing")
+            ptr_note = ("派单件 `pointer_path` 暂空（dispatch 待补，见告警）；"
+                        "角色自取时**不得猜路径**，按 §八 8.3 跳过该卡并报 PM 补派单。\n")
+        else:
+            ptr_note = "派单文件见 front-matter `pointer_path`（角色自取时直接读该路径，不猜）。\n"
+        body = (f"---\ntask_id: {task['task_id']}\nstage: {stage}\nrole: {exp}\n"
+                f"pointer_path: {ptr or ''}\ncreated_at: {now_iso()}\n---\n\n"
+                f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
+                "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
+                f"front-matter **必含** `task_id` / `role: {exp}` / `stage: {stage}`"
+                "（**stage 必须写当前阶段实值，禁写 `done`**；`status: done` 是另一字段，另行写）。\n"
+                + ptr_note +
+                "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
+        v1_write(str(p.relative_to(V1_ROOT)), body)
+        # 关键：从盘上重读再登记 pending_at——内存 task 可能滞后于本轮 move_task 的新态目录
+        src = task_path(task["task_id"])
+        disk = json.loads(src.read_text(encoding="utf-8")) if src else task
+        disk.setdefault("pending_at", {})[stage] = time.time()
+        save_task(disk, disk["state"], in_place=True)
+        task["pending_at"] = disk.get("pending_at")
+        task["state"] = disk["state"]
+        log_event(task=task["task_id"], event="pending_feed", stage=stage)
+    # DS-DEV-362：PENDING 在/新建都过一遍票桥 → 补齐「骨架投了 PENDING 但票盘无票」的缝。
+    # 出票资格与幂等全部收敛在 ticket_bridge（沙箱下自动停用，不写正式票盘）。
+    _bridge_reconcile(task, stage, exp, ptr, queue_root)
+    return created
 
 
 # ---------- 命令 ----------
@@ -376,6 +426,8 @@ def cmd_advance(a) -> int:
         return 2
     n = 0
     holds: list[tuple[str, str]] = []  # DS-DEV-077 ④：本轮 HOLD 清单（单号, 类型）
+    # DS-DEV-362：票盘根只解析一次；生产默认真盘，沙箱自动停用（绝不写正式票盘）。
+    qr = ticket_bridge.resolve_queue_root(getattr(a, "queue_root", None), v1_root=V1_ROOT)
     for task in iter_tasks():
         if a.only and task["task_id"] != a.only:
             continue
@@ -469,7 +521,7 @@ def cmd_advance(a) -> int:
                     task.setdefault("pending_at", {})[cur] = time.time()
                     save_task(task, cur, in_place=True)
                     print(f"  🔧 {tid}: PENDING 文件存在但 pending_at 缺登记 → 已补登记")
-                if ensure_pending(task, cur):
+                if ensure_pending(task, cur, queue_root=qr):
                     print(f"  📨 {tid}: {cur} 无 DONE → 已投 PENDING（sessions/{v1bridge.expected_role(task, cur)}/），等执行方落盘")
                 else:
                     write_hold(task, "await_done", [f"PENDING 已投（{cur}），执行方 DONE 未落盘——停在 {cur}，绝不伪造"],
@@ -488,6 +540,32 @@ def cmd_advance(a) -> int:
             log_event(task=tid, event="gate_hold", kind="await_sign", step=step)
             print(f"  🖊 {tid}: {cur}/{step} 未签字 → 拒绝推进（hold=await_sign + 报警；签者 {who}）")
             holds.append((tid, "await_sign"))
+    # DS-DEV-362：离态/阻塞清理——非执行阶段、阻塞 hold、夹具、已交货的残留 inbox 票一律作废。
+    # 目的：暂缓/终态/漂移停单的旧票不得被值班员投递（旧轮次不得吞掉/覆盖新轮次）；claimed
+    # 有效租约绝不抢。仅在票桥启用（生产/显式 --queue-root）时执行。
+    if qr is not None:
+        for task in iter_tasks():
+            tid = task["task_id"]
+            cur = task["state"]
+            role = v1bridge.expected_role(task, cur)
+            deliverable = (
+                cur in STAGE_ROLES
+                and not _is_fixture_task(tid)
+                and not _blocking_hold(tid)
+                and not (SESSIONS / role / f"DONE_{tid}.md").is_file()
+            )
+            if deliverable:
+                continue
+            try:
+                voided = ticket_bridge.void_stale(
+                    qr, tid=tid, keep_stage=cur, keep_attempt=-1,
+                    reason=f"off_state:{cur}")
+            except Exception as e:  # noqa: BLE001 —— 清票失败不得中断 advance
+                alarm(tid, [f"离态清票失败：{type(e).__name__}: {e}"], level="L2")
+                continue
+            if voided:
+                print(f"  🗑 {tid}: 离态作废 inbox 票 {len(voided)} 张（{cur}）")
+                log_event(task=tid, event="ticket_void_offstate", state=cur, count=len(voided))
     if n == 0:
         print("（骨架无任务，advance 空转）")
     return report_holds(holds)
@@ -1163,6 +1241,9 @@ def main() -> int:
     r.add_argument("--flow-override", default=None)
     adv = sub.add_parser("advance")
     adv.add_argument("--only", default=None, help="仅处理指定单号（活体实测用）")
+    adv.add_argument("--queue-root", default=None,
+                     help="待办票盘根（DS-DEV-362：缺省=仓内 虚拟团队/流转/_queue；"
+                          "沙箱测试显式传临时根，禁回落到正式票盘）")
     s = sub.add_parser("sign")
     s.add_argument("--id", required=True)
     s.add_argument("--who", required=True, choices=list(sign_gate.WHO_CHOICES),
