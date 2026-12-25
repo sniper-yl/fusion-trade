@@ -41,7 +41,8 @@ description: >
 3. 按第 4 节顺序继续执行，直到全部验收通过。
 
 ## 机制说明（项目落地补充）
-- 本文件放在项目既有 skill 目录 `.zcode/skills/session-handoff/`（与 `ssflow-role` 同级）。
-- **Skill 为被动加载**：不会自行统计会话轮次或 token 量，第 1、2 条阈值不能自动触发；只有用户明确要求交接、或外部机制（客户端 hook / 定时提醒）告知命中阈值时才会执行。
-- 若要纳入角色必读流程，需在 `AGENTS.md` §〇「会话防跑偏」或「硬触发重读条件」中增加指向本文件的条目（当前未加，避免未经确认改动核心启动文件）。
+- 本文件放在项目既有 skill 目录 `.zcode/skills/session-handoff/`（与 `ssflow-role` 同级），并由 `AGENTS.md` §〇「长会话交接（补充硬触发）」挂接。
+- **轮次触发已机械落地**：`.zcode/config.json` 配置 ZCode `UserPromptSubmit` 钩子（`.zcode/skills/session-handoff/scripts/session_handoff_hook.py`），每次用户提交前读取会话 transcript 统计助手轮次，命中 78 轮 / 跨日 / 用户主动要求交接时通过 stdout `additionalContext` 注入本交接流程；transcript 不可用时退回按用户提交次数估算。
+- **零敏感信息有机械闸门**：`PreToolUse`（`Write|Edit`）钩子（`.zcode/skills/session-handoff/scripts/handoff_secret_guard.py`）扫描 `HANDOFF.md` 写入内容，命中明文密码/Token/私钥/URL 内联凭据时直接拒绝工具调用。
+- **token 量阈值仍非自动计数**：180K~200K tokens 没有对应 hook 事件，靠模型自估或用户提醒触发；工作区钩子须在 ZCode「设置 → 钩子」点一次「信任」，修改配置或脚本后需新开会话或 `/reload`。
 - 零敏感信息要求尤其适用于本项目：不得从脚本、台账或日志复制密码、Token、私钥到 `HANDOFF.md`。

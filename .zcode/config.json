@@ -1,0 +1,39 @@
+{
+  "hooks": {
+    "enabled": true,
+    "timeoutMs": 60000,
+    "maxOutputBytes": 32768,
+    "events": {
+      "UserPromptSubmit": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "process",
+              "command": "python3",
+              "args": ["${ZCODE_PROJECT_DIR}/.zcode/skills/session-handoff/scripts/session_handoff_hook.py"],
+              "enabled": true,
+              "timeoutMs": 5000,
+              "statusMessage": "检查长会话轮次与交接条件"
+            }
+          ]
+        }
+      ],
+      "PreToolUse": [
+        {
+          "matcher": "Write|Edit",
+          "hooks": [
+            {
+              "type": "process",
+              "command": "python3",
+              "args": ["${ZCODE_PROJECT_DIR}/.zcode/skills/session-handoff/scripts/handoff_secret_guard.py"],
+              "enabled": true,
+              "timeoutMs": 5000,
+              "statusMessage": "核对 HANDOFF.md 零敏感信息"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
