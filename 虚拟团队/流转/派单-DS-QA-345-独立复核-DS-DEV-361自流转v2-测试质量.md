@@ -45,3 +45,13 @@
 - 结论：PASS / PASS_WITH_CAVEAT / FAIL（附 CAVEAT 逐条）
 
 *PM · 2026-12-25 · PM-1608 · DS-QA-345 派单（R11）*
+---
+
+## §六 R7（PM-1609 · 2026-12-25）：本单转「暂缓」，复核对象改为 361 返工版
+
+1. **状态**：#707 待复核 → **暂缓**。原因：被复核单 #706 已退回返工，交付件与 patch 的 MD5 将变更，现版复核无意义。恢复时机 = 361 返工交付过 PM 粗评后，本单重新置「已派发」并以**新指纹**取件。
+2. **复核对象更正**：以返工版交付件/patch 的**新 MD5** 为准（派单件 §十二 R7 列的 M1 修复 + V1–V6）。原 §二 C1–C11 中凡引用旧 MD5（`e640e7072e57` / `e977632b386734`）处，取件前先按新交付件重取，不得沿用。
+3. **新增必核项 C12（阻断级，真跑非 mock）**：在 `FT_ZCODE_MODE=host` 且 qa inbox 有票的条件下真实执行 `scripts/queue_monitor.py --repo-root <repo> --json`，要求 `polled[0].ok=true` 且 `_queue/_log` 出现 `poll_sent`；并核对 `poll_role` 传给 `ZcodeAppAdapter` 的 `session` 来自 `state/agents_runtime.json`（非硬编码、非空）。
+   - **判 FAIL 的情形**：仅凭单测绿（`test_dev361_unit.py` 第 63/69/80/98 行把 `poll_role` 整体 mock）、或仅凭「poll 符号存在 / spawn 计数为 0」即判 T1/T2 通过 —— 属取证不足，按 R11 独立性要求判 FAIL。
+   - 同角色 30 分钟冷却（V3）与无票不投（V2）也须真跑，贴原始输出。
+4. **流程侧留痕**：本轮彩排暴露的粗评取证不足已由 PM 在粗评件 R7 自登记 C-20；复核若另见骨架/文档失真（如 `cron_queue_monitor.sh.example:15` 的 `FT_QUEUE_POLL_COOLDOWN_S` 全仓 0 处读取，登记为 C-19），单列 CAVEAT 报 PM，不自行改纲领。

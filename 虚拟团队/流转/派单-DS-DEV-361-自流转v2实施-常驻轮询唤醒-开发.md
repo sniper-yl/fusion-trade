@@ -119,3 +119,44 @@
 - **C-18（新，骨架缺陷）**：卡在 `check` 交付时，执行方写索引「待复核」→ 三源 drift hold → 回执不收取；PM 改索引「执行中」后 sync 把卡 `check→dev` 且 `move_task` 清 `pending_at` → `DONE(stage=check)` 被「无 PENDING 投递登记」拒收。PM 按四件齐人工确认交付后 `move_task(pm_accept_receipt_recovery)` 修复。建议转维护单（sync 顺序 / pending_at 保留 / carryover 兼容 check）。
 
 *PM · PM-1607 · R7 追加*
+
+---
+
+## §十二 R7（PM-1609 · 2026-12-25）：退回返工 —— 必改项 M1（阻断）
+
+> **背景**：v2 真单彩排首环即失败。原 §十一 R7 只处理基线口径，本次是**功能缺陷**。粗评件 R7 已把 #706 由 PASS_WITH_CAVEAT 改判退回，证据全文见 `粗评-DS-DEV-361-自流转v2实施-常驻轮询唤醒-PM.md` 末尾 R7。
+
+### M1 缺陷：`poll_role` 未注入 session，轮询链路结构性死路
+
+- **落点**：`scripts/queue_monitor.py:115` `zc.ZcodeAppAdapter(binary=zbin, cwd=str(repo_root))` 缺 `session`；`adapters/zcode_app.py:732` 的 `__init__` 无回退；`_deliver_via_host` 首行 `if not self._session: return None`。
+- **后果**：`FT_ZCODE_MODE=host` 环境下实测恒 `host_unavailable` —— 票不动、租约不产生、DONE 不收、pm_inbox 不写。本单交付的核心能力（T1/T2 常驻轮询唤醒）零生效。
+
+### M1 修复要求（方向已定，勿另起一套）
+
+1. session 解析**复用既有正路** `orchestrator/v1/adapters/loader.py`（其已按 `state/agents_runtime.json` 注册表覆盖 `config/agents.yaml` 解析 per-role 会话 id），或由 `poll_role` 读同一注册表 `role → zcode_app` 后传入 `session=`。**禁止硬编码会话 id**，禁止新增第三种解析入口。
+2. 注册表缺该角色 / id 为空时，detail 必须区分（`no_registry` / `no_session`），**不得与宿主启动失败混为 `host_unavailable`**，否则下次仍要靠人肉定位。
+3. `_ensure_host` 的 mode 依赖须显式：cron 未导 `FT_ZCODE_MODE=host` 时，detail 记 `mode_inline` 之类可辨识值，并在交付件写「部署口径」。
+
+### 验收判据（PM 彩排会逐条真跑，不接受自述）
+
+| # | 判据 | 取证方式 |
+|---|---|---|
+| V1 | inbox 有 qa 票 + `FT_ZCODE_MODE=host` → `queue_monitor.py --json` 返回 `polled[0].ok=true`，`_log` 落 `poll_sent` | 真跑贴输出 |
+| V2 | 无票角色不投（`polled` 空、无 `poll_*` 日志行） | 真跑 |
+| V3 | 同角色 30 分钟内二次跑 → `poll_cooldown` 跳过、不重复投 | 真跑 |
+| V4 | 失败路径票留 inbox、attempt 不变 | 真跑或可控故障注入 |
+| V5 | **单测须含非 mock 用例**：拦截 `ZcodeAppAdapter` 构造参数，断言 `session` 非空且来自注册表。仅 mock `poll_role` 返回值不计为证据 | 代码 + 跑测 |
+| V6 | 其余 T1–T5 与 13 项单测、dev360 回归 30 项保持绿；全量 v1 无新增红 | 真跑 |
+
+### 部署口径（本轮已落地，写进交付件避免误判）
+
+```
+* * * * * . /home/super/.orca/wb-sign-notify/wakeup_env.sh && cd /home/super/workbuddy/fusion-trade \
+  && timeout 300 flock -n /tmp/fusion-trade-queue-monitor.lock \
+     .venv/bin/python scripts/queue_monitor.py --repo-root /home/super/workbuddy/fusion-trade \
+     --poll-cooldown-s 1800 >> orchestrator/v1/state/queue_monitor.log 2>&1
+```
+
+- 必须 source `wakeup_env.sh`（提供 `ZCODE_BIN` / `ZCODE_APP_BIN` / `FT_ZCODE_MODE=host` / `FT_ZCODE_HOST_IDLE_S=1800`），缺 `FT_ZCODE_MODE` 时 `_env_mode()` 缺省 `inline`，与 D-1 症状相同、易误判。
+- `--repo-root` 必带（缺省路径歧义是 360 的 C-15 教训）。
+- 备注：样例文件 `orchestrator/v1/config/cron_queue_monitor.sh.example:15` 写了 `FT_QUEUE_POLL_COOLDOWN_S`，但代码全仓 **0 处读取**（只有 `--poll-cooldown-s`，下限硬取 `max(1800, n)`）——文档-代码不一致，返工同件顺手改掉（登记 C-19，非阻断）。

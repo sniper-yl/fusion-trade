@@ -38,3 +38,31 @@
   3. 361 的 12 文件 + 交付件 + patch 随本批入主仓。
 
 *PM · 2026-12-25 · PM-1607 · 粗评 DS-DEV-361 PASS_WITH_CAVEAT*
+---
+
+## R7（PM-1609 · 2026-12-25）：结论改判 **PASS_WITH_CAVEAT → 退回返工**
+
+> **触发**：v2 真单彩排（用户 2026-12-25 拍板「先装 v2 轮询定时任务，再用 DS-QA-345 真单走全链」）。装完 cron、发票后**首环即失败**，非环境问题，是交付缺陷。本 R7 取代上文 D 段结论，上文 A/B/C 各节事实不变。
+
+### 缺陷 D-1（阻断）：值班员轮询路径结构性死路
+
+| 环节 | 实测证据 |
+|---|---|
+| 现象 | `queue_monitor.py --json` 返回 `polled:[{role:qa, ok:false, detail:"host_unavailable"}]`；`_log` 落 `poll_failed`（10:50:22）；票留 inbox、attempt 不变（行为符合设计，但**永远投不出去**） |
+| 根因① | `scripts/queue_monitor.py:115` `zc.ZcodeAppAdapter(binary=zbin, cwd=str(repo_root))` **未传 `session`** |
+| 根因② | `orchestrator/v1/adapters/zcode_app.py:732-734` `__init__` 仅 `self._session = session`，**无 env / 无注册表回退** |
+| 根因③ | 同文件 `_deliver_via_host` 首行 `if not self._session: return None`（约 955 行）→ 调用方 `poll_role` 把 None 记为 `host_unavailable` |
+| 排除环境 | 显式 `. wakeup_env.sh`（`FT_ZCODE_MODE=host`、`ZCODE_BIN` 齐备）后独立探针复现同一结果；`adapter._session = None`；注册表 `state/agents_runtime.json` 存在且 qa 有 id（`sess_ae161fde-…`），`_host_status("qa")` = alive False / ready True |
+| 影响 | v2 唯一新增唤醒能力（常驻轮询）**零生效**：票不动、租约不产生、DONE 不收、pm_inbox 不写 —— 即「卡死单」形态。cron 每分钟空转，靠 inbox 无票才静默 |
+| 为何测试没抓到 | `scripts/test_dev361_unit.py` 第 63/69/80/98 行把 `qm.poll_role` 整体 mock（含直接返回 `host_unavailable` 的用例），从未执行真实 session 解析；「13/13 OK」只证明冷却记账与返回值分派，不证明链路通 |
+
+### PM 自认的粗评缺陷（登记 C-20，属流程侧非交付侧）
+
+原粗评 A2/A3 只核了「符号存在（0 spawn / 15 poll）+ 单测绿 + patch 解出物对拍」，**未跑一次真实投递探针**。对「唤醒/投递」类判据，符号与 mock 测试均不构成证据。更正：此后此类判据粗评必含**一次真跑**（可空盘/可 no-op），并把原始输出贴进粗评件。
+
+### 处置
+
+1. #706 索引 待复核 → **执行中**（退回返工），必改项见派单件 §十二 R7；
+2. #707（DS-QA-345）待复核 → **暂缓**：复核对象将变更，恢复时按该单 §六 R7 新判据（增 C12 端到端 poll 真跑）；
+3. 彩排票 `DS-QA-345.1.md` 撤出 inbox → `_queue/_state/withdrawn/`，`_log` 落 `withdraw`（避免返工期空转与误唤醒）；
+4. cron 条目已补 `. wakeup_env.sh`（本项属部署侧，与 D-1 无关，保留）。
