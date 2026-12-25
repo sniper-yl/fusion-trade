@@ -1,0 +1,40 @@
+# 粗评：DS-DEV-361 · 自流转 v2 实施（常驻轮询唤醒）· PM
+
+> **单**：DS-DEV-361（#706，执行中→待复核）｜**回合**：PM-1607
+> **交付**：交付件 `交付-DS-DEV-361-自流转v2实施-常驻轮询唤醒-开发.md`（10,534B / MD5 `e640e7072e57`）+ `patch-DS-DEV-361-自流转v2实施-常驻轮询唤醒-开发.patch`（53,392B / `e977632b386734`，12 文件）+ 回执 `DONE_DS-DEV-361.md`（`stage: check`）+ 台账回合 **DEV-116**
+> **结论**：**PASS_WITH_CAVEAT**（T1–T5 全过；C-1 patch 基线陈旧、C-2 sync_agents 环境不可用、C-3 临时目录残留、C-4 死变量、C-5 骨架回执收取时序缺陷 C-18）
+> **放行**：**DS-QA-345（#707）**；#706 索引置「待复核」
+
+---
+
+## A. 流程 / 交付面（PM 独立重跑，不采信自述）
+
+| # | 核项 | 实测 |
+|---|---|---|
+| A1 | 受理闸门 | 卡 `pm-review`、`pm_step=review`（`sign accept` 已过：交付件齐全 + 首行/三必答） |
+| A2 | 四件齐 + MD5 | 交付件 10,534B/`e640e7072e57`；patch 53,392B/`e977632b386734`；回执 `DONE_DS-DEV-361.md`；台账 DEV-116 —— 与 DEV-116 回合登记值逐项一致 |
+| A3 | **patch 可应用性** | 基线 `9201611`（派单 §四）：`apply --check` rc=0 → `apply` rc=0；**解出物 12/12 与工作区逐字节相同**（`md5sum` 全 SAME）。**HEAD `apply --check` 失败**（见 C-1） |
+| A4 | 回归 | `scripts/test_dev361_unit.py` 直跑 **13 tests OK**（unittest 结构，pytest 不收）；`test_dev360_fixes.py` **30 passed**；`orchestrator/v1` 全量 **602 passed / 91 subtests（72.14s，PM 亲跑）** |
+| A5 | T1 去 spawn 改投轮询 | `queue_monitor.py`：`def spawn_role` **0 处**；`MSG_POLL/poll_failed/poll_cooldown` **15 处**；消息不带单号、失败不计 attempt（单测覆盖） |
+| A6 | T2 seal→advance 接缝 | `queue_ticket.py:654` 起「seal → advance 接缝」，`_write_sessions_done()` 写 `sessions/<role>/DONE_<tid>.md`（front-matter stage/status=done） |
+| A7 | T3 去 wakeup + 示例 | `advance_cron.sh` 非注释行 **无 wakeup 调用**（仅「第 2 步：wakeup（已停用）」注释段 + 残留变量，见 C-4）；`cron_queue_monitor.sh.example` 无 `ZCODE_BIN` 硬前置 |
+| A8 | T4 角色文档 7/7 | `虚拟团队/agents/*.md` 7 份**全部含「待办盘」领取条**（逐份 grep=1） |
+| A9 | T5 边界 | `git diff HEAD -- orchestrator/v1/wakeup.py` **为空**（T5 弃用注记按派单移出，patch 未含 `wakeup.py`） |
+
+## B. CAVEAT（接受 / 需后续处置）
+
+- **C-1 patch 基线陈旧（PM 派单侧根因）**：patch 基线 = `9201611`（PM-1597 立单时的 HEAD），但 #704 于 `2ad1517` 才把 360 的 C-15/M5/M6 合入；patch 由「9201611 干净树 + 复制 12 文件」生成，因此**含 360 改动**、在 HEAD 上 `apply --check` 失败（fail-closed，无静默回滚）。PM 按派单 §四 在 9201611 验证并逐字节对拍工作区 12/12 SAME → **交付成立**。R7 落派单件（基线更正 + 放行时须刷基线规则）。
+- **C-2 `sync_agents.sh --check` 环境不可用**：`错误：加载点不存在 /home/super/.zcode/agents`（本机事实，非交付缺陷）；按 AGENTS.md 第 8 条改用「源侧 7/7 + T4 单测」作证据，接受。
+- **C-3 临时目录残留**：`/tmp/dev361wt.lCgP`、`/tmp/dev361chk.OhHT`（沙箱拒删）→ PM 同批清理。
+- **C-4 死变量**：`advance_cron.sh:59` 的 `WAKEUP_SCRIPT` 已无调用点 → 建议后续清理（不影响行为）。
+- **C-5 骨架回执收取时序缺陷（新，登记 C-18）**：卡在 `check` 交付时，执行方把索引写「待复核」→ 三源 drift hold → 回执不收取；PM 把索引改回「执行中」后 `sync_from_index` 把卡 `check→dev` 且 `move_task` 清空 `pending_at` → `DONE(stage=check)` 被判「无 PENDING 投递登记，mtime 时序不可证」拒收。**PM 按四件齐人工确认交付成立**，`move_task(event=pm_accept_receipt_recovery)` 修复至 `pm-review`。建议转维护单：check 阶段交付的回执收取路径（sync 顺序 / pending_at 保留 / carryover 兼容）。
+
+## C. 结论与处置
+
+- **结论**：**PASS_WITH_CAVEAT**。T1–T4 实现到位、T5 边界守住、回归零红、patch 对拍一致。
+- **处置**：
+  1. 放行 **DS-QA-345（#707）** 独立复核（判据：T1–T5 逐项 + 接缝行为 + 零越权 + 回归）；
+  2. #706 索引置「待复核」；C-1/C-5 转 R7/维护单登记；
+  3. 361 的 12 文件 + 交付件 + patch 随本批入主仓。
+
+*PM · 2026-12-25 · PM-1607 · 粗评 DS-DEV-361 PASS_WITH_CAVEAT*

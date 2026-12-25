@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""scripts/queue_monitor.py —— 自流转 · 值班员（DS-DEV-358 / T2）
+"""scripts/queue_monitor.py —— 自流转 · 值班员（DS-DEV-358 / T2；v2 常驻轮询 DS-DEV-361 / T1）
 
-上位协议（唯一判据源）：`虚拟团队/流转/协议-自流转目录待办盘-v1-PM.md` §五
+上位协议（唯一判据源）：`虚拟团队/流转/协议-自流转目录待办盘-v2-常驻轮询唤醒-PM.md` §五
 
 每轮只做四件事（不做业务判定、不改卡片/索引/台账）：
-  1. 看待办：inbox 有票且该角色并发未满 → 起一个角色会话（prompt 用 T3 生成）。
+  1. 看待办：inbox 有票 → 向**有票的角色**常驻会话投一条 §二 模板消息（不 spawn、不带单号）。
   2. 看超时：claimed/ 里 lease_until 已过 → 移回 inbox（attempt 不变）；连续 3 次 → bad/ 报 PM。
   3. 看结果：outbox/ 出现完整结果（DONE 落盘）→ 机械体检 → 合格写 pm_inbox 摘要、不合格移 bad/。
   4. 提醒：PM 有 N 件待验收（不带单号）、role=xx 有票可领（不带单号）。
 
-关键约定（派单 §三）：
-  · 并发上限 dev1/qa2/de1/ar1；
-  · 排序 priority 插队 + created_at FIFO + 防饿死（被反复跳过 starved>=3 视为 P0）；
-  · 起会话复用 zcode_oneshot 的 spawn 形态：`setsid -f timeout <s> $ZCODE_BIN --prompt … --cwd …`；
-    必须从环境读 ZCODE_BIN，缺 env 报错，**不静默降级到 fs_queue**；
-  · 幂等：同一票同一 attempt 在冷却窗口内只起一次会话；监控每轮重复跑不改已验证结果。
+关键约定（协议 v2 §二/§三）：
+  · 无票不打扰：某角色 inbox 无票 → 不投；票留在 inbox、不计 attempt。
+  · 投递失败落 poll_failed（票留 inbox，下一轮可重投）；成功落 poll_sent（不写 delivered）。
+  · 同角色轮询冷却 ≥30min（--poll-cooldown-s，硬下限 1800s），冷却内跳过并留痕 poll_cooldown。
+  · 消息不带单号（防贴错窗口）；三硬规则见 §二。`--no-spawn`/`--spawn-cooldown-s` 保留为 no-op。
 
 用法：
   python scripts/queue_monitor.py                     # 真跑一轮（真 _queue）
   python scripts/queue_monitor.py --dry-run --json    # 只算不写（看计划）
-  python scripts/queue_monitor.py --no-spawn          # 只做超时/收件/体检，不起会话
+  python scripts/queue_monitor.py --no-spawn          # 只做超时/收件/体检，不投轮询（灰度）
+  python scripts/queue_monitor.py --poll-cooldown-s 1800
   python scripts/queue_monitor.py --queue-root /tmp/queue358/q --repo-root /tmp/queue358/repo
 """
 from __future__ import annotations
@@ -27,7 +27,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -35,11 +34,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import queue_ticket as qt  # noqa: E402
-from role_prompt import build_prompt  # noqa: E402
 
-# 每角色会话超时（秒）：dev/qa/de 3600，ar 1800（派单 §三.7）
+# 遗留角色超时常量（v2 已无 spawn，保留以兼容旧引用/测试导入）
 ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
-DEFAULT_COOLDOWN_S = 300  # spawn 冷却窗口（覆盖 spawn→claim 的 1 分钟间隙）
+ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
+DEFAULT_COOLDOWN_S = 300  # 遗留值：v2 已无 spawn，仅兼容 --spawn-cooldown-s no-op
+POLL_COOLDOWN_DEFAULT = 1800  # 同角色轮询冷却下限 ≥30min（协议 v2 DS-DEV-361 T1）
+
+# §二 模板消息（不带单号；resume/send 失败时票留 inbox、不计 attempt）
+MSG_POLL = (
+    "【待办盘】你名下可能有待领活。执行 `.venv/bin/python scripts/queue_ticket.py "
+    "claim --role <你的角色>`，无票即返回、不干活；有票按票上指针读派单，"
+    "交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` 后跑 `seal` 盖章，"
+    "会话正文回报一行。没有票就什么都不做，不要向 PM 要活。"
+)
 
 
 class MonitorError(RuntimeError):
@@ -80,29 +88,39 @@ def _ledger_key(role: str, tid: str, attempt: int) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# 起会话
+# 投轮询（v2：替代 spawn；经 zcode_app 常驻会话 session/resume + session/send）
 # --------------------------------------------------------------------------- #
-def spawn_role(role: str, q: qt.Queue, repo_root: Path, *, json_out: bool) -> dict:
-    zbin = os.environ.get("ZCODE_BIN", "").strip()
-    if not zbin:
-        raise MonitorError("ZCODE_BIN 未设置：拒绝静默降级到 fs_queue（派单 §三.7）")
-    prompt = build_prompt(role)
-    mode = os.environ.get("FT_ZCODE_ONESHOT_MODE", "guarded").strip() or "guarded"
-    timeout_s = int(os.environ.get("FT_QUEUE_ROLE_TIMEOUT_S", ROLE_TIMEOUT.get(role, 3600)))
-    argv = ["setsid", "-f", "timeout", str(timeout_s),
-            zbin, "--prompt", prompt, "--cwd", str(repo_root),
-            "--mode", mode, "--no-browser", "--json"]
-    # 会话输出落 _log 便于取证（不阻塞值班员）
-    q.log.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(qt.TZ).strftime("%Y%m%dT%H%M%S")
-    outpath = q.log / f"spawn-{role}-{stamp}.log"
-    with outpath.open("ab") as fo:
-        subprocess.Popen(  # setsid -f 自身 fork 后立即返回；不 wait
-            argv, stdin=subprocess.DEVNULL, stdout=fo, stderr=fo,
-            cwd=str(repo_root), close_fds=True,
-        )
-    return {"role": role, "argv": argv, "timeout_s": timeout_s, "log": str(outpath),
-            "prompt_has_tid": bool(qt.re.search(r"[A-Z]{2,}-[A-Z]{2,}-\d+", prompt))}
+def _import_zcode_app():
+    """延迟导入 adapters.zcode_app（避免值班员在无 app 环境启动即失败）。"""
+    v1 = qt.REPO_ROOT / "orchestrator" / "v1"
+    if str(v1) not in sys.path:
+        sys.path.insert(0, str(v1))
+    import adapters.zcode_app as zc  # noqa: E402
+    return zc
+
+
+def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str = MSG_POLL) -> dict:
+    """向某角色的常驻会话投一条 §二 模板消息。
+
+    走 `ZcodeAppAdapter._deliver_via_host`（per-role 常驻宿主）；content 非空时
+    不触发 pointer_message、不写 delivered 日志，失败仅回 ok=False（不伪造 accepted）。
+    返回 {role, ok, channel, detail}，由调用方据 ok 决定是否落 poll_sent / poll_failed。
+    """
+    try:
+        zc = _import_zcode_app()
+    except Exception as exc:  # noqa: BLE001  环境不可用 → 交调用方落 poll_failed
+        return {"role": role, "ok": False, "channel": "zcode_app", "detail": f"import: {exc}"}
+    zbin = os.environ.get("ZCODE_BIN", "").strip() or None
+    try:
+        ad = zc.ZcodeAppAdapter(binary=zbin, cwd=str(repo_root))
+        res = ad._deliver_via_host(role, "-", "", "", content=content)
+    except Exception as exc:  # noqa: BLE001
+        return {"role": role, "ok": False, "channel": "zcode_app", "detail": repr(exc)}
+    if res is None:  # 宿主不可用
+        return {"role": role, "ok": False, "channel": "zcode_app",
+                "detail": "host_unavailable"}
+    return {"role": role, "ok": bool(res.ok), "channel": res.channel,
+            "detail": getattr(res, "detail", "")}
 
 
 # --------------------------------------------------------------------------- #
@@ -110,7 +128,13 @@ def spawn_role(role: str, q: qt.Queue, repo_root: Path, *, json_out: bool) -> di
 # --------------------------------------------------------------------------- #
 def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
                no_spawn: bool) -> tuple[list[dict], dict]:
-    """返回 (candidates, inbox_by_role)。candidates 已按 order_key 排序。"""
+    """返回 (candidates, inbox_by_role)。
+
+    v2（DS-DEV-361 T1）：不再 spawn 一次性会话；改为按 role 分组对**有票**的角色
+    生成一条「投轮询」候选。`no_spawn` 参数保留为兼容 no-op（灰度时传 True 即静默）。
+    candidates 每项：{role, ticket(代表性票), key, claimed_count, inbox_count}；
+    冷却按 role 粒度（POLL_COOLDOWN_DEFAULT），同角色冷却内跳过并留痕 poll_cooldown。
+    """
     inbox_by_role: dict[str, list[dict]] = {r: [] for r in qt.ROLES}
     for t in qt.iter_tickets(q.inbox):
         r = t.get("role")
@@ -123,14 +147,14 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
         for role in qt.ROLES:
             tickets = qt.ordered(inbox_by_role[role])
             if not tickets:
-                continue
-            if claimed_counts.get(role, 0) >= qt.ROLE_LIMITS.get(role, 1):
-                continue  # 并发已满 → 不 spawn
+                continue  # 无票不打扰
             best = tickets[0]
-            key = _ledger_key(role, best.get("tid", ""), int(best.get("attempt", "1") or 1))
+            # 冷却按角色粒度：同角色在同一 poll 冷却窗口内只投一次
+            key = f"poll|{role}"
             last = qt.parse_iso(ledger.get(key))
             if last and (now - last).total_seconds() < cooldown_s:
-                continue  # 冷却窗口内 → 幂等跳过
+                qt.log_line(q, "poll_cooldown", role=role, inbox_count=len(tickets))
+                continue
             candidates.append({"role": role, "ticket": best, "key": key,
                                "claimed_count": claimed_counts.get(role, 0),
                                "inbox_count": len(tickets)})
@@ -348,37 +372,44 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
 # --------------------------------------------------------------------------- #
 def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
               repo_root: Path | None = None, baseline: str | None = None,
-              cooldown_s: int = DEFAULT_COOLDOWN_S) -> dict:
+              cooldown_s: int = DEFAULT_COOLDOWN_S,
+              poll_cooldown_s: int = POLL_COOLDOWN_DEFAULT) -> dict:
+    """v2：投轮询替代 spawn。`spawn` 保留为灰度开关（False 时整段静默，仍做超时/收件/体检）。"""
     q = qt.Queue(queue_root)
     now = datetime.now(qt.TZ)
     ledger = load_ledger(q)
-    candidates, inbox_by_role = plan_round(q, ledger, cooldown_s, now, no_spawn=not spawn)
+    candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now, no_spawn=not spawn)
 
-    spawned: list[dict] = []
-    would_spawn: list[dict] = []
+    polled: list[dict] = []
+    would_poll: list[dict] = []
     if spawn:
         for c in candidates:
             if dry_run:
-                would_spawn.append({"role": c["role"], "tid": c["ticket"].get("tid"),
-                                    "attempt": c["ticket"].get("attempt")})
+                would_poll.append({"role": c["role"], "inbox_count": c["inbox_count"]})
                 continue
-            info = spawn_role(c["role"], q, repo_root or qt.REPO_ROOT, json_out=False)
-            ledger[c["key"]] = qt.now_iso()
-            qt.log_line(q, "spawn", role=c["role"], tid=c["ticket"].get("tid"),
-                        attempt=c["ticket"].get("attempt"), timeout_s=info["timeout_s"],
-                        argv=info["argv"])
-            spawned.append({"role": c["role"], "tid": c["ticket"].get("tid"),
-                            "attempt": c["ticket"].get("attempt"), "argv": info["argv"]})
-            # 防饿死：本角色本轮被跳过（未选中）的其它票 starved+1
+            info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT)
+            if info["ok"]:
+                ledger[c["key"]] = qt.now_iso()
+                qt.log_line(q, "poll_sent", role=c["role"],
+                            inbox_count=c["inbox_count"], cooldown_s=poll_cooldown_s)
+                polled.append({"role": c["role"], "inbox_count": c["inbox_count"],
+                               "channel": info["channel"]})
+            else:
+                # 失败：票留 inbox、不计 attempt、不写冷却 → 下一轮可重投
+                qt.log_line(q, "poll_failed", role=c["role"],
+                            inbox_count=c["inbox_count"], detail=info.get("detail", ""))
+                polled.append({"role": c["role"], "inbox_count": c["inbox_count"],
+                               "failed": True, "detail": info.get("detail", "")})
+            # 防饿死：本角色本轮未领到的其它票 starved+1
             for t in inbox_by_role[c["role"]]:
-                if t.get("tid") == c["ticket"].get("tid") and t.get("_path") == c["ticket"].get("_path"):
+                if t.get("_path") == c["ticket"].get("_path"):
                     continue
                 fm, body = qt.split_frontmatter(Path(t["_path"]).read_text(encoding="utf-8"))
                 fm["starved"] = str(int(fm.get("starved", "0") or 0) + 1)
                 qt.write_ticket(Path(t["_path"]), fm, body)
 
     if not dry_run and spawn:
-        save_ledger(q, ledger, cooldown_s)
+        save_ledger(q, ledger, poll_cooldown_s)
 
     expired = expire_round(q, now, dry_run) if q.claimed.is_dir() else []
     routed = route_round(q, repo_root, baseline, dry_run) if q.outbox.is_dir() else []
@@ -393,8 +424,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "dry_run": dry_run,
         "spawn": spawn,
         "queue_root": str(q.root),
-        "spawned": spawned,
-        "would_spawn": would_spawn,
+        "polled": polled,
+        "would_poll": would_poll,
         "expired": expired,
         "routed": routed,
         "pm_pending": pm_pending,
@@ -403,21 +434,26 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="自流转 · 值班员（DS-DEV-358 T2）")
+    p = argparse.ArgumentParser(description="自流转 · 值班员（v2 DS-DEV-361 · 常驻轮询唤醒）")
     p.add_argument("--queue-root", default=str(qt.DEFAULT_QUEUE_ROOT))
     p.add_argument("--repo-root", default=None)
     p.add_argument("--baseline", default=None)
-    p.add_argument("--no-spawn", action="store_true", help="只做超时/收件/体检，不起会话")
+    p.add_argument("--no-spawn", action="store_true",
+                   help="灰度：只做超时/收件/体检，不投轮询（v2 已无 spawn，此开关即静默）")
     p.add_argument("--dry-run", action="store_true", help="只算不写")
     p.add_argument("--json", action="store_true")
-    p.add_argument("--spawn-cooldown-s", type=int, default=DEFAULT_COOLDOWN_S)
+    p.add_argument("--spawn-cooldown-s", type=int, default=None,
+                   help="兼容 no-op（v2 已无 spawn），请改用 --poll-cooldown-s")
+    p.add_argument("--poll-cooldown-s", type=int, default=POLL_COOLDOWN_DEFAULT,
+                   help="同角色轮询冷却秒（默认 1800=30min，下限 1800）")
     args = p.parse_args(argv)
 
+    poll_cd = max(POLL_COOLDOWN_DEFAULT, args.poll_cooldown_s)  # 硬下限 ≥30min
     repo_root = Path(args.repo_root) if args.repo_root else None
     try:
         summary = run_round(
             Path(args.queue_root), spawn=not args.no_spawn, dry_run=args.dry_run,
-            repo_root=repo_root, baseline=args.baseline, cooldown_s=args.spawn_cooldown_s,
+            repo_root=repo_root, baseline=args.baseline, poll_cooldown_s=poll_cd,
         )
     except MonitorError as e:
         print(f"[queue_monitor] 失败：{e}", file=sys.stderr)
@@ -428,11 +464,15 @@ def main(argv=None) -> int:
         return 0
     tag = "DRY-RUN" if summary["dry_run"] else "RUN"
     print(f"[queue_monitor] {tag} queue_root={summary['queue_root']}")
-    print(f"  待办起会话(spawn): {len(summary['spawned'])} 起 / 计划 {len(summary['would_spawn'])}")
-    for s in summary["spawned"]:
-        print(f"    + {s['role']} {s['tid']} argv={' '.join(s['argv'][:4])} …")
-    for s in summary["would_spawn"]:
-        print(f"    ·(计划) {s['role']} {s['tid']} attempt={s['attempt']}")
+    print(f"  投轮询(poll): {sum(1 for x in summary['polled'] if not x.get('failed'))} 投 / "
+          f"{sum(1 for x in summary['polled'] if x.get('failed'))} 失败 / 计划 {len(summary['would_poll'])}")
+    for s in summary["polled"]:
+        if s.get("failed"):
+            print(f"    ✗ {s['role']} 票={s['inbox_count']} detail={s.get('detail', '')}")
+        else:
+            print(f"    + {s['role']} 票={s['inbox_count']} channel={s.get('channel', '')}")
+    for s in summary["would_poll"]:
+        print(f"    ·(计划) {s['role']} 票={s['inbox_count']}")
     print(f"  超时回盘(expire): {len(summary['expired'])}")
     for e in summary["expired"]:
         print(f"    - {e['tid']} 第 {e['count']} 次 → {e.get('to', 'bad/')}")

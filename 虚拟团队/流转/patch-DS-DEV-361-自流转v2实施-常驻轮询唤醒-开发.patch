@@ -1,0 +1,922 @@
+diff --git a/orchestrator/v1/config/cron_queue_monitor.sh.example b/orchestrator/v1/config/cron_queue_monitor.sh.example
+index 4b45668..d64f583 100644
+--- a/orchestrator/v1/config/cron_queue_monitor.sh.example
++++ b/orchestrator/v1/config/cron_queue_monitor.sh.example
+@@ -1,7 +1,8 @@
+ #!/usr/bin/env bash
+-# orchestrator/v1/config/cron_queue_monitor.sh.example —— 自流转值班员定时薄壳（DS-DEV-358 · 示例）
++# orchestrator/v1/config/cron_queue_monitor.sh.example —— 自流转值班员定时薄壳（DS-DEV-358 · 示例；v2 DS-DEV-361）
+ #
+-# 用途：说明如何每分钟跑一轮 `scripts/queue_monitor.py`（协议 §五「值班员每轮四件事」）。
++# 用途：说明如何每分钟跑一轮 `scripts/queue_monitor.py`（协议 v2 §五「值班员每轮四件事」）。
++# v2 变化：值班员不再 spawn 一次性会话（停用 wakeup），改为对**有票的角色**常驻会话投 §二 模板消息。
+ # 本文件是**说明性样例**，不是安装脚本：不含本机绝对路径、不含真实会话标识、
+ #       不做 git 操作、不写 DONE、**不改现网 crontab**。真实部署由部署人在仓库外自建。
+ #
+@@ -10,23 +11,21 @@
+ #
+ # 前置环境（由 crontab 头部或 shell profile 注入，本文件不硬编码）：
+ #   FUSION_ROOT  仓库根路径
+-#   ZCODE_BIN    真实角色会话二进制（**缺则值班员报错退出，绝不静默降级到 fs_queue**）
+-#   （可选）FT_ZCODE_ONESHOT_MODE  guarded（缺省）
+-#   （可选）FT_QUEUE_ROLE_TIMEOUT_S 覆盖单角色会话超时（缺省 dev/qa/de 3600s、ar 1800s）
++#   （可选）ZCODE_BIN    角色会话二进制；v2 投轮询经 zcode_app 常驻宿主，缺则由 adapters 自取
++#   （可选）FT_QUEUE_POLL_COOLDOWN_S  同角色轮询冷却秒（缺省 1800=30min，硬下限 1800）
+ 
+ set -u
+ 
+ : "${FUSION_ROOT:?请设置 FUSION_ROOT 为仓库根路径}"
+-: "${ZCODE_BIN:?请设置 ZCODE_BIN（角色会话二进制），禁止留空降级}"
+ 
+ cd "${FUSION_ROOT}" || { echo "⛔ 无法进入 ${FUSION_ROOT}" >&2; exit 1; }
+ 
+-# 一轮四件事：看待办起会话 / 看超时回盘 / 看 outbox 机械体检 / 提醒（不带单号）。
+-# 监控自身不阻塞：起会话用 `setsid -f timeout <s> $ZCODE_BIN …` 后台拉起，不 wait。
++# 一轮四件事：看待办投轮询 / 看超时回盘 / 看 outbox 机械体检 / 提醒（不带单号）。
++# 投轮询不阻塞：经 zcode_app `session/resume`+`session/send` 向常驻会话发一条模板消息即返回。
+ # --repo-root 供 dev/de 的 patch `git apply --check` 使用（缺省=仓库根）。
+ python3 scripts/queue_monitor.py \
+   --repo-root "${FUSION_ROOT}" \
+   >> "${FUSION_ROOT}/orchestrator/v1/cron_queue_monitor.log" 2>&1
+ 
+-# 退出码：0 = 一轮完成；2 = 环境缺失（如未设 ZCODE_BIN）。
++# 退出码：0 = 一轮完成；2 = 环境缺失。
+ exit $?
+\ No newline at end of file
+diff --git a/scripts/advance_cron.sh b/scripts/advance_cron.sh
+index fb80e1c..fcd7b8c 100755
+--- a/scripts/advance_cron.sh
++++ b/scripts/advance_cron.sh
+@@ -1,10 +1,10 @@
+ #!/bin/bash
+ # DS-DEV-330 · advance_cron.sh —— 自流转适配层 M3 定时唤醒（P1-3）
+ #
+-# 职责（PM-1388 切换执行后按 A 方案修正，2026-12-15）：
+-#   作为 crontab 每 repeat_sec 秒调用一次的唯一入口，串联两件事：
+-#     1) advance —— 推进骨架状态机（状态与索引自动对齐），产出 hold 卡片；
+-#     2) wakeup —— 扫 state/hold/*.md，按角色投递指针消息到对方会话。
++# 职责（2026-12-24 协议 v2 · DS-DEV-361 / T3：wakeup 停用，只跑 advance）：
++#   作为 crontab 每 repeat_sec 秒调用一次的唯一入口，跑：
++#     1) advance —— 推进骨架状态机（状态与索引自动对齐），产出 hold 卡片。
++#   唤醒已移交 queue_monitor 常驻轮询（见 orchestrator/v1/config/cron_queue_monitor.sh.example）。
+ #
+ # ⚠ 2026-12-15 修正（PM 自查，PM-1388 切换缺陷）：
+ #   PM-1388 把 crontab 第 4 行从旧脚本 ~/.orca/wb-sign-notify/advance_cron.sh
+@@ -100,22 +100,8 @@ if [ "$ADVANCE_LAST_RC" != "$WATCHDOG_LASTRC" ]; then
+   cp "$ADVANCE_LAST_RC" "$WATCHDOG_LASTRC" 2>/dev/null || true
+ fi
+ 
+-# ---------- 第 2 步：wakeup（扫 hold 卡片 → 投递指针）----------
+-# 前置检查
+-if [[ ! -f "$CONFIG_PATH" ]]; then
+-    echo "advance_cron: CONFIG not found: $CONFIG_PATH" >&2
+-    exit 1
+-fi
+-if [[ ! -f "$WAKEUP_SCRIPT" ]]; then
+-    echo "advance_cron: wakeup.py not found: $WAKEUP_SCRIPT" >&2
+-    exit 1
+-fi
+-
+-# PM-1463 方案A-4：wakeup 加 timeout 上限——一次性通道下正常 <10s；上限保证
+-#   flock 不会被挂死的 wakeup 永久持有（advance 已有 timeout 300）。
+-WAKEUP_TIMEOUT="${WAKEUP_TIMEOUT:-600}"
+-timeout "$WAKEUP_TIMEOUT" "$PYTHON" "$WAKEUP_SCRIPT" --once --config "$CONFIG_PATH" --runtime "$RUNTIME_PATH" >> "$ADVANCE_LOG" 2>&1
+-wake_rc=$?
+-echo "===== $(ts) wakeup done rc=$wake_rc =====" >> "$ADVANCE_LOG"
++# ---------- 第 2 步：wakeup（已停用 · DS-DEV-361 / 协议 v2）----------
++# 2026-12-24 协议 v2：wakeup 停用，唤醒归 queue_monitor 投轮询（见 cron_queue_monitor.sh.example）。
++# 本脚本只保留 advance（flock / timeout / last_rc 探活 / 日志轮转语义不变）。
+ 
+ exit 0
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py
+index cd97f16..01a3541 100644
+--- a/scripts/queue_monitor.py
++++ b/scripts/queue_monitor.py
+@@ -1,25 +1,25 @@
+ #!/usr/bin/env python3
+-"""scripts/queue_monitor.py —— 自流转 · 值班员（DS-DEV-358 / T2）
++"""scripts/queue_monitor.py —— 自流转 · 值班员（DS-DEV-358 / T2；v2 常驻轮询 DS-DEV-361 / T1）
+ 
+-上位协议（唯一判据源）：`虚拟团队/流转/协议-自流转目录待办盘-v1-PM.md` §五
++上位协议（唯一判据源）：`虚拟团队/流转/协议-自流转目录待办盘-v2-常驻轮询唤醒-PM.md` §五
+ 
+ 每轮只做四件事（不做业务判定、不改卡片/索引/台账）：
+-  1. 看待办：inbox 有票且该角色并发未满 → 起一个角色会话（prompt 用 T3 生成）。
++  1. 看待办：inbox 有票 → 向**有票的角色**常驻会话投一条 §二 模板消息（不 spawn、不带单号）。
+   2. 看超时：claimed/ 里 lease_until 已过 → 移回 inbox（attempt 不变）；连续 3 次 → bad/ 报 PM。
+   3. 看结果：outbox/ 出现完整结果（DONE 落盘）→ 机械体检 → 合格写 pm_inbox 摘要、不合格移 bad/。
+   4. 提醒：PM 有 N 件待验收（不带单号）、role=xx 有票可领（不带单号）。
+ 
+-关键约定（派单 §三）：
+-  · 并发上限 dev1/qa2/de1/ar1；
+-  · 排序 priority 插队 + created_at FIFO + 防饿死（被反复跳过 starved>=3 视为 P0）；
+-  · 起会话复用 zcode_oneshot 的 spawn 形态：`setsid -f timeout <s> $ZCODE_BIN --prompt … --cwd …`；
+-    必须从环境读 ZCODE_BIN，缺 env 报错，**不静默降级到 fs_queue**；
+-  · 幂等：同一票同一 attempt 在冷却窗口内只起一次会话；监控每轮重复跑不改已验证结果。
++关键约定（协议 v2 §二/§三）：
++  · 无票不打扰：某角色 inbox 无票 → 不投；票留在 inbox、不计 attempt。
++  · 投递失败落 poll_failed（票留 inbox，下一轮可重投）；成功落 poll_sent（不写 delivered）。
++  · 同角色轮询冷却 ≥30min（--poll-cooldown-s，硬下限 1800s），冷却内跳过并留痕 poll_cooldown。
++  · 消息不带单号（防贴错窗口）；三硬规则见 §二。`--no-spawn`/`--spawn-cooldown-s` 保留为 no-op。
+ 
+ 用法：
+   python scripts/queue_monitor.py                     # 真跑一轮（真 _queue）
+   python scripts/queue_monitor.py --dry-run --json    # 只算不写（看计划）
+-  python scripts/queue_monitor.py --no-spawn          # 只做超时/收件/体检，不起会话
++  python scripts/queue_monitor.py --no-spawn          # 只做超时/收件/体检，不投轮询（灰度）
++  python scripts/queue_monitor.py --poll-cooldown-s 1800
+   python scripts/queue_monitor.py --queue-root /tmp/queue358/q --repo-root /tmp/queue358/repo
+ """
+ from __future__ import annotations
+@@ -27,7 +27,6 @@ from __future__ import annotations
+ import argparse
+ import json
+ import os
+-import subprocess
+ import sys
+ from datetime import datetime, timedelta
+ from pathlib import Path
+@@ -35,11 +34,20 @@ from pathlib import Path
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ 
+ import queue_ticket as qt  # noqa: E402
+-from role_prompt import build_prompt  # noqa: E402
+ 
+-# 每角色会话超时（秒）：dev/qa/de 3600，ar 1800（派单 §三.7）
++# 遗留角色超时常量（v2 已无 spawn，保留以兼容旧引用/测试导入）
+ ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
+-DEFAULT_COOLDOWN_S = 300  # spawn 冷却窗口（覆盖 spawn→claim 的 1 分钟间隙）
++ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
++DEFAULT_COOLDOWN_S = 300  # 遗留值：v2 已无 spawn，仅兼容 --spawn-cooldown-s no-op
++POLL_COOLDOWN_DEFAULT = 1800  # 同角色轮询冷却下限 ≥30min（协议 v2 DS-DEV-361 T1）
++
++# §二 模板消息（不带单号；resume/send 失败时票留 inbox、不计 attempt）
++MSG_POLL = (
++    "【待办盘】你名下可能有待领活。执行 `.venv/bin/python scripts/queue_ticket.py "
++    "claim --role <你的角色>`，无票即返回、不干活；有票按票上指针读派单，"
++    "交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` 后跑 `seal` 盖章，"
++    "会话正文回报一行。没有票就什么都不做，不要向 PM 要活。"
++)
+ 
+ 
+ class MonitorError(RuntimeError):
+@@ -80,29 +88,39 @@ def _ledger_key(role: str, tid: str, attempt: int) -> str:
+ 
+ 
+ # --------------------------------------------------------------------------- #
+-# 起会话
++# 投轮询（v2：替代 spawn；经 zcode_app 常驻会话 session/resume + session/send）
+ # --------------------------------------------------------------------------- #
+-def spawn_role(role: str, q: qt.Queue, repo_root: Path, *, json_out: bool) -> dict:
+-    zbin = os.environ.get("ZCODE_BIN", "").strip()
+-    if not zbin:
+-        raise MonitorError("ZCODE_BIN 未设置：拒绝静默降级到 fs_queue（派单 §三.7）")
+-    prompt = build_prompt(role)
+-    mode = os.environ.get("FT_ZCODE_ONESHOT_MODE", "guarded").strip() or "guarded"
+-    timeout_s = int(os.environ.get("FT_QUEUE_ROLE_TIMEOUT_S", ROLE_TIMEOUT.get(role, 3600)))
+-    argv = ["setsid", "-f", "timeout", str(timeout_s),
+-            zbin, "--prompt", prompt, "--cwd", str(repo_root),
+-            "--mode", mode, "--no-browser", "--json"]
+-    # 会话输出落 _log 便于取证（不阻塞值班员）
+-    q.log.mkdir(parents=True, exist_ok=True)
+-    stamp = datetime.now(qt.TZ).strftime("%Y%m%dT%H%M%S")
+-    outpath = q.log / f"spawn-{role}-{stamp}.log"
+-    with outpath.open("ab") as fo:
+-        subprocess.Popen(  # setsid -f 自身 fork 后立即返回；不 wait
+-            argv, stdin=subprocess.DEVNULL, stdout=fo, stderr=fo,
+-            cwd=str(repo_root), close_fds=True,
+-        )
+-    return {"role": role, "argv": argv, "timeout_s": timeout_s, "log": str(outpath),
+-            "prompt_has_tid": bool(qt.re.search(r"[A-Z]{2,}-[A-Z]{2,}-\d+", prompt))}
++def _import_zcode_app():
++    """延迟导入 adapters.zcode_app（避免值班员在无 app 环境启动即失败）。"""
++    v1 = qt.REPO_ROOT / "orchestrator" / "v1"
++    if str(v1) not in sys.path:
++        sys.path.insert(0, str(v1))
++    import adapters.zcode_app as zc  # noqa: E402
++    return zc
++
++
++def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str = MSG_POLL) -> dict:
++    """向某角色的常驻会话投一条 §二 模板消息。
++
++    走 `ZcodeAppAdapter._deliver_via_host`（per-role 常驻宿主）；content 非空时
++    不触发 pointer_message、不写 delivered 日志，失败仅回 ok=False（不伪造 accepted）。
++    返回 {role, ok, channel, detail}，由调用方据 ok 决定是否落 poll_sent / poll_failed。
++    """
++    try:
++        zc = _import_zcode_app()
++    except Exception as exc:  # noqa: BLE001  环境不可用 → 交调用方落 poll_failed
++        return {"role": role, "ok": False, "channel": "zcode_app", "detail": f"import: {exc}"}
++    zbin = os.environ.get("ZCODE_BIN", "").strip() or None
++    try:
++        ad = zc.ZcodeAppAdapter(binary=zbin, cwd=str(repo_root))
++        res = ad._deliver_via_host(role, "-", "", "", content=content)
++    except Exception as exc:  # noqa: BLE001
++        return {"role": role, "ok": False, "channel": "zcode_app", "detail": repr(exc)}
++    if res is None:  # 宿主不可用
++        return {"role": role, "ok": False, "channel": "zcode_app",
++                "detail": "host_unavailable"}
++    return {"role": role, "ok": bool(res.ok), "channel": res.channel,
++            "detail": getattr(res, "detail", "")}
+ 
+ 
+ # --------------------------------------------------------------------------- #
+@@ -110,7 +128,13 @@ def spawn_role(role: str, q: qt.Queue, repo_root: Path, *, json_out: bool) -> di
+ # --------------------------------------------------------------------------- #
+ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
+                no_spawn: bool) -> tuple[list[dict], dict]:
+-    """返回 (candidates, inbox_by_role)。candidates 已按 order_key 排序。"""
++    """返回 (candidates, inbox_by_role)。
++
++    v2（DS-DEV-361 T1）：不再 spawn 一次性会话；改为按 role 分组对**有票**的角色
++    生成一条「投轮询」候选。`no_spawn` 参数保留为兼容 no-op（灰度时传 True 即静默）。
++    candidates 每项：{role, ticket(代表性票), key, claimed_count, inbox_count}；
++    冷却按 role 粒度（POLL_COOLDOWN_DEFAULT），同角色冷却内跳过并留痕 poll_cooldown。
++    """
+     inbox_by_role: dict[str, list[dict]] = {r: [] for r in qt.ROLES}
+     for t in qt.iter_tickets(q.inbox):
+         r = t.get("role")
+@@ -123,14 +147,14 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
+         for role in qt.ROLES:
+             tickets = qt.ordered(inbox_by_role[role])
+             if not tickets:
+-                continue
+-            if claimed_counts.get(role, 0) >= qt.ROLE_LIMITS.get(role, 1):
+-                continue  # 并发已满 → 不 spawn
++                continue  # 无票不打扰
+             best = tickets[0]
+-            key = _ledger_key(role, best.get("tid", ""), int(best.get("attempt", "1") or 1))
++            # 冷却按角色粒度：同角色在同一 poll 冷却窗口内只投一次
++            key = f"poll|{role}"
+             last = qt.parse_iso(ledger.get(key))
+             if last and (now - last).total_seconds() < cooldown_s:
+-                continue  # 冷却窗口内 → 幂等跳过
++                qt.log_line(q, "poll_cooldown", role=role, inbox_count=len(tickets))
++                continue
+             candidates.append({"role": role, "ticket": best, "key": key,
+                                "claimed_count": claimed_counts.get(role, 0),
+                                "inbox_count": len(tickets)})
+@@ -146,8 +170,25 @@ def expire_round(q: qt.Queue, now: datetime, dry_run: bool) -> list[dict]:
+     for role in qt.ROLES:
+         for t in qt.iter_tickets(q.claimed_role(role)):
+             lease = qt.parse_iso(t.get("lease_until"))
+-            if lease is None or lease >= now:
++            # K-2（DS-DEV-359 M5）：lease 缺失/坏值不再默认过期——
++            # claimant/lease_until 双缺失 → lease_invalid 跳过（防误杀新 claim 单）；
++            # claimant 在场但 lease 缺失 → 同样记 lease_invalid（合法 claim 必带 lease_until）。
++            if t.get("claimant") in (None, ""):
++                if lease is None:
++                    qt.log_line(q, "lease_invalid", tid=t.get("tid"), role=role,
++                                reason="claimant_missing_and_lease_missing")
++                    continue
++            elif lease is None:
++                qt.log_line(q, "lease_invalid", tid=t.get("tid"), role=role,
++                            reason="claimant_present_but_lease_missing")
++            if lease is not None and lease >= now:
+                 continue
++            # K-3（DS-DEV-359 M6）：timed_out 流水行单独落——超时判定即留痕
++            # （区别于 lease_expired/expire_move 的"已处置"流水），便于复盘
++            # 「哪张单在何时被判定超时」。dry-run 同落（判定事实，与是否移动无关）。
++            qt.log_line(q, "timed_out", tid=t.get("tid"), role=role,
++                        lease_until=str(t.get("lease_until") or ""),
++                        now=now.isoformat())
+             src = Path(t["_path"])
+             cnt = int(t.get("lease_expired_count", "0") or 0) + 1
+             rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),
+@@ -267,6 +308,22 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+         dfm, _ = qt.split_frontmatter(done.read_text(encoding="utf-8"))
+         role = dfm.get("role") or qt.role_from_tid(tid)
+         stage = dfm.get("stage")
++
++        # C-15（DS-DEV-360）：route 需要校验 patch 但 `repo_root is None` →
++        # **不判 failed**（那会把印章已过的正常票误判死、进 bad/ 并退回角色），
++        # 改判 `skipped` 并在摘要标注；monitor 进程 exit≠0 告警（见 main()）。
++        if repo_root is None and role in qt.PATCH_ROLES:
++            rec = {"tid": tid, "role": role, "attempt": attempt,
++                   "ok": None, "skipped": True,
++                   "failed": [],
++                   "note": "未提供 repo-root，patch 未校验（C-15：不误判死）"}
++            if dry_run:
++                rec["dry_run"] = True
++            out.append(rec)
++            qt.log_line(q, "route_skipped", tid=tid, role=role, attempt=attempt,
++                        reason="repo-root 缺失，patch 未校验")
++            continue
++
+         results = qt.check_delivery(q.root, tid, role, attempt, stage,
+                                     repo_root=repo_root, baseline=baseline,
+                                     require_receipt=True)
+@@ -315,37 +372,44 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+ # --------------------------------------------------------------------------- #
+ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
+               repo_root: Path | None = None, baseline: str | None = None,
+-              cooldown_s: int = DEFAULT_COOLDOWN_S) -> dict:
++              cooldown_s: int = DEFAULT_COOLDOWN_S,
++              poll_cooldown_s: int = POLL_COOLDOWN_DEFAULT) -> dict:
++    """v2：投轮询替代 spawn。`spawn` 保留为灰度开关（False 时整段静默，仍做超时/收件/体检）。"""
+     q = qt.Queue(queue_root)
+     now = datetime.now(qt.TZ)
+     ledger = load_ledger(q)
+-    candidates, inbox_by_role = plan_round(q, ledger, cooldown_s, now, no_spawn=not spawn)
++    candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now, no_spawn=not spawn)
+ 
+-    spawned: list[dict] = []
+-    would_spawn: list[dict] = []
++    polled: list[dict] = []
++    would_poll: list[dict] = []
+     if spawn:
+         for c in candidates:
+             if dry_run:
+-                would_spawn.append({"role": c["role"], "tid": c["ticket"].get("tid"),
+-                                    "attempt": c["ticket"].get("attempt")})
++                would_poll.append({"role": c["role"], "inbox_count": c["inbox_count"]})
+                 continue
+-            info = spawn_role(c["role"], q, repo_root or qt.REPO_ROOT, json_out=False)
+-            ledger[c["key"]] = qt.now_iso()
+-            qt.log_line(q, "spawn", role=c["role"], tid=c["ticket"].get("tid"),
+-                        attempt=c["ticket"].get("attempt"), timeout_s=info["timeout_s"],
+-                        argv=info["argv"])
+-            spawned.append({"role": c["role"], "tid": c["ticket"].get("tid"),
+-                            "attempt": c["ticket"].get("attempt"), "argv": info["argv"]})
+-            # 防饿死：本角色本轮被跳过（未选中）的其它票 starved+1
++            info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT)
++            if info["ok"]:
++                ledger[c["key"]] = qt.now_iso()
++                qt.log_line(q, "poll_sent", role=c["role"],
++                            inbox_count=c["inbox_count"], cooldown_s=poll_cooldown_s)
++                polled.append({"role": c["role"], "inbox_count": c["inbox_count"],
++                               "channel": info["channel"]})
++            else:
++                # 失败：票留 inbox、不计 attempt、不写冷却 → 下一轮可重投
++                qt.log_line(q, "poll_failed", role=c["role"],
++                            inbox_count=c["inbox_count"], detail=info.get("detail", ""))
++                polled.append({"role": c["role"], "inbox_count": c["inbox_count"],
++                               "failed": True, "detail": info.get("detail", "")})
++            # 防饿死：本角色本轮未领到的其它票 starved+1
+             for t in inbox_by_role[c["role"]]:
+-                if t.get("tid") == c["ticket"].get("tid") and t.get("_path") == c["ticket"].get("_path"):
++                if t.get("_path") == c["ticket"].get("_path"):
+                     continue
+                 fm, body = qt.split_frontmatter(Path(t["_path"]).read_text(encoding="utf-8"))
+                 fm["starved"] = str(int(fm.get("starved", "0") or 0) + 1)
+                 qt.write_ticket(Path(t["_path"]), fm, body)
+ 
+     if not dry_run and spawn:
+-        save_ledger(q, ledger, cooldown_s)
++        save_ledger(q, ledger, poll_cooldown_s)
+ 
+     expired = expire_round(q, now, dry_run) if q.claimed.is_dir() else []
+     routed = route_round(q, repo_root, baseline, dry_run) if q.outbox.is_dir() else []
+@@ -360,8 +424,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
+         "dry_run": dry_run,
+         "spawn": spawn,
+         "queue_root": str(q.root),
+-        "spawned": spawned,
+-        "would_spawn": would_spawn,
++        "polled": polled,
++        "would_poll": would_poll,
+         "expired": expired,
+         "routed": routed,
+         "pm_pending": pm_pending,
+@@ -370,21 +434,26 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
+ 
+ 
+ def main(argv=None) -> int:
+-    p = argparse.ArgumentParser(description="自流转 · 值班员（DS-DEV-358 T2）")
++    p = argparse.ArgumentParser(description="自流转 · 值班员（v2 DS-DEV-361 · 常驻轮询唤醒）")
+     p.add_argument("--queue-root", default=str(qt.DEFAULT_QUEUE_ROOT))
+     p.add_argument("--repo-root", default=None)
+     p.add_argument("--baseline", default=None)
+-    p.add_argument("--no-spawn", action="store_true", help="只做超时/收件/体检，不起会话")
++    p.add_argument("--no-spawn", action="store_true",
++                   help="灰度：只做超时/收件/体检，不投轮询（v2 已无 spawn，此开关即静默）")
+     p.add_argument("--dry-run", action="store_true", help="只算不写")
+     p.add_argument("--json", action="store_true")
+-    p.add_argument("--spawn-cooldown-s", type=int, default=DEFAULT_COOLDOWN_S)
++    p.add_argument("--spawn-cooldown-s", type=int, default=None,
++                   help="兼容 no-op（v2 已无 spawn），请改用 --poll-cooldown-s")
++    p.add_argument("--poll-cooldown-s", type=int, default=POLL_COOLDOWN_DEFAULT,
++                   help="同角色轮询冷却秒（默认 1800=30min，下限 1800）")
+     args = p.parse_args(argv)
+ 
++    poll_cd = max(POLL_COOLDOWN_DEFAULT, args.poll_cooldown_s)  # 硬下限 ≥30min
+     repo_root = Path(args.repo_root) if args.repo_root else None
+     try:
+         summary = run_round(
+             Path(args.queue_root), spawn=not args.no_spawn, dry_run=args.dry_run,
+-            repo_root=repo_root, baseline=args.baseline, cooldown_s=args.spawn_cooldown_s,
++            repo_root=repo_root, baseline=args.baseline, poll_cooldown_s=poll_cd,
+         )
+     except MonitorError as e:
+         print(f"[queue_monitor] 失败：{e}", file=sys.stderr)
+@@ -395,19 +464,33 @@ def main(argv=None) -> int:
+         return 0
+     tag = "DRY-RUN" if summary["dry_run"] else "RUN"
+     print(f"[queue_monitor] {tag} queue_root={summary['queue_root']}")
+-    print(f"  待办起会话(spawn): {len(summary['spawned'])} 起 / 计划 {len(summary['would_spawn'])}")
+-    for s in summary["spawned"]:
+-        print(f"    + {s['role']} {s['tid']} argv={' '.join(s['argv'][:4])} …")
+-    for s in summary["would_spawn"]:
+-        print(f"    ·(计划) {s['role']} {s['tid']} attempt={s['attempt']}")
++    print(f"  投轮询(poll): {sum(1 for x in summary['polled'] if not x.get('failed'))} 投 / "
++          f"{sum(1 for x in summary['polled'] if x.get('failed'))} 失败 / 计划 {len(summary['would_poll'])}")
++    for s in summary["polled"]:
++        if s.get("failed"):
++            print(f"    ✗ {s['role']} 票={s['inbox_count']} detail={s.get('detail', '')}")
++        else:
++            print(f"    + {s['role']} 票={s['inbox_count']} channel={s.get('channel', '')}")
++    for s in summary["would_poll"]:
++        print(f"    ·(计划) {s['role']} 票={s['inbox_count']}")
+     print(f"  超时回盘(expire): {len(summary['expired'])}")
+     for e in summary["expired"]:
+         print(f"    - {e['tid']} 第 {e['count']} 次 → {e.get('to', 'bad/')}")
+     print(f"  收件体检(route): {len(summary['routed'])}")
++    skipped_no_repo = []
+     for r in summary["routed"]:
+-        print(f"    - {r['tid']} {'合格' if r['ok'] else '不合格'} {r.get('failed', [])}")
++        if r.get("skipped"):
++            skipped_no_repo.append(r["tid"])
++            print(f"    - {r['tid']} ⏭ 跳过（{r.get('note')}）")
++        else:
++            print(f"    - {r['tid']} {'合格' if r['ok'] else '不合格'} {r.get('failed', [])}")
+     for line in summary["reminders"]:
+         print(f"  提醒：{line}")
++    # C-15：有票因缺 repo-root 被跳过 → 进程 exit≠0 告警（cron 可感知）
++    if skipped_no_repo:
++        print(f"⛔ 告警：{len(skipped_no_repo)} 张票因未提供 --repo-root 跳过 patch 校验："
++              f"{'、'.join(skipped_no_repo)}", file=sys.stderr)
++        return 2
+     return 0
+ 
+ 
+diff --git a/scripts/queue_ticket.py b/scripts/queue_ticket.py
+index 8e5585c..ff8b955 100644
+--- a/scripts/queue_ticket.py
++++ b/scripts/queue_ticket.py
+@@ -197,6 +197,24 @@ def iter_tickets(dirpath: Path) -> list[dict]:
+     return out
+ 
+ 
++def _check_lease(lease_raw: str | None) -> tuple[str, int]:
++    """M5/K-2 租约状态判定。返回 (state, 剩余秒数)。
++
++    state ∈ {"active"（未到期）, "expired"（已到期）, "unknown"（缺失/坏值）}。
++    缺失/坏值一律归入 unknown → 调用方按原行为回盘并留痕，不静默。
++    """
++    if not lease_raw:
++        return "unknown", 0
++    try:
++        deadline = datetime.fromisoformat(str(lease_raw).strip())
++    except (ValueError, TypeError):
++        return "unknown", 0
++    if deadline.tzinfo is None:                      # 裸时间按本地时区处理
++        deadline = deadline.replace(tzinfo=TZ)
++    remain = int((deadline - datetime.now(TZ)).total_seconds())
++    return ("active" if remain > 0 else "expired"), remain
++
++
+ def find_claimed(queue: Queue, tid: str) -> list[dict]:
+     hits = []
+     for role in ROLES:
+@@ -367,6 +385,41 @@ def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool) -> tup
+     return True, f"stage={stage} / status=done", fm
+ 
+ 
++def _forbidden_domain_refs(paths: list[Path]) -> list[str]:
++    """K-1（DS-DEV-359 M4）：禁改路径 grep——交付/补丁正文出现禁改域引用即列命中。
++
++    命中判据（逐文件全文 grep，仅「文本出现」，不判断是否实际改动；fail-safe 宽口）：
++      1) `data/` ——任何写/删/拷贝 data 域的路径引用（`data/fusiontrader.db` 等）；
++      2) `SL-*` 策略线单号 token（SL-AR-032 / SL-DEV-061 形）；
++      3) 纲领正文路径（`虚拟团队/纲领/` 下 *.md，即 00–08 各份）。
++    返回命中描述列表（每项 `文件: 原因`），空列表 = 通过。
++    说明：本项是「机械 grep」而非「diff 判归属」——归属裁决（⑥-A）另归 PM，
++    此处只拦「交付件/patch 正文里带着禁改域」这一可机械复现的事实。
++    """
++    import re
++    pats = (
++        re.compile(r"data/[\w.*-]+"),          # data/ 任意路径引用
++        re.compile(r"\bSL-[A-Z]{1,4}-\d+\b"),  # 策略线单号 token
++        re.compile(r"虚拟团队/纲领/[\w.\-]+\.md"),
++    )
++    hits: list[str] = []
++    for p in paths:
++        try:
++            text = p.read_text(encoding="utf-8")
++        except Exception:
++            continue
++        for i, pat in enumerate(pats):
++            m = pat.search(text)
++            if m:
++                reason = (
++                    "data/ 路径引用" if i == 0
++                    else "SL-* 策略线单号" if i == 1
++                    else "纲领正文路径"
++                )
++                hits.append(f"{p.name}: {reason} @ {m.group(0)!r}")
++    return hits
++
++
+ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: str,
+                    repo_root: Path | None = None, baseline: str | None = None,
+                    require_receipt: bool = True) -> list[dict]:
+@@ -418,6 +471,14 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
+     ok_r, det_r, _ = _check_receipt(outbox_dir, tid, stage, require_receipt)
+     add("回执 stage/status", ok_r, det_r)
+ 
++    # 7 K-1 禁改路径 grep（DS-DEV-359 M4）：交付件/补丁正文不得含
++    #    data/ 路径、SL-* 策略线单号、纲领正文路径——命中即该项 fail。
++    #    对既有单（基线已含此类引用）由 PM 在归属裁决时另判，不在此处静默放行：
++    #    此处只对**本次 outbox 交付件目录**内文件 grep（outbox_dir 全量）。
++    forbid_hits = _forbidden_domain_refs(list(outbox_dir.iterdir()) if outbox_dir.is_dir() else [])
++    add("禁改路径 grep（K-1）", not forbid_hits,
++        "零命中" if not forbid_hits else "命中：" + "；".join(forbid_hits[:5]))
++
+     return results
+ 
+ 
+@@ -590,11 +651,47 @@ def cmd_seal(args) -> int:
+     }
+     body = f"# DONE · {args.tid} · 第 {attempt} 次\n\n> 机械体检通过，盖章。stage={stage} status=done\n"
+     write_ticket(done, fm, body)
++    # DS-DEV-361 T2：seal → advance 接缝。同步写 sessions/<role>/DONE_<tid>.md，
++    # 让现有 advance 直接收货推卡（不改 advance 本身）。stage 取卡片当前阶段；
++    # 读不到卡（沙箱/脱库）用票上 stage，不因缺卡阻断盖章。
++    s_stage = _card_stage(args.tid) or stage
++    _write_session_done(role, args.tid, s_stage)
+     log_line(q, "seal", tid=args.tid, role=role, attempt=attempt, stage=stage, done=str(done))
+     print(f"[seal] 通过 → 写 {done}（stage={stage} / status=done）")
+     return 0
+ 
+ 
++def _card_stage(tid: str) -> str | None:
++    """读 advance 卡片当前阶段（orchestrator/v1/tasks/<state>/<tid>.json）；无则 None。"""
++    tdir = REPO_ROOT / "orchestrator" / "v1" / "tasks"
++    if not tdir.is_dir():
++        return None
++    for sub in ("inbox", "dev", "check", "test-review", "done", "in-progress"):
++        p = tdir / sub / f"{tid}.json"
++        if p.is_file():
++            try:
++                return (json.loads(p.read_text(encoding="utf-8")) or {}).get("state")
++            except Exception:  # noqa: BLE001
++                return None
++    return None
++
++
++def _write_session_done(role: str, tid: str, stage: str) -> Path | None:
++    """写 orchestrator/v1/sessions/<role>/DONE_<tid>.md（front-matter stage/status=done）。"""
++    if not role:
++        return None
++    d = REPO_ROOT / "orchestrator" / "v1" / "sessions" / role
++    try:
++        d.mkdir(parents=True, exist_ok=True)
++        fm = {"task_id": tid, "role": role, "stage": stage, "status": "done",
++              "created_at": now_iso(), "done_at": now_iso()}
++        write_ticket(d / f"DONE_{tid}.md", fm,
++                     f"# DONE · {tid} · 盖章接缝（DS-DEV-361 T2）\n\n> stage={stage} status=done\n")
++        return d / f"DONE_{tid}.md"
++    except OSError:
++        return None
++
++
+ def cmd_return(args) -> int:
+     q = Queue(Path(args.queue_root))
+     hits = find_claimed(q, args.tid)
+@@ -633,7 +730,13 @@ def cmd_return(args) -> int:
+ 
+ def cmd_expire(args) -> int:
+     """租约过期回盘：claimed 中 lease_until < now → inbox（attempt 不变）；
+-    连续 3 次 → bad/ 并报 PM。供监控调用（单票）。"""
++    连续 3 次 → bad/ 并报 PM。供监控调用（单票）。
++
++    M5/K-2（DS-DEV-360）：先读票头 `lease_until`——
++      - 未到期 → **拒绝**（打印剩余时长，exit≠0，**不动票**）；
++      - 到期 / 缺失 / 坏值 → 按原行为回盘（缺失/坏值留痕 `lease_unknown`，不静默）；
++      - `--force` → PM 手工强回盘（留痕 `force_expire`）。
++    """
+     q = Queue(Path(args.queue_root))
+     hits = find_claimed(q, args.tid)
+     if not hits:
+@@ -643,6 +746,25 @@ def cmd_expire(args) -> int:
+     src = Path(t["_path"])
+     role = t.get("role")
+     fm, body = split_frontmatter(src.read_text(encoding="utf-8"))
++
++    # M5/K-2：租约校验（未到期拒绝；坏值留痕；--force 强回盘）
++    force = bool(getattr(args, "force", False))
++    lease_raw = fm.get("lease_until")
++    lease_state, remain_sec = _check_lease(lease_raw)
++    if lease_state == "active" and not force:
++        print(f"[expire] 拒绝：{args.tid} 租约未到期（lease_until={lease_raw}，"
++              f"剩余 {remain_sec // 60} 分 {remain_sec % 60} 秒）；"
++              f"如需强回盘加 --force")
++        return 1
++    if force and lease_state == "active":
++        log_line(q, "force_expire", tid=args.tid, role=role,
++                 reason="PM 手工强回盘（lease 未到期）", lease_until=lease_raw)
++        print(f"[expire] --force：{args.tid} 租约未到期仍强回盘（留痕 force_expire）")
++    elif lease_state == "unknown":
++        log_line(q, "lease_unknown", tid=args.tid, role=role,
++                 reason=f"lease_until 缺失或坏值({lease_raw!r})，按原行为回盘")
++        print(f"[expire] 注意：{args.tid} lease_until 缺失/坏值({lease_raw!r}) → 按原行为回盘（留痕 lease_unknown）")
++
+     cnt = int(fm.get("lease_expired_count", "0") or 0) + 1
+     fm["lease_expired_count"] = str(cnt)
+     fm.pop("claimant", None)
+@@ -727,6 +849,8 @@ def build_parser() -> argparse.ArgumentParser:
+ 
+     sp = sub.add_parser("expire", help="租约过期回盘（单票；连续 3 次 → bad）")
+     sp.add_argument("--tid", required=True)
++    sp.add_argument("--force", action="store_true",
++                    help="M5/K-2：PM 手工强回盘（租约未到期也回盘，留痕 force_expire）")
+     sp.set_defaults(func=cmd_expire)
+ 
+     sp = sub.add_parser("status", help="看票（只读）")
+diff --git a/scripts/test_dev361_unit.py b/scripts/test_dev361_unit.py
+new file mode 100644
+index 0000000..e50fe4d
+--- /dev/null
++++ b/scripts/test_dev361_unit.py
+@@ -0,0 +1,190 @@
++#!/usr/bin/env python3
++"""scripts/test_dev361_unit.py —— DS-DEV-361 自流转 v2（常驻轮询唤醒）定向回归
++
++覆盖：
++  T1 queue_monitor 去 spawn 改投轮询：无票不投 / 投递成功 poll_sent / 失败 poll_failed 不计 attempt /
++     同角色冷却 poll_cooldown / 消息不带单号 / spawn_role 已删除。
++  T2 queue_ticket seal → sessions/<role>/DONE_<tid>.md 接缝：stage 取卡（或票）/ status=done。
++  T3 advance_cron.sh 无 wakeup 调用 / cron_queue_monitor.sh.example 无 ZCODE_BIN 硬前置。
++  T4 agents/*.md（7 份）均含【待办盘】领取条。
++
++全部用临时沙箱（tempfile），真实 tasks/、虚拟团队/流转/、data/ 零写入。
++投轮询一律 mock 掉 zcode_app（不拉起真实会话、不连 app-server）。
++
++运行：python3 scripts/test_dev361_unit.py -v
++"""
++from __future__ import annotations
++
++import importlib
++import sys
++import tempfile
++import unittest
++from datetime import datetime, timedelta
++from pathlib import Path
++from unittest import mock
++
++_SCRIPTS = Path(__file__).resolve().parent
++_REPO = _SCRIPTS.parent
++sys.path.insert(0, str(_SCRIPTS))
++
++import queue_ticket as qt  # noqa: E402
++import queue_monitor as qm  # noqa: E402
++
++
++# --------------------------------------------------------------------------- #
++# 沙箱辅助
++# --------------------------------------------------------------------------- #
++class _Base(unittest.TestCase):
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp(prefix="dev361_"))
++        self.addCleanup(lambda: __import__("shutil").rmtree(self.tmp, ignore_errors=True))
++        self.q = qt.Queue(self.tmp / "q")
++        self.q.dirs() if hasattr(self.q, "dirs") else None
++        for d in (self.q.inbox, self.q.claimed, self.q.outbox, self.q.bad,
++                  self.q.pm_inbox, self.q.log, self.q.state):
++            d.mkdir(parents=True, exist_ok=True)
++
++    def _ticket(self, tid, role, stage="dev", attempt=1):
++        fm = {"task_id": tid, "tid": tid, "role": role, "stage": stage,
++              "attempt": str(attempt), "created_at": qt.now_iso()}
++        qt.write_ticket(self.q.inbox / f"{tid}.{attempt}.md", fm, f"# {tid}\n")
++
++
++# --------------------------------------------------------------------------- #
++# T1 · 去 spawn 改投轮询
++# --------------------------------------------------------------------------- #
++class T1PollTest(_Base):
++    def test_spawn_role_removed(self):
++        self.assertFalse(hasattr(qm, "spawn_role"), "v2 应删除 spawn_role")
++
++    def test_no_ticket_no_poll(self):
++        """无票不打扰：inbox 空 → 不投任何角色。"""
++        called = []
++        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True}):
++            qm.run_round(self.q.root, spawn=True)
++        self.assertEqual(called, [], "无票不应投轮询")
++
++    def test_poll_sent_on_success(self):
++        self._ticket("DS-DEV-990", "dev")
++        with mock.patch.object(qm, "poll_role",
++                               return_value={"role": "dev", "ok": True, "channel": "zcode_app", "detail": ""}):
++            summary = qm.run_round(self.q.root, spawn=True)
++        self.assertEqual(len(summary["polled"]), 1)
++        self.assertFalse(summary["polled"][0].get("failed"))
++        kinds = [r["kind"] for r in self._log()]
++        self.assertIn("poll_sent", kinds, "投递成功应落 poll_sent")
++        self.assertNotIn("delivered", kinds, "v2 不写 delivered")
++
++    def test_poll_failed_keeps_ticket_and_no_cooldown(self):
++        self._ticket("DS-DEV-991", "dev")
++        with mock.patch.object(qm, "poll_role",
++                               return_value={"role": "dev", "ok": False, "channel": "zcode_app", "detail": "host_unavailable"}):
++            summary = qm.run_round(self.q.root, spawn=True)
++        self.assertTrue(summary["polled"][0].get("failed"))
++        # 票仍在 inbox
++        self.assertEqual(len(qt.iter_tickets(self.q.inbox)), 1, "失败后票应留在 inbox")
++        # 未写冷却 → ledger 无该 role key → 下一轮仍可投
++        ledger = qm.load_ledger(self.q)
++        self.assertNotIn("poll|dev", ledger, "失败不应写冷却")
++        kinds = [r["kind"] for r in self._log()]
++        self.assertIn("poll_failed", kinds)
++
++    def test_cooldown_skips_and_logs(self):
++        self._ticket("DS-DEV-992", "dev")
++        # 预置冷却：最近刚投过
++        ledger = {"poll|dev": qt.now_iso()}
++        (self.q.state / "spawned.json").write_text(__import__("json").dumps(ledger), encoding="utf-8")
++        called = []
++        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True}):
++            qm.run_round(self.q.root, spawn=True)
++        self.assertEqual(called, [], "冷却内不应再投")
++        kinds = [r["kind"] for r in self._log()]
++        self.assertIn("poll_cooldown", kinds)
++
++    def test_message_has_no_tid(self):
++        import re
++        self.assertIsNone(re.search(r"[A-Z]{2,}-[A-Z]{2,}-\d+", qm.MSG_POLL),
++                          "模板消息不得带单号")
++
++    def test_poll_cooldown_floor_30min(self):
++        self.assertGreaterEqual(qm.POLL_COOLDOWN_DEFAULT, 1800)
++
++    def test_dry_run_no_write(self):
++        self._ticket("DS-DEV-993", "dev")
++        summary = qm.run_round(self.q.root, spawn=True, dry_run=True)
++        self.assertEqual(len(summary["would_poll"]), 1)
++        self.assertEqual(summary["polled"], [])
++        self.assertEqual(self._log(), [], "dry-run 不写流水")
++
++    def _log(self):
++        p = sorted(self.q.log.glob("*.jsonl"))
++        out = []
++        for f in p:
++            for line in f.read_text(encoding="utf-8").splitlines():
++                if line.strip():
++                    import json as _j
++                    out.append(_j.loads(line))
++        return out
++
++
++# --------------------------------------------------------------------------- #
++# T2 · seal → advance 接缝
++# --------------------------------------------------------------------------- #
++class T2SealTest(_Base):
++    def test_write_session_done_uses_ticket_stage_when_no_card(self):
++        # 无卡片 → 用票上 stage；REPO_ROOT 指向沙箱，不写真实 sessions/
++        with mock.patch.object(qt, "REPO_ROOT", self.tmp):
++            p = qt._write_session_done("dev", "DS-DEV-995", "check")
++            self.assertIsNotNone(p)
++            text = Path(p).read_text(encoding="utf-8")
++        self.assertIn("task_id: DS-DEV-995", text)
++        self.assertIn("role: dev", text)
++        self.assertIn("stage: check", text)
++        self.assertIn("status: done", text)
++
++    def test_card_stage_reads_tasks_json(self):
++        # 在沙箱里造一张 advance 卡片，验证 _card_stage 读得到（路径=<REPO_ROOT>/orchestrator/v1/tasks）
++        tdir = self.tmp / "orchestrator" / "v1" / "tasks" / "check"
++        tdir.mkdir(parents=True)
++        (tdir / "DS-DEV-996.json").write_text('{"state": "check"}', encoding="utf-8")
++        with mock.patch.object(qt, "REPO_ROOT", self.tmp):
++            self.assertEqual(qt._card_stage("DS-DEV-996"), "check")
++            self.assertIsNone(qt._card_stage("DS-NOPE-000"))
++
++
++# --------------------------------------------------------------------------- #
++# T3 · cron 去 wakeup
++# --------------------------------------------------------------------------- #
++class T3CronTest(unittest.TestCase):
++    def test_advance_cron_has_no_wakeup_call(self):
++        text = (_REPO / "scripts" / "advance_cron.sh").read_text(encoding="utf-8")
++        # 不应再以可执行形式调用 wakeup.py --once
++        self.assertNotIn("wakeup.py\" --once", text)
++        self.assertNotIn("$WAKEUP_SCRIPT\" --once", text)
++        self.assertIn("wakeup", text.lower())  # 注释仍提及（已停用）
++
++    def test_example_no_zcode_bin_hard_requirement(self):
++        text = (_REPO / "orchestrator" / "v1" / "config" /
++                "cron_queue_monitor.sh.example").read_text(encoding="utf-8")
++        self.assertNotIn(': "${ZCODE_BIN:?', text, "v2 不应硬要求 ZCODE_BIN")
++        self.assertIn("queue_monitor.py", text)
++
++
++# --------------------------------------------------------------------------- #
++# T4 · agents 领取条
++# --------------------------------------------------------------------------- #
++class T4AgentsTest(unittest.TestCase):
++    ROLES = ("architect", "data-engineer", "developer", "gatekeeper", "pm", "supervisor", "tester")
++
++    def test_all_seven_have_claim_bar(self):
++        for n in self.ROLES:
++            f = _REPO / "虚拟团队" / "agents" / f"{n}.md"
++            self.assertTrue(f.is_file(), f"缺角色文件 {n}")
++            self.assertIn("收到【待办盘】消息时", f.read_text(encoding="utf-8"),
++                          f"{n}.md 缺【待办盘】领取条")
++            self.assertIn("queue_ticket.py claim", f.read_text(encoding="utf-8"),
++                          f"{n}.md 领取条未指向 queue_ticket claim")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md"
+index 91c9130..e531053 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md"
+@@ -57,6 +57,8 @@ R5 自查：口径对齐校验是否在接入执行通道前完成？是/否/不
+ 
+ ## 硬规矩
+ 
++- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
++
+ - **你是独立第三方，不是自审**：判定必须可追溯，指出具体文件/代码/数据，不许「看着没问题」
+ - **数据字典最终判定权在你**：PM 可做业务含义整理，但「这个字段口径/类型/来源标记该不该改」由你定
+ - **涉及指标逻辑变更须先经你**：数据工程/开发动指标逻辑前，先与你确认双边同步方案
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md"
+index 1878930..760a861 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md"
+@@ -59,6 +59,8 @@ injectAgentsMd: true
+ 
+ ## 硬规矩
+ 
++- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
++
+ - **R1 是你的第一现场**：不得用填充/插值/倒推宽表造「看起来完整」的数据。财务/报告期类缺失**如实置空**，价格**不得插值**，行情前向填充必须打 `filled` 标记
+ - **质量指标不得拿「完整率」冒充「真实率/校验通过率」**
+ - **关键参考数据缺失时，系统必须「拒绝加载」而不是「静默填充」**
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md"
+index ce1f022..14b1028 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md"
+@@ -60,6 +60,8 @@ injectAgentsMd: true
+ 
+ ## 硬规矩
+ 
++- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
++
+ - **R2 滑点必须显式**：回测配置必须显式指定滑点值，**不指定则拒绝运行并报错**。严禁依赖 Backtrader/LEAN 默认值（默认为 0）
+ - **R4 指标不得双写**：MA20 / ATR% / 量比 / 涨幅等指标必须调用 `indicators/` 同一份代码，禁止盘后与实时各写一遍
+ - **R3 不得跳步**：策略线按守门人 gate 推进；迭代轮数 >5 须重新预注册
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md"
+index 18574ca..096dac5 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md"
+@@ -70,6 +70,8 @@ injectAgentsMd: true
+ 
+ ## 硬规矩
+ 
++- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
++
+ - **派单不得预判 gate**：验收口径是"将来判 gate 的条件"，不得写「完成后即可进下一阶段」
+ - **gate 只依据事实**：实际交付 + 独立复核报告 + 四本台账，不因"我派的单"放行，不因被催进度打勾
+ - **策略线闭环不可跳**：收到 `交付-*.md` 不得直接出 gate 单，必须先粗评 → 派复核单 → 等报告 mtime 晚于复核单 → 再 gate。跳过任一环，gate 结论无效
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md"
+index a92f374..52ac793 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md"
+@@ -65,6 +65,7 @@ injectAgentsMd: true
+ - **派单必附提示词（公共条款 §一）**：每次派单在会话正文附一段提示词块（含五要素：身份 / 文件绝对路径 / 任务性质 / 必读清单 / 交付物+落点+台账取号规则）。收件人按 §一「场景 A 转派 / 场景 B 直接派单」二分：`① 身份` 一律写承接角色，**不得写成 PM / 守门人**；提示词只在会话正文给、不落任务单文件
+ - **派单状态可感知**：派单后在会话正文输出一行 `✅ 已派单 <单号> → <承接角色>（提示词已附）`，并在 `虚拟团队/流转/00-任务闭环索引.md` 主表把该单状态标为「已派发」，供用户一眼扫出哪些派了、哪些未派
+ - **业界常规做法优先**：派单前先查这类做法业界有无成熟实现，单内写明参考出处 + 本项目处置（【照搬】/【适配】/【原创】）。业界有对应实现时【原创】档一律禁用；查不到标「待核实」，先出核实单
++- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+ 
+ ## 一轮的标准流转（不得跳过测试/质量）
+ 
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md"
+index d47501b..5f38fc6 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md"
+@@ -83,6 +83,8 @@ H. 人话版结论：≤5 句，让用户不看代码就能决定
+ 
+ ## 硬规矩
+ 
++- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
++
+ - 每个判断必须能追溯到红线/约束某一条、或用户拍板的独立规则，或给出可复现验证方法。不许「我觉得」「看起来」
+ - **区分「已确认事实 / 合理推断 / 不确定」三类并标注**
+ - 上一回合的裁决若已被纠正，本回合不得重复同样错误判断，要说明改了什么
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
+index c3575b1..1c71474 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
+@@ -74,6 +74,8 @@ injectAgentsMd: true
+ 
+ ## 硬规矩
+ 
++- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
++
+ - **红线触碰一票否决**：功能全过，只要 R1（造数）或 R4（指标双写）触碰，结论就是打回
+ - **功能缺陷与红线触碰必须分列**，不得混在一个「有问题」里——这是测试与 QA 合并后的补偿机制
+ - 每条判定要**可复现**：指出「哪条数据 / 哪段代码 / 哪次运行」，不许「看着像有问题」

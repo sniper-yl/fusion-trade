@@ -1,10 +1,10 @@
 #!/bin/bash
 # DS-DEV-330 · advance_cron.sh —— 自流转适配层 M3 定时唤醒（P1-3）
 #
-# 职责（PM-1388 切换执行后按 A 方案修正，2026-12-15）：
-#   作为 crontab 每 repeat_sec 秒调用一次的唯一入口，串联两件事：
-#     1) advance —— 推进骨架状态机（状态与索引自动对齐），产出 hold 卡片；
-#     2) wakeup —— 扫 state/hold/*.md，按角色投递指针消息到对方会话。
+# 职责（2026-12-24 协议 v2 · DS-DEV-361 / T3：wakeup 停用，只跑 advance）：
+#   作为 crontab 每 repeat_sec 秒调用一次的唯一入口，跑：
+#     1) advance —— 推进骨架状态机（状态与索引自动对齐），产出 hold 卡片。
+#   唤醒已移交 queue_monitor 常驻轮询（见 orchestrator/v1/config/cron_queue_monitor.sh.example）。
 #
 # ⚠ 2026-12-15 修正（PM 自查，PM-1388 切换缺陷）：
 #   PM-1388 把 crontab 第 4 行从旧脚本 ~/.orca/wb-sign-notify/advance_cron.sh
@@ -100,22 +100,8 @@ if [ "$ADVANCE_LAST_RC" != "$WATCHDOG_LASTRC" ]; then
   cp "$ADVANCE_LAST_RC" "$WATCHDOG_LASTRC" 2>/dev/null || true
 fi
 
-# ---------- 第 2 步：wakeup（扫 hold 卡片 → 投递指针）----------
-# 前置检查
-if [[ ! -f "$CONFIG_PATH" ]]; then
-    echo "advance_cron: CONFIG not found: $CONFIG_PATH" >&2
-    exit 1
-fi
-if [[ ! -f "$WAKEUP_SCRIPT" ]]; then
-    echo "advance_cron: wakeup.py not found: $WAKEUP_SCRIPT" >&2
-    exit 1
-fi
-
-# PM-1463 方案A-4：wakeup 加 timeout 上限——一次性通道下正常 <10s；上限保证
-#   flock 不会被挂死的 wakeup 永久持有（advance 已有 timeout 300）。
-WAKEUP_TIMEOUT="${WAKEUP_TIMEOUT:-600}"
-timeout "$WAKEUP_TIMEOUT" "$PYTHON" "$WAKEUP_SCRIPT" --once --config "$CONFIG_PATH" --runtime "$RUNTIME_PATH" >> "$ADVANCE_LOG" 2>&1
-wake_rc=$?
-echo "===== $(ts) wakeup done rc=$wake_rc =====" >> "$ADVANCE_LOG"
+# ---------- 第 2 步：wakeup（已停用 · DS-DEV-361 / 协议 v2）----------
+# 2026-12-24 协议 v2：wakeup 停用，唤醒归 queue_monitor 投轮询（见 cron_queue_monitor.sh.example）。
+# 本脚本只保留 advance（flock / timeout / last_rc 探活 / 日志轮转语义不变）。
 
 exit 0

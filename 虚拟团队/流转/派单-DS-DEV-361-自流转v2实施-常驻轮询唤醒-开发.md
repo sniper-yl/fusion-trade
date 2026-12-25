@@ -108,3 +108,14 @@
 *PM · 2026-12-24 · PM-1597 · 派单 DS-DEV-361（协议 v2 实施）*
 
 ---
+
+
+---
+
+## §十一 R7（PM-1607）基线更正 + 回执收取缺陷登记
+
+- **基线更正（C-1）**：本单派单 §四 写「基线 `9201611`」——该值在立单时正确，但 #704（DS-DEV-360）于 `2ad1517` 才把 C-15/M5/M6 合入主仓，**放行（PM-1606）时未刷新基线**。交付按 9201611 生成 patch，因此 patch 含 #704 改动、在 HEAD 上 `apply --check` 失败（fail-closed，无静默回滚）。**PM 已按 9201611 验证：apply rc=0、解出物 12/12 与工作区逐字节相同** → 交付成立，不返工。
+- **后续规则**：放行单时若前置单已结案入库，**派单基线须刷新为当前 HEAD**；patch 只允许含本单改动（前置单改动不得重复入 patch）。
+- **C-18（新，骨架缺陷）**：卡在 `check` 交付时，执行方写索引「待复核」→ 三源 drift hold → 回执不收取；PM 改索引「执行中」后 sync 把卡 `check→dev` 且 `move_task` 清 `pending_at` → `DONE(stage=check)` 被「无 PENDING 投递登记」拒收。PM 按四件齐人工确认交付后 `move_task(pm_accept_receipt_recovery)` 修复。建议转维护单（sync 顺序 / pending_at 保留 / carryover 兼容 check）。
+
+*PM · PM-1607 · R7 追加*

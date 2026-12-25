@@ -651,9 +651,45 @@ def cmd_seal(args) -> int:
     }
     body = f"# DONE · {args.tid} · 第 {attempt} 次\n\n> 机械体检通过，盖章。stage={stage} status=done\n"
     write_ticket(done, fm, body)
+    # DS-DEV-361 T2：seal → advance 接缝。同步写 sessions/<role>/DONE_<tid>.md，
+    # 让现有 advance 直接收货推卡（不改 advance 本身）。stage 取卡片当前阶段；
+    # 读不到卡（沙箱/脱库）用票上 stage，不因缺卡阻断盖章。
+    s_stage = _card_stage(args.tid) or stage
+    _write_session_done(role, args.tid, s_stage)
     log_line(q, "seal", tid=args.tid, role=role, attempt=attempt, stage=stage, done=str(done))
     print(f"[seal] 通过 → 写 {done}（stage={stage} / status=done）")
     return 0
+
+
+def _card_stage(tid: str) -> str | None:
+    """读 advance 卡片当前阶段（orchestrator/v1/tasks/<state>/<tid>.json）；无则 None。"""
+    tdir = REPO_ROOT / "orchestrator" / "v1" / "tasks"
+    if not tdir.is_dir():
+        return None
+    for sub in ("inbox", "dev", "check", "test-review", "done", "in-progress"):
+        p = tdir / sub / f"{tid}.json"
+        if p.is_file():
+            try:
+                return (json.loads(p.read_text(encoding="utf-8")) or {}).get("state")
+            except Exception:  # noqa: BLE001
+                return None
+    return None
+
+
+def _write_session_done(role: str, tid: str, stage: str) -> Path | None:
+    """写 orchestrator/v1/sessions/<role>/DONE_<tid>.md（front-matter stage/status=done）。"""
+    if not role:
+        return None
+    d = REPO_ROOT / "orchestrator" / "v1" / "sessions" / role
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        fm = {"task_id": tid, "role": role, "stage": stage, "status": "done",
+              "created_at": now_iso(), "done_at": now_iso()}
+        write_ticket(d / f"DONE_{tid}.md", fm,
+                     f"# DONE · {tid} · 盖章接缝（DS-DEV-361 T2）\n\n> stage={stage} status=done\n")
+        return d / f"DONE_{tid}.md"
+    except OSError:
+        return None
 
 
 def cmd_return(args) -> int:

@@ -1,0 +1,70 @@
+{
+  "task_id": "DS-DEV-361",
+  "index_row": 706,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自流转v2实施·常驻轮询唤醒",
+  "state": "test",
+  "created_at": "2026-12-24T13:31:05Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-24T13:31:05Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-24T13:31:06Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-25T01:59:46Z"
+    },
+    {
+      "event": "pm_accept_receipt_recovery",
+      "to": "pm-review",
+      "at": "2026-12-25T02:08:44Z",
+      "who": "pm",
+      "reason": "PM-1607 骨架回执收取时序缺陷修复：卡 dev 时 DONE(stage=check) 被 pending_at 清空拒收，PM 按四件齐人工确认交付成立后移至 pm-review"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-25T02:08:44Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-25T02:10:18Z",
+      "who": "pm",
+      "reason": "PM-1607 粗评PASS_WITH_CAVEAT（粗评-DS-DEV-361-自流转v2实施-常驻轮询唤醒-PM.md）：T1-T5 全过（spawn_role 0 处/15 处 poll 逻辑/seal 接缝 654 起/advance_cron 无 wakeup 调用/7 份 agents 领取条/wakeup.py 零 diff）；13 unit OK + 360 回归 30 + 全量 602 passed；patch@9201611 解出物 12/12 SAME；CAVEAT C-1 基线陈旧(PM 派单侧)、C-2 sync_agents 环境不可用、C-3 临时目录残留、C-4 死变量、C-5 骨架回执时序缺陷 C-18",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-25T02:10:37Z",
+      "who": "pm",
+      "reason": "PM-1608 放行 DS-QA-345(#707) 待复核；R11 判据 T1-T5 逐项 + 接缝行为 + 零越权 + 回归",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-25T02:10:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798119066.139828,
+    "dev": 1798164002.6041386,
+    "test": 1798164637.7130592
+  },
+  "pm_step": null
+}
