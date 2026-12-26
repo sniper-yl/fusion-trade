@@ -394,6 +394,19 @@ def probe_claimant(claimant: str | None) -> bool | None:
         return None   # 有 pid 但读不到 cmdline → 不可判，保留租约
     return b"zcode" in raw.lower()
 
+def _attempt_sealed(q: qt.Queue, tid: str | None, attempt: object) -> bool:
+    """该 attempt 是否已盖章：`outbox/<tid>.<attempt>/DONE_<tid>.md` 存在。
+
+    与 `_claimed_open_count` 的「已 seal」判据同一口径（seal fail-closed 不写 DONE）。
+    """
+    if not tid:
+        return False
+    try:
+        att = int(attempt)
+    except (TypeError, ValueError):
+        return False
+    return (q.outbox / f"{tid}.{att}" / f"DONE_{tid}.md").is_file()
+
 
 def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
     """D-4：每轮把 `claimed/` 里 claimant 已死的票退回 inbox（**attempt 不变**）。
@@ -401,6 +414,10 @@ def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
     只处理可判为「死」的 claimant：活 → 保留（不打断在干活的会话）；不可判 → 保留
     （不误收，`expire_round` 仍按租约兜底）。退回时清 claimant/lease_until/claimed_at，
     与 `expire_round` 回盘口径一致，便于下一轮 claim 重新写入。
+
+    D-5（T15）：**已盖章的 attempt 不再退回 inbox**——只释放 claimed 槽并落
+    `release_sealed_claimant`。否则「seal 完会话退出 → 死 claimant 回盘 → 再被领取」
+    会无限重复唤醒（DS-DEV-713 attempt 3 即被这样重投）。
     """
     out: list[dict] = []
     for role in qt.ROLES:
@@ -409,6 +426,18 @@ def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
                 continue
             claimant = t.get("claimant")
             if probe_claimant(claimant) is not False:
+                continue
+            if _attempt_sealed(q, t.get("tid"), t.get("attempt")):
+                rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),
+                       "claimant": claimant, "to": "released"}
+                if dry_run:
+                    rec["dry_run"] = True
+                    out.append(rec)
+                    continue
+                Path(t["_path"]).unlink(missing_ok=True)
+                qt.log_line(q, "release_sealed_claimant", tid=t.get("tid"), role=role,
+                            attempt=t.get("attempt"), claimant=claimant)
+                out.append(rec)
                 continue
             src = Path(t["_path"])
             rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),

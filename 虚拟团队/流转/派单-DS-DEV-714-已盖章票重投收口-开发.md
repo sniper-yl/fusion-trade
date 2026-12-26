@@ -63,3 +63,18 @@ D-5 与 DS-DEV-713 改的是**同一个文件** `scripts/queue_monitor.py`，而
 先检索再裁决（纲领 05 §九）；判据不可达或与 713 交付冲突时，**停在交付件 §九 写明并回报**，不得自行改判据或回退 713 的改动。
 
 *PM · 2026-12-26 · PM-1639 · 派单 DS-DEV-714*
+
+## §八 attempt 2 拒收 + attempt 3 交接口径（PM-1643，2026-12-26 22:05）
+
+**attempt 2**：21:49:33 claim → 21:57:01 **rejected**。交付件 2,995 B 是**派单文件副本**（首行 `# 派单 ·`、无 patch、无 Evidence Matrix、无三必答）→ 闸门 5 项 FAIL。票已入 `_queue/bad/DS-DEV-714.2.md`。
+
+**attempt 1 产物其实是完整的**：`_queue/outbox/DS-DEV-714.1/` 三件（交付 8,034 B / `6f5bf41b6996423f38536701f7d19550`、patch 14,485 B、DONE 255 B），当时唯一 FAIL 是「patch 可应用（基线 --check）」——因 713 尚未提交。**713 已于 21:38 入库 `e714534`**；PM 22:00 对 attempt 1 产物复跑 `check_delivery` = **8/8 OK**（`git apply --check（clean HEAD 归档）rc=0`）。
+
+**attempt 3 只做三件事（禁止重写交付件、禁止重造 patch）**：
+1. 把 attempt 1 三件**原样**复制到 `_queue/outbox/DS-DEV-714.3/`（不要改内容）；
+2. 在交付件末尾追加 `## §九 基线更新（R7）` 两行：713 已入库 `e714534`；patch 现对 clean HEAD `git apply --check` rc=0（写你亲跑的命令与 rc）；
+3. 跑 `python3 scripts/queue_ticket.py seal --tid DS-DEV-714 --attempt 3 --role dev --stage check`，正文回一行 seal 结果。
+
+**不得**：重新生成 patch、改 T15-1..T15-5 判据、把 `_routed_attempt`（注释标 DS-DEV-713 T16）段纳入本 patch——那一段是另一张单（PM-1644 已登记 #717 暂缓），本单 patch 只含 D-5 增量。
+
+*PM · 2026-12-26 · PM-1643 · §八 追加*

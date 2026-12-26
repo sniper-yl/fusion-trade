@@ -424,3 +424,46 @@
 - 索引：#5058/#5059 → 结案。
 - 待办：SL-AR-041 草稿保留，等自流转新方案稳定后再派；预注册送验（m=2，C-1+C-2，α=0.025）待后续裁定/送验。
 - 无敏感信息；grep -c '密码\|Token\|私钥' = 0。
+
+## §16 · 2026-12-26 21:52 · PM 系统线状态（713 批次已入库，714 attempt 2 在跑）
+
+### 16.1 已完成并入库（勿重做）
+- **commit `e714534`**（27 文件 / +2251 −27）：DS-DEV-713（#713）patch 解出 6 文件 + PM-1633 的 `orchestrator/v1/sign_gate.py`/`test_sign_gate.py` + 文档/台账/索引/卡片/HANDOFF。
+- **结案**：#713 DS-DEV-713、#714 DS-QA-349（FAIL C8 留档）、#715 DS-QA-350（R11 PASS，报告 8,437 B / `3c1d88ab5ec73b68b2dd940a34b2023f`）。
+- **D-5 刻意未入库**：staged `queue_monitor.py` 内 `release_sealed_claimant` 命中 0；D-5 由 #716 DS-DEV-714 承接。
+- 台账已补 PM-1640（结案评审）/PM-1641（入库）/PM-1642（714 重发）；QA-350 outbox 里误写的 713 交付件/patch 副本已删（只留报告 + DONE）。
+
+### 16.2 在跑：DS-DEV-714（#716 · D-5 已盖章票重投收口）
+- attempt 1 于 21:19:04 被受理闸门拒收（基线 `HEAD+713patch` 当时不成立）。713 入库后干净树 `git apply --check` **rc=0**。
+- **attempt 2 已重发并自动投递**：inbox `DS-DEV-714.2.md` → 21:49:33 claim（claimant pid-292507，lease 至 23:49:33），**无人工贴提示词**。
+- 卡在 `pm-review/accept`；索引 #716 = 已派发。交付后按：粗评（验 patch 仅 D-5 增量 / clean-HEAD apply / C8 双树）→ R11 → 结案 → 只提交 D-5 增量。
+
+### 16.3 下一步
+1. 盯 `_queue/_log/2026-12-26.jsonl` 的 `DS-DEV-714`：seal → accepted；若 23:49 租约前无 seal，按 D-3/D-5 规则处置（先看卡状态，别盲回盘）。
+2. 714 结案后：`git add` 仅 `scripts/queue_monitor.py`（D-5 段）+ `scripts/queue_sandbox_t714.py` + 文档/台账/索引/卡片。
+3. 之后评估 SL 线接入（守门人待自流转稳定后切换）；DS-AR-077（#693）旧 drift 仍未处理，不属本批。
+
+### 16.4 约束（沿用）
+禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；禁在 `虚拟团队/**` 上做 QA 探针写入；HANDOFF 零敏感信息。
+
+## §17 · 2026-12-27 00:10 · DS-DEV-714 交付 + 粗评 + R11 已派出
+
+### 17.1 已完成（勿重做）
+- **attempt 2 假交付已判废**：2,995 B = 派单文件副本（首行 `# 派单 ·`、无 patch/矩阵/三必答），闸门 5 项 FAIL，票在 `_queue/bad/DS-DEV-714.2.md`。
+- **attempt 1 产物完整可用**：`_queue/outbox/DS-DEV-714.1/`（交付 8,034 B / patch 14,485 B / DONE 255 B），当时唯一 FAIL = 基线时机（713 未提交）。
+- **派单 §八 追加**（PM-1643）：attempt 3 只许复用 attempt 1 产物 + 追加 §九 R7 基线更新 + seal；23:22:36 重发 → **23:26:49 seal / 23:27:04 accepted**，交付 8,679 B / `c168a0f6…`、patch `5c9395c2…`。
+- **PM-1644 粗评 = PASS_WITH_CAVEAT**（`流转/粗评-DS-DEV-714-已盖章票重投收口-PM.md`）：PM 亲跑干净树 apply rc=0（sandbox 解出 `7a582471…`）、`_routed_attempt` 0 命中（仅 D-5）、证据 E1–E5 MD5 5/5、**C8 双树 621/621 且 `^FAILED` diff 空**、闸门 8/8。CAVEAT C-1~C-4 均非阻断。
+- **卡片**：`sign accept` + `sign review` 已签（pm-review → r11 子步）。
+- **索引**：#716 待复核；**#717 = DS-QA-351（R11，已派发）**；**#718 = DS-DEV-715（暂缓）**。
+- 台账补 PM-1643~1646。
+
+### 17.2 在跑
+- **DS-QA-351（#717）**：00:06:09 发票 → **00:07:21 自动领取**（pid-301006，lease 02:07:21），**无人工贴提示词**。基线 `e714534`。
+
+### 17.3 下一步
+1. 等 QA-351 报告（`_queue/outbox/DS-QA-351.1/` + DONE）→ 抽样亲核 → 结案 #716/#717 → **只提交 D-5 增量**（`scripts/queue_monitor.py` 的 D-5 段 + `scripts/queue_sandbox_t714.py` + 文档/台账/索引/卡片）。
+2. 714 提交后再派 **#718 DS-DEV-715（T16 归属）**：`_routed_attempt()`+`route_round()` attempt 感知幂等（工作区 18:43 起、注释标 `DS-DEV-713 T16`，不在 713/714 patch 内）→ 交付补测或回退，二者取一。
+3. 之后评估 SL 线接入。
+
+### 17.4 约束
+同上：禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。
