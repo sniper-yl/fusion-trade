@@ -427,7 +427,9 @@ class TestLoader(unittest.TestCase):
                              ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
                              # DS-DEV-357 D9（PM-1569 R7）：ar/guardian/supervisor 补
                              # zcode_oneshot 兜底（[zcode_app, zcode_oneshot, fs_queue]）
-                             ("ar", ["zcode_app", "zcode_oneshot", "fs_queue"]),
+                             # DS-DEV-361 M2（PM-1610 · AR-077 A6/A8）：ar 属 worker，
+                             #   链首改 oneshot 随用随建，app 降为可选兜底。
+                             ("ar", ["zcode_oneshot", "zcode_app", "fs_queue"]),
                              ("de", ["zcode_oneshot", "zcode_app", "fs_queue"]),
                              ("guardian", ["zcode_app", "zcode_oneshot", "fs_queue"]),
                              ("supervisor", ["zcode_app", "zcode_oneshot", "fs_queue"])):

@@ -267,9 +267,12 @@ class TestD9ResumeHeal(_Sandbox):
         import yaml
         cfg_path = _V1 / "config" / "agents.yaml"
         cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-        for role in ("ar", "guardian", "supervisor"):
+        for role in ("guardian", "supervisor"):
             types = [a.get("type") for a in cfg["roles"][role]["adapters"]]
             self.assertEqual(types, ["zcode_app", "zcode_oneshot", "fs_queue"], role)
+        # ar 属 worker（AR-077 A6/A8 · DS-DEV-361 M2）→ 链首 oneshot，app 降可选兜底
+        self.assertEqual([a.get("type") for a in cfg["roles"]["ar"]["adapters"]],
+                         ["zcode_oneshot", "zcode_app", "fs_queue"], "ar")
 
 
 

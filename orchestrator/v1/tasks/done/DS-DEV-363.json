@@ -1,0 +1,42 @@
+{
+  "task_id": "DS-DEV-363",
+  "index_row": 710,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自流转过程可见：进度视图与停滞提示",
+  "state": "done",
+  "created_at": "2026-12-25T15:27:34Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-25T15:27:34Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-25T15:27:41Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-26T05:25:02Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-26T05:49:42Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-26T06:06:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798212461.3550487,
+    "test": 1798262703.0029511
+  }
+}

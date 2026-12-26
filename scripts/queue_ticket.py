@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -423,7 +424,7 @@ def _check_patch(outbox_dir: Path, tid: str, role: str,
     patches = sorted(outbox_dir.glob(f"patch-{tid}-*.patch"))
     if not patches:
         return False, "缺 patch-<单号>-*.patch"
-    patch = patches[0]
+    patch = patches[0].resolve()
     if repo_root is None:
         return False, "未给 --repo-root，无法校验 patch"
     repo = Path(repo_root)
@@ -438,11 +439,25 @@ def _check_patch(outbox_dir: Path, tid: str, role: str,
             head_note = f"（警告：HEAD={head[:12]} ≠ 基线 {baseline[:12]}）"
     except Exception as e:  # noqa: BLE001
         head_note = f"（警告：rev-parse 失败 {e}）"
-    proc = subprocess.run(["git", "-C", str(repo), "apply", "--check", "--whitespace=nowarn", str(patch)],
-                          capture_output=True, text=True, timeout=60)
+    # C-2（PM-1620 粗评）：在 clean HEAD 归档上校验，避免工作区已含同批改动时假阴性
+    #   （seal 曾因 PM 热修复落在脏工作区，对有效 patch 误判 apply --check rc=1 并移入 bad/）
+    try:
+        with tempfile.TemporaryDirectory(prefix="qt_patch_") as tmp:
+            arch = subprocess.run(["git", "-C", str(repo), "archive", "HEAD"],
+                                  capture_output=True, timeout=120)
+            if arch.returncode != 0:
+                return False, f"git archive HEAD rc={arch.returncode}：{arch.stderr.decode('utf-8', 'replace')[:200]}"
+            tar = subprocess.run(["tar", "-x", "-C", tmp], input=arch.stdout,
+                                 capture_output=True, timeout=120)
+            if tar.returncode != 0:
+                return False, f"tar -x rc={tar.returncode}：{tar.stderr.decode('utf-8', 'replace')[:200]}"
+            proc = subprocess.run(["git", "apply", "--check", "--whitespace=nowarn", str(patch)],
+                                  cwd=tmp, capture_output=True, text=True, timeout=60)
+    except Exception as e:  # noqa: BLE001
+        return False, f"clean HEAD 归档校验异常：{e}"
     if proc.returncode != 0:
-        return False, f"git apply --check rc={proc.returncode}：{proc.stderr.strip()[:200]}"
-    return True, f"git apply --check rc=0{head_note}（{patch.name}）"
+        return False, f"git apply --check（clean HEAD 归档）rc={proc.returncode}：{proc.stderr.strip()[:200]}"
+    return True, f"git apply --check（clean HEAD 归档）rc=0{head_note}（{patch.name}）"
 
 
 def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool) -> tuple[bool, str, dict]:

@@ -245,7 +245,10 @@ class TestA4YamlChains(StageBlindSandbox):
         for r in ("dev", "de", "pm"):
             self.assertEqual(roles[r]["adapters"][0]["type"], "zcode_oneshot", r)
         self.assertEqual(roles["qa"]["adapters"][0]["type"], "zcode_oneshot")
-        for r in ("ar", "guardian", "supervisor"):
+        # DS-DEV-361 M2/M3（PM-1611 · AR-077 A6/A8）：ar 属 worker，链首改 zcode_oneshot
+        #   随用随建（不 resume 常驻）；常驻面只留 guardian/supervisor（守护类必须 zcode_app）。
+        self.assertEqual(roles["ar"]["adapters"][0]["type"], "zcode_oneshot", "ar")
+        for r in ("guardian", "supervisor"):
             self.assertEqual(roles[r]["adapters"][0]["type"], "zcode_app", r)
         for r in roles:
             self.assertEqual(roles[r]["adapters"][-1]["type"], "fs_queue", r)

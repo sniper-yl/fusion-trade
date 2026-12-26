@@ -152,6 +152,29 @@ def has_blocking_verdict(text: str) -> bool:
     return re.match(r"(?:FAIL|BLOCK)(?![A-Za-z0-9_])", value, re.IGNORECASE) is not None
 
 
+def _qa_report_has_conclusion(text: str) -> bool:
+    """QA 复核报告结论判定：`## 结论` 段优先；无则接受报告头部（前 15 行）的「结论：」行。
+
+    两种写法都是实际在案格式（QA-348 用 `## 结论`，QA-347 用 `> **结论：PASS_WITH_CAVEAT**（…）`），
+    只对 QA 报告放宽，不改变 `has_blocking_verdict` 的阻断口径。
+    """
+    if _conclusion_value(text).strip():
+        return True
+    head = text.splitlines()[:15]
+    return any(re.search(r"结论\s*[:：]\s*\**\s*(PASS|FAIL|BLOCK)", ln) for ln in head)
+
+
+def _qa_report_fails(text: str) -> list[str]:
+    """QA 复核报告受理要求：三必答齐全 + 有明确结论（不重复 structure_gate 的段结构校验）。"""
+    fails: list[str] = []
+    for marker in ("数据口径声明", "指标来源声明"):
+        if marker not in text:
+            fails.append(f"QA 复核报告缺「{marker}」")
+    if not _qa_report_has_conclusion(text):
+        fails.append("QA 复核报告缺「结论」（无法判 PASS/FAIL）")
+    return fails
+
+
 def validate_deliverable(text: str, *, role: str | None = None) -> tuple[bool, list[str]]:
     """受理检查（E5）：按首行类型分流；返回 (通过, 失败原因列表)。
 
@@ -190,6 +213,12 @@ def validate_deliverable(text: str, *, role: str | None = None) -> tuple[bool, l
     if any(first.startswith(p) for p in RULING_FIRST_LINES):
         if role != "AR":
             fails.append(f"首行「{first[:12]}」是架构裁定件专用，非 AR 角色段（role={role}）→ 不得走裁定分流")
+        return (not fails), fails
+    # QA 角色段：R11 独立复核报告首行「# 复核报告：<tid>」是 QA 的合法交付首行
+    # （structure_gate 亦以此首行校验复核报告结构）。原无此分支 → QA 派单卡
+    # sign accept 恒被「首行非 # 交付」打回（DS-QA-348 实证 2026-12-26）。
+    if role == "QA" and first.startswith("# 复核报告"):
+        fails.extend(_qa_report_fails(text))
         return (not fails), fails
     fails.append(f"首行非「# 交付」（实际：{first[:40] or '(空)'}）")
     return (not fails), fails

@@ -16,12 +16,17 @@
 from __future__ import annotations
 
 import importlib
+import json
+import os
 import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
+
+import yaml
 
 _SCRIPTS = Path(__file__).resolve().parent
 _REPO = _SCRIPTS.parent
@@ -43,6 +48,14 @@ class _Base(unittest.TestCase):
         for d in (self.q.inbox, self.q.claimed, self.q.outbox, self.q.bad,
                   self.q.pm_inbox, self.q.log, self.q.state):
             d.mkdir(parents=True, exist_ok=True)
+        # 通道 env 隔离：M2 后 poll_role 先走 oneshot，继承到真实 ZCODE_BIN 会真起会话
+        for k in ("ZCODE_BIN", "FT_ZCODE_MODE", "FT_ZCODE_ONESHOT_MODE",
+                  "FT_QUEUE_ROLE_TIMEOUT_S"):
+            if k in os.environ:
+                self.addCleanup(os.environ.__setitem__, k, os.environ[k])
+                del os.environ[k]
+            else:
+                self.addCleanup(os.environ.pop, k, None)
 
     def _ticket(self, tid, role, stage="dev", attempt=1):
         fm = {"task_id": tid, "tid": tid, "role": role, "stage": stage,
@@ -105,6 +118,14 @@ class T1PollTest(_Base):
         import re
         self.assertIsNone(re.search(r"[A-Z]{2,}-[A-Z]{2,}-\d+", qm.MSG_POLL),
                           "模板消息不得带单号")
+
+    def test_message_has_no_role_placeholder(self):
+        """§十五 R7 / X6：不得留 <你的角色> 占位符；按角色生成具体 claim 参数。"""
+        self.assertNotIn("<你的角色>", qm.MSG_POLL)
+        self.assertIn("claim --role qa", qm.msg_poll("qa"))
+        self.assertIn("claim --role dev", qm.msg_poll("dev"))
+        self.assertNotIn("<你的角色>", qm.msg_poll("qa"))
+        self.assertNotIn("<你的角色>", qm.msg_poll("dev"))
 
     def test_poll_cooldown_floor_30min(self):
         self.assertGreaterEqual(qm.POLL_COOLDOWN_DEFAULT, 1800)
@@ -184,6 +205,252 @@ class T4AgentsTest(unittest.TestCase):
                           f"{n}.md 缺【待办盘】领取条")
             self.assertIn("queue_ticket.py claim", f.read_text(encoding="utf-8"),
                           f"{n}.md 领取条未指向 queue_ticket claim")
+
+
+# --------------------------------------------------------------------------- #
+# T5 · §十二 R7 M1：poll_role 注入 per-role 注册表会话（V5 非 mock）
+# --------------------------------------------------------------------------- #
+class T5SessionInjectionTest(_Base):
+    """V5：拦截 ZcodeAppAdapter 构造参数，断言 session 非空且来自注册表（非硬编码）。
+
+    注册表 `state/agents_runtime.json` 是运行时文件、不入 git：一律用沙箱注册表，
+    避免在干净 worktree（R11 常见形态）里因缺文件误红。
+    """
+
+    def _reg(self, mapping: dict):
+        loader = qm._import_loader()
+        td = tempfile.mkdtemp(prefix="dev361_reg_")
+        self.addCleanup(__import__("shutil").rmtree, td, True)
+        p = Path(td) / "agents_runtime.json"
+        p.write_text(json.dumps(mapping), encoding="utf-8")
+        return mock.patch.object(loader, "default_runtime_path", return_value=p)
+
+    def test_session_injected_from_registry(self):
+        zc = qm._import_zcode_app()
+        expected = "sess_test_qa_r7"
+        captured = {}
+
+        class _Spy:
+            def __init__(self, **kw):
+                captured.update(kw)
+
+            def _deliver_via_host(self, *a, **k):
+                return type("R", (), {"ok": True, "channel": "zcode_app", "detail": "spy"})()
+
+        orig = zc.ZcodeAppAdapter
+        zc.ZcodeAppAdapter = _Spy
+        try:
+            with self._reg({"qa": {"zcode_app": expected}}):
+                info = qm.poll_role("qa", self.q, _REPO)
+        finally:
+            zc.ZcodeAppAdapter = orig
+        self.assertTrue(info["ok"], info)
+        self.assertTrue(captured.get("session"), "poll_role 未把 session 传给 ZcodeAppAdapter")
+        self.assertEqual(captured["session"], expected, "session 应来自注册表而非硬编码")
+
+    def test_unknown_role_detail_no_registry(self):
+        info = qm.poll_role("__nobody_role__", self.q, _REPO)
+        self.assertFalse(info["ok"])
+        self.assertEqual(info["detail"], "no_registry")
+
+    def test_no_session_detail(self):
+        loader = qm._import_loader()
+        with tempfile.TemporaryDirectory() as td:
+            reg = Path(td) / "agents_runtime.json"
+            reg.write_text(json.dumps({"ghost": {"zcode_app": ""}}), encoding="utf-8")
+            with mock.patch.object(loader, "default_runtime_path", return_value=reg):
+                info = qm.poll_role("ghost", self.q, _REPO)
+        self.assertFalse(info["ok"])
+        self.assertEqual(info["detail"], "no_session")
+
+    def test_inline_mode_detail(self):
+        zc = qm._import_zcode_app()
+
+        class _Stub:
+            def __init__(self, **kw):
+                pass
+
+            def _deliver_via_host(self, *a, **k):
+                return None
+
+        orig = zc.ZcodeAppAdapter
+        zc.ZcodeAppAdapter = _Stub
+        try:
+            with self._reg({"qa": {"zcode_app": "sess_sandbox_qa"}}), \
+                    mock.patch.dict(os.environ, {"FT_ZCODE_MODE": "inline"}):
+                info = qm.poll_role("qa", self.q, _REPO)
+        finally:
+            zc.ZcodeAppAdapter = orig
+        self.assertFalse(info["ok"])
+        self.assertEqual(info["detail"], "mode_inline")
+
+    def test_host_start_failed_detail(self):
+        zc = qm._import_zcode_app()
+
+        class _Stub:
+            def __init__(self, **kw):
+                pass
+
+            def _deliver_via_host(self, *a, **k):
+                return type("R", (), {"ok": False, "channel": "zcode_app",
+                                      "detail": "常驻宿主不可用（FT_ZCODE_MODE=host）"})()
+
+        orig = zc.ZcodeAppAdapter
+        zc.ZcodeAppAdapter = _Stub
+        try:
+            with self._reg({"qa": {"zcode_app": "sess_sandbox_qa"}}):
+                info = qm.poll_role("qa", self.q, _REPO)
+        finally:
+            zc.ZcodeAppAdapter = orig
+        self.assertFalse(info["ok"])
+        self.assertEqual(info["detail"], "host_start_failed")
+
+
+# --------------------------------------------------------------------------- #
+# T7 · M2（AR-077 A6/A7/A8）：唤醒通道改回 oneshot（随用随建）+ 链式降级
+# --------------------------------------------------------------------------- #
+class T7OneshotChannelTest(_Base):
+    def _fake_bin(self):
+        """假 zcode 二值：把 argv 落盘后退出（真 Popen + 真 setsid，不是 mock）。"""
+        out = self.tmp / "argv.txt"
+        p = self.tmp / "fake-zcode"
+        p.write_text('#!/bin/sh\nprintf \'%s\\n\' "$@" > ' + str(out) + "\n",
+                     encoding="utf-8")
+        p.chmod(0o755)
+        return p, out
+
+    def _wait_argv(self, path, n=120):
+        for _ in range(n):
+            if path.exists() and path.stat().st_size:
+                return path.read_text(encoding="utf-8").splitlines()
+            time.sleep(0.05)
+        self.fail(f"oneshot 未落地：{path}")
+
+    def test_oneshot_primary_without_ft_zcode_mode(self):
+        """W1/W6：缺省 env（FT_ZCODE_MODE 未设）→ 链首 oneshot 真投，不依赖 host 模式。"""
+        zb, out = self._fake_bin()
+        with mock.patch.dict(os.environ, {"ZCODE_BIN": str(zb)}):
+            os.environ.pop("FT_ZCODE_MODE", None)
+            info = qm.poll_role("qa", self.q, _REPO)
+        self.assertTrue(info["ok"], info)
+        self.assertEqual(info["channel"], "zcode_oneshot")
+        self.assertEqual([a["channel"] for a in info["attempts"]], ["zcode_oneshot"])
+        argv = self._wait_argv(out)
+        self.assertEqual(argv[argv.index("--prompt") + 1], qm.msg_poll("qa"))
+        self.assertEqual(argv[argv.index("--mode") + 1], "guarded")
+        self.assertIn("--json", argv)
+        # W4：prompt 不带单号
+        self.assertNotRegex(qm.msg_poll("qa"), r"(DS|SL|PM)-[A-Z]+-\d+")
+
+    def test_oneshot_not_short_circuited_by_inline_mode(self):
+        """W6：FT_ZCODE_MODE=inline 也不得回落 app 短路（M2 第 6 条）。"""
+        zb, out = self._fake_bin()
+        with mock.patch.dict(os.environ, {"ZCODE_BIN": str(zb),
+                                          "FT_ZCODE_MODE": "inline"}):
+            info = qm.poll_role("dev", self.q, _REPO)
+        self.assertTrue(info["ok"], info)
+        self.assertEqual(info["channel"], "zcode_oneshot")
+        self._wait_argv(out)
+
+    def test_fallback_to_app_when_no_zcode_bin(self):
+        """W5 前半：缺 ZCODE_BIN → 降级 zcode_app 通道（不静默成功、不伪造）。"""
+        calls = []
+
+        def fake_app(role, content, repo_root):
+            calls.append((role, content))
+            return {"role": role, "ok": True, "channel": "zcode_app", "detail": "host_ok"}
+
+        with mock.patch.object(qm, "_poll_via_app", side_effect=fake_app):
+            info = qm.poll_role("qa", self.q, _REPO)
+        self.assertTrue(info["ok"])
+        self.assertEqual(info["channel"], "zcode_app")
+        self.assertEqual(calls, [("qa", qm.msg_poll("qa"))])
+        self.assertEqual(info["attempts"][0]["channel"], "zcode_oneshot")
+        self.assertEqual(info["attempts"][0]["detail"], "no_zcode_bin")
+        self.assertEqual(len(info["attempts"]), 2)
+
+    def test_all_channels_fail_poll_failed_ticket_kept(self):
+        """W3：全链失败 → 落 poll_failed、票留 inbox、不计 attempt。"""
+        self._ticket("DS-DEV-996", "dev")
+        with mock.patch.object(qm, "_poll_via_app",
+                               return_value={"role": "dev", "ok": False,
+                                             "channel": "zcode_app",
+                                             "detail": "no_registry"}):
+            summary = qm.run_round(self.q.root, spawn=True)
+        self.assertEqual([p["ok"] for p in summary["polled"]], [False])
+        self.assertEqual(summary["polled"][0]["detail"], "no_registry")
+        self.assertTrue((self.q.inbox / "DS-DEV-996.1.md").exists(), "票必须留 inbox")
+        self.assertFalse((self.q.claimed / "DS-DEV-996.1.md").exists())
+        logs = list(self.q.log.glob("*.jsonl"))
+        text = "".join(p.read_text(encoding="utf-8") for p in logs)
+        self.assertIn("poll_failed", text)
+        self.assertNotIn("poll_sent", text)
+
+    def test_worker_chains_head_oneshot_resident_only_pm_guardian(self):
+        """A6/A7：worker 角色链首 oneshot；常驻 zcode_app 只留 PM/守门人（本单改 ar）。"""
+        cfg = yaml.safe_load((_REPO / "orchestrator" / "v1" / "config" / "agents.yaml")
+                             .read_text(encoding="utf-8"))
+        roles = cfg["roles"]
+        for r in ("dev", "qa", "de", "ar"):
+            types = [a["type"] for a in roles[r]["adapters"]]
+            self.assertEqual(types[0], "zcode_oneshot", f"{r} 链首须 oneshot：{types}")
+            self.assertIn("zcode_app", types, f"{r} 应保留 app 作可选兜底（A7）：{types}")
+        self.assertEqual(roles["guardian"]["adapters"][0]["type"], "zcode_app",
+                         "守门人是常驻面")
+        self.assertEqual(roles["supervisor"]["adapters"][0]["type"], "zcode_app",
+                         "监督者是常驻面（M3 要求：guardian/supervisor 必须仍是 zcode_app）")
+        # pm 链首为 oneshot 系 #352 D1 修复（非本单范围）
+
+    def test_m1_session_resolution_not_regressed(self):
+        """M1 不回退：app 通道仍走 loader 正路解析 per-role 会话（无硬编码）。"""
+        with mock.patch.object(qm, "_resolve_role_session",
+                               return_value=(None, "no_registry")) as m:
+            info = qm._poll_via_app("qa", qm.msg_poll("qa"), _REPO)
+        self.assertEqual(info["detail"], "no_registry")
+        m.assert_called_once_with("qa")
+        self.assertFalse(hasattr(qm, "spawn_role"), "v1 spawn_role 名不复用（v2 契约）")
+
+
+# --------------------------------------------------------------------------- #
+# W7 · 端到端半成品（§十四 M3-3：沙箱一轮 造票 → 投轮询 → claim 领走）
+# --------------------------------------------------------------------------- #
+class W7EndToEndTest(_Base):
+    """沙箱内跑完「投轮询 → poll_sent → claim」闭环，不碰真实 _queue / 真实会话。"""
+
+    def _log_recs(self):
+        recs = []
+        for p in sorted(self.q.log.glob("*.jsonl")):
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    recs.append(json.loads(line))
+        return recs
+
+    def test_round_poll_then_claim_loop(self):
+        tid = "DS-DEV-997"
+        self._ticket(tid, "dev")
+        ok = {"role": "dev", "ok": True, "channel": "zcode_oneshot",
+              "detail": "mock", "attempts": []}
+        with mock.patch.object(qm, "poll_role", return_value=ok):
+            qm.run_round(self.q.root, spawn=True)
+        # 1) 投轮询落 poll_sent；票仍留 inbox（投轮询不领活、不计 attempt）
+        self.assertIn("poll_sent", [r["kind"] for r in self._log_recs()])
+        inbox_ticket = self.q.inbox / f"{tid}.1.md"
+        self.assertTrue(inbox_ticket.exists())
+        # 2) 角色会话按模板消息 claim → 原子移入 claimed/dev，票名 attempt 不变
+        import argparse
+        rc = qt.cmd_claim(argparse.Namespace(
+            queue_root=str(self.q.root), role="dev", claimant="pid-w7",
+            lease_hours=2.0, json=False))
+        self.assertEqual(rc, 0)
+        claimed_ticket = self.q.claimed_role("dev") / f"{tid}.1.md"
+        self.assertTrue(claimed_ticket.exists())
+        self.assertFalse(inbox_ticket.exists())
+        # 3) _log 有 claim 行，带 claimant / lease_until
+        claims = [r for r in self._log_recs() if r["kind"] == "claim"]
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(claims[0]["tid"], tid)
+        self.assertEqual(claims[0]["claimant"], "pid-w7")
+        self.assertTrue(claims[0]["lease_until"])
 
 
 if __name__ == "__main__":

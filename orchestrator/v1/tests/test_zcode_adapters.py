@@ -675,6 +675,10 @@ class TestLoaderWiring(_Tmp):
                 expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
             elif role == "de":
                 expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
+            elif role == "ar":
+                # DS-DEV-361 M2/M3（PM-1611 · AR-077 A6/A8）：ar 属 worker，链首改 oneshot
+                #   随用随建（不 resume 常驻），zcode_app 降为可选兜底。
+                expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
             else:
                 expect = ["zcode_app", "zcode_oneshot", "fs_queue"]
             ch, warns = loader.load_chain(role, config_path=real,
@@ -698,6 +702,11 @@ class TestLoaderWiring(_Tmp):
             elif role == "de":
                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+            elif role == "ar":
+                # DS-DEV-361 M2/M3：ar 三项链（oneshot 链首 + app 兜底 + fs_queue 链尾）
+                self.assertIsInstance(ch[1], ZcodeAppAdapter)
+                self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+                self.assertIsInstance(ch[2], FsQueueAdapter)
 
     def test_e7_missing_binary_falls_to_fs_queue(self):
         ch, _w = self.chain(

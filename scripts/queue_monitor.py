@@ -4,13 +4,16 @@
 上位协议（唯一判据源）：`虚拟团队/流转/协议-自流转目录待办盘-v2-常驻轮询唤醒-PM.md` §五
 
 每轮只做四件事（不做业务判定、不改卡片/索引/台账）：
-  1. 看待办：inbox 有票 → 向**有票的角色**常驻会话投一条 §二 模板消息（不 spawn、不带单号）。
+  1. 看待办：inbox 有票 → 向**有票的角色**投一条 §二 模板消息（链式降级：
+     oneshot 随用随建为主 → zcode_app 常驻兜底；不带单号）。见 `poll_role` / AR-077 A6/A7/A8。
   2. 看超时：claimed/ 里 lease_until 已过 → 移回 inbox（attempt 不变）；连续 3 次 → bad/ 报 PM。
   3. 看结果：outbox/ 出现完整结果（DONE 落盘）→ 机械体检 → 合格写 pm_inbox 摘要、不合格移 bad/。
   4. 提醒：PM 有 N 件待验收（不带单号）、role=xx 有票可领（不带单号）。
 
-关键约定（协议 v2 §二/§三）：
+关键约定（协议 v2 §二/§三；通道口径 AR-077 A6/A7/A8）：
   · 无票不打扰：某角色 inbox 无票 → 不投；票留在 inbox、不计 attempt。
+  · 通道① oneshot：`zcode --prompt <§二 模板>` + `setsid` + `timeout`，**不读 `FT_ZCODE_MODE`**
+    （缺省 env 也必须能投出去）；通道② zcode_app 常驻宿主为可选兜底（session 走 loader 正路）。
   · 投递失败落 poll_failed（票留 inbox，下一轮可重投）；成功落 poll_sent（不写 delivered）。
   · 同角色轮询冷却 ≥30min（--poll-cooldown-s，硬下限 1800s），冷却内跳过并留痕 poll_cooldown。
   · 消息不带单号（防贴错窗口）；三硬规则见 §二。`--no-spawn`/`--spawn-cooldown-s` 保留为 no-op。
@@ -27,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -35,19 +39,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import queue_ticket as qt  # noqa: E402
 
-# 遗留角色超时常量（v2 已无 spawn，保留以兼容旧引用/测试导入）
+# 角色超时（oneshot 通道的 `timeout` 上限；AR-077 A8 随用随建）
 ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
-ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
-DEFAULT_COOLDOWN_S = 300  # 遗留值：v2 已无 spawn，仅兼容 --spawn-cooldown-s no-op
+DEFAULT_COOLDOWN_S = 300  # 遗留值：--spawn-cooldown-s 已为 no-op，仅兼容旧引用
 POLL_COOLDOWN_DEFAULT = 1800  # 同角色轮询冷却下限 ≥30min（协议 v2 DS-DEV-361 T1）
 
 # §二 模板消息（不带单号；resume/send 失败时票留 inbox、不计 attempt）
+# 角色名在 poll_role 内按被唤醒角色填入（§十五 R7：模板不得留角色占位符）
 MSG_POLL = (
     "【待办盘】你名下可能有待领活。执行 `.venv/bin/python scripts/queue_ticket.py "
-    "claim --role <你的角色>`，无票即返回、不干活；有票按票上指针读派单，"
+    "claim --role {role}`，无票即返回、不干活；有票按票上指针读派单，"
     "交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` 后跑 `seal` 盖章，"
     "会话正文回报一行。没有票就什么都不做，不要向 PM 要活。"
 )
+
+
+def msg_poll(role: str) -> str:
+    """按被唤醒角色生成 §二 模板消息（AR-077 A2：不带单号；§十五 R7：不留占位符）。"""
+    return MSG_POLL.format(role=role)
 
 
 class MonitorError(RuntimeError):
@@ -99,28 +108,137 @@ def _import_zcode_app():
     return zc
 
 
-def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str = MSG_POLL) -> dict:
-    """向某角色的常驻会话投一条 §二 模板消息。
+def _import_loader():
+    """延迟导入 adapters.loader（per-role 会话 id 的既有解析正路）。"""
+    v1 = qt.REPO_ROOT / "orchestrator" / "v1"
+    if str(v1) not in sys.path:
+        sys.path.insert(0, str(v1))
+    import adapters.loader as loader  # noqa: E402
+    return loader
 
-    走 `ZcodeAppAdapter._deliver_via_host`（per-role 常驻宿主）；content 非空时
-    不触发 pointer_message、不写 delivered 日志，失败仅回 ok=False（不伪造 accepted）。
-    返回 {role, ok, channel, detail}，由调用方据 ok 决定是否落 poll_sent / poll_failed。
+
+def _resolve_role_session(role: str) -> tuple[str | None, str]:
+    """per-role 常驻会话 id：复用 adapters.loader 的 注册表→yaml 解析正路。
+
+    返回 (session, detail)：session 非空即可投（detail=""）；否则 detail ∈
+    {no_registry, no_session, loader_error:…}（不得与宿主启动失败混淆）。
+    """
+    try:
+        loader = _import_loader()
+        chain, _warns = loader.load_chain(role, probe_alive=False)
+    except Exception as exc:  # noqa: BLE001
+        return None, f"loader_error: {exc!r}"
+    for ad in chain:
+        if getattr(ad, "name", None) == "zcode_app":
+            sid = (getattr(ad, "_session", None) or "").strip()
+            if sid:
+                return sid, ""
+            break
+    # 链里没有可用 zcode_app 会话：按注册表区分「缺该角色」与「id 为空」
+    try:
+        reg = json.loads(Path(loader.default_runtime_path()).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        reg = {}
+    entry = reg.get(role) if isinstance(reg, dict) else None
+    if not isinstance(entry, dict):
+        return None, "no_registry"
+    return None, "no_session"
+
+
+def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dict:
+    """通道①：随用随建 oneshot（AR-077 A6/A8；M2 改回 worker 主通道）。
+
+    形态沿用 v1 `spawn_role`：`zcode --prompt <§二 模板> --cwd <repo> --mode guarded
+    --no-browser --json`，经 `setsid -f` + `timeout` 脱离值班员（一轮 cron 不阻塞）。
+    content 即 §二 通用模板（**不带单号**，票只做 inbox 索引，角色自己 claim）。
+    不读 `FT_ZCODE_MODE`：缺省 env（未 source）也必须能投出去（M2 第 6 条）。
+    ok=True 仅表示会话进程已起，业务完成判据仍是 DONE 落盘。
+    """
+    zbin = os.environ.get("ZCODE_BIN", "").strip()
+    if not zbin:
+        return {"role": role, "ok": False, "channel": "zcode_oneshot",
+                "detail": "no_zcode_bin"}
+    mode = os.environ.get("FT_ZCODE_ONESHOT_MODE", "guarded").strip() or "guarded"
+    try:
+        timeout_s = int(os.environ.get("FT_QUEUE_ROLE_TIMEOUT_S", ROLE_TIMEOUT.get(role, 3600)))
+    except ValueError:
+        timeout_s = ROLE_TIMEOUT.get(role, 3600)
+    argv = ["setsid", "-f", "timeout", str(timeout_s), zbin,
+            "--prompt", content, "--cwd", str(repo_root),
+            "--mode", mode, "--no-browser", "--json"]
+    q.log.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(qt.TZ).strftime("%Y%m%dT%H%M%S")
+    outpath = q.log / f"poll-{role}-{stamp}.log"
+    try:
+        with outpath.open("ab") as fo:
+            proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=fo,
+                                    stderr=subprocess.STDOUT, cwd=str(repo_root),
+                                    close_fds=True)
+    except OSError as exc:  # 二值缺失/不可执行 → 交链上下一通道
+        return {"role": role, "ok": False, "channel": "zcode_oneshot",
+                "detail": f"spawn_failed: {exc!r}"}
+    return {"role": role, "ok": True, "channel": "zcode_oneshot",
+            "detail": f"pid={proc.pid}", "log": str(outpath)}
+
+
+def _poll_via_app(role: str, content: str, repo_root: Path) -> dict:
+    """通道②：zcode_app 常驻宿主（AR-077 A7 降为可选兜底；保留 M1 的会话解析修复）。
+
+    M1（DEV-117）修复点：session 走 `adapters.loader.load_chain` 正路注入，不硬编码。
+    content 非空时不触发 pointer_message、不写 delivered 日志，失败仅回 ok=False。
+    detail 可辨识：no_registry / no_session / mode_inline / host_start_failed。
     """
     try:
         zc = _import_zcode_app()
     except Exception as exc:  # noqa: BLE001  环境不可用 → 交调用方落 poll_failed
         return {"role": role, "ok": False, "channel": "zcode_app", "detail": f"import: {exc}"}
+    session, sdetail = _resolve_role_session(role)
+    if not session:
+        return {"role": role, "ok": False, "channel": "zcode_app", "detail": sdetail}
     zbin = os.environ.get("ZCODE_BIN", "").strip() or None
     try:
-        ad = zc.ZcodeAppAdapter(binary=zbin, cwd=str(repo_root))
+        ad = zc.ZcodeAppAdapter(session=session, binary=zbin, cwd=str(repo_root))
         res = ad._deliver_via_host(role, "-", "", "", content=content)
     except Exception as exc:  # noqa: BLE001
-        return {"role": role, "ok": False, "channel": "zcode_app", "detail": repr(exc)}
-    if res is None:  # 宿主不可用
         return {"role": role, "ok": False, "channel": "zcode_app",
-                "detail": "host_unavailable"}
-    return {"role": role, "ok": bool(res.ok), "channel": res.channel,
+                "detail": f"host_start_failed: {exc!r}"}
+    if res is None:  # inline 模式短路 / auto 模式宿主起不来
+        detail = "mode_inline" if zc._env_mode() == "inline" else "host_start_failed"
+        return {"role": role, "ok": False, "channel": "zcode_app", "detail": detail}
+    if not res.ok:
+        d = str(getattr(res, "detail", "") or "")
+        if "宿主不可用" in d:
+            d = "host_start_failed"
+        return {"role": role, "ok": False, "channel": res.channel,
+                "detail": d or "host_start_failed"}
+    return {"role": role, "ok": True, "channel": res.channel,
             "detail": getattr(res, "detail", "")}
+
+
+# 唤醒通道顺序（AR-077 A6/A7：worker 主通道 oneshot，常驻 app 仅可选兜底）
+POLL_CHANNELS = ("zcode_oneshot", "zcode_app")
+
+
+def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = None) -> dict:
+    """向有票角色投一条 §二 模板消息（链式降级）。
+
+    通道① oneshot（随用随建，worker 主渠道，AR-077 A6/A8）→ 通道② zcode_app
+    （常驻宿主，可选兜底，M1 会话解析修复保留）→ 全链失败 ok=False。
+    返回 {role, ok, channel, detail, attempts}；失败时 detail 取末通道原因（可辨识），
+    attempts 留全链痕迹，由调用方据 ok 决定落 poll_sent / poll_failed（票留 inbox、不计 attempt）。
+    """
+    if content is None:
+        content = msg_poll(role)
+    attempts: list[dict] = []
+    info = _oneshot_spawn(role, content, q, repo_root)
+    attempts.append(info)
+    if not info["ok"]:
+        info = _poll_via_app(role, content, repo_root)
+        attempts.append(info)
+    if info["ok"]:
+        return {**info, "attempts": attempts}
+    return {"role": role, "ok": False, "channel": info["channel"],
+            "detail": info["detail"], "attempts": attempts}
 
 
 # --------------------------------------------------------------------------- #
@@ -390,15 +508,21 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
             info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT)
             if info["ok"]:
                 ledger[c["key"]] = qt.now_iso()
+                # 通道可审计（PM-1629 观察项）：不落 channel/attempts 的话，事后无法判断
+                # 是 oneshot 还是 app 唤醒、也无法判断有没有白起（pid 只在 attempts 里）。
                 qt.log_line(q, "poll_sent", role=c["role"],
-                            inbox_count=c["inbox_count"], cooldown_s=poll_cooldown_s)
-                polled.append({"role": c["role"], "inbox_count": c["inbox_count"],
+                            inbox_count=c["inbox_count"], cooldown_s=poll_cooldown_s,
+                            channel=info.get("channel"),
+                            attempts=info.get("attempts"))
+                polled.append({"role": c["role"], "ok": True,
+                               "inbox_count": c["inbox_count"],
                                "channel": info["channel"]})
             else:
                 # 失败：票留 inbox、不计 attempt、不写冷却 → 下一轮可重投
                 qt.log_line(q, "poll_failed", role=c["role"],
                             inbox_count=c["inbox_count"], detail=info.get("detail", ""))
-                polled.append({"role": c["role"], "inbox_count": c["inbox_count"],
+                polled.append({"role": c["role"], "ok": False,
+                               "inbox_count": c["inbox_count"],
                                "failed": True, "detail": info.get("detail", "")})
             # 防饿死：本角色本轮未领到的其它票 starved+1
             for t in inbox_by_role[c["role"]]:
@@ -444,11 +568,18 @@ def main(argv=None) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--spawn-cooldown-s", type=int, default=None,
                    help="兼容 no-op（v2 已无 spawn），请改用 --poll-cooldown-s")
-    p.add_argument("--poll-cooldown-s", type=int, default=POLL_COOLDOWN_DEFAULT,
-                   help="同角色轮询冷却秒（默认 1800=30min，下限 1800）")
+    p.add_argument("--poll-cooldown-s", type=int, default=None,
+                   help="同角色轮询冷却秒（默认 1800=30min 或 FT_QUEUE_POLL_COOLDOWN_S，下限 1800）")
     args = p.parse_args(argv)
 
-    poll_cd = max(POLL_COOLDOWN_DEFAULT, args.poll_cooldown_s)  # 硬下限 ≥30min
+    poll_cd_raw = args.poll_cooldown_s
+    if poll_cd_raw is None:  # C-19：样例 cron 的 FT_QUEUE_POLL_COOLDOWN_S 现在真的被读取
+        try:
+            poll_cd_raw = int((os.environ.get("FT_QUEUE_POLL_COOLDOWN_S") or "").strip()
+                              or POLL_COOLDOWN_DEFAULT)
+        except ValueError:
+            poll_cd_raw = POLL_COOLDOWN_DEFAULT
+    poll_cd = max(POLL_COOLDOWN_DEFAULT, poll_cd_raw)  # 硬下限 ≥30min
     repo_root = Path(args.repo_root) if args.repo_root else None
     try:
         summary = run_round(
