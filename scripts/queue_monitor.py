@@ -270,9 +270,24 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
             # 冷却按角色粒度：同角色在同一 poll 冷却窗口内只投一次
             key = f"poll|{role}"
             last = qt.parse_iso(ledger.get(key))
-            if last and (now - last).total_seconds() < cooldown_s:
-                qt.log_line(q, "poll_cooldown", role=role, inbox_count=len(tickets))
-                continue
+            in_cd = bool(last) and (now - last).total_seconds() < cooldown_s
+            if in_cd:
+                # D-1（DS-DEV-713）：冷却只防「同角色重复打扰」，不防「该角色确实还有
+                # 未领的票」。判据二选一（T1/T2）：
+                #  · 该角色有已领（claimed）且未 seal 的票 → 会话正在跑 → 不重复唤醒
+                #    （不白起、不堆进程，T2）；
+                #  · 无活 claimed 且 inbox 仍有票 → 穿透冷却照常投（T1：下一轮 cron ≤1min
+                #    即被唤醒，不必等 1800s）。
+                claimed_open = _claimed_open_count(q, role)
+                if claimed_open > 0:
+                    qt.log_line(q, "poll_claimed_busy", role=role,
+                                inbox_count=len(tickets), claimed_open=claimed_open,
+                                detail="claimed 未 seal（正在干活）→ 本轮不唤醒")
+                    continue
+                qt.log_line(q, "poll_cooldown_bypass", role=role,
+                            inbox_count=len(tickets),
+                            detail="D-1：inbox 有票且无活 claimed → 穿透冷却投")
+            # 冷却外 → 原行为不变（T3 单票回归：票领走后 inbox 空 → 上方「无票不打扰」）。
             candidates.append({"role": role, "ticket": best, "key": key,
                                "claimed_count": claimed_counts.get(role, 0),
                                "inbox_count": len(tickets)})
@@ -341,6 +356,115 @@ def expire_round(q: qt.Queue, now: datetime, dry_run: bool) -> list[dict]:
 # --------------------------------------------------------------------------- #
 # 收件 + 机械体检 → pm_inbox / bad
 # --------------------------------------------------------------------------- #
+# D-4（DS-DEV-713 / PM-1632 §7.3）：扫 claimed/ 探 claimant 存活，死则本轮退回 inbox
+# --------------------------------------------------------------------------- #
+def _proc_root() -> Path:
+    """`/proc` 根；`FT_QUEUE_PROC_ROOT` 仅供沙箱/测试注入（T10 模拟不可读）。"""
+    return Path(os.environ.get("FT_QUEUE_PROC_ROOT", "/proc"))
+
+
+def probe_claimant(claimant: str | None) -> bool | None:
+    """探测 claimant 对应的会话进程是否存活（D-4 判据）。
+
+    claimant 形如 `pid-<pid>`（`queue_ticket.cmd_claim` 写入；也可被 `--claimant` 覆盖）。
+    派单判据：`/proc/<pid>/cmdline` 含 `zcode` → 活。
+
+    返回三态（调用方只对 False 动手）：
+      True  = 活（含 pid 被别的 zcode 会话复用——lease/expire 仍兜底）；
+      False = 死（进程已退出，或进程还在但 cmdline 已不含 `zcode`）；
+      None  = 不可判（claimant 非 pid-N、`/proc` 不可见/不可读、cmdline 读失败）
+              → 保持原租约不误收。
+    """
+    s = (claimant or "").strip()
+    if not s.lower().startswith("pid-"):
+        return None
+    pid = s[4:]
+    if not pid.isdigit():
+        return None
+    root = _proc_root()
+    try:
+        os.listdir(root)  # 根不可见/不可读 → 不可判（不是「进程死了」）
+    except OSError:
+        return None
+    try:
+        raw = (root / pid / "cmdline").read_bytes()
+    except FileNotFoundError:
+        return False  # 根可读但 pid 不存在 → 进程已退出
+    except OSError:
+        return None   # 有 pid 但读不到 cmdline → 不可判，保留租约
+    return b"zcode" in raw.lower()
+
+
+def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
+    """D-4：每轮把 `claimed/` 里 claimant 已死的票退回 inbox（**attempt 不变**）。
+
+    只处理可判为「死」的 claimant：活 → 保留（不打断在干活的会话）；不可判 → 保留
+    （不误收，`expire_round` 仍按租约兜底）。退回时清 claimant/lease_until/claimed_at，
+    与 `expire_round` 回盘口径一致，便于下一轮 claim 重新写入。
+    """
+    out: list[dict] = []
+    for role in qt.ROLES:
+        for t in qt.iter_tickets(q.claimed_role(role)):
+            if t.get("role") != role:
+                continue
+            claimant = t.get("claimant")
+            if probe_claimant(claimant) is not False:
+                continue
+            src = Path(t["_path"])
+            rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),
+                   "claimant": claimant}
+            if dry_run:
+                rec["dry_run"] = True
+                out.append(rec)
+                continue
+            fm, body = qt.split_frontmatter(src.read_text(encoding="utf-8"))
+            fm.pop("claimant", None)
+            fm.pop("lease_until", None)
+            fm.pop("claimed_at", None)
+            q.inbox.mkdir(parents=True, exist_ok=True)
+            dst = q.inbox / src.name
+            if dst.exists():
+                # 同 (tid, attempt) 已在 inbox（重投已落盘）→ 去重，不再造双份
+                src.unlink()
+                rec["to"] = f"inbox/{src.name} (deduped)"
+            else:
+                qt.write_ticket(dst, fm, body)
+                src.unlink()
+                rec["to"] = f"inbox/{src.name}"
+            qt.log_line(q, "return_dead_claimant", tid=t.get("tid"), role=role,
+                        attempt=t.get("attempt"), claimant=claimant, to=rec["to"])
+            out.append(rec)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+def _claimed_open_count(q: qt.Queue, role: str) -> int:
+    """DS-DEV-713 D-1（T2）：该角色「已领（claimed）且未 seal」的活票数量。
+
+    判据（与 D-1 派单要求一致）：
+      · claimed/<role>/ 下存在该角色的票（任意 attempt）；且
+      · 其**最大 attempt** 既未盖章（outbox 目录缺 DONE 件，seal fail-closed 不写 DONE）
+        又未流转出去（不在 bad/、pm_inbox/、_state/void/）→ 角色会话正在跑。
+    返回 0 = 无活 claimed（已 seal / 已作废 / 已退件），此时若 inbox 有票可穿透冷却再唤醒。
+    """
+    d = q.claimed_role(role)
+    if not d.is_dir():
+        return 0
+    tickets = [t for t in qt.iter_tickets(d) if t.get("role") == role]
+    if not tickets:
+        return 0
+    max_att = max(int(t.get("attempt") or 0) for t in tickets)
+    open_t = [t for t in tickets if int(t.get("attempt") or 0) == max_att]
+    if not open_t:
+        return 0
+    hit = qt.ticket_zone_state(q.root, open_t[0]["tid"], max_att)
+    ob = q.outbox / f"{open_t[0]['tid']}.{max_att}"
+    if (ob / f"DONE_{open_t[0]['tid']}.md").is_file():
+        return 0  # 已 seal（seal fail-closed 时 DONE 在 outbox 目录）
+    if hit.get("bad") or hit.get("pm_inbox") or hit.get("void"):
+        return 0  # 已流转走（退件/验收/作废），不算「正在干活」
+    return len(open_t)
+
 def _outbox_dirs(q: qt.Queue) -> list[tuple[str, int, Path]]:
     if not q.outbox.is_dir():
         return []
@@ -496,6 +620,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     q = qt.Queue(queue_root)
     now = datetime.now(qt.TZ)
     ledger = load_ledger(q)
+    # D-4：先扫 claimed/ 收回死 claimant（attempt 不变），再排本轮唤醒候选
+    reclaimed = reclaim_dead_round(q, dry_run) if q.claimed.is_dir() else []
     candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now, no_spawn=not spawn)
 
     polled: list[dict] = []
@@ -552,6 +678,7 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "would_poll": would_poll,
         "expired": expired,
         "routed": routed,
+        "reclaimed": reclaimed,
         "pm_pending": pm_pending,
         "reminders": [reminder_pm] + reminder_roles,
     }
@@ -604,6 +731,9 @@ def main(argv=None) -> int:
             print(f"    + {s['role']} 票={s['inbox_count']} channel={s.get('channel', '')}")
     for s in summary["would_poll"]:
         print(f"    ·(计划) {s['role']} 票={s['inbox_count']}")
+    print(f"  死 claimant 回盘(reclaim): {len(summary['reclaimed'])}")
+    for e in summary["reclaimed"]:
+        print(f"    - {e['tid']} attempt={e['attempt']} claimant={e['claimant']} → {e.get('to', '')}")
     print(f"  超时回盘(expire): {len(summary['expired'])}")
     for e in summary["expired"]:
         print(f"    - {e['tid']} 第 {e['count']} 次 → {e.get('to', 'bad/')}")

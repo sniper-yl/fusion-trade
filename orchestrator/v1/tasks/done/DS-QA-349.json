@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-QA-349",
+  "index_row": 714,
+  "role": "QA",
+  "line": "DS",
+  "title": "独立复核 DS-DEV-713 自流转机制缺陷修复",
+  "state": "done",
+  "created_at": "2026-12-26T08:17:56Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-26T08:17:56Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-26T08:17:57Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-26T13:35:55Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-26T13:35:55Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798273077.300954
+  }
+}

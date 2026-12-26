@@ -1,0 +1,426 @@
+# 任务交接单（HANDOFF）
+
+> 生成：2026-12-26（交接触发：HANDOFF 关键词）｜基线：master `197ca8c`｜PM 回合水位：PM-1627
+> 口径：本文件只交接「已发生的事实 + 下一步动作」，不替代台账/索引/派单件。
+> **接棒导航（2026-12-26 补）**：本文件是**多会话累积**交接单——PM 会话看 §1–§5、§7–§10；策略线守门人看 §6；**测试/质量会话只看 §11**（SL-QA-145 #5059 已派发，待执行）。角色不符的会话不要照着他节的「下一步」执行。
+
+## 1. 任务目标与验收口径
+
+- **总目标**：任务单自流转闭环（派单 → 自动出票 → 值班员唤醒 → 角色领票 → 执行 → 交付 → PM 粗评 → R11 独立复核 → 结案），全程不靠人手工转发/催办。
+- **当前在办**：
+  - **#5056（SL-DEV-064）**：执行中（R7 返工重评 PASS_WITH_CAVEAT）。
+  - **#5058（SL-AR-040）**：待复核（由 #5059 承接）。
+  - **#5059（SL-QA-145）**：已派发，待执行（R11 独立复核，测试/质量）。
+- **结案标准**：交付四件齐（交付件/patch/回执/台账回合）+ PM 粗评 + R11 PASS/接受 + 结案评审 + 索引/台账/流水/卡片一致 + git 提交。
+
+## 2. 已完成改动
+
+- **#706 DS-DEV-361 已结案**（R11 DS-QA-347 PASS_WITH_CAVEAT，C1–C11 全过）；patch 7 文件入主仓（`agents.yaml` + 4 测试 + `queue_monitor.py` + `test_dev361_unit.py`），clean HEAD 归档 apply rc=0；定向 131 passed；主仓全量 617 passed / 0 failed；X6 0 命中；oneshot 唤醒→领票成功。
+- **#710 DS-DEV-363 已交付 + 粗评 PASS_WITH_CAVEAT**；交付 `b1109633…`（6,323 B）+ patch `ed4a4e3e…`（40,668 B，**仅 2 文件**：`scripts/task_progress.py`（671+）、`scripts/test_dev363_unit.py`（287+））；单测 14 passed；矩阵 (True, [])；C-2 seal 修复在真交付首次生效（`scripts/queue_ticket.py` clean HEAD 归档校验）。
+- **#711 DS-QA-347 已结案**（卡片 check→done）；**#712 DS-QA-348 已结案**（QA-348.1，poll_sent role=qa channel=zcode_oneshot，QA 领票 pid-204645 13:24:27）。
+- **#707 DS-QA-345 R7 消号**（编号已被 #711/#712 承担，禁重做）。
+- **#5056（SL-DEV-064）执行中**（R7 返工重评 PASS_WITH_CAVEAT）。
+- **夜间异常（2026-12-26 00:26）**：占位符假交付判假（留证 `_evidence/` 或删除）；**01:48–09:07 的 host_unavailable 为早期临时状态**（恢复后 oneshot 唤醒→领票成功）。
+
+## 3. 已验证状态
+
+| 项 | 状态 |
+|---|---|
+| 362 patch 可应用 / 15 新测 / 526 全量 | 通过（0 新增失败） |
+| 362 R11 报告 `validate_evidence_matrix` | `(True, [])` |
+| 361/363 clean HEAD 归档 patch apply | rc=0（C-2 seal 假阴性修复后有效） |
+| 361/363 DONE 回执 | 存在（361、363 已交付） |
+| 自动唤醒 | **已恢复**（host_unavailable 为早期临时，01:48–09:07）；oneshot poll_sent → 领票成功 |
+| 文档自检 | 4 项 OK / 1 项 WARN（预存在未提交 churn） |
+
+## 4. 下一步立即执行
+
+1. **#5059（SL-QA-145）R11 独立复核**（测试/质量，被复核单 #5058）：启动模板第 1~8 步 → 取件自检五要素（被复核交付件最终版 19,266 B / MD5 `960f9329…`；被复核单 #5058；判据 11 条；产物前缀 `/tmp/opencode/slar040/`；报告名见派单第 7 行；任一不符即停）→ 独立重算落 `/tmp/slqa145r/`（全表 PIT/覆盖率、五张补充表、全量去重含 SL-DEV-059 六候选名；主库/两融库只读 `mode=ro`；路线 B 三篇 DOI 自查 Crossref/OpenAlex）→ 写报告 → 机检（首行模式、首屏字面、`validate_evidence_matrix`=(True, [])）→ 回执（台账 QA-356 回合）。
+2. **#5056（SL-DEV-064）执行中**（R7 返工重评 PASS_WITH_CAVEAT）。
+3. **#5058（SL-AR-040）待复核**（由 #5059 承接；被复核交付件 MD5 = `960f9329…`、粗评 MD5 = `6d74ced1…`）。
+4. 每步按 `纲领/08` 更新索引/台账/流水，卡片状态同步；台账回合标题务必「单号 + 结论级词同子句」，否则 `three_read` 报 drift（已踩过两次：PM-1614/1616）。
+
+## 5. 关键约束与已排雷事项
+
+- **禁**：`git add .` / `git add -A`；改 `data/`；改 SL-*；动 R3；在 PM 主仓直接构建前端。
+- **同文件冲突**：361 在办，`queue_monitor.py` / `orchestrator.py` / `agents.yaml` 只允许 361 改；363 只新增 `scripts/task_progress.py` + `scripts/test_dev363_unit.py`。
+- **假交付识别**：占位符 MD5/size、mtime 为 epoch 浮点、E5 串单、文件名 generic → 判假；`seal` 的机械检查只验表头/列数，不验占位符，不能只看「六项全过」。
+- **台账归属**：单号与「派单/交付/结案/执行中」等结论级词必须同子句；用 `read_ledger` 验证 evidence_level 与索引一致。
+- **环境**：本机无 `python`，一律 `.venv/bin/python`；`python3 -I` 忽略 PYTHONPATH；跑 v1 测试需 `cd orchestrator/v1` 且不带 `-I`；手动 poll 需 source cron 同款 env 文件。
+- **票盘路径**：`虚拟团队/流转/_queue/`；`_queue/_log/YYYY-MM-DD.jsonl` 是事件流，`poll-<role>-*.log` 是 worker 会话日志（可用于判断是否仍在活动）。
+- **回执 stage**：必须写卡片当前阶段实值（dev/check/test），写 `done` 会被 v1bridge 判 `stage_mismatch` 拒收。
+- **本单范围**：不改纲领、不写库、不判 gate、不代替 QA/守门人。
+- **已排雷**：env 红线（`orchestrator/v1/tests/test_zcode_adapters.py` 5 例在无运行时注册表的 worktree 恒红，两侧同属环境事实）；台账标题陷阱（「独立复核」等括号外判 3 级）；host_unavailable 为早期临时状态（已恢复）。
+
+*PM · 2026-12-26 · 交接*
+
+---
+
+## 6. 自动唤醒通道根因诊断（2026-12-26 09:40 追加）
+
+**现象**：`queue_monitor` 每分钟 `poll_failed role=dev detail=host_unavailable`，两张票停在 inbox。
+
+**根因（三件事叠加）**：
+
+1. **HEAD 的 host 通道必然失败**：`scripts/queue_monitor.py` 的 `poll_role` 构造 `ZcodeAppAdapter(binary=..., cwd=...)` **不传 session**（HEAD `4a0e948`）；而 `orchestrator/v1/adapters/zcode_app.py::_deliver_via_host` 首行 `if not self._session: return None`。cron env `FT_ZCODE_MODE=host`（`/home/super/.orca/wb-sign-notify/wakeup_env.sh`），`_ensure_host` 失败时 mode=host 直接返回 `host_unavailable`，**无 inline/oneshot 降级**。当前文件 `grep attempts` = 0（无链式回退）。
+2. **唯一可用的 oneshot 优先链版本只在工作区、未入库**：DEV-119 的 M2 返工 patch（`虚拟团队/流转/patch-DS-DEV-361-自流转v2实施-常驻轮询唤醒-开发.patch`，27,661 B，含 `ZcodeAppAdapter(session=session, ...)` 与 `attempts` 链）在 PM-1611 被退回 M3，未合入 HEAD。23:27:01 日志 `channel=zcode_oneshot` 证明当时工作区里是链版本。
+3. **夜间 worker 把工作区覆盖回 HEAD 坏版本**：`scripts/queue_monitor.py` mtime = **2026-12-26 00:23:24**，且现与 HEAD `4a0e948` 逐字节相同（0 `attempts`）——正是 23:27 领了 361 票的 dev worker 会话（poll-dev-20261225T232701.log，结束 00:27）在跑 M3 时覆盖/回滚了该文件；同一会话 00:26 产出两份占位符假交付。另：dev 的 per-role host 自 2026-12-21 20:11 `idle_exit` 后未再起（`state/zcode_app/dev/status.json`）。
+
+**修复方向**：
+- 让 361 M3 把 oneshot 优先链 + `session` 传参 + MSG_POLL 角色占位符**提交入库**（别再留工作区）。
+- 立即可用临时手段：把 DEV-119 patch 的 `scripts/queue_monitor.py` hunk 重新应用到工作区（或 `git apply` 该 patch）→ 恢复 `poll_role` 的 oneshot 链，再 `source wakeup_env.sh` 重唤；之后仍需正式合入。
+- 加防回归：worker 开工前不得 `git checkout -- scripts/queue_monitor.py`；台账/交付核验时检查该文件与 HEAD 的关系（工作区修复必须入库）。
+
+---
+
+## 6. 策略线守门人追加（2026-12-26 09:40）
+
+### 6.1 本轮目标与验收
+- 目标：处理 SL-DEV-064 R7 返工后的 R11 结果同步，并给出策略线下一步。
+- 验收：SL-QA-144 报告已验真（文件/首屏/证据矩阵/台账 QA-354）；索引 #5056/#5057 状态与实际一致；下一步方向明确且不越 R3/红线。
+
+### 6.2 已完成（本轮）
+- 验真 SL-QA-144 R11：`虚拟团队/流转/复核报告-SL-QA-144-事件轴P0七构造IS六门诊断-测试质量.md`（31,236 B，MD5 `5c465f32d773d8f1401f96da188914d4`，mtime 2026-12-26 08:39:00），首屏含“产出会话：测试/质量”，`validate_evidence_matrix`=(True,[])；台账 QA-354 已记（FAIL 局部：判据 2 之 A-4 跨日量未同尺度；10/11 判据成立，结论方向不变“7 构造全灭→C/D 不跑”）。
+- 状态同步（SL-341 更正）：`虚拟团队/流转/00-任务闭环索引.md` 中 #5056 SL-DEV-064 = **执行中**（R11 FAIL 打回，仅 A-4 一行 R7 同件更正，其余 6 构造无需重跑），#5057 SL-QA-144 = **暂缓**（待 #5056 返工重过粗评后同号复测）；`01-任务变更流水.md` 已追加两条对应记录。此前误标「结案」已撤回。
+
+### 6.3 已验证状态
+- 只读核查：报告文件/台账 QA-354/索引两行/流水两行现已一致；无效未派发草稿 `派单-SL-AR-077-因子候选清单与PIT审计-开发.md` 已删除（严禁复用 077 号）；未运行脚本、未写库、未提交 git。
+
+### 6.4 下一步立刻执行（策略线）
+1. **C/D 不跑（纪律锁死）**：063 预注册判定树 + QA-144 结论方向不变；A-4 尺度缺陷不推翻“全灭”。
+2. **SL-AR-040（#5058）已交付并经两轮返工，现待复核（放行 R11）**：初稿 13,861B/`73bd6fb5…`（AR-147）被守门人粗评 FAIL（SL-342，F-1~F-6：E5 缺失/E2 误标/LIMIT 截断/158<60/族名误/路线 B 无检索）；架构 R7 返工二版 **19,266B / `960f9329c5d5361c1c40e3feb5af9916` / 13:42:11**（AR-148+AR-149），F-1~F-6 全消（E1~E6，机检 `(True,[])`，六件证据 MD5 实算一致）、补审 `board_history` 等五表无一新轴；粗评重评 **PASS_WITH_CAVEAT**（C-1 首部台账回合仍写 AR-147；C-2 五表定性交 R11；C-3 路线 B 仅 3 篇标待核；C-4 前版清）。结论「无新轴可试，建议停止新增因子试验」。**已放行 R11 SL-QA-145（#5059，QA-356）并投递测试/质量会话**；索引 #5058=待复核、#5059=已派发；粗评件 12,333B、R11 派单件已落。
+3. **已派数据补充探测 SL-DE-144（#5060 → 数据工程，SL-343）**：因用户授权「需要补充数据可派单」，按 `SL-DE-142` 需回补项派只读探测（T1 龙虎榜席位/画像历史可补性；T2 `seat_alias` 空表映射；T3 两融 11-07~12-21 约 70k 行缺口与 Windows 源料；T4 北向/一致预期/公告文本等新源盘点）；新会话 `sess_c5bf7f6c…` 已创建启动；**只读不写库**，可补项另立回补单；预取 R11 SL-QA-146（#5061，暂缓）。
+4. **路线 A/B 内容边界**：A=未试过新数据轴的 PIT 可得时点/覆盖率/去重只读实测；B=业界真实出处检索（已实查三篇：DOI `10.1002/for.3197`、`10.1080/00036846.2024.2387365`、`10.1080/13504851.2022.2115445`，窗口错配须降级）；已淘汰因子（057–060 六因子、061/062、063/064、#409、内置23）不得复活；若审计结论为「无新轴」则据实停止新增试验、不降 G1–G7。
+5. **不擅自降标准**：10-15%/2-5d、G1-G7、R3 若要放宽必须用户拍板；守门人只列选项与证据。
+6. **SL-DEV-064 返工（后续，非当前优先）**：由原交付方仅更正 A-4 一行（R7 同件更正 + 新 patch + 新 DEV 回合），守门人重过粗评后同号 SL-QA-144 复测；C-1~C-5 文档笔误同批 R7 处置。禁 `git add .`/`-A`，逐文件点名，`data/` 不入 git。
+
+### 6.5 关键约束
+- SL-* 守门人负责；DS-* 归 PM；不代立 DS 单。
+- R3：同段 OOS 不重置；#409 已消耗 alpha101/gtja191 OOS。
+- 分钟库只读 URI + 按 code 分块，禁全表扫/`COUNT(*)`/`integrity_check`。
+- 零写库、禁 `--official`、禁改 061/062/063 已结案口径、不引入第三套复权。
+- 本轮未改 data/、未运行脚本/测试。
+
+---
+
+## 7. 自流转通道热修复（2026-12-26 10:12–10:17 · PM-1619）
+
+**目标**：修复「夜间自动唤醒失败」，恢复自流转端到端可用。
+
+### 已落地（工作区，未提交）
+
+| 文件 | 改动 | 验证 |
+|---|---|---|
+| `scripts/queue_monitor.py` | 应用 DEV-119 M2 patch：恢复 `_oneshot_spawn`/`_poll_via_app`/`POLL_CHANNELS` 链式降级（oneshot 主 → zcode_app 兜底）；`MSG_POLL` 的 `<你的角色>` 改为 `{role}` 占位 + `msg_poll(role)` 按角色生成（§十五 R7） | `py_compile` OK；`grep '<你的角色>'` = 0；单测 **25/25 passed** |
+| `scripts/test_dev361_unit.py` | 同步 `msg_poll(role)` 断言 + 新增 `test_message_has_no_role_placeholder`（X6） | 同上 |
+| `orchestrator/v1/config/agents.yaml` | ar 链首 oneshot（DEV-119 M2，已在工作区） | — |
+| `虚拟团队/流转/00-任务闭环索引.md` | **#706 暂缓 → 执行中**（修复 PM-1617 未落索引的漂移；PM-1617 台账已记「索引 #706 暂缓 → 执行中」） | 行 421 状态单元格 = `执行中` |
+
+### 端到端实证（10:15–10:16）
+
+1. `advance --only DS-DEV-361` → 清漂移 hold，重建 `await_done` hold，票桥**自动重发票**：`_queue/inbox/DS-DEV-361.2.md`（attempt=2，10:15:03）。
+2. `queue_monitor --poll-cooldown-s 1800` → `poll_sent role=dev channel=zcode_oneshot`（10:15:54）；日志含具体 `claim --role dev`（无占位符）。
+3. dev worker 领票：`_queue/claimed/dev/DS-DEV-361.2.md`（claimant pid-181535，10:16:12，lease 至 12:16:12）。
+4. worker 会话运行中：`timeout 3600 zcode --prompt …`（pid 181301/181302/181316，12.4% CPU）。
+
+### 热修复备份（防 worker 覆盖）
+
+`/tmp/pm1619_hotfix/`：queue_monitor.py（`03564e25…`）、test_dev361_unit.py（`1b063792…`）、agents.yaml（`489e78b1…`）。
+
+### 未完成 / 下一步
+
+1. **监控 361 worker 交付**：等 `_queue/outbox/DS-DEV-361.2/` 出现交付件 + patch + DONE；随后 PM 粗评。
+2. **363（#710）索引行漏落**：索引无 #710 行（PM-1618 派单只落台账未落索引），卡片在 `check` 被票桥 `off_state:check` 作废。需补录 #710 行（执行中）再重发票。
+3. **热修复正式入库**：361 M3 交付后随单合入（勿只合 agents.yaml）；加防回归：worker 开工前禁 `git checkout -- scripts/queue_monitor.py`。
+4. **363 补录后**再放行；#707（DS-QA-345）继续暂缓至 361 交付。
+
+*PM · 2026-12-26 · PM-1619*
+
+---
+
+## 8. 361 交付 → 粗评 → R11 派单（2026-12-26 10:50–12:19 · PM-1619/1620/1621）
+
+**361（#706）dev 交付**（`_queue/outbox/DS-DEV-361.2/`）：
+- `交付-DS-DEV-361-M3-自流转v2实施-常驻轮询唤醒-开发.md`（11,162 B / `c8d59506c6e3f215067740f308fe042f`）
+- `patch-DS-DEV-361-DEV-361-v2-M3.patch`（34,270 B / `44c3854aa811e1e0d522d433a5f5b13a`，7 文件 +439 −27）
+- `DONE_DS-DEV-361.md`（`stage: dev`）
+- **seal 假阴性**：seal 在脏工作区跑 `git apply --check`（工作区已含 PM 热修复）→ 判 `patch 可应用` 失败 → 移入 `bad/`。PM 在 clean HEAD worktree `/tmp/dev361_verify` 独立 `git apply --check` **rc=0**，应用后 3 文件与主仓逐字节相同 → 交付有效。
+
+**粗评（PM-1620）**：`粗评-DS-DEV-361-M3-自流转v2实施-常驻轮询唤醒-PM.md`（4,815 B）→ **PASS_WITH_CAVEAT**：
+- 亲核：patch MD5/apply/逐字节、Evidence Matrix `(True, [])`、E2–E8 6 日志 MD5 一致、定向 131 passed、主仓全量 **617 passed / 91 subtests / 0 failed**（交付副本 526 / 89，均 0 failed）、X6 占位符 0、端到端真跑通。
+- CAVEAT：C-1 W7 路径文档笔误（在 `scripts/` 非 `orchestrator/v1/tests/`）；C-2 seal 脏工作区假阴性（转机制单）；C-3 交付 526 系自建副本数字，主仓 617，均 0 failed。
+
+**R11 派单（PM-1621）**：`派单-DS-QA-347-独立复核-DS-DEV-361-M3-自流转v2实施-测试质量.md`（#711，C1–C11）；索引 #710（363，暂缓）+ #711（R11，已派发）补录。
+- advance：DS-QA-347 inbox→check，自动出票 `inbox/DS-QA-347.1.md`。
+- queue_monitor：`poll_sent role=qa channel=zcode_oneshot`（12:18:45）→ QA 领票 `claimed/qa/DS-QA-347.1.md`（pid-192713，12:18:58）。
+- **当前**：QA-347 R11 执行中。
+
+**索引/台账**：PM-1619（热修复）、PM-1620（粗评）、PM-1621（R11 派单）三回合已落；#706 待复核；#710 暂缓；#711 已派发。
+
+*PM · 2026-12-26 · PM-1621*
+
+---
+
+## 9. 遗留问题处置 + 下一次全链路验证启动（2026-12-26 12:27–12:35 · PM-1622/1623）
+
+### 遗留问题已解决
+
+- **C-2 seal 假阴性（PM-1622）**：`scripts/queue_ticket.py::_check_patch` 原在脏工作区跑 `git apply --check`，工作区已含同批改动即假阴性。已改为 `git archive HEAD | tar -x` 到临时目录后 `git apply --check`（clean HEAD 归档），patch 路径 `.resolve()`。实证：361 真 patch → `(True, rc=0)`；自造坏 patch 负对照 → `(False, rc=1)`；`py_compile` OK；`test_dev362_auto_issue.py + test_dev360_fixes.py` **45 passed**。
+- **#710 索引漂移 / 漏落行**：补录 #710 后触发「索引暂缓(0) ≠ 台账派单级(1)」drift hold（PM-1623 已消解：暂缓 → 已派发）。
+
+### 下一次全链路验证已启动（DS-DEV-363 / #710）
+
+- `advance --only DS-DEV-363` → 自动出票 `inbox/DS-DEV-363.2.md`（check/dev，attempt=2）。
+- `queue_monitor` → `poll_sent role=dev channel=zcode_oneshot`（12:34:08）→ dev 领票 `claimed/dev/DS-DEV-363.2.md`（pid-196417，12:34:27）。
+- **本轮验证重点**：oneshot 唤醒→领票→交付 + **C-2 seal 修复在真交付上的首次生效**（不再假阴性）。
+- 与 QA-347（只读复核）文件域不相交，无双 dev 并发。
+
+### 在途
+
+- **QA-347（#711）**：R11 骨架已落盘（12:20），worker 独立复核中（18 处「待填」待完成）。
+- **363（#710）**：dev worker 执行中。
+- **361（#706）**：待复核，等 QA-347 报告 → 结案评审 → patch 入主仓。
+
+*PM · 2026-12-26 · PM-1623*
+
+---
+
+## 10. 361 结案 + 363 交付粗评/R11（2026-12-26 12:56–13:24 · PM-1624/1625/1626/1627）
+
+### 已结案
+
+- **#706 DS-DEV-361 结案**（PM-1624）：R11 DS-QA-347 **PASS_WITH_CAVEAT**（C1–C11 全过，报告 12,991 B / `0dea79c2…`）。PM 亲核：clean HEAD 归档 `git apply --check`/`git apply` 均 rc=0；应用后定向 **131 passed**；主仓全量 **617 passed / 0 failed**；X6 0 命中；两次真单 oneshot 唤醒→领票均成功。patch 7 文件已入主仓（`agents.yaml` + 4 测试 + `queue_monitor.py` + `test_dev361_unit.py`）。
+- **#711 DS-QA-347 结案**（PM-1625）：卡片 check→done。
+- **#707 DS-QA-345 R7 消号结案**（PM-1624）：361 预取的 R11 号已被 347 承担，暂缓→结案，禁重做。
+- **C-2 seal 修复随批入库**（PM-1622）：`scripts/queue_ticket.py` clean HEAD 归档校验。
+
+### 363（#710）已交付 + 粗评 PASS_WITH_CAVEAT（PM-1626）
+
+- 交付 `b1109633…`（6,323 B）+ patch `ed4a4e3e…`（40,668 B，**仅 2 文件** `scripts/task_progress.py` +671 / `test_dev363_unit.py` +287）。
+- 亲核：clean HEAD 归档 apply rc=0；单测 **14 passed**；`task_progress.py --all` 只读冒烟正常；矩阵 `(True, [])`；E4 基线 vs 工作区**失败集完全相同**（5 个 test_zcode_adapters 环境红，两侧同）；主仓全量 617 passed / 0 failed。
+- **C-2 seal 修复在真交付上首次生效**：本单 seal 一次通过，未再假阴性。
+- CAVEAT：C-1 环境红两侧同；C-2 E4 计数口径 521/5 vs 主仓 617/0，建议交付写明失败集 diff。
+
+### R11 已派发（PM-1627）
+
+- `DS-QA-348`（#712，C1–C11，含 **C9 只读性实证**）→ 自动出票 `DS-QA-348.1` → `poll_sent role=qa channel=zcode_oneshot`（13:24:08）→ QA 领票 `claimed/qa/DS-QA-348.1.md`（pid-204645，13:24:27）。
+
+### 遗留与技术债
+
+1. **R11 C-1（361）**：同角色 30min 冷却窗口内第 2 张票最长滞留约 30min（吞吐最坏 1 张/30min/角色）——待立技术债单。
+2. **env 红线（361 C-1）**：`orchestrator/v1/tests/test_zcode_adapters.py` 5 例在无运行时注册表的 worktree 恒红，两侧同属环境事实。
+3. **台账标题陷阱（复述）**：回合标题里「R11 独立复核」「独立复核」等在括号外会判 3 级，须写「派单」级词（PM-1627 两修）。
+
+*PM · 2026-12-26 · PM-1627*
+
+---
+
+## 11. 测试/质量会话跨日交接（2026-12-26 13:55）
+
+> **接棒角色 = 测试/质量（真独立 R11 会话）。其他角色读到本节不要执行**——单号归属不符须拒绝并退回。
+> 本节由「已完成 SL-QA-144 / QA-354」的测试/质量会话在跨日硬触发下写入。**SL-QA-145 一步未动**：旧会话对它只做过取件指针的只读核对（见 11.3），旧会话已收尾、不再接单，不会与新会话重复执行。
+
+### 11.1 任务目标与验收口径
+
+- **目标**：执行策略线 R11 复核单 **SL-QA-145（#5059）**，独立复核 **SL-AR-040（#5058）**「路线 A PIT 候选审计 + 路线 B 业界信号检索预注册规格」；R11 回合号 **QA-356**。
+- **派单投递原文（守门人投给旧会话，逐字保留；判据与验收以派单文件为准）**：
+
+```
+你是 FusionTrader 的 测试/质量（真独立 R11 会话）。承接策略线 R11 复核单 **SL-QA-145（#5059，台账回合 QA-356）**，被复核单 SL-AR-040（#5058）。
+
+【职责】按 `虚拟团队/流转/派单-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-R11-测试质量.md` 执行 11 条判据的独立复核；独立只读重算，不复用交付方 JSON/证据：全表 PIT/覆盖率数字、五张补充表、全量去重（含 SL-DEV-059 六候选名）、路线 B 三篇 DOI Crossref/OpenAlex 独立核验、结论一致性与零写库/未消费 R3/未改判据边界。交付件最终版 19,266 B / `960f9329c5d5361c1c40e3feb5af9916` / 13:42:11；初评件 `粗评-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-守门人.md`（含 §四 R7 重评 PASS_WITH_CAVEAT，C-1~C-4 待核）。
+【指针】开工先按 AGENTS.md §〇 启动模板读纲领与 `虚拟团队/agents/qa.md`（或对应角色定义），核对索引 #5059 已派发 / #5058 待复核与台账 SL-344；报告落 `虚拟团队/流转/复核报告-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-测试质量.md`，**首行 `# 复核报告：SL-QA-145`、首屏须逐字「产出会话：测试/质量」**，含三必答 + Evidence Matrix 七列字面 `E 项/命令/输出摘要/产物路径/mtime/size/MD5`（E1~E5 齐、MD5/size 实算、过 `validate_evidence_matrix`）。
+【硬规矩】只读复核：不写库（主库/两融库只读 URI `mode=ro`）、不访问分钟库（禁全表扫/`count(*)`/`integrity_check`）、不复制生产库、不构造因子、不跑 OOS/`--official`、不消耗 R3、不改交付件/索引/台账/其他文件；不写 `交付-*`；不判 gate；产物落 `/tmp/slqa145r/`；`data/` 不入 git；禁 `git add .`/`-A`。
+【交付与回执】报告落盘后在会话正文回报「复核完成 + 报告路径/MD5/size + 结论 PASS/PASS_WITH_CAVEAT/FAIL + 台账回合 QA-356」。
+```
+
+- **验收**：报告首行 `# 复核报告：SL-QA-145`、首屏逐字「产出会话：测试/质量」、三必答、字面 `## Evidence Matrix` 七列且 `validate_evidence_matrix`=(True, [])；11 判据逐项都绑自己跑出的证据；报告落盘后在会话正文回报结论。
+- 角色定义文件是 `虚拟团队/agents/tester.md`（来文写的 `agents/qa.md` 不存在，目录内 7 份为 architect / data-engineer / developer / gatekeeper / pm / supervisor / tester）。
+
+### 11.2 已完成改动（旧会话，均已验证，勿重做）
+
+- **SL-QA-144 / QA-354 已交付**：`虚拟团队/流转/复核报告-SL-QA-144-事件轴P0七构造IS六门诊断-测试质量.md`（31,236 B / MD5 `5c465f32d773d8f1401f96da188914d4` / mtime 2026-12-26 08:39:00）。结论 **FAIL（局部：判据 2 之 A-4）**，10/11 判据成立，结论方向「P0 两轴无独立信号 → C/D 不跑」不变。
+- **台账 QA-354 回合**已纯追加（第 86,189 行起）。
+- **守门人已受理**（非旧会话动作；13:52 只读复核）：索引 #5056 = 执行中、#5057 = 暂缓。后续由原交付方 R7 同件更正 A-4 一行 → 守门人重过粗评 → 同号 SL-QA-144 复测。
+- 旧会话未 commit、未写库、未动索引；SL-QA-144 报告是未跟踪新件，入库归守门人。
+- 证据与脚本保留：`/tmp/slqa144r/`（`full4/` 为权威对拍产物、`full3/a4_scale.json` 为 A-4 证据）与 `/tmp/slqa144/rerun.py`（独立重算脚本，28,319 B / `fa6d79c13d787b8822db3dc8ed7f2113`；SL-QA-144 复测时可复用）。#5056 结案前不要删。
+
+### 11.3 已验证状态（SL-QA-145 取件指针，2026-12-26 13:52–13:54 只读实测）
+
+| 件 | 文件（均在 `虚拟团队/流转/`） | size | MD5 | mtime |
+|---|---|---|---|---|
+| R11 派单件 | `派单-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-R11-测试质量.md` | 5,956 | `28ca83813393be0b2f21c0d91a02aaf8` | 13:45:25 |
+| 被复核交付件（最终版） | `交付-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-架构.md` | 19,266 | `960f9329c5d5361c1c40e3feb5af9916` | 13:42:11 |
+| 粗评（含 §四 R7 重评） | `粗评-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-守门人.md` | 12,333 | `6d74ced1dfb9a637b3049f7417f66793` | 13:44:54 |
+| 原派单（架构） | `派单-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-架构.md` | 9,387 | `243785dd1beb925e54d36f673d3bf6ec` | 12:41:40 |
+
+- 索引：#5058 = 待复核、#5059 = 已派发。台账：`SL-344` 在第 86,378 行；`^## 回合 QA-356` 0 命中（回合号可用）；台账 8,280,024 字节。HEAD = `197ca8c`。
+- 尚无 `复核报告-SL-QA-145-*`；`/tmp/slqa145r/` 不存在。交付方证据目录 `/tmp/opencode/slar040/` 在位（7 项：`a2_block.md`、`ev_dedup.txt`、`ev_family_probe.txt`、`ev_five_tables.txt`、`ev_industry_citations.txt`、`ev_routeB_research.txt`、`rb/`）——**内容未读、未验**。
+- 纲领版本：`cd 虚拟团队/纲领 && sha256sum *.md`，00–08 九份与 `VERSION.md`（`v2026-12-24.1`）指纹清单逐行一致。新会话仍须自己再跑一遍。
+- 以上指纹若与新会话实测不同，说明件在交接期间被改过：以现文件为准，并在报告里登记。
+
+### 11.4 下一步立刻执行（新会话，按顺序）
+
+1. 按 `AGENTS.md` §〇 启动模板以 `<测试质量>` 走完第 1~8 步（含第 8 步指纹），再跑 `python3 scripts/doc_maintenance_check.py`（本机无 `python` 命令）。
+2. **取件自检五要素**：派单件 MD5 须 = 上表 `28ca8381…`；被复核单 #5058；判据 11 条、主题为「路线 A PIT 候选审计 + 路线 B」；产物前缀 `/tmp/opencode/slar040/`；报告名见派单第 7 行。任一不符即停（防复核错单，先例 SL-QA-142/143）。
+3. 读派单全文（37 行）、交付件全文、粗评（C-1~C-4）、原派单、台账 `AR-147 / AR-148 / AR-149` 与 `SL-342 / SL-344` 回合。
+4. 独立重算落 `/tmp/slqa145r/`：全表 PIT/覆盖率数字、五张补充表、全量去重（含 SL-DEV-059 六候选名）。主库/两融库只读 `mode=ro`，各表先 `PRAGMA table_info` 认日期列；路线 B 三篇 DOI（`10.1002/for.3197`、`10.1080/00036846.2024.2387365`、`10.1080/13504851.2022.2115445`）须自己查 Crossref / OpenAlex 核验（本机能否直连未验证，先探通），不得采信交付件转述。
+5. 写报告 → 机检（首行模式、首屏字面、`validate_evidence_matrix`）→ 会话正文回执。
+6. **QA-356 回合由谁落，开工时先定**：派单第 7 行预留「R11 回合号 QA-356」，判据 11 又写「不改交付件/台账/其他文件」。先例是测试/质量自记 QA 回合且只许纯追加（QA-351/353/354 均如此）；以 `虚拟团队/agents/tester.md` 与派单原文为准。判不准就在回执里写明「回合未落、待守门人裁定」，不要改台账其他内容。
+
+### 11.5 关键约束与已排雷事项
+
+- **硬规矩（派单原文）**：只读；不写库；不访问分钟库（禁全表扫/`count(*)`/`integrity_check`）；不复制生产库；不构造因子；不跑 OOS/`--official`；不消耗 R3；不改交付件/索引/其他文件；不写 `交付-*`；不判 gate；`data/` 不入 git；禁 `git add .` / `-A`、不自行提交。
+- **来文须回原文核对**：上一单旧会话把一处处置错引成「按派单」，交付前才纠正。报告里凡写「按派单「…」」「按用户拍板」，先 grep 原文逐字核。
+- **台账追加（如需）**：追加前把台账复制到 /tmp、加上候选回合，用 `three_read.read_ledger(tid, override=副本)` 空跑判级；闸门写 `H=$(grep -c '^## 回合 QA-356' 台账 || true)`——`grep -c` 命中 0 时退出码 1 会截断 `&&` 链且零输出（旧会话踩过，未造成写入）；追加后核 `wc -c` 增量 = 正文字节数、`git diff --numstat` 删除数 0。
+- **报告机检**：首行 `^#\s*复核报告：SL-QA-145`（单号后不能紧跟字母数字）；`## Evidence Matrix` 须字面二级标题，E 单元为裸 `E1`…；size/MD5 落报告后复算。
+- **长跑脚本**：别自加 `timeout` 包长任务（会在保存前被杀、零产物）；循环内不要 `setdefault(k, np.full(...))`；用 `run_in_background`。
+- **复现得了交付数字 ≠ 交付正确**：除数字对拍外，核预注册前置条件；对拍残差先归因（浮点并列敏感、输入面板依赖库快照、样本并集口径）再定性。
+- **策略线单不建骨架卡**：不造 `DONE_*.md`、不走票盘；回执 = 会话正文 + 报告文件。
+- 更多环境坑见记忆 `fusiontrade-env-hazards`（例：中文文件名通配会假报不存在，判存在用 `find`；`daily_market_cap` 按 trade_date 单列过滤是全表扫，须 code 分块）。
+
+*测试/质量（旧会话）· 2026-12-26 · 交接*
+
+## 12. 策略线守门人跟踪补记（2026-12-26 15:05）
+
+- **用户口径（2026-12-26 15:05 原话）**：「等新自流转方案完善后再进行切换，继续跟踪任务单进展，有问题及时解决，需要我手动推进的及时汇报」。即**策略线暂不建骨架卡、不切自流转**，维持守门人直投角色会话 + 会话正文回执；等 DS 线新自流转方案验收通过后再评估切换。
+- **自流转现状核实**：骨架层支持 SL-*（`orchestrator/v1/state_map.py:107` 线别判定，历史 `tasks/done/SL-DEV-053/054/055`、`SL-DE-141`、`SL-AR-031/032` 有卡走过 advance），但当前 check/dev/test-review/pm-review/hold 活跃阶段 **0 张 SL 卡**。
+- **会话排雷**：
+  1. 旧 QA 会话 `sess_1a16490f…` 收到 SL-QA-145 提示词后被「跨日交接」钩子拦截，写了 §11 后待命、**未开工**；已新建真独立 QA 会话 `sess_91787652-019d-4286-b0ab-87c6e6910216` 重投 11 判据 + 取件自检五要素，现 running。
+  2. 数据工程会话 `sess_c5bf7f6c-a993-4c74-a74a-931d77fbd0a1` 探针全跑完（`data/slde144/` 下 T1a/T1b/T2/T2b/T3/T4/T4b/T9 与 `T9_finalize.json` 14:22 落盘、`db_md5` 前后一致证明零写库）但停在 `needs_attention` 未写交付件；已推其按派单 §四落盘 `交付-SL-DE-144-…md`，现 running。
+- **R11 关注点（QA 正在核，勿预设定论）**：测试/质量在判据 6 发现「同日口径 250~400 只」与 SL-DEV-059「30 日 as-of 窗口 799~1,420 只」口径不一致，正在判断是否影响「无新轴可试」结论。
+- **下一步立刻执行**：任一产物落盘后做受理检查 + 粗评；SL-DE-144 粗评过则放行 R11 SL-QA-146（#5061）；SL-QA-145 报告按 `纲领/01` 处置（PASS/PASS_WITH_CAVEAT → 结案评审；FAIL → 退回架构）。若任一会话再次停 `needs_attention` 或连续 30 分钟无新产出，直接在本会话正文向用户汇报是否需要手动推进。
+
+---
+
+## 13. PM 系统线交接（2026-12-26 15:20 · PM-1628~1633）
+
+### 13.1 目标与验收
+把「派单→出票→唤醒→领票→交付→粗评→R11→结案」自流转跑稳（用户：优先级最高，别再打补丁）。
+验收口径：两单真跑全程无人工贴提示词；失败有出口；三源（索引/台账/卡片）一致；R11 独立复核 PASS。
+
+### 13.2 已结案并入库（commit `5cb23f1`，34 文件 / +4257 −33）
+- **DS-DEV-361 (#706) + DS-QA-347 (#711)**：通道 oneshot 链恢复 + MSG_POLL 角色化 + poll_sent 落 channel/attempts/pid；R11 PASS_WITH_CAVEAT 接受。
+- **DS-DEV-363 (#710) + DS-QA-348 (#712)**：自流转过程可见（`scripts/task_progress.py` 只读进度视图）+ 14 单测；R11 PASS_WITH_CAVEAT 接受；patch 2 文件已入主仓。
+- **PM 自做热修（同批入库）**：`sign_gate.py` QA 复核报告首行「# 复核报告」受理分流（原无此分支，QA 单恒被打回 dev）；`queue_ticket.py` C-2 seal 改 clean HEAD 归档校验。
+- **验证**：`orchestrator/v1` 全量 617 passed（提交时）；`scripts/test_dev361_unit.py` 27、`test_dev363_unit.py` 14；全链路日志：361 12:34→13:01、363 13:24→13:43、713 14:05→14:06 均自动唤醒领票。
+- **未入库**：`虚拟团队/05-台账.md` 与 `虚拟团队/流转/00-任务闭环索引.md`（混有策略线在途回合，按「谁提交谁整文件带走」未代背）；`HANDOFF.md`、PM-1629~1633 台账回合待下次提交。
+
+### 13.3 在办：DS-DEV-713（#713 · 自流转机制缺陷修复）
+- 派单：`虚拟团队/流转/派单-DS-DEV-713-自流转机制三处缺陷修复-开发.md`（§二 D-1/D-2/D-3 + §七 D-4，T1–T12）。
+- **attempt 1（pid-216546）** 15:06:03 撞 `ROLE_TIMEOUT[dev]=3600s` 被杀，未 seal；留下可用 WIP（D-1/D-2/D-3 已实现、`_evidence/DS-DEV-713/T1..T7` 7/7 PASS、`scripts/queue_sandbox_t713.py`）。WIP diff 备份 `/tmp/dev713_wip_1507.patch`（`981982dd…`）。
+- **PM-1632**：派单 §七 R7 追加（WIP 清单 + 禁 revert + D-4 + T8–T10）；`queue_ticket return` → attempt 2 入 inbox → 50 秒后自动唤醒领票。
+- **attempt 2 进行中**（session pid-226487，15:17:27 领票，lease 17:17:27）：D-4 已实现（`return_dead_claimant`），dev 在 `queue_ticket._session_claimant()` 修了风暴根因（claimant 取最外层含 zcode 的会话进程）；T8/T9/T10 证据已落。**交付件仍为占位骨架**（截至 15:20），patch 已出、未 seal。
+- **下一步立刻做**：盯 `虚拟团队/流转/_queue/outbox/DS-DEV-713.2/` 的 DONE → 粗评（核 T1–T12 + 占位符闸门 + 621 全量）→ 派 R11 → 结案 → 点名 add 提交（含 `sign_gate.py`、`test_sign_gate.py`、台账/索引/HANDOFF）。
+
+### 13.4 PM 自做（PM-1633，未入库）
+- `orchestrator/v1/sign_gate.py` +35：占位符机检 `_placeholder_fails()`（整行/整格占位 + `need to compute after final`；不认引述）；QA 三必答标记放宽为「数据口径/指标来源」子串。
+- `orchestrator/v1/test_sign_gate.py` +4 单测；全量 **621 passed / 91 subtests / 0 failed**。
+
+### 13.5 关键约束与已排雷
+- **D-4 风暴风险**：`claimant` 若写成 claim 进程自身 pid，下一轮判死→回盘→重领，配合 D-1 冷却穿透会每分钟起一个 session。**实测 15:12–15:17 发生 6 次**，dev 的 `_session_claimant()` 已修。粗评必须核「15:17:27 后无新 `return_dead_claimant`」。
+- **禁 revert dev WIP**：`scripts/queue_monitor.py`、`scripts/queue_ticket.py`、`orchestrator/v1/orchestrator.py`、`scripts/test_dev361_unit.py` 里的改动是 713 的产出，`git checkout --` 会毁掉。
+- **超时 < 租约**：`ROLE_TIMEOUT=3600` < `LEASE_HOURS=2.0`，worker 死后票最长挂 1 小时（D-4 要解的就是这个）。
+- **占位符闸门误杀**：只认整行/整格占位，真实在案件有规则引述（「占位残留『（占位）』：否」）不得拦。
+- **共享文件**：`05-台账.md`/`00-任务闭环索引.md` 含策略线在途回合，整文件带走有风险，提交前先看 diff 归属。
+- **git**：禁 `git add .`/`git add -A`；`data/` 永不进 git；点名 add 后反向核验暂存区无他单文件。
+- **SL 线**：策略线未上自流转链（SL 卡 `card=None`），守门人等新方案稳定后再切换；本轮不动 SL。
+
+
+## 13. 策略线守门人补记（2026-12-26 16:13）
+
+### 13.1 已完成并验证（勿重做）
+
+1. **SL-QA-145 R11 受理（SL-345）**：报告 `复核报告-SL-QA-145-…-测试质量.md` 34,810B/`d752a8a9747f791f11cbf15ff6c64599`/15:09，三指纹齐、机检 `(True,[])`、10/11 成立，**判 FAIL（局部判据 7）**。#5058 SL-AR-040 退回执行中（已投架构返工提示词，会话 `sess_3872c1bb`，16:12 恢复 running）；#5059 SL-QA-145 复核通过。
+   **失败实质**：A-2「无新轴可试」对 B/C 族只用同日口径（中位 32/42/49/8），未用 B 族准入的 **30 日 as-of 窗口**口径。R11 独立复算 30 日窗口：大宗 369/涨停 403/龙虎榜 466/炸板 263（中位只数），≥50 期数 200~204/204。**「无新轴可试」对 B/C 族不成立，勿再引为定论。**
+2. **SL-DE-144（#5060）三源齐 + 粗评 PASS_WITH_CAVEAT（SL-346）**：交付件 44,886B/`d4cecff4f7402c9fe026b85b007715f9`；**DE-308 台账回合由守门人代落**（数据工程会话三次停 `needs_attention`，内容取自交付件原文）。守门人 10 项独立亲核全一致。#5060 → 待复核；#5061 → 已派发。
+   **关键更正**：①席位历史 250~260 万行、2005 起、**不需 Windows 同步**（东财本机直达）；②两融缺口真值 **20.1 万行**（09-23~11-05 共 26 日全部不足量 + 11-09~12-21 共 31 日整日缺失），**7 万行口径更正**，且**不需 Windows 同步**；③`as_of` = **次一交易日**（9,418/9,418，交付件正确）。
+3. **粗评件**：`粗评-SL-DE-144-龙虎榜席位历史与两融缺口等数据可补性探测-守门人.md`（C-1~C-5）。
+
+### 13.2 下一步立刻执行
+
+- **SL-QA-146 R11（回合 QA-357）已投递**：独立新会话 `sess_663a31dd-da72-4449-a63a-20d6f67201f6`（SL-QA-145 的会话已 idle，按 R11 套路必须当日新建会话，勿复用旧 idle 会话）。等报告落 `虚拟团队/流转/复核报告-SL-QA-146-…-测试质量.md`，届时按 `纲领/01` 处置（PASS/PASS_WITH_CAVEAT → 结案评审；FAIL → 退回数据工程）。
+- **SL-AR-040 R7 返工**：等架构会话 `sess_3872c1bb` 交付件更新（现 19,266B/`960f9329…`，更新后即重评；预计改 30 日窗口分层结论 + QA-C1~C6 并入 + 首部回合号改 AR-150）。
+
+### 13.3 排雷（已踩）
+
+- **数据工程会话 `needs_attention` 反复卡住收尾**：探针全跑完但台账回合不写。处置=守门人按交付件原文代落台账（仅台账，不代写交付件/复核报告），并在台账回合首部注明代落原因。
+- **`库内 max(trade_date)=2026-11-06 与两融缺口并存不矛盾**：缺口在 09-23~11-05 不足量段 + 11-09~12-21 整日缺失段，库内最后正常日是 11-06；勿据此误判口径。
+- **`as_of` 复算勿用「as_of 是否等于当日明细」判断**，须判「as_of 之后是否存在次一交易日明细」。
+- **跨日交接钩子会劫持 idle 角色会话**：投 R11 到旧 idle 会话 → 钩子反复注入 → 会话转写 HANDOFF 零产出。**R11 一律投当日新建会话**，提示词写明「跨日钩子属误触发、忽略、不要写 HANDOFF」。
+
+---
+
+## 14. PM 系统线交接（2026-12-26 17:18 · PM-1634~1636）
+
+### 14.1 任务目标与验收口径
+把「派单→出票→唤醒→领票→交付→粗评→R11→结案」自流转跑稳（用户：优先级最高）。
+验收：两单真跑全程无人工贴提示词；失败有出口；三源一致；R11 独立复核通过后才结案；R11 FAIL 必须退回返工。
+
+### 14.2 已完成改动
+- **commit `5cb23f1`（已入库）**：361/347/363/348 四单结案（oneshot 链 + 过程可见工具 + C-2 seal 修复 + sign_gate QA 分流），34 文件 / +4257 −33。
+- **未入库（工作区，随 713 结案批次提交）**：
+  - `orchestrator/v1/sign_gate.py` + `test_sign_gate.py`：**PM-1633 占位符闸门**（整行/整格占位 + `need to compute after final`；不认引述）+ QA 三必答放宽为子串；4 新单测。
+  - `scripts/queue_monitor.py` / `scripts/queue_ticket.py` / `orchestrator/v1/orchestrator.py` / `scripts/test_dev361_unit.py` / `scripts/queue_sandbox_t713.py`：**DS-DEV-713 的 D-1~D-4 实现**（dev attempt 2）。
+  - `orchestrator/v1/tests/test_r11_exempt_channel_083.py`：dev 为适配 D-2 改的 J2 负向样本（**当前漏在 patch 外，返工要补进 patch**）。
+  - 文档：713 派单（含 §七 R7）、粗评、R11 派单、复核报告；台账 PM-1628~1636；索引 #710–#714；卡片。
+
+### 14.3 已验证状态
+- `pytest orchestrator/v1 -q`（工作区，含全部未提交改动）：**621 passed / 91 subtests / 0 failed**。
+- `pytest scripts/test_dev361_unit.py -q`：**33 passed**；`_evidence/DS-DEV-713/T1–T13` 13 件全 PASS。
+- 713 patch clean-HEAD `git apply --check` **rc=0**（5 文件 / +872 −15 / MD5 `0ef5b8a7…`）。
+- **R11 DS-QA-349 = FAIL（C8）**：干净 HEAD 617 passed/0 failed；HEAD+patch **616 passed/1 failed**（`test_r11_exempt_channel_083.py::TestJ2NoRegression::test_no_keyword_keeps_old_path`）。PM 已亲核：dev 改了该测试但没打进 patch。
+- D-4 风暴：`return_dead_claimant` 6 次全在 15:12–15:17（修复前），15:17:27 后零新增。
+
+### 14.4 下一步立刻执行
+1. 盯 `虚拟团队/流转/_queue/outbox/DS-DEV-713.3/`（返工票 17:16:38 已自动出票，attempt 3）→ DONE 到账。
+2. 返工核验点：patch **必须包含** `orchestrator/v1/tests/test_r11_exempt_channel_083.py`；重跑双树 C8（HEAD vs HEAD+patch，`^FAILED` diff 为空）；重新 seal。
+3. 再派 R11（新单号，勿复用 DS-QA-349；该单报告已是 FAIL 结论留档）→ PASS 后结案 #713、#714。
+4. 结案同批点名 add 提交：713 patch 5+1 文件、`sign_gate.py`/`test_sign_gate.py`（PM-1633）、台账/索引/卡片/本 HANDOFF。禁 `git add .`；`data/` 永不进 git。
+5. 提交前反向核验暂存区：零 `data/`、零 SL-*、零 #5056–5061 夹带（台账/索引两份共享文件混有策略线在途回合，按「谁提交谁整文件带走」处理）。
+
+### 14.5 关键约束与已排雷事项
+- **禁 revert dev WIP**：`queue_monitor.py`/`queue_ticket.py`/`orchestrator.py`/`test_dev361_unit.py`/`test_r11_exempt_channel_083.py` 是 713 产出，`git checkout --` 会毁掉。
+- **patch 完整性**：改了树里的测试就必须打进 patch，否则 clean-HEAD 必红（本次 C8 实证）。
+- **超时 < 租约**：`ROLE_TIMEOUT[dev]=3600` < `LEASE_HOURS=2.0` → worker 死后最长 1 小时死票（D-4 已解；3600s 偏短另记技术债）。
+- **D-4 探活口径**：claimant 必须是**会话宿主**（沿父链取最外层含 `zcode`），写 claim 子进程自身 pid 会触发「每分钟回盘+重唤醒」风暴（15:12–15:17 实证 6 次）。
+- **占位符闸门**：只认整行/整格占位与 `need to compute after final`；真实在案件有规则引述（「占位残留『（占位）』：否」），宽松匹配会误杀。
+- **QA 单受理**：`sign --step accept` 走 `sign_gate`，QA 报告首行 `# 复核报告：<tid>` 已加分派（PM-1629）；QA 单不要再签 `r11` 子步（会自派第二张 R11 票，D-2 已修）。
+- **SL 线**：策略线未上自流转链（SL 卡 `card=None`），守门人等新方案稳定后再切换；本轮不动 SL。
+- **git**：禁 `git add .`/`git add -A`；点名 add 后反向核验暂存区无他单文件。
+
+### 14.6 状态快照（2026-12-26 17:27 复核）
+- **DS-DEV-713 返工中**：attempt 3 票 `_queue/claimed/dev/DS-DEV-713.3.md`，claimant `pid-256808`，17:17:27 领票，lease 19:17:27；交付件/patch 尚未更新（仍为 attempt 2 版 15,419 B / 51,671 B）。
+- **卡片**：`tasks/dev/DS-DEV-713.json`（返工态）、`tasks/check/DS-QA-349.json`（R11 已出 FAIL 报告，等 713 返工后重派）。
+- **索引**：#713 执行中、#714 已派发（R11 报告已到账，结论 FAIL，勿据此结案）。
+- **未提交**：713 代码 5 文件 + `test_r11_exempt_channel_083.py` + `sign_gate.py`/`test_sign_gate.py` + 文档/台账/索引/卡片，等返工 R11 PASS 后一批点名提交。
+
+## §14 · 2026-12-26 18:25 状态（守门人）
+
+- **已结案**：SL-DE-144（#5060）+ SL-QA-146（#5061），R11 PASS_WITH_CAVEAT（10/10），交付件 55,017B/`e074e2fa`；C-1~C-6 处置；commit `e252b25` + `SL-352` 指纹自更正已推 gitea。
+- **待复核**：SL-AR-040（#5058）R7 返工交付件 50,840B/`6ce6e055`；粗评 SL-350 PASS_WITH_CAVEAT；守门人独立复算 R-1 十项全对；R11 SL-QA-145 R2 首稿伪证已判废（`.rejected`）。
+- **待复核**：SL-DEV-064（#5056）R11 R2 PASS_WITH_CAVEAT（21,001B/`44d4a5be`）；C-1 文字公式方向反、C-2 新脚本未入 patch、C-3 §十三.5 归因；#5057 复核通过；待 DEV-124 文档+patch 返工后结案。
+- **阻塞**：app 角色会话通道失效——`CreateSession` 新建会话状态恒 `unknown`，对既有 idle 会话 `SendToSession` 返回 `proto.sessionNotFound`；连通性测试会话 `sess_76d047be` 30s 后仍 unknown。需用户重启/重连 ZCode app host 后才能继续投递 QA-145 R2 与 DEV-124 返工。
+- **下一步**：通道恢复后 ①重投 QA-145 R2（含真实探针 `/tmp/slqa145r2/`、实算 MD5、机检 True、全期中位 284/550.5/369/446.5/60.5）；②重投 DEV-124（C-1 文字公式、C-2 patch 补脚本、C-3 归因）；③两份报告受理后结案评审；④席位回补单四项口径裁定。
+
+### 14.7 状态快照（2026-12-26 20:07 · 汇总）
+- **713 attempt 3 已交付并 accepted**：交付 17,833 B / `08a4e075bcd2811fc5d75cfaec598e8d`；patch **53,664 B / `941c132f54b2088160483284833b80d5`（6 文件，含 `test_r11_exempt_channel_083.py`）**；DONE 251 B（17:42:07 seal，18:44:04 accepted）。卡片 `pm-review`（`hold=await_sign`）；索引 #713 仍「执行中」（PM 尚未写粗评回合）。
+- **C8 已修且 PM 独立双树复验通过**：HEAD 617 passed/0 failed、HEAD+patch **617 passed/0 failed**，diff 空；patch clean-HEAD apply rc=0；accept 闸门 `(True, [])`。证据 T14-c8-rework.md（PASS）。
+- **新缺陷 D-5（attempt 3 seal 后暴露）**：17:44:01 `return_dead_claimant` 把**已盖章**的 claimed 票退回 inbox，17:44:47 被重复领取 → 重复唤醒。dev 于 18:43 在 `scripts/queue_monitor.py` 加了 `release_sealed_claimant`（22 行，工作区有、**attempt 3 patch 未含**），`_evidence/DS-DEV-713/T15.md` 仍是「骨架（待真跑填充）」。
+- **未提交清单**：713 patch 6 文件 + `sign_gate.py`/`test_sign_gate.py`（PM-1633）+ `queue_monitor.py` 的 D-5 改动 + 文档/台账/索引/卡片/HANDOFF。提交前注意 D-5 与 T15 骨架是否单独收口。
+- **队列异常**：18:44:04 有一条 `DS-QA-348` 第 2 次 rejected（旧残留票体检），非 713 域，不影响本线。
+- **在办 7 张**（`task_progress.py --all`）：DS-AR-077（hold_drift）、DS-DEV-713（hold_await_sign）、DS-QA-349（hold_await_done）、SL-AR-040/SL-DEV-064/SL-QA-144/SL-QA-145（策略线，守门人自管）。
+
+### 14.8 状态快照（2026-12-26 20:55 · 713 第 3 次粗评 + 新 R11 + D-5 立单）
+- **713 attempt 3 粗评 = PASS_WITH_CAVEAT（PM-1637）**：accept `(True,[])`、矩阵 `(True,[])`、clean-HEAD apply rc=0（6 文件含 `test_r11_exempt_channel_083.py`）、**PM 亲跑双树 C8：HEAD 617 passed/0 failed、HEAD+patch 617 passed/0 failed**、证据 T1–T14 全 PASS；已 `sign --step accept`。索引 #713 → **待复核**。
+- **新 R11 = DS-QA-350（#715，已派发）**：PM-1638；C1–C13（重点 C8 双树 + 083 六例全过；C13 排除 D-5 范围）。**20:54:20 自动领票**（pid-285983，lease 22:54:20）。
+- **D-5 立单 = DS-DEV-714（#716，已派发）**：PM-1639；T15-1..T15-5；**patch 基线=HEAD+713patch、只含 D-5 增量**（`release_sealed_claimant`）；证据落 `_evidence/DS-DEV-714/` 并把 `_evidence/DS-DEV-713/T15.md` 骨架填实。**20:54:18 自动领票**（pid-285984，lease 22:54:18）。
+- **提交顺序（重要）**：先 713 结案 + 提交（713 patch 6 文件 + `sign_gate.py`/`test_sign_gate.py` + 文档/台账/索引/卡片）；再 714 结案 + 提交（仅 D-5 增量）。**713 的提交不得带入工作区 18:43 的 D-5 改动**。
+- **R11 报告到账后**：713 结案评审 → patch 入主仓 → 索引 #713/#714 结案；714 报告到账后同样走粗评/R11（若判 P0 需复核）→ 结案。
+
+## §15 · 2026-12-26 21:00 · SL-356 结案落盘
+
+- 已完成：SL-AR-040(#5058)+SL-QA-145(#5059) 结案，commit 8d0c0b2 已推 gitea。R11 PASS_WITH_CAVEAT 11/11；交付件 50,840→52,359B（R7 C-R2-1~C-R2-4 同件追加，正文前 50,840B 不动）。
+- 索引：#5058/#5059 → 结案。
+- 待办：SL-AR-041 草稿保留，等自流转新方案稳定后再派；预注册送验（m=2，C-1+C-2，α=0.025）待后续裁定/送验。
+- 无敏感信息；grep -c '密码\|Token\|私钥' = 0。

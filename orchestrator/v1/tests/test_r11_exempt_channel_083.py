@@ -146,15 +146,19 @@ class TestJ1ExemptChannel(E2ESandbox):
 
 class TestJ2NoRegression(E2ESandbox):
     def test_no_keyword_keeps_old_path(self):
-        """J2 负向：无关键词 → 老路一字不改（todo 卡 + 转 test + 投 QA PENDING）。"""
-        self.make_card("DS-QA-902", 9903, "正常单，必派 R11")
-        for rc, text in self.run_to_r11("DS-QA-902"):
+        """J2 负向：无关键词 → 老路一字不改（todo 卡 + 转 test + 投 QA PENDING）。
+
+        DS-DEV-713 D-2 起：**QA 单（本卡即 R11 单）签 r11 不再派第二张票**（见 T4），
+        故「老路不变」的样本改用非 QA 卡（DS-DEV-902）——AR/DEV 无声明仍走老路。
+        """
+        self.make_card("DS-DEV-902", 9903, "正常单，必派 R11")
+        for rc, text in self.run_to_r11("DS-DEV-902"):
             self.assertEqual(rc, 0, text)
-        card = self.card_on_disk("DS-QA-902")
+        card = self.card_on_disk("DS-DEV-902")
         self.assertEqual(card["state"], "test", "无关键词必须仍转 test 等 QA")
-        self.assertTrue((self.root / "state" / "todo" / "R11_DS-QA-902.md").exists(),
+        self.assertTrue((self.root / "state" / "todo" / "R11_DS-DEV-902.md").exists(),
                         "无关键词必须生成 R11 todo")
-        self.assertTrue((self.root / "sessions" / "qa" / "PENDING_DS-QA-902.md").exists(),
+        self.assertTrue((self.root / "sessions" / "qa" / "PENDING_DS-DEV-902.md").exists(),
                         "无关键词必须投 QA PENDING")
         self.assertFalse(any(h["event"] == "pm_r11_exempt" for h in card["history"]))
         self.assertIn("pm_r11_dispatched", [h["event"] for h in card["history"]])

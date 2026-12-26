@@ -296,7 +296,8 @@ def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
     return None
 
 
-def ensure_pending(task: dict, stage: str, *, queue_root=None) -> bool:
+def ensure_pending(task: dict, stage: str, *, queue_root=None,
+                   bridge: bool = True) -> bool:
     exp = v1bridge.expected_role(task, stage)
     p = SESSIONS / exp / f"PENDING_{task['task_id']}.md"
     # 派单指针：PENDING 新旧都解析一次（旧代码在 PENDING 存在时早退、不解析；DS-DEV-362 起
@@ -346,7 +347,10 @@ def ensure_pending(task: dict, stage: str, *, queue_root=None) -> bool:
         log_event(task=task["task_id"], event="pending_feed", stage=stage)
     # DS-DEV-362：PENDING 在/新建都过一遍票桥 → 补齐「骨架投了 PENDING 但票盘无票」的缝。
     # 出票资格与幂等全部收敛在 ticket_bridge（沙箱下自动停用，不写正式票盘）。
-    _bridge_reconcile(task, stage, exp, ptr, queue_root)
+    # DS-DEV-713 D-2：QA 单自持 R11 时 `bridge=False`——只投 PENDING（让角色知道要交报告），
+    # 不出第二张票（T4：本卡即 R11 单，再发票只会白起一个会话）。
+    if bridge:
+        _bridge_reconcile(task, stage, exp, ptr, queue_root)
     return created
 
 
@@ -914,6 +918,33 @@ def cmd_sign(a) -> int:
                       set_fields={"pm_step": None})
             print(f"  ✅ {tid}: 免复核命中（{basis}）→ test-review，可签 close"
                   "（零 QA PENDING / 零 R11 todo，05 §四）")
+            return 0
+        # D-2（DS-DEV-713 T4/T5）：QA 单（本卡即 R11 单）签 r11 不得自派第二张票
+        # （DS-QA-348 13:54 白起一个 QA 会话后才被作废）。识别口径 = 单号角色段
+        # sm.role_segment（QA 段），与 DS-AR 前缀豁免同风格、不新造判据。
+        # 命中 → 不派票：QA 报告已到账（sessions/qa/DONE_<tid>.md 在场）→ 直进
+        # test-review；未到账 → 停在 test 等 QA 报告（test 段 DONE 后 advance
+        # 自动推 test-review，链路已实现，无需新机制）。
+        if sm.role_segment(tid) == "QA":
+            qa_done = SESSIONS / "qa" / f"DONE_{tid}.md"
+            if qa_done.is_file():
+                move_task(tid, "test-review", event="pm_r11_qa_card_done",
+                          extra={**(hist_extra or {}),
+                                 "qa_done": str(qa_done.relative_to(V1_ROOT))},
+                          set_fields={"pm_step": None})
+                print(f"  ✅ {tid}: QA 单签 r11——本卡即 R11 单（QA 报告已到账）→ "
+                      f"test-review，可直接签 close（不派第二张票）")
+            else:
+                move_task(tid, "test", event="pm_r11_qa_card_wait",
+                          extra={**(hist_extra or {}),
+                                 "wait": "QA 报告（test 段 DONE，不派票）"},
+                          set_fields={"pm_step": None})
+                # 报告未到账：仍投 PENDING（角色才知道要交报告，K5 契约不变），
+                # 但**不过票桥**——本卡即 R11 单，再出票只会白起一个会话（T4）。
+                ensure_pending(task, "test",
+                                queue_root=getattr(a, "queue_root", None), bridge=False)
+                print(f"  ✅ {tid}: QA 单签 r11——本卡即 R11 单 → 停在 test 等 QA 报告"
+                      f"（只投 PENDING，不派第二张票）")
             return 0
         todo = V1_ROOT / "state" / "todo" / f"R11_{tid}.md"
         body = (f"# R11 待办：{tid}（索引 #{task['index_row']}）\n\n"

@@ -184,5 +184,38 @@ class TestExceptionsTwoWay(unittest.TestCase):
         self.assertFalse(any("倒挂" in w for w in res["warnings"]))
 
 
+class TestPlaceholderGate(unittest.TestCase):
+    """PM-1633：占位残留不得过受理（骨架件＝假交付），但规则引述不误杀。"""
+
+    GOOD = ("# 交付：DS-DEV-9999 · 任务名\n\n"
+            "数据口径声明：…\n指标来源声明：…\n未成交/未执行记录：…\n")
+
+    def test_skeleton_table_cell_rejected(self):
+        t = (self.GOOD + "\n## Evidence Matrix\n"
+             "| E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |\n"
+             "|---|---|---|---|---|---|---|\n"
+             "| E1 | T1 | （占位） | x | y | z | w |\n")
+        ok, fails = sign_gate.validate_deliverable(t, role="DEV")
+        self.assertFalse(ok)
+        self.assertTrue(any("占位残留" in f for f in fails), fails)
+
+    def test_placeholder_whole_line_rejected(self):
+        ok, fails = sign_gate.validate_deliverable(self.GOOD + "\n（占位）\n", role="DEV")
+        self.assertFalse(ok)
+        self.assertTrue(any("占位残留" in f for f in fails), fails)
+
+    def test_literal_marker_rejected(self):
+        ok, fails = sign_gate.validate_deliverable(
+            self.GOOD + "\nMD5: need to compute after final\n", role="DEV")
+        self.assertFalse(ok)
+        self.assertTrue(any("占位残留" in f for f in fails), fails)
+
+    def test_prose_reference_not_rejected(self):
+        """真实在案件有「占位残留『（占位）』：否（PASS）」这类规则引述，不得误杀。"""
+        ok, fails = sign_gate.validate_deliverable(
+            self.GOOD + "\n占位残留「（占位）」：否（PASS）\n", role="DEV")
+        self.assertTrue(ok, fails)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

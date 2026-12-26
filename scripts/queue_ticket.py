@@ -626,6 +626,36 @@ def cmd_issue(args) -> int:
     return 0
 
 
+def _session_claimant(*, proc_root: str | None = None,
+                      start_pid: int | None = None) -> str:
+    """D-4（DS-DEV-713）：默认 claimant 必须指向**会话进程**，不能是 claim 进程自身。
+
+    `queue_ticket.py claim` 是会话里一次性跑完即退出的子进程；若把 `pid-<自身>` 写进
+    claimant，D-4 下一轮就会判「claimant 已死」把票退回 inbox，配合 D-1 冷却穿透
+    形成「每分钟退回 + 重新唤醒」风暴（2026-12-26 真跑实测）。
+    沿父链向上找**最外层** cmdline 含 `zcode` 的进程（通常是 `zcode --prompt ...`
+    会话宿主），它随会话存活；找不到才退回 claim 进程 pid（旧行为）。
+    `proc_root` / `start_pid` 仅供单测注入假 `/proc` 链。
+    """
+    root = Path(proc_root or os.environ.get("FT_QUEUE_PROC_ROOT", "/proc"))
+    me = os.getpid() if start_pid is None else start_pid
+    pid = me
+    top = None
+    for _ in range(16):
+        try:
+            st = (root / str(pid) / "stat").read_bytes().split()
+            ppid = int(st[3])
+            cl = (root / str(pid) / "cmdline").read_bytes().lower()
+        except (OSError, ValueError, IndexError):
+            break
+        if pid != me and b"zcode" in cl:
+            top = pid
+        if ppid <= 1:
+            break
+        pid = ppid
+    return f"pid-{top if top is not None else me}"
+
+
 def cmd_claim(args) -> int:
     q = Queue(Path(args.queue_root))
     role = args.role
@@ -634,7 +664,7 @@ def cmd_claim(args) -> int:
         return 2
     tickets = [t for t in iter_tickets(q.inbox) if t.get("role") == role]
     ordered_t = ordered(tickets)
-    claimant = args.claimant or os.environ.get("FT_SESSION_ID") or f"pid-{os.getpid()}"
+    claimant = args.claimant or os.environ.get("FT_SESSION_ID") or _session_claimant()
     for t in ordered_t:
         src = Path(t["_path"])
         dst = q.claimed_role(role) / src.name
@@ -740,19 +770,44 @@ def cmd_seal(args) -> int:
     return 0
 
 
+def _write_void(q: "Queue", fm: dict[str, str], body: str, state: str) -> Path:
+    """D-3（DS-DEV-713 T6/T7）：把票写进 `_state/void/<原票名>`（保留原 front-matter
+    全部字段 + status: void + void_reason=off_state:<state> + voided_at），返回落点。
+    审计口径同 `void_stale`（ticket_bridge）：保留原票全部字段，不删历史。"""
+    d = q.state / "void"
+    d.mkdir(parents=True, exist_ok=True)
+    dst = d / f"{fm.get('tid', 'unknown')}.{fm.get('attempt', '0')}.md"
+    nfm = dict(fm)
+    nfm["status"] = "void"
+    nfm["void_reason"] = f"off_state:{state}"
+    nfm["voided_at"] = now_iso()
+    nfm.pop("claimant", None)
+    nfm.pop("lease_until", None)
+    nfm.pop("claimed_at", None)
+    write_ticket(dst, nfm, body)
+    return dst
+
+
 def _card_stage(tid: str) -> str | None:
     """读 advance 卡片当前阶段（orchestrator/v1/tasks/<state>/<tid>.json）；无则 None。"""
     tdir = REPO_ROOT / "orchestrator" / "v1" / "tasks"
     if not tdir.is_dir():
         return None
-    for sub in ("inbox", "dev", "check", "test-review", "done", "in-progress"):
+    for sub in ("inbox", "dev", "check", "test", "test-review", "pm-review",
+                "done", "in-progress", "rejected"):
         p = tdir / sub / f"{tid}.json"
         if p.is_file():
             try:
-                return (json.loads(p.read_text(encoding="utf-8")) or {}).get("state")
-            except Exception:  # noqa: BLE001
-                return None
+                return json.loads(p.read_text(encoding="utf-8")).get("state") or sub
+            except (OSError, ValueError):
+                return sub
     return None
+
+
+# D-3（DS-DEV-713 T6/T7）：离态集合——卡片 done 或索引已结案。
+# 卡态 done 即结案（STATE 链 done 是终态；索引侧「结案」由 advance 归一到 done，
+# 不新造第三套判据）；test/dev/check/pm-review 均非离态 → 原语义重投 inbox。
+_OFF_STATES = frozenset({"done"})
 
 
 def _write_session_done(role: str, tid: str, stage: str) -> Path | None:
@@ -782,6 +837,17 @@ def cmd_return(args) -> int:
         return 2
     t = hits[0]
     src = Path(t["_path"])
+    # D-3（DS-DEV-713 T6/T7）：重投前先认卡片态——卡片已 done → 直接落 void，不入 inbox。
+    cur_state = _card_stage(t.get("tid"))
+    if cur_state in _OFF_STATES:
+        fm0, body0 = split_frontmatter(src.read_text(encoding="utf-8"))
+        dst = _write_void(q, fm0, body0, cur_state)
+        src.unlink()
+        log_line(q, "return_off_state", tid=t.get("tid"), state=cur_state,
+                 dst=str(dst.relative_to(q.root)), src=str(src.relative_to(q.root)))
+        print(f"[return] {t.get('tid')}: 卡片态 {cur_state} → 作废 → {dst.name}"
+              f"（void_reason=off_state:{cur_state}），不入 inbox")
+        return 0
     role = t.get("role")
     old_attempt = int(t.get("attempt", "1") or 1)
     new_attempt = old_attempt + 1
@@ -859,6 +925,16 @@ def cmd_expire(args) -> int:
         print(f"[expire] {args.tid} 连续 {cnt} 次过期 → bad/{dst.name}（报 PM）")
         return 0
     q.inbox.mkdir(parents=True, exist_ok=True)
+    # D-3（DS-DEV-713）：过期重投前同样认卡片态——卡片已 done/结案 → 落 void 不入 inbox。
+    cur_state = _card_stage(args.tid)
+    if cur_state in _OFF_STATES:
+        dst = _write_void(q, fm, body, cur_state)
+        src.unlink()
+        log_line(q, "expire_off_state", tid=args.tid, state=cur_state,
+                 dst=str(dst.relative_to(q.root)))
+        print(f"[expire] {args.tid}: 卡片态 {cur_state} → 作废 → {dst.name}"
+              f"（void_reason=off_state:{cur_state}），不入 inbox")
+        return 0
     dst = q.inbox / src.name  # attempt 不变
     write_ticket(dst, fm, body)
     src.unlink()

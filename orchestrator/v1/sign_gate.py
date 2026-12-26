@@ -167,12 +167,39 @@ def _qa_report_has_conclusion(text: str) -> bool:
 def _qa_report_fails(text: str) -> list[str]:
     """QA 复核报告受理要求：三必答齐全 + 有明确结论（不重复 structure_gate 的段结构校验）。"""
     fails: list[str] = []
-    for marker in ("数据口径声明", "指标来源声明"):
+    for marker in ("数据口径", "指标来源"):
         if marker not in text:
-            fails.append(f"QA 复核报告缺「{marker}」")
+            fails.append(f"QA 复核报告缺「{marker}声明」")
     if not _qa_report_has_conclusion(text):
         fails.append("QA 复核报告缺「结论」（无法判 PASS/FAIL）")
     return fails
+
+
+# 占位符闸门（PM-1633）：交付件只写了骨架就盖章＝假交付。只认「整行/整格就是占位」，
+# 不认引述（真实在案件有「占位残留『（占位）』：否（PASS）」这类规则引述，误杀会挡住正常件）。
+_PLACEHOLDER_CELL = re.compile(r"^[（(](?:占位|示例值|待填|待补|TODO)[）)]$")
+_PLACEHOLDER_LITERAL = "need to compute after final"
+
+
+def _placeholder_fails(text: str) -> list[str]:
+    """返回占位残留清单（空=干净）。整行占位、表格单元格占位、已知占位字面串三类。"""
+    hits: list[str] = []
+    for ln in text.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if _PLACEHOLDER_CELL.match(s):
+            hits.append(s[:24])
+            continue
+        if s.startswith("|") and s.endswith("|"):
+            for cell in s.strip("|").split("|"):
+                c = cell.strip()
+                if _PLACEHOLDER_CELL.match(c):
+                    hits.append(c[:24])
+                    break
+    if _PLACEHOLDER_LITERAL in text:
+        hits.append(_PLACEHOLDER_LITERAL)
+    return hits
 
 
 def validate_deliverable(text: str, *, role: str | None = None) -> tuple[bool, list[str]]:
@@ -190,6 +217,10 @@ def validate_deliverable(text: str, *, role: str | None = None) -> tuple[bool, l
     fails: list[str] = []
     lines = text.splitlines()
     first = lines[0].strip() if lines else ""
+    # 占位符闸门（PM-1633）：任何角色段、任何首行，占位残留一律不通过（骨架件不得过受理）
+    ph = _placeholder_fails(text)
+    if ph:
+        fails.append(f"占位残留 {len(ph)} 处（{', '.join(ph[:3])}）→ 交付件未写完，不得过受理")
     if first.startswith("# 交付"):
         for marker in ACCEPT_REQUIRED_MARKERS:
             if marker not in text:

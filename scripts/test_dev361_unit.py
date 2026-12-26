@@ -3,7 +3,7 @@
 
 覆盖：
   T1 queue_monitor 去 spawn 改投轮询：无票不投 / 投递成功 poll_sent / 失败 poll_failed 不计 attempt /
-     同角色冷却 poll_cooldown / 消息不带单号 / spawn_role 已删除。
+     同角色冷却（DS-DEV-713 D-1 起：inbox 余票穿透冷却 poll_cooldown_bypass；claimed 未 seal 不唤醒 poll_claimed_busy）/ 消息不带单号 / spawn_role 已删除。
   T2 queue_ticket seal → sessions/<role>/DONE_<tid>.md 接缝：stage 取卡（或票）/ status=done。
   T3 advance_cron.sh 无 wakeup 调用 / cron_queue_monitor.sh.example 无 ZCODE_BIN 硬前置。
   T4 agents/*.md（7 份）均含【待办盘】领取条。
@@ -18,6 +18,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -73,7 +74,7 @@ class T1PollTest(_Base):
     def test_no_ticket_no_poll(self):
         """无票不打扰：inbox 空 → 不投任何角色。"""
         called = []
-        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True}):
+        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True, "channel": "oneshot"}):
             qm.run_round(self.q.root, spawn=True)
         self.assertEqual(called, [], "无票不应投轮询")
 
@@ -103,16 +104,35 @@ class T1PollTest(_Base):
         self.assertIn("poll_failed", kinds)
 
     def test_cooldown_skips_and_logs(self):
+        """DS-DEV-713 D-1（T1）：冷却内**还有未领的票** → 穿透冷却照常投（原「冷却内一律跳过」
+        已被 D-1 取代：冷却只防同角色重复打扰，不防该角色确实还有未领的票）。"""
         self._ticket("DS-DEV-992", "dev")
         # 预置冷却：最近刚投过
         ledger = {"poll|dev": qt.now_iso()}
         (self.q.state / "spawned.json").write_text(__import__("json").dumps(ledger), encoding="utf-8")
         called = []
-        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True}):
+        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True, "channel": "oneshot"}):
             qm.run_round(self.q.root, spawn=True)
-        self.assertEqual(called, [], "冷却内不应再投")
+        self.assertEqual(len(called), 1, "冷却内仍有未领票 → 应穿透冷却投")
         kinds = [r["kind"] for r in self._log()]
-        self.assertIn("poll_cooldown", kinds)
+        self.assertIn("poll_cooldown_bypass", kinds)
+
+    def test_cooldown_busy_when_claimed_unsealed(self):
+        """DS-DEV-713 D-1（T2）：该角色有 claimed 且未 seal（正在干活）→ 不重复唤醒。"""
+        self._ticket("DS-DEV-994", "dev")
+        cdir = self.q.claimed / "dev"
+        cdir.mkdir(parents=True, exist_ok=True)
+        fm = {"task_id": "DS-DEV-995", "tid": "DS-DEV-995", "role": "dev",
+              "stage": "dev", "attempt": "1", "created_at": qt.now_iso()}
+        qt.write_ticket(cdir / "DS-DEV-995.1.md", fm, "# DS-DEV-995\n")
+        ledger = {"poll|dev": qt.now_iso()}
+        (self.q.state / "spawned.json").write_text(__import__("json").dumps(ledger), encoding="utf-8")
+        called = []
+        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True, "channel": "oneshot"}):
+            qm.run_round(self.q.root, spawn=True)
+        self.assertEqual(called, [], "claimed 未 seal（正在干活）→ 不应再唤醒")
+        kinds = [r["kind"] for r in self._log()]
+        self.assertIn("poll_claimed_busy", kinds)
 
     def test_message_has_no_tid(self):
         import re
@@ -451,6 +471,130 @@ class W7EndToEndTest(_Base):
         self.assertEqual(claims[0]["tid"], tid)
         self.assertEqual(claims[0]["claimant"], "pid-w7")
         self.assertTrue(claims[0]["lease_until"])
+
+
+# --------------------------------------------------------------------------- #
+# T8–T10 · D-4（DS-DEV-713 / PM-1632 §7.3）：claimed 探 claimant 存活，死则退回 inbox
+# --------------------------------------------------------------------------- #
+class T8ReclaimDeadClaimantTest(_Base):
+    def _log_recs(self):
+        out = []
+        for f in sorted(self.q.log.glob("*.jsonl")):
+            for line in f.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    out.append(json.loads(line))
+        return out
+
+    def _claim(self, tid, role, claimant):
+        self._ticket(tid, role)
+        rc = qt.main(["--queue-root", str(self.q.root), "claim", "--role", role,
+                      "--claimant", claimant])
+        self.assertEqual(rc, 0, f"claim 失败: tid={tid} claimant={claimant}")
+
+    def test_probe_claimant_non_pid_is_indeterminate(self):
+        """T1/T2 沙箱用的 `pid-t1` 类 claimant 不是真 pid → 不可判（不误退）。"""
+        self.assertIsNone(qm.probe_claimant("pid-t1"))
+        self.assertIsNone(qm.probe_claimant(""))
+        self.assertIsNone(qm.probe_claimant(None))
+
+    def test_dead_claimant_returned(self):
+        """T8：claim 后进程退出 → 下一轮退回 inbox、attempt 不变、留 return_dead_claimant。"""
+        import subprocess
+        p = subprocess.Popen(["bash", "-c", "exec -a zcode sleep 30"])
+        try:
+            self._claim("DS-DEV-995", "dev", f"pid-{p.pid}")
+            self.assertTrue((self.q.claimed / "dev" / "DS-DEV-995.1.md").is_file())
+            p.kill()
+            p.wait()
+            qm.run_round(self.q.root, spawn=False)
+            self.assertFalse((self.q.claimed / "dev" / "DS-DEV-995.1.md").exists(),
+                             "死 claimant 应离开 claimed")
+            self.assertTrue((self.q.inbox / "DS-DEV-995.1.md").is_file(),
+                            "死 claimant 应退回 inbox")
+            fm, _ = qt.split_frontmatter(
+                (self.q.inbox / "DS-DEV-995.1.md").read_text(encoding="utf-8"))
+            self.assertEqual(fm.get("attempt"), "1", "attempt 不得递增")
+            self.assertNotIn("claimant", fm)
+            hits = [r for r in self._log_recs() if r["kind"] == "return_dead_claimant"]
+            self.assertEqual(len(hits), 1, f"应留 return_dead_claimant 日志: {self._log_recs()}")
+            self.assertEqual(int(hits[0]["attempt"]), 1)
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+
+    def test_live_claimant_kept(self):
+        """T9：claimant 是活 zcode 进程 → 票留在 claimed，不写 return_dead_claimant。"""
+        import subprocess
+        p = subprocess.Popen(["bash", "-c", "exec -a zcode sleep 30"])
+        try:
+            self.assertTrue(qm.probe_claimant(f"pid-{p.pid}"))
+            self._claim("DS-DEV-996", "dev", f"pid-{p.pid}")
+            qm.run_round(self.q.root, spawn=False)
+            self.assertTrue((self.q.claimed / "dev" / "DS-DEV-996.1.md").is_file(),
+                            "活 claimant 不得退回")
+            kinds = [r["kind"] for r in self._log_recs()]
+            self.assertNotIn("return_dead_claimant", kinds)
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+
+    def test_proc_unreadable_kept(self):
+        """T10：`/proc` 不可读 → 不可判，保持原租约不误收。"""
+        blocked = self.tmp / "proc_blocked"
+        blocked.mkdir()
+        blocked.chmod(0o000)
+        self.addCleanup(blocked.chmod, 0o700)
+        old = os.environ.get("FT_QUEUE_PROC_ROOT")
+        os.environ["FT_QUEUE_PROC_ROOT"] = str(blocked)
+        self.addCleanup(lambda: os.environ.__setitem__("FT_QUEUE_PROC_ROOT", old)
+                        if old is not None else os.environ.pop("FT_QUEUE_PROC_ROOT", None))
+        self.assertIsNone(qm.probe_claimant("pid-999999"))
+        self._claim("DS-DEV-997", "dev", "pid-999999")
+        qm.run_round(self.q.root, spawn=False)
+        self.assertTrue((self.q.claimed / "dev" / "DS-DEV-997.1.md").is_file(),
+                        "不可判不得退回（保留租约）")
+        kinds = [r["kind"] for r in self._log_recs()]
+        self.assertNotIn("return_dead_claimant", kinds)
+
+
+# --------------------------------------------------------------------------- #
+# T11 · D-4 修复（DS-DEV-713）：默认 claimant 必须是会话宿主，不能是 claim 进程
+# --------------------------------------------------------------------------- #
+class T11SessionClaimantTest(unittest.TestCase):
+    def _proc_chain(self, root, chain):
+        """chain = [(pid, ppid, cmdline)]，在假 /proc 根下造 stat + cmdline。"""
+        for pid, ppid, cmdline in chain:
+            d = root / str(pid)
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "stat").write_bytes(f"{pid} (x) S {ppid} 0 0 0\n".encode())
+            (d / "cmdline").write_bytes(cmdline.encode() + b"\x00")
+
+    def test_default_claimant_is_topmost_zcode_ancestor(self):
+        """claim 进程自身会退出；默认 claimant 必须指向最外层 zcode 会话宿主。"""
+        root = Path(tempfile.mkdtemp(prefix="ft713_proc_"))
+        try:
+            self._proc_chain(root, [
+                (100, 200, ".venv/bin/python scripts/queue_ticket.py claim"),
+                (200, 300, "/usr/bin/bash -c ... /home/u/.zcode/cli/exec/snapshot.sh"),
+                (300, 400, "zcode-cli"),
+                (400, 1, "timeout 3600 /home/u/.zcode/server/bin/zcode --prompt x"),
+            ])
+            self.assertEqual(qt._session_claimant(proc_root=str(root), start_pid=100),
+                             "pid-400")
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_fallback_to_self_when_no_zcode_ancestor(self):
+        """非 zcode 环境（如人工终端）找不到会话宿主 → 退回 claim 进程 pid。"""
+        root = Path(tempfile.mkdtemp(prefix="ft713_proc2_"))
+        try:
+            self._proc_chain(root, [(500, 501, "python claim.py"), (501, 1, "bash")])
+            self.assertEqual(qt._session_claimant(proc_root=str(root), start_pid=500),
+                             "pid-500")
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -82,3 +82,52 @@
 5. **交付路径**：`虚拟团队/流转/_queue/outbox/DS-DEV-713.<attempt>/` → seal。
 
 *PM · 2026-12-26 · PM-1630 · 派单 DS-DEV-713*
+
+---
+
+## §七 R7 追加（PM-1632 · 2026-12-26 15:07）：attempt 1 超时中断，work-in-progress 已在树内，续跑不重做 + 新增 D-4
+
+### 7.1 事实
+
+attempt 1（oneshot pid-216546，14:06:36 领票）在 **15:06:03 撞 `ROLE_TIMEOUT[dev]=3600s` 被杀**，未 seal。
+留下**可用真产出**（PM 已核：AST 全 OK、`scripts/test_dev361_unit.py` 27 passed）：
+
+| 件 | 状态 |
+|---|---|
+| `scripts/queue_monitor.py`（+48） | D-1 已实现（`poll_cooldown_bypass`：inbox 有票且无活 claimed → 穿透冷却） |
+| `scripts/queue_ticket.py`（+54） | D-3 已实现（void 前认卡片态，`void_reason=off_state:<state>`） |
+| `orchestrator/v1/orchestrator.py`（+35） | D-2 已实现（`ensure_pending(..., bridge=False)`，QA 单不自派第二张 R11 票） |
+| `scripts/test_dev361_unit.py`（+29/−14） | 断言已随 D-1 改写 |
+| `scripts/queue_sandbox_t713.py`（16,437 B，新文件） | T1–T7 沙箱驱动脚本 |
+| `虚拟团队/流转/_evidence/DS-DEV-713/T1..T7.md` | **7/7 全 PASS**（14:54 落盘，含 `poll_cooldown_bypass` 真日志行、T6 void 件实样） |
+| `虚拟团队/流转/交付-DS-DEV-713-…-开发.md` | **只有 291 B 骨架，「（占位）」未填 → 不构成交付** |
+| patch / DONE | **均未产出** |
+
+PM 已把 attempt 1 的 WIP diff 备份到 `/tmp/dev713_wip_1507.patch`（15,921 B / `981982ddccf52264a4e8d7d3a43524ee`）作保险。
+
+### 7.2 续跑硬要求
+
+1. **禁止** `git checkout -- scripts/queue_monitor.py` / `queue_ticket.py` / `orchestrator/v1/orchestrator.py` / `test_dev361_unit.py`，**禁止** `git stash` 清树——attempt 1 的实现在树内，清了等于重做。
+2. 先 `git diff` 逐条核对上述实现与 T1–T7 证据是否自洽；自洽则**复用**，不要重跑 T1–T7（证据已在 `_evidence/DS-DEV-713/`）。
+3. 补完：交付件正文（三必答 + `## Evidence Matrix` 七列，**不得留任何「（占位）」**）、`patch-DS-DEV-713-…-开发.patch`、`DONE_DS-DEV-713.md` → `seal`。
+4. 时间预算：复用现有产出后预计 20–30 分钟；若判断仍需 >50 分钟，**先把交付件与 patch 落盘再继续**，避免再次被 3600s 截断。
+
+### 7.3 新增 D-4（本次中断直接暴露，纳入本单）
+
+**现象**：`ROLE_TIMEOUT[dev]=3600s`（`queue_monitor.py:43`）< `LEASE_HOURS=2.0`（`queue_ticket.py:56`）。
+worker 被超时杀掉后，票仍 `claimed` 至 16:06:36，monitor 只能等租约自然过期才回盘 → **最长 1 小时死票窗口**（本次实证）。
+
+**要求**：monitor 每轮扫 `claimed/` 时，按票上 `claimant: pid-<n>` 探活；进程不存在（或 `/proc/<pid>` 不可读）→ **本轮即回盘**（attempt 不变、落 `return_dead_claimant`），不必等 `lease_until`。
+**须防的坏结果**：pid 复用误判「活着」→ 探活须同时核 `/proc/<pid>/cmdline` 含 `zcode`；探不到 `/proc` 一律按「不可判定」处理，**保持原租约**不误收。
+
+**验收**：
+- **T8**：沙箱里 claim 后杀掉进程 → 下一轮 monitor 即把票移回 inbox，日志 `return_dead_claimant`，attempt 不变。
+- **T9**：claimant 进程活着 → 票不动、无日志（不误收）。
+- **T10**：`/proc` 不可读（模拟权限不足）→ 票不动（保守）。
+
+### 7.4 交付物增补
+
+- 交付件 §五 增 D-4 小节 + Evidence Matrix 增 E8（T8/T9/T10 真跑输出）。
+- 单测增 `test_dead_claimant_returned` / `test_live_claimant_kept`。
+
+*PM · 2026-12-26 · PM-1632 · R7 追加（attempt 1 超时中断 + D-4）*
