@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-23T02:25:02Z",
+  "task": "DS-AR-076",
+  "stage": "check",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "stage_mismatch: fm.stage='done' ≠ 期望 'check'（DS-DEV-354 D-4）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-AR-076.md",
+  "meta": {
+    "task_id": "DS-AR-076",
+    "stage": "check",
+    "role_dir": "ar",
+    "fm_role": "ar",
+    "fm": {
+      "task_id": "DS-AR-076",
+      "stage": "done",
+      "role": "ar",
+      "line": "DS",
+      "index_row": "693",
+      "status": "delivered",
+      "r11": "not_applicable"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-23T02:21:47Z"
+  }
+}

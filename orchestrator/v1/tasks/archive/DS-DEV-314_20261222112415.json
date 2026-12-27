@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-DEV-314",
+  "index_row": 641,
+  "role": "DEV",
+  "line": "DS",
+  "title": "信号台账放开两列(confidence/trigger_factor)与全景页边界文案",
+  "state": "pm-review",
+  "created_at": "2026-12-22T08:41:17Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T08:41:17Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T08:41:22Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-22T10:30:01Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-22T10:51:59Z",
+      "who": "pm",
+      "reason": "受理检查PASS：交付件可读(流转/交付-DS-DEV-314-...-开发.md)，首行#交付正确，三必答齐全(数据口径声明/指标来源声明/未成交)，证据矩阵在场；三文件(api.ts/BacktestView.tsx/copy.ts)MD5与patch MD5(138de33c...)全部匹配，范围一致(仅展示放开两列+边界文案，position_suggestion未加入)；DONE回执卡在receipts且stage=check。跨日UTC/+0800时区差非倒挂。结案预取回合交付件写PM-1520与派单R7注记'按台账最大+1'口径不一(台账已PM-1532)，列为粗评/结案待校正项，不阻断受理。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-22T11:20:01Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1797928882.9775097
+  },
+  "pm_step": "review"
+}

@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-26T16:26:32Z",
+  "task": "DS-QA-351",
+  "stage": "check",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"
+  ],
+  "archived": "tasks/rejected/DONE_DS-QA-351.md",
+  "meta": {
+    "task_id": "DS-QA-351",
+    "stage": "check",
+    "role_dir": "qa",
+    "fm_role": "qa",
+    "fm": {
+      "task_id": "DS-QA-351",
+      "role": "qa",
+      "stage": "check",
+      "status": "done",
+      "created_at": "2026-12-27T00:24:01+08:00",
+      "done_at": "2026-12-27T00:24:01+08:00"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-26T16:24:01Z"
+  }
+}

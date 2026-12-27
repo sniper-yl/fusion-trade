@@ -1,0 +1,86 @@
+{
+  "task_id": "DS-DEV-355",
+  "index_row": 686,
+  "role": "DEV",
+  "line": "DS",
+  "title": "DSH收尾卫生：bridge出库+派单SOP补建卡",
+  "state": "done",
+  "created_at": "2026-12-22T07:00:16Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T07:00:16Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T07:00:16Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-22T07:27:39Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-22T08:05:03Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-22T08:38:14Z",
+      "who": "pm",
+      "reason": "PM-1522 受理检查不过：sign_gate 机检缺「数据口径声明」「指标来源声明」（现文 §九 写「数据口径」「指标来源」）→ 仅格式补全，代码/patch 不动",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-22T10:15:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-22T11:39:14Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-22T11:46:51Z",
+      "who": "pm",
+      "reason": "PM-1534 粗评 PASS（非独立复核）：受理检查过，三件套 MD5 一致，patch 20 文件=17D+3M 且 --cached --check rc=0，pytest test_m6_346 14 passed/75 subtests，A1–A6 覆盖；粗评件 流转/粗评-DS-DEV-355-自流转收尾卫生bridge出库与派单SOP补建卡-PM.md；交 R11 DS-QA-336 独立复核",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-22T11:47:22Z",
+      "who": "pm",
+      "reason": "PM-1534 派 R11 DS-QA-336（#687）独立复核 DS-DEV-355（#686），复核对象交付件 MD5 c65b29f5…、patch MD5 4cba5143…",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-22T13:42:13Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-22T13:42:13Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797922816.9138486,
+    "dev": 1797928699.7718356,
+    "test": 1797940042.791595
+  },
+  "pm_step": null
+}

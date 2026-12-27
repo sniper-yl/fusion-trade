@@ -1,0 +1,56 @@
+{
+  "task_id": "DS-DEV-353",
+  "index_row": 682,
+  "role": "DEV",
+  "line": "DS",
+  "title": "因子准入账务口径 O-1/O-2 根治",
+  "state": "pm-review",
+  "created_at": "2026-12-22T06:52:14Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T06:52:14Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T06:52:20Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-22T07:27:38Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-22T08:05:02Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-22T08:26:15Z",
+      "who": "pm",
+      "reason": "PM-1521 受理检查",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-22T10:15:03Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-22T11:15:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1797922340.6062307,
+    "dev": 1797928192.876844
+  },
+  "pm_step": "accept"
+}
