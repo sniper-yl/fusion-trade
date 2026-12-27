@@ -566,3 +566,39 @@
 
 ### 21.4 约束
 禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。
+
+## §17 · 2026-12-27 20:41 · 监测 SL-DE-145 + DS-DE-043 meta 成因取证
+
+- **SL-DE-145(#5064) 实测在跑**（非卡死）：`data/slde145/progress.json` 每 ~20–40s 增长（20:40:21 已达 4,683 日 / 目标 ≈5,155 日），`stock_lhb_seat_history` WAL 可见 214 万行+；交付件仍是 1,673B TBD 模板，DONE 未落（合规，不伪造回执）。flow：卡片 check + hold await_done + 票 inbox/SL-DE-145.1，advance_cron/queue_monitor 正常。后台 watcher 盯至交付件/DONE 落盘。
+- **DS-DE-043 meta 成因取证已落并推 gitea**（SL-361 + R7，commit 57c560e/e37f804）：`data/de043/margin_em_full_daily_jobs_meta.jsonl` 15,632 作业全 ok/attempt=1/零失败页；接口足量（应有 6,975,545 行）而落库仅 6,177,493 行 → 短少 798,052 行/3,611 日，成因在落盘层（同族已知 part 覆盖 bug）；15 个 count=0 日已由 DS-DE-060 补齐，须从逐日对账剔除。SL-DE-144 §九 未执行项⑤收口。
+- **下一步**：DE-145 交付落盘并回填 11 判据后受理检查→粗评→放 R11（#5065）；两融回补立项输入引用本取证件（历史 798,052 + 近期 ~20.1 万行两笔口径）。
+- **约束**：SL 暂不切自流转（用户决策）、零敏感信息、不写假 DONE、不碰在办副本。
+
+## §22 · 2026-12-27 20:45 · PM 系统线（10 单零人工验收进行中；推送远端更正）
+
+### 22.1 已完成（勿重做）
+- **DS-DEV-716(#720)+DS-QA-353(#721) 结案**（`bf28e5d`）：A/B/C 三处接缝/机检缺口修复，R11 PASS_WITH_CAVEAT。
+- **进度可见性（PM-1656，`8b4ae60`）**：值班员每拍写 `虚拟团队/流转/_queue/STATUS.md`（git 忽略；在办/待领/已交付未受理/待验收与死信/最近事件）；`MSG_POLL` 首行改 `【待办盘·<角色名>】`（不带单号）。实测 ZCode 左侧会话列表读 `~/.zcode/v2/tasks-index.sqlite` 的 `tasks` 表，**oneshot 会话不在该表** → 会话级不可见；进度看文件板。
+- **DS-AR-077(#698) 结案**（`f2e68bb`）：纯文档裁定免 R11，索引结案、卡片 check→done。
+- **DS-DEV-717(#722)+DS-QA-354(#727) 结案**（`363ecbd`）：repo_root 透传；R11 PASS C1–C9；代码临时落码 `9cd2fd0`（`git apply --cached` 只落 717 hunk，防 718 夹带）。
+- **DS-DEV-718(#723) 粗评 + R7 修 C-2**（`82738a6`）：`test_real_outbox_matches_reference` 非自足（clean 树假红）→ 该测试 outbox 缺失时 skip，代码 0 改动。
+- **DS-DEV-719(#724) 粗评 PASS + 派 R11**（`a320725`）：台账 NUL 清洗脚本（只读扫描 2,529 NUL；7 passed；台账 SHA-256 前后不变）。
+- **推送更正（PM-1670）**：远端应为 **gitea**，我误推 origin(gitee)；实测 7 个提交均已在 gitea master（守门人推 `e37f804` 时带走），`git push gitea master` = up-to-date，无丢失。**后续一律 `git push gitea master`。**
+
+### 22.2 在做（新会话直接接手）
+- **10 单零人工验收**（全部走 `_queue` 待办盘，零人工唤醒）：
+  - 已交付待 QA：718（R11 **DS-QA-355 attempt 2** 在跑，票 `claimed/qa/DS-QA-355.2.md`，pid-416070）、719（R11 **DS-QA-356** 在跑）
+  - 在跑：**DS-DEV-720**(#725 pm_inbox 归档，pid-417392 20:32 领票)、**DS-DEV-721**(#726 seal_fail 回传，inbox 排队)
+  - 待发：R11 **DS-QA-357**(复核 720)、**DS-QA-358**(复核 721)——720/721 交付后各发一张
+  - 验收指标（收口时算）：唤醒率、有效开工率、完成率、误唤醒率=0、收尸时限（读 `_queue/_log/2026-12-27.jsonl` 的 poll_sent/claim/seal/accepted/reclaim）
+- **待结案**：718（等 355.2 PASS）、719（等 356 PASS）→ 结案评审 + 索引 + 台账 + **代码入库**（718 的 `b695c0a4…` patch、719 的 `1753831b…` patch）+ `git push gitea`。
+
+### 22.3 已知未决 / 雷区
+- **SL-DE-145**（策略线，守门人域）：连续 3 次 `seal_fail`（18:31/18:34/18:36），领票进程死后自动回盘重投；需守门人核派单交付落点口径（seal 只认 `_queue/outbox/<单号>.<次数>/`）。
+- **派单指纹纪律**：PM 19:45 登记 718 指纹时误抄 717 的 MD5 + 证据件数写错 → QA-355 attempt 1 按「先复算不符即停手」正确 HOLD，多烧一个会话。**教训：派单登记指纹必须取件当场 `md5sum` 定稿版；R7 同件追加后 R11 派单件必须同批重写指纹。**
+- **禁碰字面陷阱**：派单 §三 若把禁改目录写成字面（如 `虚拟团队/`），K-1 grep 会命中 outbox 全文 → 假 FAIL；派单写「白名单见 §三」不列禁碰字面。
+- **QA 票 stage**：issue 时 `--stage check`（与卡片当前阶段一致），写 `dev` 会 stage_mismatch。
+- `orchestrator/v1/tasks/rejected/DONE_DS-DEV-716*.md`、`state/rejected_DS-DEV-716.json` 属运行时留痕，不随批提交。
+
+### 22.4 约束
+禁 `git add .`/`-A`（点名）；`data/` 不入 git；禁复制生产库；分钟库只读 URI；push 走 **gitea**；HANDOFF 零敏感信息。
