@@ -1,0 +1,110 @@
+# 单号视图 DS-DEV-361（只读）
+
+## T1 卡片
+dir=pm-review path=/home/super/workbuddy/fusion-trade/orchestrator/v1/tasks/pm-review/DS-DEV-361.json
+state=pm-review pm_step=accept
+last_check.ok=True last_check.index_word=待复核
+pending_at_keys=['dev']
+history={"event": "pm_defer_1612", "to": "inbox", "at": "2026-12-25T08:48:21Z", "by": "PM", "from": "dev", "reason": "PM-1612：按用户确认的先后顺序暂缓 M3，等待自动发票衔接单验证、复核与放行；保留返工要求，恢复应回 dev 新轮次，禁止人工补票。", "index_row": 706, "previous_pending_at": {"check": 1798119066.139828, "dev": 1798187221.5454404, "test": 1798164637.7130592}}
+history={"event": "sync_from_index[执行中]", "to": "dev", "at": "2026-12-25T15:26:57Z"}
+history={"event": "stage_done[dev]", "to": "pm-review", "at": "2026-12-26T02:55:02Z"}
+## T1 索引
+status=待复核
+note_tail=11,162B/`c8d59506…`；patch 34,270B/`44c3854a…` clean HEAD apply rc=0；定向 131 + 全量 526 绿；X6 占位符 0；seal 假阴性已复核）→ 待复核，待派 R11】
+## T1 hold
+path=/home/super/workbuddy/fusion-trade/orchestrator/v1/state/hold/DS-DEV-361.md type=await_sign
+reason_first_line=闸门态 pm-review（子步 accept）未签字 → advance 拒绝推进；须 pm 执行 sign 后才可过闸（DS-DEV-054 E1，骨架不代签）
+## T1 票盘
+area=bad path=/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/bad/DS-DEV-361.2.md attempt=? stage=? claimant= claimed_at= lease_until= lease=no_lease remaining_s=None
+area=outbox path=/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-361.1 files=['patch-DS-DEV-361-DEV-361-v2.patch', '交付-DS-DEV-361-自流转 v2 实施（常驻会话轮询唤醒）.md']
+area=outbox path=/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-361.2 files=['DONE_DS-DEV-361.md', 'patch-DS-DEV-361-DEV-361-v2-M3.patch', '交付-DS-DEV-361-自流转v2实施-常驻轮询唤醒-开发-M3.md']
+## T1 日志记录
+{"file": "2026-12-26.jsonl", "ts": "2026-12-26T10:15:03+08:00", "kind": "auto_issue", "tid": "DS-DEV-361", "role": "dev", "stage": "dev", "attempt": 2, "path": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/inbox/DS-DEV-361.2.md"}
+{"file": "2026-12-26.jsonl", "ts": "2026-12-26T10:16:12+08:00", "kind": "claim", "tid": "DS-DEV-361", "role": "dev", "attempt": "2", "claimant": "pid-181535", "lease_until": "2026-12-26T12:16:12+08:00", "path": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/claimed/dev/DS-DEV-361.2.md"}
+{"file": "2026-12-26.jsonl", "ts": "2026-12-26T10:50:20+08:00", "kind": "seal", "tid": "DS-DEV-361", "role": "dev", "attempt": 2, "stage": "dev", "done": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-361.2/DONE_DS-DEV-361.md"}
+{"file": "2026-12-26.jsonl", "ts": "2026-12-26T10:51:01+08:00", "kind": "rejected", "tid": "DS-DEV-361", "role": "dev", "attempt": 2, "failed": ["patch 可应用（基线 --check）"]}
+{"file": "2026-12-26.jsonl", "ts": "2026-12-26T10:51:01+08:00", "kind": "report_pm", "tid": "DS-DEV-361", "reason": "这单没交齐：patch 可应用（基线 --check）"}
+## T1 回执
+sessions=[]
+receipts=[{"path": "/home/super/workbuddy/fusion-trade/orchestrator/v1/state/receipts/DONE_DS-DEV-361.md", "mtime": 1798177406.12319}, {"path": "/home/super/workbuddy/fusion-trade/orchestrator/v1/state/receipts/DONE_DS-DEV-361_20261225080002.md", "mtime": 1798185312.5617588}, {"path": "/home/super/workbuddy/fusion-trade/orchestrator/v1/state/receipts/DONE_DS-DEV-361_20261226025502.md", "mtime": 1798253420.229765}]
+outbox=[{"path": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-361.1", "files": ["patch-DS-DEV-361-DEV-361-v2.patch", "交付-DS-DEV-361-自流转 v2 实施（常驻会话轮询唤醒）.md"]}, {"path": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-361.2", "files": ["DONE_DS-DEV-361.md", "patch-DS-DEV-361-DEV-361-v2-M3.patch", "交付-DS-DEV-361-自流转v2实施-常驻轮询唤醒-开发-M3.md"]}]
+## T2 执行活跃度
+worktree=/home/super/workbuddy/fusion-trade head=197ca8c related=True
+  diff_stat= 192 files changed, 8114 insertions(+), 2410 deletions(-)
+  last_activity=2026-12-26 12:55:55
+  recent_file=orchestrator/v1/tasks/done/SL-DEV-055.json mtime=2026-12-26 12:55:55
+  recent_file=orchestrator/v1/tasks/done/SL-DEV-054.json mtime=2026-12-26 12:55:55
+  recent_file=orchestrator/v1/tasks/done/SL-DEV-053.json mtime=2026-12-26 12:55:55
+  recent_file=orchestrator/v1/tasks/done/SL-DE-141.json mtime=2026-12-26 12:55:54
+  recent_file=orchestrator/v1/tasks/done/SL-AR-032.json mtime=2026-12-26 12:55:54
+worktree=/home/super/workbuddy/fusion-trade/data/dev362-verify head=0990313 related=True
+  diff_stat= 2 files changed, 207 insertions(+), 62 deletions(-)
+  last_activity=2026-12-25 17:41:18
+  recent_file=orchestrator/v1/orchestrator.py mtime=2026-12-25 17:41:18
+  recent_file=scripts/queue_ticket.py mtime=2026-12-25 17:41:18
+  recent_file=orchestrator/v1/tests/test_dev362_auto_issue.py mtime=2026-12-25 17:41:18
+  recent_file=orchestrator/v1/ticket_bridge.py mtime=2026-12-25 17:41:18
+worktree=/home/super/workbuddy/fusion-trade/data/dev362-wt head=0990313 related=True
+  diff_stat= 4 files changed, 825 insertions(+), 62 deletions(-)
+  last_activity=2026-12-25 17:36:07
+  recent_file=orchestrator/v1/tests/test_dev362_auto_issue.py mtime=2026-12-25 17:36:07
+  recent_file=orchestrator/v1/ticket_bridge.py mtime=2026-12-25 17:29:49
+  recent_file=orchestrator/v1/orchestrator.py mtime=2026-12-25 17:28:57
+  recent_file=scripts/queue_ticket.py mtime=2026-12-25 17:22:42
+worktree=/tmp/dev361_verify head=197ca8c related=True
+  diff_stat= 7 files changed, 439 insertions(+), 27 deletions(-)
+  last_activity=2026-12-26 12:12:12
+  recent_file=orchestrator/v1/tests/test_done_stage_352.py mtime=2026-12-26 12:12:12
+  recent_file=orchestrator/v1/tests/test_zcode_adapters.py mtime=2026-12-26 12:12:12
+  recent_file=scripts/queue_monitor.py mtime=2026-12-26 12:12:12
+  recent_file=scripts/test_dev361_unit.py mtime=2026-12-26 12:12:12
+  recent_file=orchestrator/v1/config/agents.yaml mtime=2026-12-26 12:12:12
+worktree=/tmp/dev361_wt head=197ca8c related=True
+  diff_stat=(无未提交差异)
+  last_activity=2026-12-25 23:25:53
+worktree=/tmp/dev363_wt head=197ca8c related=True
+  diff_stat=(无未提交差异)
+  last_activity=2026-12-26 12:55:48
+  recent_file=scripts/test_dev363_unit.py mtime=2026-12-26 12:55:48
+  recent_file=scripts/task_progress.py mtime=2026-12-26 12:55:00
+worktree=/tmp/ds360_verify head=e135dd5 related=False
+  diff_stat= 5 files changed, 261 insertions(+), 9 deletions(-)
+  last_activity=2026-12-24 16:59:58
+  recent_file=scripts/queue_monitor.py mtime=2026-12-24 16:59:58
+  recent_file=scripts/queue_ticket.py mtime=2026-12-24 16:59:58
+  recent_file=scripts/data_copy_sweep.py mtime=2026-12-24 16:59:58
+  recent_file=orchestrator/v1/v1bridge.py mtime=2026-12-24 16:59:58
+  recent_file=scripts/close_release.py mtime=2026-12-24 16:59:58
+worktree=/tmp/qa346-baseline-135031 head=0990313 related=True
+  diff_stat=(无未提交差异)
+  last_activity=2026-12-25 16:32:01
+worktree=/tmp/qa346-wt-133578 head=0990313 related=True
+  diff_stat= 5 files changed, 565 insertions(+), 85 deletions(-)
+  last_activity=2026-12-25 20:32:07
+  recent_file=orchestrator/v1/config/agents.yaml mtime=2026-12-25 20:32:07
+  recent_file=scripts/test_dev361_unit.py mtime=2026-12-25 20:31:09
+  recent_file=scripts/queue_monitor.py mtime=2026-12-25 20:31:09
+  recent_file=scripts/queue_ticket.py mtime=2026-12-25 20:18:24
+  recent_file=orchestrator/v1/tests/test_dev362_auto_issue.py mtime=2026-12-25 20:18:24
+worktree=/tmp/qa347 head=197ca8c related=True
+  diff_stat= 7 files changed, 439 insertions(+), 27 deletions(-)
+  last_activity=2026-12-26 12:22:10
+  recent_file=orchestrator/v1/tests/test_done_stage_352.py mtime=2026-12-26 12:22:10
+  recent_file=orchestrator/v1/tests/test_zcode_adapters.py mtime=2026-12-26 12:22:10
+  recent_file=scripts/queue_monitor.py mtime=2026-12-26 12:22:10
+  recent_file=scripts/test_dev361_unit.py mtime=2026-12-26 12:22:10
+  recent_file=orchestrator/v1/config/agents.yaml mtime=2026-12-26 12:22:10
+worktree=/tmp/qa347_base head=197ca8c related=True
+  diff_stat=(无未提交差异)
+  last_activity=2026-12-25 23:25:53
+worker_log role=dev path=/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/_log/poll-dev-20261226T123408.log size=170 mtime=2026-12-26 12:34:08
+worker_log role=qa path=/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/_log/poll-qa-20261226T121845.log size=2882 mtime=2026-12-26 12:38:23
+  log_line=    "contextWindow": 200000
+  log_line=  }
+  log_line=}
+timeout_source=queue_monitor.ROLE_TIMEOUT
+related_recent=/home/super/workbuddy/fusion-trade/orchestrator/v1/state/hold/DS-DEV-361.md mtime=2026-12-26 12:55:03
+related_recent=/home/super/workbuddy/fusion-trade/orchestrator/v1/tasks/pm-review/DS-DEV-361.json mtime=2026-12-26 12:55:03
+related_recent=/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md mtime=2026-12-26 12:34:01
+## T3 停滞/风险
+[warn] hold_await_sign: hold=await_sign：闸门态 pm-review（子步 accept）未签字 → advance 拒绝推进；须 pm 执行 sign 后才可过闸（DS-DEV-054 E1，骨架不代签）

@@ -1,0 +1,7 @@
+# 在办单列表（6）
+DS-AR-077 card=check index=已派发 hold=drift tickets=- warnings=['hold_drift']
+DS-DEV-361 card=pm-review index=待复核 hold=await_sign tickets=bad#?/?/no_lease warnings=['hold_await_sign']
+DS-DEV-363 card=check index=已派发 hold=await_done tickets=claimed/dev#2/check/active warnings=['worker_log_stale', 'hold_await_done']
+DS-QA-347 card=check index=已派发 hold=await_done tickets=pm_inbox#?/?/no_lease warnings=['hold_await_done']
+SL-AR-040 card=None index=已派发 hold=None tickets=- warnings=[]
+SL-DEV-064 card=None index=执行中 hold=None tickets=- warnings=[]
