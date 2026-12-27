@@ -4,7 +4,7 @@ DS-DE-068 · 解析器单元测试桩
 ==============================
 覆盖 src/parsers/{tdx_minute.py, l4_approx.py, ws_parsers.py}
 执行：
-  cd D:/文档/WorkBuddy/FusionTrader
+  cd <仓库根>
   C:/Users/Administrator/AppData/Local/Python/pythoncore-3.14-64/python.exe -m pytest tests/test_de068_parsers.py -v
 """
 import struct

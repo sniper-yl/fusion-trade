@@ -18,7 +18,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.data.realtime import (
     StockQuote, QuoteSource, FreshnessCheck,

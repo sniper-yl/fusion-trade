@@ -117,3 +117,36 @@
    后续追加：`087f138`(8，本交付件+证据+索引)、`72882bc`(2，DS-DEV-722 派单)、`b4fb2c0`(4，G-4 工具)、`44a80d7`(1，PM-1680 台账)
 
 *PM · 2026-12-27 · DS-PM-G3 · PM-1679*
+
+---
+
+## 九、R7 追加（PM-1681 · 2026-12-28 00:05）：Windows 路径残迹清理（用户点名「均需要修改」）
+
+**用户原话**：「D:/、根 流转/ 两处 Windows 路径残迹（含 32K 假库）我未擅动，建议你确认后清----具体是那两处，均需要修改」
+
+### 9.1 实际是**三处**（逐处实测，含第三处反斜杠形态）
+
+| # | 路径（字面量） | 内容 | mtime | 处置 |
+|---|---|---|---|---|
+| 1 | `D:/文档/WorkBuddy/FusionTrader/data/` | `store_sys_realtime.db` **12,288 B**（仅 1 张空表 `realtime_five_level_snapshot`，非生产库；生产库 25.6 GB）+ `fusiontrader.db` **0 B** | 12-22 15:30 / 12-27 22:42 | `rm -rf` 已删 |
+| 2 | `流转/`（仓库根） | **空目录**（0 文件） | 12-24 13:27 | `rmdir` 已删 |
+| 3 | `D:\文档\WorkBuddy\FusionTrader/data/pm392`（**反斜杠名为目录名**） | 2 层空目录，0 文件 | 12-26 12:13 | `rm -rf` 已删（首扫漏掉，补删） |
+
+三处均 **git 未跟踪**（`git ls-files` = 0），删除不触碰任何已跟踪文件。
+
+### 9.2 根因（真的「修改」在这里）
+
+`tests/` 下 **11 个**遗留文件写死 `D:/文档/WorkBuddy/FusionTrader`（initial commit 起即在），在 Linux 上运行即生成上述字面量目录。**只删目录不修代码 = 下次跑测试必然复发**。
+
+修复：新增 `tests/_repo.py`（`REPO_ROOT = Path(__file__).resolve().parents[1]`），把 11 个文件的硬编码路径全部改为动态解析；缺 `Path` 导入的 3 个文件补齐；`test_de068_parsers.py` 仅文档字符串。实测：仓库根 **0 处**硬编码残留（`grep -rn 'D:/文档|d:\\文档' tests/` 仅命中 `tests/_repo.py` 注释里的说明文字）。
+
+### 9.3 修复后测试实测（诚实记录）
+
+| 文件 | 删除残迹后（未修路径） | 修路径后 |
+|---|---|---|
+| `test_realtime_intraday_integration.py` | 6 failed / 20 passed（两文件合计） | **1 failed / 6 passed**（余 1 例 `test_intraday_timestamp_check` 为测试自身按 `%Y-%m-%d %H:%M:%S` 解析 `2026-12-25` 的**旧数据格式假设**，与路径无关） |
+| 其余 6 个测试文件 | 3 个 collection `NameError: Path` | **51 passed / 3 failed**（余 3 例依赖仓库里不存在的 `schema_definition.json` / `cross_source_comparison.json`，属数据产物缺失，非本次改动引入） |
+
+> 说明：删除前 `test_prod_db_zero_write` 之所以「通过」，是因为它 md5 的是那个 **0 字节**假库（空文件秒过）；残迹删除后该测试才暴露真实行为。这正说明「假库」具有欺骗性，清理是必要的。
+
+*PM · 2026-12-28 · PM-1681 · R7 追加*

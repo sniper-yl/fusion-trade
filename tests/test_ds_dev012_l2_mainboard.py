@@ -18,7 +18,7 @@ from datetime import datetime
 
 import pytest
 
-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.data.realtime.service import RealtimeService
 from src.data.realtime.transport import RealtimeTransport
@@ -189,7 +189,7 @@ def test_05_api_realtime_l2_route():
 # ===========================================================================
 def test_06_api_route_zero_db_write():
     """web/server.py 的 /api/realtime/l2 路由不写任何库（零写库自证）。"""
-    src = open("D:/文档/WorkBuddy/FusionTrader/web/server.py", encoding="utf-8").read()
+    src = open(Path(__file__).resolve().parents[1] / "web/server.py", encoding="utf-8").read()
     # 抽出 realtime_l2 函数体
     start = src.find("def realtime_l2(")
     assert start != -1, "未找到 realtime_l2 路由"

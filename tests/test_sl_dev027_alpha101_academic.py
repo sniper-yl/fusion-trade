@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-_ROOT = "D:/文档/WorkBuddy/FusionTrader"
+_ROOT = str(Path(__file__).resolve().parents[1])
 sys.path.insert(0, _ROOT)
 
 import src.factors.academic_classic as C  # noqa: E402

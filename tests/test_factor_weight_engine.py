@@ -21,7 +21,9 @@ import sys
 
 import pytest
 
-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.indicators.factor_weight_engine import (
     compute_weights, get_current_weights, _read_config, CONFIG_PATH,
@@ -176,7 +178,7 @@ def test_10_no_sql_write_in_engine():
     src = open(str(CONFIG_PATH).replace("config", "src").replace(
         "factor_weight_config.json", "indicators/factor_weight_engine.py"), encoding="utf-8") \
         if False else open(
-        os.path.join("D:/文档/WorkBuddy/FusionTrader/src/indicators/factor_weight_engine.py"),
+        os.path.join(Path(__file__).resolve().parents[1], "src/indicators/factor_weight_engine.py"),
         encoding="utf-8").read()
     write_re = re.compile(
         r"(INSERT\s+INTO|DELETE\s+FROM|UPDATE\s+\w+\s+SET|DROP\s+TABLE|"
@@ -187,7 +189,7 @@ def test_10_no_sql_write_in_engine():
 
 def test_10b_does_not_touch_src_factors():
     """引擎不 import src/factors 任何模块（不改既有因子代码，边界隔离）。"""
-    src = open("D:/文档/WorkBuddy/FusionTrader/src/indicators/factor_weight_engine.py",
+    src = open(Path(__file__).resolve().parents[1] / "src/indicators/factor_weight_engine.py",
                encoding="utf-8").read()
     assert "from src.factors" not in src
     assert "import src.factors" not in src

@@ -15,7 +15,7 @@ from datetime import datetime
 
 import pytest
 
-sys.path.insert(0, "D:/文档/WorkBuddy/FusionTrader")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.data.realtime import (
     L2FreshnessSentinel, MinutePoint, MinuteSeries, SentinelResult,
@@ -463,7 +463,7 @@ class TestZeroBoundary:
         import ast
         import os
         import re
-        base = "D:/文档/WorkBuddy/FusionTrader/src/data/realtime"
+        base = str(Path(__file__).resolve().parents[1] / "src/data/realtime")
 
         # DS-DE-143 白名单：已批准的合规写库例外（模块文件名 → 允许的目标表名）
         APPROVED_WRITE_TABLES = {
@@ -517,7 +517,7 @@ class TestZeroBoundary:
     def test_no_indicators_import_modification(self):
         """不改 indicators：realtime 模块不得重算指标（仅允许调用 compute_all）。"""
         import os
-        base = "D:/文档/WorkBuddy/FusionTrader/src/data/realtime"
+        base = str(Path(__file__).resolve().parents[1] / "src/data/realtime")
         for fn in sorted(os.listdir(base)):
             if not fn.endswith(".py"):
                 continue
