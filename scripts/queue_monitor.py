@@ -646,9 +646,10 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
             # 已存在不覆盖（seal 已写过则保持其 created_at/done_at），异常只告警不阻断路由。
             if stage:
                 try:
-                    done_path = qt._session_done_path(role, tid)
+                    # T17-1：repo_root 透传——worktree/独立树时回执落到目标树，不写主仓
+                    done_path = qt._session_done_path(role, tid, repo_root)
                     if not done_path.exists():
-                        written = qt._write_session_done(role, tid, stage)
+                        written = qt._write_session_done(role, tid, stage, repo_root)
                         rec["session_done"] = str(written) if written else None
                 except Exception as e:
                     rec["session_done_error"] = str(e)

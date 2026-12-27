@@ -875,7 +875,8 @@ def cmd_seal(args) -> int:
     # 让现有 advance 直接收货推卡（不改 advance 本身）。stage 取卡片当前阶段；
     # 读不到卡（沙箱/脱库）用票上 stage，不因缺卡阻断盖章。
     s_stage = _card_stage(args.tid) or stage
-    _write_session_done(role, args.tid, s_stage)
+    # T17-2：--repo-root 透传；缺省 None 时 _session_done_path 回落 REPO_ROOT（与现状一致）
+    _write_session_done(role, args.tid, s_stage, repo_root)
     log_line(q, "seal", tid=args.tid, role=role, attempt=attempt, stage=stage, done=str(done))
     print(f"[seal] 通过 → 写 {done}（stage={stage} / status=done）")
     return 0
