@@ -4,7 +4,7 @@
   "role": "AR",
   "line": "DS",
   "title": "",
-  "state": "check",
+  "state": "done",
   "created_at": "2026-12-23T11:30:52Z",
   "history": [
     {
@@ -16,14 +16,21 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-23T11:30:52Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-27T11:11:16Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-23T11:30:52Z",
+    "at": "2026-12-27T11:11:16Z",
     "ok": true,
     "reasons": [],
-    "warnings": [],
-    "index_word": "已派发"
+    "warnings": [
+      "读③ 索引「结案」无 复核报告-*DS-AR-077*，但索引备注命中免复核关键词「不派 R11」 → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除"
+    ],
+    "index_word": "结案"
   },
   "pending_at": {
     "check": 1798025452.8504734
