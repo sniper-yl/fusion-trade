@@ -412,12 +412,27 @@ def _meta_for_file(f: Path) -> dict:
     }
 
 
-def _artifact_manifest(outbox_dir: Path, tid: str) -> list[dict]:
-    """收集受理冻结清单条目：交付件 + patch（不含清单自身/回执/无关文件）。"""
-    files: list[Path] = []
-    files.extend(sorted(outbox_dir.glob(f"交付-{tid}-*.md")))
-    files.extend(sorted(outbox_dir.glob(f"patch-{tid}-*.patch")))
-    return [_meta_for_file(f) for f in files]
+def _artifact_manifest(outbox_dir: Path, tid: str, role: str) -> list[dict]:
+    """收集受理冻结清单条目：主交付件（按角色 DOC_GLOB）+ patch（仅 dev/de）。
+
+    DS-DEV-718（接缝 A 收口）：主交付件不再写死 `交付-` 前缀，改为与
+    `_find_main_doc` 同一份 `DOC_GLOB` —— qa 收 `复核报告-`、ar 收 `裁定-`、
+    dev/de 收 `交付-`，并按 `PATCH_ROLES` 追加 patch。未知角色返回空清单
+    （fail-safe，不回落到 `交付-`）。按文件名去重，同模式拼接语义保持不变。
+    """
+    doc_pat = DOC_GLOB.get(role)
+    if not doc_pat:
+        return []
+    files: list[Path] = list(sorted(outbox_dir.glob(doc_pat.format(tid=tid))))
+    if role in PATCH_ROLES:
+        files.extend(sorted(outbox_dir.glob(f"patch-{tid}-*.patch")))
+    seen: set[str] = set()
+    unique: list[Path] = []
+    for f in files:
+        if f.name not in seen:
+            seen.add(f.name)
+            unique.append(f)
+    return [_meta_for_file(f) for f in unique]
 
 
 def _check_matrix(text: str) -> tuple[bool, str]:
@@ -648,11 +663,20 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
     # A：check_delivery 全部通过时，原子写 outbox/.accepted_manifest.json。
     # 收录范围严格限定为「交付件 + patch」，不含清单自身、回执与无关文件；
     # 每件记录 size/MD5/mtime，供 PM 受理时核对冻结（幂等：重跑只覆盖同内容清单）。
+    # T18-2（DS-DEV-718）：清单为空 = 受理空转（如 qa/ar 交付件不匹配 glob），
+    #   须 fail-closed 拒绝冻结 `[]`，不得静默通过。
     all_ok = all(item["ok"] for item in results)
     if all_ok:
-        manifest_path = outbox_dir / ".accepted_manifest.json"
-        meta_list = _artifact_manifest(outbox_dir, tid)
+        meta_list = _artifact_manifest(outbox_dir, tid, role)
+        if not meta_list:
+            results.append({
+                "item": "accepted_manifest",
+                "ok": False,
+                "detail": f"受理清单为空（role={role!r} 无匹配主交付件），拒绝冻结 []",
+            })
+            return results
 
+        manifest_path = outbox_dir / ".accepted_manifest.json"
         tmp_name: str | None = None
         try:
             with tempfile.NamedTemporaryFile(
@@ -815,6 +839,40 @@ def cmd_claim(args) -> int:
     return 0
 
 
+SEAL_FAIL_NOTE_MAX = 200
+
+
+def _note_seal_fail_on_ticket(ticket_path: Path, failed: list[str] | None) -> bool:
+    """T21-1/T21-2/T21-3：best-effort 把 seal 失败项回传 claimed 票 front-matter。
+
+    failed 非空 → seal_fail_count 累加、last_seal_fail 写 `; ` 连接的失败项（≤200 字符）；
+    failed=None → 归零（seal_fail_count=0、last_seal_fail 清空），无历史痕则免写。
+    票不存在/不可写/格式异常一律返回 False，不抛异常、不阻断 seal。
+    """
+    try:
+        if not ticket_path.is_file():
+            return False
+        fm, body = split_frontmatter(ticket_path.read_text(encoding="utf-8"))
+        if not fm:
+            return False
+        if failed is None:
+            if "seal_fail_count" not in fm and "last_seal_fail" not in fm:
+                return True
+            fm["seal_fail_count"] = "0"
+            fm["last_seal_fail"] = ""
+        else:
+            try:
+                prev = int(fm.get("seal_fail_count", "0") or 0)
+            except ValueError:
+                prev = 0
+            fm["seal_fail_count"] = str(prev + 1)
+            fm["last_seal_fail"] = "; ".join(failed)[:SEAL_FAIL_NOTE_MAX]
+        write_ticket(ticket_path, fm, body)
+        return True
+    except Exception:
+        return False
+
+
 def cmd_seal(args) -> int:
     q = Queue(Path(args.queue_root))
     hits = find_claimed(q, args.tid)
@@ -854,6 +912,13 @@ def cmd_seal(args) -> int:
         print("[seal] 失败：检查未过 → 不写 DONE、不删产物（fail-closed）", file=sys.stderr)
         log_line(q, "seal_fail", tid=args.tid, role=role, attempt=attempt,
                  failed=[r["item"] for r in results if not r["ok"]])
+        ticket_path = Path(t["_path"])
+        if _note_seal_fail_on_ticket(ticket_path, [r["item"] for r in results if not r["ok"]]):
+            print(f"[seal] 已回传票面：{ticket_path.name}（seal_fail_count / last_seal_fail）",
+                  file=sys.stderr)
+        else:
+            log_line(q, "seal_fail_note_skip", tid=args.tid, role=role,
+                     attempt=attempt, ticket=str(ticket_path))
         return 1
 
     # 通过 → 写 DONE（stage=票上实值，status: done）
@@ -876,6 +941,11 @@ def cmd_seal(args) -> int:
     # 读不到卡（沙箱/脱库）用票上 stage，不因缺卡阻断盖章。
     s_stage = _card_stage(args.tid) or stage
     # T17-2：--repo-root 透传；缺省 None 时 _session_done_path 回落 REPO_ROOT（与现状一致）
+    # T21-2：seal 通过时把历史失败痕归零（无痕则免写），DONE 照常写
+    ticket_path = Path(t["_path"])
+    if not _note_seal_fail_on_ticket(ticket_path, None):
+        log_line(q, "seal_fail_note_skip", tid=args.tid, role=role,
+                 attempt=attempt, stage="clear", ticket=str(ticket_path))
     _write_session_done(role, args.tid, s_stage, repo_root)
     log_line(q, "seal", tid=args.tid, role=role, attempt=attempt, stage=stage, done=str(done))
     print(f"[seal] 通过 → 写 {done}（stage={stage} / status=done）")

@@ -575,9 +575,63 @@ def _routed_attempt(summary: Path) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def _routed_attempt_any(q: qt.Queue, tid: str) -> int | None:
+    """已路由 attempt（T20-1）：先读 pm_inbox 顶层摘要，再读 _accepted/ 归档。
+
+    受理即归档后顶层不再留摘要，幂等判定必须能从归档读到 attempt，
+    否则同一 attempt 会被每拍重复路由（重复 accepted 事件 / 重复摘要）。
+    """
+    att = _routed_attempt(q.pm_inbox / f"{tid}.md")
+    if att is not None:
+        return att
+    return _routed_attempt(q.pm_inbox / "_accepted" / f"{tid}.md")
+
+
+def _archive_pm_inbox(q: qt.Queue, tid: str, attempt: int) -> str | None:
+    """把 pm_inbox/<tid>.md 移入 pm_inbox/_accepted/（移不删、留痕；T20-1/T20-2）。
+
+    - 源不存在 → None（幂等：重复 route 不重复移动）。
+    - 目标已存在 → 以最新覆盖（同文件系统 rename 原子覆盖），并落
+      route_archive 日志（tid/attempt/src/dst/ts）。
+    """
+    src = q.pm_inbox / f"{tid}.md"
+    if not src.is_file():
+        return None
+    logged_attempt = _routed_attempt(src) or attempt
+    dst_dir = q.pm_inbox / "_accepted"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    dst = dst_dir / f"{tid}.md"
+    src.rename(dst)
+    qt.log_line(q, "route_archive", tid=tid, attempt=logged_attempt,
+                src=str(src), dst=str(dst))
+    return str(dst)
+
+
+def _sweep_accepted_pm_inbox(q: qt.Queue, accepted: set[str]) -> list[dict]:
+    """T20-1：把 _log 已落 accepted 的历史摘要移出顶层（修「PM 有 N 件待验收」假提醒）。
+
+    只动顶层 `*.md`；`_accepted/` 子目录不递归（iter_tickets 同样只看顶层）。
+    """
+    moved: list[dict] = []
+    for p in sorted(q.pm_inbox.glob("*.md")):
+        tid = p.stem
+        if tid not in accepted:
+            continue
+        attempt = _routed_attempt(p) or 1
+        dst = _archive_pm_inbox(q, tid, attempt)
+        if dst:
+            moved.append({"tid": tid, "attempt": attempt, "archived": dst})
+    return moved
+
+
 def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
                 dry_run: bool) -> list[dict]:
     out = []
+    # T20-1：先清扫历史已受理摘要（_log 有 accepted 的票不再计入待验收），
+    # 再走本轮路由；dry_run 只读不动文件。
+    accepted_snapshot = _accepted_tids(q)
+    if not dry_run:
+        _sweep_accepted_pm_inbox(q, accepted_snapshot)
     # 同一单号多个 attempt：只看最大 attempt 的 outbox（避免把旧 attempt 的封印当最新）
     latest: dict[str, tuple[int, Path]] = {}
     for tid, attempt, d in _outbox_dirs(q):
@@ -592,7 +646,7 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
         # 幂等（attempt 感知，DS-DEV-713 T16）：同一 attempt 已路由 → 跳过；
         # **更新的 attempt 必须重新路由**——旧口径只按 tid 判 pm_inbox 存在，返工
         # attempt 被整单跳过：摘要永久停在旧 attempt，claimed 槽也不释放。
-        prev_att = _routed_attempt(q.pm_inbox / f"{tid}.md")
+        prev_att = _routed_attempt_any(q, tid)
         if prev_att is not None and prev_att >= attempt:
             continue
         if (q.bad / f"{tid}.{attempt}.md").exists():
@@ -656,6 +710,14 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
                     qt.log_line(q, "session_done_warn", tid=tid, role=role,
                                 reason=f"补写 sessions DONE 失败：{e}")
             rec["summary"] = str(q.pm_inbox / f"{tid}.md")
+            # T20-1：受理即归档 —— 顶层不再留摘要，pm_pending 只计未受理的。
+            # 只归档本路由可追溯的票：新路由（无旧摘要）或 _log 已落 accepted 的返工票；
+            # 手工预置、日志无法佐证的摘要保持原样，避免误归档。
+            if prev_att is None or tid in accepted_snapshot:
+                archived = _archive_pm_inbox(q, tid, attempt)
+                if archived:
+                    rec["archived"] = archived
+                    rec["summary"] = archived
         else:
             q.bad.mkdir(parents=True, exist_ok=True)
             badlines = [f"# 退件 · {tid}（第 {attempt} 次）", "",
@@ -666,6 +728,10 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
                         failed=rec["failed"])
             qt.log_line(q, "report_pm", tid=tid, reason="这单没交齐：" + "、".join(rec["failed"]))
             rec["bad"] = str(q.bad / f"{tid}.{attempt}.md")
+            # T20-2：退件同步归档旧摘要（若有），避免残留顶层摘要继续计入待验收。
+            archived = _archive_pm_inbox(q, tid, attempt)
+            if archived:
+                rec["archived"] = archived
         for c in claimed:
             c.unlink()
         out.append(rec)
