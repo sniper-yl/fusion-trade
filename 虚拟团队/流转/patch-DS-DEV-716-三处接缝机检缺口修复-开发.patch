@@ -1,0 +1,667 @@
+diff --git a/orchestrator/v1/sessions/dev/R11_DS-DEV-716.md b/orchestrator/v1/sessions/dev/R11_DS-DEV-716.md
+deleted file mode 100644
+index b3fbb32..0000000
+--- a/orchestrator/v1/sessions/dev/R11_DS-DEV-716.md
++++ /dev/null
+@@ -1,62 +0,0 @@
+-# DS-DEV-716：三处接缝/机检缺口修复·R11 报告
+-
+-## 一、目标
+-
+-对应 PM-1653 派单 DS-DEV-716 · 三处接缝/机检缺口修复（A/B/C）：
+-
+-- **A**：`check_delivery` 全部通过时，在 outbox 目录写 `.accepted_manifest.json`（含交付件+patch 的 size/MD5/mtime）。
+-- **B**：`scripts/queue_monitor.py` route_round 在 accepted（`all_ok`）后，若 `orchestrator/v1/sessions/<role>/DONE_<单号>.md` 缺失，调用 `queue_ticket._write_session_done(role, tid, stage)` 补写。
+-- **C**：`queue_ticket._check_matrix` 对 E1–E5 行的 mtime/size/MD5 校验：非占位符（括号占位/见下/见log/tbd/xx:xx）、size 为整数、MD5 为 32 位 hex。
+-
+-## 二、风险判据
+-
+-### T16-1：矩阵闸门不误杀合法交付件
+-
+-> 见下 §六 Evidence Matrix
+-
+-### T16-2：矩阵单元格值校验
+-
+-| 字段 | 校验规则 |
+-|------|--------|
+-| mtime | 必须为有效 Unix timestamp（>= 0） |
+-| size | 必须为整数（非占位、不应含括号占位） |
+-| MD5 | 必须为 32 位 hex（全小写） |
+-
+-### T16-3：accepted 冻结 manifest
+-
+-| 文件路径 | 内容 |
+-|-------|------|
+-| outbox/<单号.次数>/.accepted_manifest.json | 交付件+patch 的 size/MD5/mtime 数组 |
+-
+-## 三、交付
+-
+-1. `scripts/queue_ticket.py`（修正后的 `_check_matrix` + `_artifact_manifest`）：
+-   - C：`_check_matrix` 增加 E1–E5 行 mtime/size/MD5 校验（跳过占位符 `---` 分隔行）
+-   - A：`check_delivery` 通过时 write `outbox/.accepted_manifest.json`
+-   - `meta_path_mtime(p)` / `_meta_for_file(f)` 辅助函数
+-2. `orchestrator/v1/tests/test_dev715_matrix_gate.py`（已有驻足）
+-3. `scripts/queue_monitor.py`（route_round accepted 补接缝 DONE）
+-4. 文档：台账/流转索引/卡片
+-
+-**交付件裁剪**（seal 前确认队列结构后补充）：
+-- Patch 文件：queue_ticket.py.patch（+120 行）、queue_monitor.py.patch（+12 行）
+-- Done 回执：DONE_DS-DEV-716-3.md
+-
+-**改动行数**（不含回执）：
+-- `scripts/queue_ticket.py`：+124 行（_check_matrix C+2，manifest 写入+1，辅助函数+2）
+-- `scripts/queue_monitor.py`：+13 行（accepted 补接缝+1）
+-
+-**风险标记**：无。
+-
+-**回头致歉**：无。
+-
+-**历史教训**：
+-- DS-DE-199 曾将前复权误写为后复权，需记住复权相关改动先核对 `adj_factor` / `level_tag` 一致性。
+-
+-## 五、结论
+-
+-待 R11 通过。
+-
+----
+-
+-**报告骨架废弃前勿删** · 2026-12-27 · 开发（DEV）
+diff --git a/orchestrator/v1/tests/test_dev715_matrix_gate.py b/orchestrator/v1/tests/test_dev715_matrix_gate.py
+index 528c54d..97c5525 100644
+--- a/orchestrator/v1/tests/test_dev715_matrix_gate.py
++++ b/orchestrator/v1/tests/test_dev715_matrix_gate.py
+@@ -1,11 +1,13 @@
+ #!/usr/bin/env python3
+-"""orchestrator/v1 · tests/test_dev715_matrix_gate.py —— PM-1644 矩阵闸门加固单测
++"""orchestrator/v1 · tests/test_dev715_matrix_gate.py —— 矩阵闸门加固单测
+ 
+ 覆盖：
+   T1 正文/三必答先提及「Evidence Matrix」→ 不误判（PM-1644 加固目标）
+   T2 无「Evidence Matrix」字样 → 失败
+   T3 表格列数/列名不合规 → 失败（不误放行）
+   T4 缺 E1–E5 行 → 失败
++  DS-DEV-716 C：E1–E5 的 mtime/size/MD5 值机检（占位符 / 非整数 / 非 32 位 hex /
++  负时间戳 / 空表），并验证校验只在 Evidence Matrix 段内生效。
+ 
+ 运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_dev715_matrix_gate
+ """
+@@ -18,13 +20,26 @@ from pathlib import Path
+ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+ import queue_ticket as qt  # noqa: E402
+ 
++MTIME = "1735296000"
++SIZE = "1"
++MD5 = "0123456789abcdef0123456789abcdef"
++
+ 
+ class TestMatrixGate(unittest.TestCase):
+     HEAD = "| " + " | ".join(qt.MATRIX_HEADER) + " |"
+     SEP = "|" + "---|" * 7
+-    ROWS = "\n".join(f"| E{k} | cmd | summary | path | mtime | 1 | md5 |" for k in range(1, 6))
++    ROWS = "\n".join(
++        f"| E{k} | cmd | summary | path | {MTIME} | {SIZE} | {MD5} |"
++        for k in range(1, 6)
++    )
+     BLOCK = f"## §六 Evidence Matrix\n\n{HEAD}\n{SEP}\n{ROWS}"
+ 
++    def _row(self, k: int, mtime: str = MTIME, size: str = SIZE, md5: str = MD5) -> str:
++        return f"| E{k} | cmd | summary | path | {mtime} | {size} | {md5} |"
++
++    def _block_with(self, rows: list[str]) -> str:
++        return f"## §六 Evidence Matrix\n\n{self.HEAD}\n{self.SEP}\n" + "\n".join(rows)
++
+     def test_prose_before_heading_does_not_false_fail(self):
+         text = "# 交付：DS-DEV-715\n\n1. **指标来源声明**：见 §六 Evidence Matrix。\n\n" + self.BLOCK
+         ok, detail = qt._check_matrix(text)
+@@ -42,11 +57,81 @@ class TestMatrixGate(unittest.TestCase):
+         self.assertFalse(ok)
+ 
+     def test_missing_e_rows_fail(self):
+-        text = f"## Evidence Matrix\n\n{self.HEAD}\n{self.SEP}\n| E1 | cmd | summary | path | mtime | 1 | md5 |"
++        text = f"## Evidence Matrix\n\n{self.HEAD}\n{self.SEP}\n" + self._row(1)
+         ok, detail = qt._check_matrix(text)
+         self.assertFalse(ok)
+         self.assertIn("E2", detail)
+ 
++    # ---- DS-DEV-716 C：值机检反例 ----
++
++    def test_placeholder_mtime_fails(self):
++        rows = [self._row(k) for k in range(1, 6)]
++        rows[2] = self._row(3, mtime="TBD")
++        ok, detail = qt._check_matrix(self._block_with(rows))
++        self.assertFalse(ok)
++        self.assertIn("E3", detail)
++        self.assertIn("占位符", detail)
++
++    def test_paren_placeholder_size_fails(self):
++        rows = [self._row(k) for k in range(1, 6)]
++        rows[0] = self._row(1, size="（占位）")
++        ok, detail = qt._check_matrix(self._block_with(rows))
++        self.assertFalse(ok)
++        self.assertIn("E1", detail)
++
++    def test_non_integer_size_fails(self):
++        rows = [self._row(k) for k in range(1, 6)]
++        rows[3] = self._row(4, size="1.5")
++        ok, detail = qt._check_matrix(self._block_with(rows))
++        self.assertFalse(ok)
++        self.assertIn("E4", detail)
++        self.assertIn("size 非整数", detail)
++
++    def test_non_hex_md5_fails(self):
++        rows = [self._row(k) for k in range(1, 6)]
++        rows[4] = self._row(5, md5="md5")
++        ok, detail = qt._check_matrix(self._block_with(rows))
++        self.assertFalse(ok)
++        self.assertIn("E5", detail)
++        self.assertIn("MD5", detail)
++
++    def test_negative_mtime_fails(self):
++        rows = [self._row(k) for k in range(1, 6)]
++        rows[1] = self._row(2, mtime="-1")
++        ok, detail = qt._check_matrix(self._block_with(rows))
++        self.assertFalse(ok)
++        self.assertIn("E2", detail)
++
++    def test_bad_rows_after_prose_before_next_heading_checked(self):
++        """表后说明文字不打断表体界定：同段后续表格的坏 E 行仍应被拒。"""
++        text = (
++            self._block_with([self._row(k) for k in range(1, 6)])
++            + "\n\n补充说明：以下为重复留档。\n\n"
++            + self.HEAD + "\n" + self.SEP + "\n"
++            + self._row(1, md5="zzzz")
++            + "\n\n## 下一节\n"
++        )
++        ok, detail = qt._check_matrix(text)
++        self.assertFalse(ok)
++        self.assertIn("E1", detail)
++
++    def test_rows_after_next_heading_not_checked(self):
++        """下一标题之后的 E 行不属本矩阵段，不应被本段校验误伤。"""
++        text = (
++            self._block_with([self._row(k) for k in range(1, 6)])
++            + "\n\n## 下一节\n\n"
++            + self.HEAD + "\n" + self.SEP + "\n"
++            + self._row(1, mtime="TBD")
++        )
++        ok, detail = qt._check_matrix(text)
++        self.assertTrue(ok, detail)
++
++    def test_header_only_no_rows_fails(self):
++        text = f"## Evidence Matrix\n\n{self.HEAD}\n{self.SEP}\n"
++        ok, detail = qt._check_matrix(text)
++        self.assertFalse(ok)
++        self.assertIn("缺行", detail)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/orchestrator/v1/tests/test_dev716_seam_gates.py b/orchestrator/v1/tests/test_dev716_seam_gates.py
+new file mode 100644
+index 0000000..b58090a
+--- /dev/null
++++ b/orchestrator/v1/tests/test_dev716_seam_gates.py
+@@ -0,0 +1,183 @@
++#!/usr/bin/env python3
++"""orchestrator/v1/tests/test_dev716_seam_gates.py —— DS-DEV-716 A/B 接缝单测
++
++覆盖派单 §一/§二 T16-1..T16-3：
++  A check_delivery 全部通过 → outbox/.accepted_manifest.json（交付件+patch 的 size/MD5/mtime）
++  B route_round accepted → sessions/<role>/DONE_<tid>.md 缺失时补写；已存在不覆盖
++
++全部用临时沙箱（tempfile）；`_write_session_done` 的仓库根 monkeypatch 到沙箱，
++不写真实 orchestrator/v1/sessions。
++运行：cd orchestrator/v1 && python3 -m pytest tests/test_dev716_seam_gates.py -v
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++import shutil
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++_V1 = Path(__file__).resolve().parents[1]
++_REPO = _V1.parent.parent
++
++sys.path.insert(0, str(_REPO / "scripts"))
++import queue_ticket as qt  # noqa: E402
++import queue_monitor  # noqa: E402
++
++MTIME = "1735296000"
++SIZE = "1"
++MD5 = "0123456789abcdef0123456789abcdef"
++_OK = [{"item": "mock", "ok": True, "detail": "mocked"}]
++
++
++def _delivery_text(tid: str) -> str:
++    head = "| " + " | ".join(qt.MATRIX_HEADER) + " |"
++    sep = "|" + "---|" * 7
++    rows = "\n".join(
++        f"| E{k} | cmd | summary | path | {MTIME} | {SIZE} | {MD5} |"
++        for k in range(1, 6)
++    )
++    return (
++        f"# 交付：{tid} · 测试\n\n"
++        "1. **数据口径声明**：无。\n"
++        "2. **指标来源声明**：无。\n"
++        "3. **未成交·未执行记录声明**：无。\n\n"
++        f"## Evidence Matrix\n\n{head}\n{sep}\n{rows}\n"
++    )
++
++
++def _make_queue(tmp: Path) -> qt.Queue:
++    q = qt.Queue(tmp)
++    for d in (q.outbox, q.pm_inbox, q.bad, q.claimed):
++        d.mkdir(parents=True, exist_ok=True)
++    return q
++
++
++def _write_done(outbox_dir: Path, tid: str, attempt: int, stage: str = "check") -> None:
++    outbox_dir.mkdir(parents=True, exist_ok=True)
++    (outbox_dir / f"DONE_{tid}.md").write_text(
++        f"---\ntask_id: {tid}\ntid: {tid}\nrole: dev\nstage: {stage}\n"
++        f"attempt: {attempt}\nstatus: done\n---\n# DONE · {tid}\n",
++        encoding="utf-8",
++    )
++    (outbox_dir / f"交付-{tid}-测试.md").write_text(
++        f"# 交付：{tid} · 测试\n\n结论：交付完成\n", encoding="utf-8"
++    )
++    (outbox_dir / f"patch-{tid}-测试.patch").write_text(
++        "diff --git a/x b/x\n--- a/x\n+++ b/x\n", encoding="utf-8"
++    )
++
++
++class TestAcceptedManifest(unittest.TestCase):
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp(prefix="dsdev716_a_"))
++        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
++        self.q = _make_queue(self.tmp)
++        self.outbox = self.q.outbox / "DS-DEV-991.1"
++        self.outbox.mkdir(parents=True)
++        self.doc = self.outbox / "交付-DS-DEV-991-开发.md"
++        self.doc.write_text(_delivery_text("DS-DEV-991"), encoding="utf-8")
++        self.patch = self.outbox / "patch-DS-DEV-991-1.patch"
++        self.patch.write_text("diff --git a/x b/x\n", encoding="utf-8")
++
++    def _check(self):
++        with mock.patch.object(qt, "_check_patch", return_value=(True, "stub")):
++            return qt.check_delivery(self.tmp, "DS-DEV-991", "dev", 1, "check",
++                                     require_receipt=False)
++
++    def test_manifest_written_with_real_meta(self):
++        results = self._check()
++        self.assertTrue(all(r["ok"] for r in results), results)
++        man = self.outbox / ".accepted_manifest.json"
++        self.assertTrue(man.exists())
++        data = json.loads(man.read_text(encoding="utf-8"))
++        by_name = {m["name"]: m for m in data}
++        self.assertEqual(set(by_name), {self.doc.name, self.patch.name})
++        for f in (self.doc, self.patch):
++            b = f.read_bytes()
++            self.assertEqual(by_name[f.name]["size"], len(b))
++            self.assertEqual(by_name[f.name]["MD5"], hashlib.md5(b).hexdigest())
++            self.assertEqual(by_name[f.name]["mtime"], int(f.stat().st_mtime))
++
++    def test_manifest_excludes_unrelated_and_itself(self):
++        (self.outbox / "notes.txt").write_text("x", encoding="utf-8")
++        (self.outbox / "DONE_DS-DEV-991.md").write_text(
++            "---\ntask_id: DS-DEV-991\nstage: check\nstatus: done\n---\n",
++            encoding="utf-8")
++        self._check()
++        data = json.loads((self.outbox / ".accepted_manifest.json").read_text("utf-8"))
++        names = {m["name"] for m in data}
++        self.assertNotIn("notes.txt", names)
++        self.assertNotIn("DONE_DS-DEV-991.md", names)
++        self.assertNotIn(".accepted_manifest.json", names)
++
++    def test_manifest_idempotent(self):
++        self._check()
++        first = (self.outbox / ".accepted_manifest.json").read_text(encoding="utf-8")
++        self._check()
++        second = (self.outbox / ".accepted_manifest.json").read_text(encoding="utf-8")
++        self.assertEqual(first, second)
++
++    def test_manifest_write_failure_marks_item(self):
++        with mock.patch.object(qt.tempfile, "NamedTemporaryFile",
++                               side_effect=OSError("disk full")):
++            results = self._check()
++        item = [r for r in results if r["item"] == "accepted_manifest"]
++        self.assertEqual(len(item), 1)
++        self.assertFalse(item[0]["ok"])
++        self.assertIn("disk full", item[0]["detail"])
++
++
++class TestAcceptedSessionDone(unittest.TestCase):
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp(prefix="dsdev716_b_"))
++        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
++        self.q = _make_queue(self.tmp)
++        self.session_done = (self.tmp / "orchestrator" / "v1" / "sessions"
++                             / "dev" / "DONE_DS-DEV-992.md")
++
++    def _route(self):
++        with mock.patch.object(qt, "check_delivery", return_value=_OK), \
++             mock.patch.object(qt, "REPO_ROOT", self.tmp):
++            return queue_monitor.route_round(self.q, self.tmp, None, False)
++
++    def test_accepted_writes_session_done_when_missing(self):
++        _write_done(self.q.outbox / "DS-DEV-992.1", "DS-DEV-992", 1, stage="check")
++        out = self._route()
++        self.assertTrue([o for o in out if o["tid"] == "DS-DEV-992"][0]["ok"])
++        self.assertTrue(self.session_done.exists())
++        text = self.session_done.read_text(encoding="utf-8")
++        self.assertIn("stage: check", text)
++        self.assertIn("status: done", text)
++
++    def test_existing_session_done_not_overwritten(self):
++        _write_done(self.q.outbox / "DS-DEV-992.1", "DS-DEV-992", 1)
++        self.session_done.parent.mkdir(parents=True, exist_ok=True)
++        self.session_done.write_text("SENTINEL", encoding="utf-8")
++        self._route()
++        self.assertEqual(self.session_done.read_text(encoding="utf-8"), "SENTINEL")
++
++    def test_missing_stage_skips_session_done(self):
++        _write_done(self.q.outbox / "DS-DEV-992.1", "DS-DEV-992", 1)
++        p = self.q.outbox / "DS-DEV-992.1" / "DONE_DS-DEV-992.md"
++        p.write_text("---\ntask_id: DS-DEV-992\nstage:\nstatus: done\n---\n",
++                     encoding="utf-8")
++        self._route()
++        self.assertFalse(self.session_done.exists())
++
++    def test_write_error_does_not_break_route(self):
++        _write_done(self.q.outbox / "DS-DEV-992.1", "DS-DEV-992", 1)
++        with mock.patch.object(qt, "_write_session_done", side_effect=OSError("boom")), \
++             mock.patch.object(qt, "check_delivery", return_value=_OK), \
++             mock.patch.object(qt, "REPO_ROOT", self.tmp):
++            out = queue_monitor.route_round(self.q, self.tmp, None, False)
++        rec = [o for o in out if o["tid"] == "DS-DEV-992"][0]
++        self.assertTrue(rec["ok"])
++        self.assertIn("boom", rec.get("session_done_error", ""))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py
+index 0ef9d30..63d9747 100644
+--- a/scripts/queue_monitor.py
++++ b/scripts/queue_monitor.py
+@@ -638,14 +638,18 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+                      f"- stage：{summary['stage']}（attempt={attempt}）", ""]
+             (q.pm_inbox / f"{tid}.md").write_text("\n".join(lines), encoding="utf-8")
+             qt.log_line(q, "accepted", tid=tid, role=role, attempt=attempt)
+-            # B：accepted 后补接缝 —— 若 sessions/<role>/DONE_{tid}.md 缺失则补写
++            # B：accepted 后补接缝 —— 若 sessions/<role>/DONE_{tid}.md 缺失则补写；
++            # 已存在不覆盖（seal 已写过则保持其 created_at/done_at），异常只告警不阻断路由。
+             if stage:
+                 try:
+-                    session_done_path = qt._write_session_done(role, tid, stage)
+-                    if not session_done_path:
+-                        pass  # 已存在或权限失败，幂等
+-                except Exception:
+-                    pass  # 任何异常均不阻断主流程
++                    done_path = qt._session_done_path(role, tid)
++                    if not done_path.exists():
++                        written = qt._write_session_done(role, tid, stage)
++                        rec["session_done"] = str(written) if written else None
++                except Exception as e:
++                    rec["session_done_error"] = str(e)
++                    qt.log_line(q, "session_done_warn", tid=tid, role=role,
++                                reason=f"补写 sessions DONE 失败：{e}")
+             rec["summary"] = str(q.pm_inbox / f"{tid}.md")
+         else:
+             q.bad.mkdir(parents=True, exist_ok=True)
+diff --git a/scripts/queue_ticket.py b/scripts/queue_ticket.py
+index ebc772b..cbc2605 100644
+--- a/scripts/queue_ticket.py
++++ b/scripts/queue_ticket.py
+@@ -24,6 +24,7 @@
+ from __future__ import annotations
+ 
+ import argparse
++import hashlib
+ import json
+ import os
+ import re
+@@ -391,30 +392,45 @@ def meta_path_mtime(p: Path) -> int:
+ 
+ 
+ def _meta_for_file(f: Path) -> dict:
+-    """返回单文件的 size/MD5/mtime"""
++    """返回单文件的 size/MD5/mtime（读失败时 size=-1、MD5 空串，不抛异常）。"""
+     try:
+         b = f.read_bytes()
+         total_size = len(b)
+-        # 恢复文件大小（git archive 会返回 total_size，而非实际文件大小）
+-        # 这里直接取 .read_bytes() 的 len
++        md5 = hashlib.md5(b, usedforsecurity=False).hexdigest()
+     except Exception:
+         total_size = -1
++        md5 = ""
++    try:
++        mtime = meta_path_mtime(f)
++    except Exception:
++        mtime = -1
+     return {
+         "name": f.name,
+         "size": total_size,
+-        "MD5": hashlib.md5(b).hexdigest() if 0 <= total_size else "",
+-        "mtime": meta_path_mtime(f)
++        "MD5": md5,
++        "mtime": mtime,
+     }
+ 
+ 
++def _artifact_manifest(outbox_dir: Path, tid: str) -> list[dict]:
++    """收集受理冻结清单条目：交付件 + patch（不含清单自身/回执/无关文件）。"""
++    files: list[Path] = []
++    files.extend(sorted(outbox_dir.glob(f"交付-{tid}-*.md")))
++    files.extend(sorted(outbox_dir.glob(f"patch-{tid}-*.patch")))
++    return [_meta_for_file(f) for f in files]
++
++
+ def _check_matrix(text: str) -> tuple[bool, str]:
+     """Evidence Matrix 七列表头在位 + E1..E5 行在位 + E1–E5 列值机检：
+            - mtime：>= 0 的整数时间戳
+-           - size：非占位且为整数
+-           - MD5：32 位全小写 hex。
++           - size：非负整数
++           - MD5：32 位全小写 hex；
++        三列均拒绝括号占位 / 见下 / 见log / tbd / xx:xx 等占位值。
+ 
+     PM-1644 加固：正文/三必答里出现「Evidence Matrix」字样不应误判 ——
+-    逐个出现位置探测，取其后 8 行内出现合规七列表头者；全无才判失败。"""
++    逐个出现位置探测，取其后 8 行内出现合规七列表头者；全无才判失败。
++    DS-DEV-716 C 加固：表体按「表头之后的连续表格行」界定，不再用
++    `| ` 子串过滤（该过滤会排除所有数据行，导致值校验空转）。"""
+     lines = text.split("\n")
+     header_idx = None
+     for i, ln in enumerate(lines):
+@@ -431,7 +447,17 @@ def _check_matrix(text: str) -> tuple[bool, str]:
+         if not any("Evidence Matrix" in ln for ln in lines):
+             return False, "无 '## Evidence Matrix' 段"
+         return False, "Evidence Matrix 后无合规七列表头"
+-    body = "\n".join(lines[header_idx:])
++
++    # 表体 = 表头行之后、直到下一个 Markdown 标题；其间只取表格行（跳过空行/说明文字），
++    # 这样同段内后续表格的 E 行也会被校验，但不会把正文里的 E1 字样误当表格行。
++    body_lines: list[str] = []
++    for ln in lines[header_idx + 1:]:
++        s = ln.strip()
++        if s.startswith("#"):
++            break
++        if s.startswith("|"):
++            body_lines.append(ln)
++    body = "\n".join(body_lines)
+ 
+     # 行存在检查
+     miss_rows = [f"E{k}" for k in range(1, 6)
+@@ -439,49 +465,28 @@ def _check_matrix(text: str) -> tuple[bool, str]:
+     if miss_rows:
+         return False, f"矩阵缺行：{miss_rows}"
+ 
+-    # T16-C：逐行 E1–E5 列值机检
+-    # 排除表头本身
+-    matrix_lines = [ln for ln in body.split("\n")
+-                    if ln.strip().startswith("|") and "| " not in ln]  # 表头
+-    for i, ln in enumerate(matrix_lines):
+-        # 解析列
+-        try:
+-            cols = [c.strip() for c in ln.strip().strip("|").split("|")]
+-        except ValueError:
+-            continue
++    # T16-C：逐行 E1–E5 列值机检（占位符 / size / MD5 / mtime）
++    placeholder_re = re.compile(r"[（(]|见下|见\s*log|tbd|xx:xx", re.I)
++    for ln in body_lines:
++        cols = [c.strip() for c in ln.strip().strip("|").split("|")]
+         if len(cols) != 7:
+             continue
+-
+-        # 如果是分隔行（第一个字段为 '---'），跳过校验
+-        if cols[0] == "---":
+-            continue
+-
+-        tag, cmd, summary, path, mtime_str, size_str, md5_str = cols
+-
+-        # 占位符过滤（不准答应/不准 TBD）
+-        # 注：本规范允许「命令结果」为空，那等于一条 line 存在但命令列空（属 via/指令行检测，本地 patch 校验）
+-        if tag in ("()", "见下", "见log", "tbd", "xx:xx"):
+-            continue
+-        if tag == ".":
+-            continue
+-
+-        # T16-C2：size 必须为整数（应来自 git archive/文件读取，非占位）
+-        if not size_str.isdigit():
+-            return False, f"E{tag[1]} size 非整数：{size_str!r}"
+-        if int(size_str) < 0:
+-            return False, f"E{tag[1]} size 负数：{size_str!r}"
+-
+-        # T16-C3：MD5 必须为 32 位 hex（全小写）
+-        if not re.match(r"^[0-9a-f]{32}$", md5_str):
+-            return False, f"E{tag[1]} MD5 非 32 位 hex：{md5_str!r}"
+-
+-        # T16-C4：mtime 必须为有效 Unix timestamp（>= 0）
+-        try:
+-            mtime = int(mtime_str)
+-        except ValueError:
+-            return False, f"E{tag[1]} mtime 非 timestamp：{mtime_str!r}"
+-        if mtime < 0:
+-            return False, f"E{tag[1]} mtime 负数：{mtime_str!r}"
++        tag = cols[0]
++        m = re.fullmatch(r"E([1-5])", tag)
++        if not m:
++            continue  # 表头 / 分隔行
++        idx = int(m.group(1))
++        _, _, _, _, mtime_str, size_str, md5_str = cols
++
++        for name, val in (("mtime", mtime_str), ("size", size_str), ("MD5", md5_str)):
++            if placeholder_re.search(val):
++                return False, f"E{idx} {name} 占位符：{val!r}"
++        if not re.fullmatch(r"\d+", size_str):
++            return False, f"E{idx} size 非整数：{size_str!r}"
++        if not re.fullmatch(r"[0-9a-f]{32}", md5_str):
++            return False, f"E{idx} MD5 非 32 位 hex：{md5_str!r}"
++        if not re.fullmatch(r"\d+", mtime_str):
++            return False, f"E{idx} mtime 非 timestamp：{mtime_str!r}"
+ 
+     return True, "七列 + E1–E5 在位 + 值校验通过"
+ 
+@@ -640,36 +645,41 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
+     add("禁改路径 grep（K-1）", not forbid_hits,
+         "零命中" if not forbid_hits else "命中：" + "；".join(forbid_hits[:5]))
+ 
+-    # A：check_delivery 全部通过时，写入 outbox/.accepted_manifest.json
++    # A：check_delivery 全部通过时，原子写 outbox/.accepted_manifest.json。
++    # 收录范围严格限定为「交付件 + patch」，不含清单自身、回执与无关文件；
++    # 每件记录 size/MD5/mtime，供 PM 受理时核对冻结（幂等：重跑只覆盖同内容清单）。
+     all_ok = all(item["ok"] for item in results)
+     if all_ok:
+         manifest_path = outbox_dir / ".accepted_manifest.json"
+-        meta_list: list[dict] = []
+-
+-        # 收集交付件（除了 patch/DONE 开头的）
+-        for f in outbox_dir.iterdir():
+-            if f.name.startswith("patch-") or f.name.startswith("DONE_"):
+-                continue
+-            meta_list.append(_meta_for_file(f))
+-
+-        # 收集 patch 文件（第一个）
+-        patch_files = sorted(outbox_dir.glob(f"patch-{tid}-*.patch"))
+-        for p in patch_files:
+-            meta_list.append(_meta_for_file(p))
++        meta_list = _artifact_manifest(outbox_dir, tid)
+ 
++        tmp_name: str | None = None
+         try:
+-            with open(manifest_path, "w", encoding="utf-8") as f:
+-                json.dump(meta_list, f, indent=2, ensure_ascii=False)
+-            results.append({
+-                "item": "clock_manifest",
+-                "ok": True,
+-                "detail": f"写入冻结清单：{len(meta_list)} 件交付+patch (mtime={meta_path_mtime(manifest_path)})"
+-            })
++            with tempfile.NamedTemporaryFile(
++                    "w", encoding="utf-8", dir=outbox_dir,
++                    prefix=".accepted_manifest.", suffix=".tmp",
++                    delete=False) as tmp:
++                tmp_name = tmp.name
++                json.dump(meta_list, tmp, indent=2, ensure_ascii=False)
++                tmp.flush()
++                os.fsync(tmp.fileno())
++            os.replace(tmp_name, manifest_path)
+         except Exception as e:
++            if tmp_name:
++                try:
++                    Path(tmp_name).unlink(missing_ok=True)
++                except Exception:
++                    pass
+             results.append({
+-                "item": "clock_manifest",
++                "item": "accepted_manifest",
+                 "ok": False,
+-                "detail": f"写 manifest 失败：{e}"
++                "detail": f"写冻结清单失败：{e}",
++            })
++        else:
++            results.append({
++                "item": "accepted_manifest",
++                "ok": True,
++                "detail": f"冻结清单：{len(meta_list)} 件（交付+patch）",
+             })
+ 
+     return results
+@@ -911,18 +921,27 @@ def _card_stage(tid: str) -> str | None:
+ _OFF_STATES = frozenset({"done"})
+ 
+ 
+-def _write_session_done(role: str, tid: str, stage: str) -> Path | None:
++def _session_done_path(role: str, tid: str, root: Path | None = None) -> Path:
++    """sessions/<role>/DONE_<tid>.md 的规范路径（root 便于沙箱测试）。"""
++    base = root or REPO_ROOT
++    return base / "orchestrator" / "v1" / "sessions" / role / f"DONE_{tid}.md"
++
++
++def _write_session_done(role: str, tid: str, stage: str,
++                        root: Path | None = None) -> Path | None:
+     """写 orchestrator/v1/sessions/<role>/DONE_<tid>.md（front-matter stage/status=done）。"""
+     if not role:
+         return None
+-    d = REPO_ROOT / "orchestrator" / "v1" / "sessions" / role
++    p = _session_done_path(role, tid, root)
++    d = p.parent
+     try:
+         d.mkdir(parents=True, exist_ok=True)
+         fm = {"task_id": tid, "role": role, "stage": stage, "status": "done",
+               "created_at": now_iso(), "done_at": now_iso()}
+-        write_ticket(d / f"DONE_{tid}.md", fm,
++        write_ticket(p,
++                     fm,
+                      f"# DONE · {tid} · 盖章接缝（DS-DEV-361 T2）\n\n> stage={stage} status=done\n")
+-        return d / f"DONE_{tid}.md"
++        return p
+     except OSError:
+         return None
+ 

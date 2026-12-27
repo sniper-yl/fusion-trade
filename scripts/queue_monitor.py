@@ -638,14 +638,18 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
                      f"- stage：{summary['stage']}（attempt={attempt}）", ""]
             (q.pm_inbox / f"{tid}.md").write_text("\n".join(lines), encoding="utf-8")
             qt.log_line(q, "accepted", tid=tid, role=role, attempt=attempt)
-            # B：accepted 后补接缝 —— 若 sessions/<role>/DONE_{tid}.md 缺失则补写
+            # B：accepted 后补接缝 —— 若 sessions/<role>/DONE_{tid}.md 缺失则补写；
+            # 已存在不覆盖（seal 已写过则保持其 created_at/done_at），异常只告警不阻断路由。
             if stage:
                 try:
-                    session_done_path = qt._write_session_done(role, tid, stage)
-                    if not session_done_path:
-                        pass  # 已存在或权限失败，幂等
-                except Exception:
-                    pass  # 任何异常均不阻断主流程
+                    done_path = qt._session_done_path(role, tid)
+                    if not done_path.exists():
+                        written = qt._write_session_done(role, tid, stage)
+                        rec["session_done"] = str(written) if written else None
+                except Exception as e:
+                    rec["session_done_error"] = str(e)
+                    qt.log_line(q, "session_done_warn", tid=tid, role=role,
+                                reason=f"补写 sessions DONE 失败：{e}")
             rec["summary"] = str(q.pm_inbox / f"{tid}.md")
         else:
             q.bad.mkdir(parents=True, exist_ok=True)

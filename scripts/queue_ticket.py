@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -391,30 +392,45 @@ def meta_path_mtime(p: Path) -> int:
 
 
 def _meta_for_file(f: Path) -> dict:
-    """返回单文件的 size/MD5/mtime"""
+    """返回单文件的 size/MD5/mtime（读失败时 size=-1、MD5 空串，不抛异常）。"""
     try:
         b = f.read_bytes()
         total_size = len(b)
-        # 恢复文件大小（git archive 会返回 total_size，而非实际文件大小）
-        # 这里直接取 .read_bytes() 的 len
+        md5 = hashlib.md5(b, usedforsecurity=False).hexdigest()
     except Exception:
         total_size = -1
+        md5 = ""
+    try:
+        mtime = meta_path_mtime(f)
+    except Exception:
+        mtime = -1
     return {
         "name": f.name,
         "size": total_size,
-        "MD5": hashlib.md5(b).hexdigest() if 0 <= total_size else "",
-        "mtime": meta_path_mtime(f)
+        "MD5": md5,
+        "mtime": mtime,
     }
+
+
+def _artifact_manifest(outbox_dir: Path, tid: str) -> list[dict]:
+    """收集受理冻结清单条目：交付件 + patch（不含清单自身/回执/无关文件）。"""
+    files: list[Path] = []
+    files.extend(sorted(outbox_dir.glob(f"交付-{tid}-*.md")))
+    files.extend(sorted(outbox_dir.glob(f"patch-{tid}-*.patch")))
+    return [_meta_for_file(f) for f in files]
 
 
 def _check_matrix(text: str) -> tuple[bool, str]:
     """Evidence Matrix 七列表头在位 + E1..E5 行在位 + E1–E5 列值机检：
            - mtime：>= 0 的整数时间戳
-           - size：非占位且为整数
-           - MD5：32 位全小写 hex。
+           - size：非负整数
+           - MD5：32 位全小写 hex；
+        三列均拒绝括号占位 / 见下 / 见log / tbd / xx:xx 等占位值。
 
     PM-1644 加固：正文/三必答里出现「Evidence Matrix」字样不应误判 ——
-    逐个出现位置探测，取其后 8 行内出现合规七列表头者；全无才判失败。"""
+    逐个出现位置探测，取其后 8 行内出现合规七列表头者；全无才判失败。
+    DS-DEV-716 C 加固：表体按「表头之后的连续表格行」界定，不再用
+    `| ` 子串过滤（该过滤会排除所有数据行，导致值校验空转）。"""
     lines = text.split("\n")
     header_idx = None
     for i, ln in enumerate(lines):
@@ -431,7 +447,17 @@ def _check_matrix(text: str) -> tuple[bool, str]:
         if not any("Evidence Matrix" in ln for ln in lines):
             return False, "无 '## Evidence Matrix' 段"
         return False, "Evidence Matrix 后无合规七列表头"
-    body = "\n".join(lines[header_idx:])
+
+    # 表体 = 表头行之后、直到下一个 Markdown 标题；其间只取表格行（跳过空行/说明文字），
+    # 这样同段内后续表格的 E 行也会被校验，但不会把正文里的 E1 字样误当表格行。
+    body_lines: list[str] = []
+    for ln in lines[header_idx + 1:]:
+        s = ln.strip()
+        if s.startswith("#"):
+            break
+        if s.startswith("|"):
+            body_lines.append(ln)
+    body = "\n".join(body_lines)
 
     # 行存在检查
     miss_rows = [f"E{k}" for k in range(1, 6)
@@ -439,49 +465,28 @@ def _check_matrix(text: str) -> tuple[bool, str]:
     if miss_rows:
         return False, f"矩阵缺行：{miss_rows}"
 
-    # T16-C：逐行 E1–E5 列值机检
-    # 排除表头本身
-    matrix_lines = [ln for ln in body.split("\n")
-                    if ln.strip().startswith("|") and "| " not in ln]  # 表头
-    for i, ln in enumerate(matrix_lines):
-        # 解析列
-        try:
-            cols = [c.strip() for c in ln.strip().strip("|").split("|")]
-        except ValueError:
-            continue
+    # T16-C：逐行 E1–E5 列值机检（占位符 / size / MD5 / mtime）
+    placeholder_re = re.compile(r"[（(]|见下|见\s*log|tbd|xx:xx", re.I)
+    for ln in body_lines:
+        cols = [c.strip() for c in ln.strip().strip("|").split("|")]
         if len(cols) != 7:
             continue
+        tag = cols[0]
+        m = re.fullmatch(r"E([1-5])", tag)
+        if not m:
+            continue  # 表头 / 分隔行
+        idx = int(m.group(1))
+        _, _, _, _, mtime_str, size_str, md5_str = cols
 
-        # 如果是分隔行（第一个字段为 '---'），跳过校验
-        if cols[0] == "---":
-            continue
-
-        tag, cmd, summary, path, mtime_str, size_str, md5_str = cols
-
-        # 占位符过滤（不准答应/不准 TBD）
-        # 注：本规范允许「命令结果」为空，那等于一条 line 存在但命令列空（属 via/指令行检测，本地 patch 校验）
-        if tag in ("()", "见下", "见log", "tbd", "xx:xx"):
-            continue
-        if tag == ".":
-            continue
-
-        # T16-C2：size 必须为整数（应来自 git archive/文件读取，非占位）
-        if not size_str.isdigit():
-            return False, f"E{tag[1]} size 非整数：{size_str!r}"
-        if int(size_str) < 0:
-            return False, f"E{tag[1]} size 负数：{size_str!r}"
-
-        # T16-C3：MD5 必须为 32 位 hex（全小写）
-        if not re.match(r"^[0-9a-f]{32}$", md5_str):
-            return False, f"E{tag[1]} MD5 非 32 位 hex：{md5_str!r}"
-
-        # T16-C4：mtime 必须为有效 Unix timestamp（>= 0）
-        try:
-            mtime = int(mtime_str)
-        except ValueError:
-            return False, f"E{tag[1]} mtime 非 timestamp：{mtime_str!r}"
-        if mtime < 0:
-            return False, f"E{tag[1]} mtime 负数：{mtime_str!r}"
+        for name, val in (("mtime", mtime_str), ("size", size_str), ("MD5", md5_str)):
+            if placeholder_re.search(val):
+                return False, f"E{idx} {name} 占位符：{val!r}"
+        if not re.fullmatch(r"\d+", size_str):
+            return False, f"E{idx} size 非整数：{size_str!r}"
+        if not re.fullmatch(r"[0-9a-f]{32}", md5_str):
+            return False, f"E{idx} MD5 非 32 位 hex：{md5_str!r}"
+        if not re.fullmatch(r"\d+", mtime_str):
+            return False, f"E{idx} mtime 非 timestamp：{mtime_str!r}"
 
     return True, "七列 + E1–E5 在位 + 值校验通过"
 
@@ -640,36 +645,41 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
     add("禁改路径 grep（K-1）", not forbid_hits,
         "零命中" if not forbid_hits else "命中：" + "；".join(forbid_hits[:5]))
 
-    # A：check_delivery 全部通过时，写入 outbox/.accepted_manifest.json
+    # A：check_delivery 全部通过时，原子写 outbox/.accepted_manifest.json。
+    # 收录范围严格限定为「交付件 + patch」，不含清单自身、回执与无关文件；
+    # 每件记录 size/MD5/mtime，供 PM 受理时核对冻结（幂等：重跑只覆盖同内容清单）。
     all_ok = all(item["ok"] for item in results)
     if all_ok:
         manifest_path = outbox_dir / ".accepted_manifest.json"
-        meta_list: list[dict] = []
+        meta_list = _artifact_manifest(outbox_dir, tid)
 
-        # 收集交付件（除了 patch/DONE 开头的）
-        for f in outbox_dir.iterdir():
-            if f.name.startswith("patch-") or f.name.startswith("DONE_"):
-                continue
-            meta_list.append(_meta_for_file(f))
-
-        # 收集 patch 文件（第一个）
-        patch_files = sorted(outbox_dir.glob(f"patch-{tid}-*.patch"))
-        for p in patch_files:
-            meta_list.append(_meta_for_file(p))
-
+        tmp_name: str | None = None
         try:
-            with open(manifest_path, "w", encoding="utf-8") as f:
-                json.dump(meta_list, f, indent=2, ensure_ascii=False)
-            results.append({
-                "item": "clock_manifest",
-                "ok": True,
-                "detail": f"写入冻结清单：{len(meta_list)} 件交付+patch (mtime={meta_path_mtime(manifest_path)})"
-            })
+            with tempfile.NamedTemporaryFile(
+                    "w", encoding="utf-8", dir=outbox_dir,
+                    prefix=".accepted_manifest.", suffix=".tmp",
+                    delete=False) as tmp:
+                tmp_name = tmp.name
+                json.dump(meta_list, tmp, indent=2, ensure_ascii=False)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            os.replace(tmp_name, manifest_path)
         except Exception as e:
+            if tmp_name:
+                try:
+                    Path(tmp_name).unlink(missing_ok=True)
+                except Exception:
+                    pass
             results.append({
-                "item": "clock_manifest",
+                "item": "accepted_manifest",
                 "ok": False,
-                "detail": f"写 manifest 失败：{e}"
+                "detail": f"写冻结清单失败：{e}",
+            })
+        else:
+            results.append({
+                "item": "accepted_manifest",
+                "ok": True,
+                "detail": f"冻结清单：{len(meta_list)} 件（交付+patch）",
             })
 
     return results
@@ -911,18 +921,27 @@ def _card_stage(tid: str) -> str | None:
 _OFF_STATES = frozenset({"done"})
 
 
-def _write_session_done(role: str, tid: str, stage: str) -> Path | None:
+def _session_done_path(role: str, tid: str, root: Path | None = None) -> Path:
+    """sessions/<role>/DONE_<tid>.md 的规范路径（root 便于沙箱测试）。"""
+    base = root or REPO_ROOT
+    return base / "orchestrator" / "v1" / "sessions" / role / f"DONE_{tid}.md"
+
+
+def _write_session_done(role: str, tid: str, stage: str,
+                        root: Path | None = None) -> Path | None:
     """写 orchestrator/v1/sessions/<role>/DONE_<tid>.md（front-matter stage/status=done）。"""
     if not role:
         return None
-    d = REPO_ROOT / "orchestrator" / "v1" / "sessions" / role
+    p = _session_done_path(role, tid, root)
+    d = p.parent
     try:
         d.mkdir(parents=True, exist_ok=True)
         fm = {"task_id": tid, "role": role, "stage": stage, "status": "done",
               "created_at": now_iso(), "done_at": now_iso()}
-        write_ticket(d / f"DONE_{tid}.md", fm,
+        write_ticket(p,
+                     fm,
                      f"# DONE · {tid} · 盖章接缝（DS-DEV-361 T2）\n\n> stage={stage} status=done\n")
-        return d / f"DONE_{tid}.md"
+        return p
     except OSError:
         return None
 
