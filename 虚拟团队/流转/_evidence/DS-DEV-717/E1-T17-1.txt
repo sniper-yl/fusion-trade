@@ -1,0 +1,14 @@
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/orchestrator/v1/../../.venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/orchestrator/v1/../../.venv
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/super/workbuddy/fusion-trade/orchestrator/v1/../../.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/super/workbuddy/fusion-trade
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 2 items
+
+tests/test_dev717_repo_root_done.py::TestMonitorRepoRootPassThrough::test_accepted_writes_target_not_main PASSED [ 50%]
+tests/test_dev717_repo_root_done.py::TestMonitorRepoRootPassThrough::test_existing_target_done_not_overwritten PASSED [100%]
+
+============================== 2 passed in 0.10s ===============================

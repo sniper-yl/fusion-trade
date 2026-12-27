@@ -1,0 +1,64 @@
+BASELINE_DIR = /tmp/dev717_base_jskwe3cz
+HEAD = f2e68bb03ba31dd26d2d5aaca1dde46b088788c9
+rc = 1
+FFF.                                                                     [100%]
+=================================== FAILURES ===================================
+_____ TestMonitorRepoRootPassThrough.test_accepted_writes_target_not_main ______
+
+self = <test_dev717_repo_root_done.TestMonitorRepoRootPassThrough testMethod=test_accepted_writes_target_not_main>
+
+    def test_accepted_writes_target_not_main(self):
+        tid = "DS-DEV-997"
+        _write_done(self.q.outbox / f"{tid}.1", tid)
+        with mock.patch.object(qt, "check_delivery", return_value=_OK):
+            recs = self._route()
+        rec = [r for r in recs if r.get("tid") == tid][0]
+        self.assertTrue(rec.get("ok"), f"route 未通过：{rec}")
+        # 目标树落盘
+>       self.assertTrue(_done_path(self.target, "qa", tid).is_file(),
+                        "X 树 sessions DONE 未写")
+E       AssertionError: False is not true : X 树 sessions DONE 未写
+
+tests/test_dev717_repo_root_done.py:109: AssertionError
+___ TestMonitorRepoRootPassThrough.test_existing_target_done_not_overwritten ___
+
+self = <test_dev717_repo_root_done.TestMonitorRepoRootPassThrough testMethod=test_existing_target_done_not_overwritten>
+
+    def test_existing_target_done_not_overwritten(self):
+        tid = "DS-DEV-996"
+        _write_done(self.q.outbox / f"{tid}.1", tid)
+        pre = _done_path(self.target, "qa", tid)
+        pre.parent.mkdir(parents=True, exist_ok=True)
+        pre.write_text("---\ncreated_at: KEEP\n---\n# keep\n", encoding="utf-8")
+        old = pre.stat().st_mtime
+        with mock.patch.object(qt, "check_delivery", return_value=_OK):
+            self._route()
+        self.assertEqual(pre.read_text(encoding="utf-8"),
+                         "---\ncreated_at: KEEP\n---\n# keep\n")
+        self.assertEqual(pre.stat().st_mtime, old)
+>       self.assertFalse(_done_path(self.main, "qa", tid).exists())
+E       AssertionError: True is not false
+
+tests/test_dev717_repo_root_done.py:127: AssertionError
+___ TestSealRepoRootPassThrough.test_seal_with_repo_root_writes_target_only ____
+
+self = <test_dev717_repo_root_done.TestSealRepoRootPassThrough testMethod=test_seal_with_repo_root_writes_target_only>
+
+    def test_seal_with_repo_root_writes_target_only(self):
+        with mock.patch.object(qt, "REPO_ROOT", self.main):
+            self.assertEqual(self._seal(str(self.target)), 0)
+>       self.assertTrue(_done_path(self.target, "qa", self.tid).is_file())
+E       AssertionError: False is not true
+
+tests/test_dev717_repo_root_done.py:163: AssertionError
+----------------------------- Captured stdout call -----------------------------
+[seal] 机械体检（qa / DS-DEV-995 / 第 1 次 / stage=check）
+  ✅ mock：mocked
+[seal] 通过 → 写 /tmp/dsdev717_s_c0nnko5x/queue/outbox/DS-DEV-995.1/DONE_DS-DEV-995.md（stage=check / status=done）
+=========================== short test summary info ============================
+FAILED tests/test_dev717_repo_root_done.py::TestMonitorRepoRootPassThrough::test_accepted_writes_target_not_main
+FAILED tests/test_dev717_repo_root_done.py::TestMonitorRepoRootPassThrough::test_existing_target_done_not_overwritten
+FAILED tests/test_dev717_repo_root_done.py::TestSealRepoRootPassThrough::test_seal_with_repo_root_writes_target_only
+3 failed, 1 passed in 0.16s
+
+
