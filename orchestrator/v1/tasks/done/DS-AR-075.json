@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-AR-075",
+  "index_row": 691,
+  "role": "AR",
+  "line": "DS",
+  "title": "任务单自动流转架构裁定（F2 通道/F4 claims/F3 dispatch/F7 结构门/F8 单层判定/异常分级/熔断/告警SLA/幂等时钟）",
+  "state": "done",
+  "created_at": "2026-12-22T17:06:58Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-22T17:06:58Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-22T17:09:22Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-23T01:42:51Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-27T14:30:05Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1797959362.2190456
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-DEV-715",
+  "index_row": 718,
+  "role": "DEV",
+  "line": "DS",
+  "title": "T16 route 感知幂等收口",
+  "state": "pm-review",
+  "created_at": "2026-12-26T16:33:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-26T16:33:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-26T16:33:03Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-27T04:27:08Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-27T04:27:12Z",
+      "who": "pm",
+      "reason": "粗评 PASS_WITH_CAVEAT（PM-1650）；闸门假 FAIL 已 PM 自做加固 + 4/4 单测；放行 R11",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-27T04:27:08Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798302783.7292411
+  },
+  "pm_step": "review"
+}
