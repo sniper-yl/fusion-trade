@@ -1,0 +1,10 @@
+E1 · 归集前工作区快照（2026-12-27 22:23 实测）
+命令：git status --porcelain=v1 -z --untracked-files=all | 分类统计
+总条数：466
+状态分布：?? 256 / M 172 / D 38
+doc_maintenance_check 分类：A 181 / B 0 / C 190 / U 158
+按线分组（自行脚本分类）：
+  虚拟团队/流转 变更 136 件 → DS-* 109（含索引 1、删除 1）/ SL-* 19 / 无单号 8
+  orchestrator 变更 369 件 → DS-* 344（?? 164 / D 37 / M 143）/ SL-* 18 / 无单号 7
+  scripts 10 / 根与其它 88
+说明：A=未跟踪审计件缺失；U=policy 未覆盖；C=已跟踪 churn。

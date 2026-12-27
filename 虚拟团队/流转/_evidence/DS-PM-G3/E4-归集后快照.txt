@@ -1,0 +1,4 @@
+E4 · 归集后快照
+doc_maintenance_check 第 4 项：A 27 / B 0 / C 14 / U 29；git status 总条数 70
+doc_maintenance_check 第 1 项：重建完成 2814 个文件 -> 虚拟团队/流转/00-流转索引.md
+命令：python3 scripts/doc_maintenance_check.py（只读）

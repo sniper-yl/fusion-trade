@@ -1,0 +1,62 @@
+E5 · 剩余未归集清单与理由（逐件）
+
+[A] 27 件
+  orchestrator/v1/sessions/de/PENDING_SL-DE-145.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/sessions/dev/DONE_SL-DEV-063.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/sessions/qa/DONE_SL-QA-147.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/sessions/qa/PENDING_SL-AR-041.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/state/hold/SL-AR-041.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/state/hold/SL-DE-145.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/state/hold/_resolved/SL-AR-041_resolved_latest.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/state/hold/_resolved/SL-DE-141_resolved_latest.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/state/hold/_resolved/SL-DE-145_resolved_latest.md  ← SL-* 守门人线，不代提交
+  orchestrator/v1/tasks/check/SL-DE-145.json  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/patch-SL-DEV-060-PEAD预告子组与两融2020+中性化候选因子构造与IS六门诊断-开发.patch  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/交付-SL-DE-145-龙虎榜席位历史回补执行-数据工程.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/复核报告-DS-TEST-5-zcode_oneshot字面binary真spawn事故修复-测试质量.md  ← 索引无行 DS-TEST-5，待补
+  虚拟团队/流转/复核报告-SL-QA-144-事件轴P0七构造IS六门诊断-测试质量-R2-回执.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/复核报告-SL-QA-144-事件轴P0七构造IS六门诊断-测试质量.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/复核报告-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-测试质量-R2-回执.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/复核报告-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-测试质量-R2.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/复核报告-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-测试质量-R2.md.rejected  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/复核报告-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-测试质量.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/复核报告-SL-QA-147-龙虎榜席位历史回补口径裁定-测试质量.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/派单-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-架构.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/派单-SL-AR-041-龙虎榜席位历史回补口径裁定-架构.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/派单-SL-DE-145-龙虎榜席位历史回补执行-数据工程.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/派单-SL-QA-145-路线A_PIT候选审计与路线B_业界信号检索预注册规格-R11-测试质量.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/派单-SL-QA-147-独立复核-SL-AR-041-龙虎榜席位历史回补口径裁定-测试质量.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/粗评-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-守门人-R2.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/粗评-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-守门人.md  ← SL-* 守门人线，不代提交
+
+[U] 30 件
+  .workbuddy/STARTUP_INSTRUCTIONS.md  ← 非本单域（Muse 在途/配置/残迹）
+  .zcode/config.json  ← 非本单域（Muse 在途/配置/残迹）
+  HANDOFF.md  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/commit_release.py  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/dispatch_template.md  ← 非本单域（Muse 在途/配置/残迹）
+  虚拟团队/纲领/03-开发规范.md  ← 非本单域（Muse 在途/配置/残迹）
+  虚拟团队/纲领/05-公共条款.md  ← 非本单域（Muse 在途/配置/残迹）
+  .zcode/plans/plan-sess_1c8ba82d-c336-4499-9406-a7dd1dbc81bb.md  ← 非本单域（Muse 在途/配置/残迹）
+  D:/文档/WorkBuddy/FusionTrader/data/fusiontrader.db  ← 非本单域（Muse 在途/配置/残迹）
+  D:/文档/WorkBuddy/FusionTrader/data/store_sys_realtime.db  ← 非本单域（Muse 在途/配置/残迹）
+  orchestrator/v1/state/heartbeat.json  ← 本线运行态，待下一批
+  orchestrator/v1/state/levels.json  ← 本线运行态，待下一批
+  orchestrator/v1/tasks/test/SL-AR-041.json  ← SL-* 守门人线，不代提交
+  orchestrator/v1/tests/test_dev721_seal_fail_note.py  ← 本线运行态，待下一批
+  patch-DS-DEV-713-自流转机制三处缺陷修复-开发.patch  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/hooks/pre-commit  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/hooks/pre-push  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/safe_commit.sh  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/slde143_build_pit_universe.py  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/sldev064_a4_gap_compliant.py  ← 非本单域（Muse 在途/配置/残迹）
+  scripts/sldev064_event_axis_p0_is.py  ← 非本单域（Muse 在途/配置/残迹）
+  虚拟团队/流转/_evidence/DS-PM-G3/E1-归集前快照.txt  ← 本线运行态，待下一批
+  虚拟团队/流转/_evidence/DS-PM-G3/E2-逐件判定.txt  ← 本线运行态，待下一批
+  虚拟团队/流转/_evidence/DS-PM-G3/E3-提交清单.txt  ← 本线运行态，待下一批
+  虚拟团队/流转/_evidence/DS-PM-G3/E4-归集后快照.txt  ← 本线运行态，待下一批
+  虚拟团队/流转/_evidence/DS-PM-G3/E5-剩余清单.txt  ← 本线运行态，待下一批
+  虚拟团队/流转/事故记录-DS-TEST-5-单测误spawn真会话事故-复发态与遗留地雷-测试质量.md  ← 索引无行 DS-TEST-5，待补
+  虚拟团队/流转/证据-SL-DE-145-同名多码异常清单.md  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/证据-SL-DE-145-验收自检.json  ← SL-* 守门人线，不代提交
+  虚拟团队/流转/退件日志-SL-DE-145-K1假阳性-数据工程.md  ← SL-* 守门人线，不代提交
