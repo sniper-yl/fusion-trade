@@ -1,0 +1,188 @@
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py
+index 2a7bba0..125ea6b 100644
+--- a/scripts/queue_monitor.py
++++ b/scripts/queue_monitor.py
+@@ -30,6 +30,7 @@ from __future__ import annotations
+ import argparse
+ import json
+ import os
++import re
+ import subprocess
+ import sys
+ from datetime import datetime, timedelta
+@@ -394,6 +395,7 @@ def probe_claimant(claimant: str | None) -> bool | None:
+         return None   # 有 pid 但读不到 cmdline → 不可判，保留租约
+     return b"zcode" in raw.lower()
+ 
++
+ def _attempt_sealed(q: qt.Queue, tid: str | None, attempt: object) -> bool:
+     """该 attempt 是否已盖章：`outbox/<tid>.<attempt>/DONE_<tid>.md` 存在。
+ 
+@@ -557,6 +559,18 @@ def _summary_fields(outbox_dir: Path, tid: str, role: str, attempt: int) -> dict
+     }
+ 
+ 
++def _routed_attempt(summary: Path) -> int | None:
++    """读 pm_inbox 摘要里已路由的 attempt；文件不存在或读不到 → None（视为未路由）。
++
++    摘要格式见 `_summary_fields`：`- stage：<stage>（attempt=<n>）`。
++    """
++    if not summary.is_file():
++        return None
++    m = re.search(r"attempt\s*=\s*(\d+)",
++                  summary.read_text(encoding="utf-8", errors="replace"))
++    return int(m.group(1)) if m else None
++
++
+ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+                 dry_run: bool) -> list[dict]:
+     out = []
+@@ -571,8 +585,11 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+         done = d / f"DONE_{tid}.md"
+         if not done.exists():
+             continue  # 最新 attempt 尚未盖章 → 角色仍在做，跳过（不回退旧 attempt）
+-        # 幂等：已验收或已退件 → 跳过
+-        if (q.pm_inbox / f"{tid}.md").exists():
++        # 幂等（attempt 感知，DS-DEV-713 T16）：同一 attempt 已路由 → 跳过；
++        # **更新的 attempt 必须重新路由**——旧口径只按 tid 判 pm_inbox 存在，返工
++        # attempt 被整单跳过：摘要永久停在旧 attempt，claimed 槽也不释放。
++        prev_att = _routed_attempt(q.pm_inbox / f"{tid}.md")
++        if prev_att is not None and prev_att >= attempt:
+             continue
+         if (q.bad / f"{tid}.{attempt}.md").exists():
+             continue
+diff --git a/orchestrator/v1/tests/test_dev715_t16_route_idempotency.py b/orchestrator/v1/tests/test_dev715_t16_route_idempotency.py
+new file mode 100644
+index 0000000..d60da3c
+--- /dev/null
++++ b/orchestrator/v1/tests/test_dev715_t16_route_idempotency.py
+@@ -0,0 +1,129 @@
++#!/usr/bin/env python3
++"""orchestrator/v1/tests/test_dev715_t16_route_idempotency.py —— DS-DEV-715 T16 attempt 感知幂等
++
++覆盖派单 §二 T16-2/T16-3：
++  T16-2 沙箱两轮：①同一 attempt 已路由 → 再跑 route_round 跳过；
++                   ②attempt 递增（返工）→ 重新路由并生成新摘要。
++  T16-3 既有行为回归：路由成功后摘要字段 + claimed 槽释放不回归。
++
++被测改动点（scripts/queue_monitor.py T16 段）：
++  - `_routed_attempt(summary)` 解析 pm_inbox 摘要里的 attempt 值；
++  - `route_round()` 幂等判断由「tid 存在即跳过」改为「attempt 感知」。
++
++`qt.check_delivery` 为 713/714 已验证组件、非本单改动点，沙箱内 mock 为全 ok，
++使 route_round 全链路（幂等判断 → 摘要写入 → claimed 释放）真实执行。
++
++全部用临时沙箱（tempfile），真实 tasks/、虚拟团队/流转/、data/ 零写入。
++运行：cd orchestrator/v1 && python3 -m pytest tests/test_dev715_t16_route_idempotency.py -v
++"""
++from __future__ import annotations
++import shutil
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++_V1 = Path(__file__).resolve().parents[1]
++_REPO = _V1.parent.parent
++
++sys.path.insert(0, str(_REPO / "scripts"))
++import queue_ticket as qt  # noqa: E402
++import queue_monitor  # noqa: E402
++
++
++def _write_done(outbox_dir: Path, tid: str, attempt: int, stage: str = "check") -> None:
++    outbox_dir.mkdir(parents=True, exist_ok=True)
++    (outbox_dir / f"DONE_{tid}.md").write_text(
++        f"---\ntask_id: {tid}\ntid: {tid}\nrole: dev\nstage: {stage}\n"
++        f"attempt: {attempt}\nstatus: done\n---\n# DONE · {tid}\n",
++        encoding="utf-8",
++    )
++    # 交付主文件：首行前缀 + 结论行（_summary_fields 读取用）
++    (outbox_dir / f"交付-{tid}-测试.md").write_text(
++        f"# 交付：{tid} · 测试\n\n结论：交付完成\n", encoding="utf-8"
++    )
++    (outbox_dir / f"patch-{tid}-测试.patch").write_text(
++        "diff --git a/x b/x\n--- a/x\n+++ b/x\n", encoding="utf-8"
++    )
++
++
++def _make_queue(tmp: Path) -> qt.Queue:
++    q = qt.Queue(tmp)
++    q.outbox.mkdir(parents=True, exist_ok=True)
++    q.pm_inbox.mkdir(parents=True, exist_ok=True)
++    q.bad.mkdir(parents=True, exist_ok=True)
++    q.claimed.mkdir(parents=True, exist_ok=True)
++    return q
++
++
++_OK = [{"item": "mock", "ok": True, "detail": "mocked"}]
++
++
++class T16AttemptAwareRouting(unittest.TestCase):
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp(prefix="dsdev715_t16_"))
++        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
++        self.q = _make_queue(self.tmp)
++
++    def _route(self):
++        with mock.patch.object(qt, "check_delivery", return_value=_OK):
++            return queue_monitor.route_round(self.q, self.tmp, None, False)
++
++    def test_routed_attempt_parses_attempt_value(self):
++        # 摘要存在且含 attempt=n → 返回 n
++        s = self.tmp / "DS-DEV-990.md"
++        s.write_text("- stage：check（attempt=3）\n", encoding="utf-8")
++        self.assertEqual(queue_monitor._routed_attempt(s), 3)
++
++    def test_routed_attempt_missing_file_returns_none(self):
++        self.assertIsNone(queue_monitor._routed_attempt(self.tmp / "nope.md"))
++
++    def test_routed_attempt_no_attempt_field_returns_none(self):
++        s = self.tmp / "DS-DEV-990.md"
++        s.write_text("- stage：check\n", encoding="utf-8")
++        self.assertIsNone(queue_monitor._routed_attempt(s))
++
++    def test_same_attempt_already_routed_skips(self):
++        """T16-2 轮①：attempt=1 已路由 → 再跑 route_round 跳过，摘要不变。"""
++        _write_done(self.q.outbox / "DS-DEV-990.1", "DS-DEV-990", 1)
++        summary = self.q.pm_inbox / "DS-DEV-990.md"
++        summary.write_text("- stage：check（attempt=1）\n旧摘要\n", encoding="utf-8")
++        before = summary.read_text(encoding="utf-8")
++
++        out = self._route()
++
++        self.assertEqual([o for o in out if o["tid"] == "DS-DEV-990"], [])
++        self.assertEqual(summary.read_text(encoding="utf-8"), before)
++
++    def test_newer_attempt_reroutes_and_rewrites_summary(self):
++        """T16-2 轮②：attempt=2（返工）→ 重新路由，生成含 attempt=2 的新摘要。"""
++        _write_done(self.q.outbox / "DS-DEV-990.2", "DS-DEV-990", 2)
++        summary = self.q.pm_inbox / "DS-DEV-990.md"
++        summary.write_text("- stage：check（attempt=1）\n旧摘要\n", encoding="utf-8")
++
++        out = self._route()
++
++        hits = [o for o in out if o["tid"] == "DS-DEV-990"]
++        self.assertEqual(len(hits), 1)
++        self.assertTrue(hits[0]["ok"])
++        self.assertIn("summary", hits[0])
++        text = summary.read_text(encoding="utf-8")
++        self.assertIn("attempt=2", text)
++        self.assertNotIn("旧摘要", text)
++
++    def test_routing_releases_claimed_slot(self):
++        """T16-3 回归：路由成功后 claimed 槽被释放。"""
++        _write_done(self.q.outbox / "DS-DEV-990.1", "DS-DEV-990", 1)
++        claim = self.q.claimed_role("dev") / "DS-DEV-990.1.md"
++        claim.parent.mkdir(parents=True, exist_ok=True)
++        claim.write_text("---\ntid: DS-DEV-990\nattempt: 1\n---\nclaimant=pid-1\n",
++                         encoding="utf-8")
++
++        self._route()
++
++        self.assertFalse(claim.exists())
++
++
++if __name__ == "__main__":
++    unittest.main()

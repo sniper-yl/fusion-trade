@@ -467,3 +467,45 @@
 
 ### 17.4 约束
 同上：禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。
+
+## §18 · 2026-12-27 00:35 · 714 结案入库 + 715（T16）已派单
+
+### 18.1 已完成并入库（勿重做）
+- **commit `ad1e2c2`**（16 文件）：DS-DEV-714（#716）结案 + DS-QA-351（#717）结案。含 714 patch 解出（`scripts/queue_monitor.py` D-5 3 hunk +29 −0、新文件 `scripts/queue_sandbox_t714.py` +276）、流转 6 件、台账/索引/卡片/HANDOFF。
+- **R11 = DS-QA-351（#717）PASS_WITH_CAVEAT 13/13**：报告 8,608 B / `aca540f56982fb6740cf44d682f0331f`；回执 00:24:01 seal / accepted。
+- **粗评 PM-1644 / 结案评审 PM-1647**：C8 双树 621/621（diff 空）、clean-HEAD apply rc=0、仅 D-5、证据 MD5 5/5。
+- **CAVEAT**：C-1 行数自述 +24 vs numstat +29（留档）；C-2 dev 沙箱 5 failed vs 亲跑 621/0（失败集同构）；C-3 T16 未归属 → #718；C-4 两次拒收非 D-5 问题；**C-5 QA-351 矩阵 E1/E3/E4/E5 占位（`(见下)`/`(probe log)`/`T02:xx`）+ `/tmp/qa351` 已清 → 门禁缺口登记**（`check_delivery` 只查列名不查值；`sign_gate._placeholder_fails` 不识别这类占位）。
+- **T16 分离验证**：提交后 HEAD `queue_monitor.py` 内 `_routed_attempt` = 0；工作区仍含 T16（`+19 −2`）。
+
+### 18.2 在跑
+- **DS-DEV-715（#718）T16 归属收口**：已派单（PM-1649），票 `inbox/DS-DEV-715.1.md` 由 advance 自动出票，等值班员投 dev；基线 `ad1e2c2`；T16-1..T16-5；**交付补测 或 回退 二选一**。
+
+### 18.3 下一步
+1. 盯 715：claim → seal → 粗评 → R11 → 结案 → 提交（T16 增量 + 派单件）。
+2. C-5 门禁缺口（可选改进）：`check_delivery` 矩阵值校验 / `_placeholder_fails` 扩占位模式（`(见下)`/`(probe log)`/`T02:xx`）。
+3. 之后评估 SL 线接入。
+
+### 18.4 约束
+禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。
+
+## §19 · 2026-12-27 12:30 · 715 交付 + 粗评 + R11 派出；三个机制缺口登记
+
+### 19.1 已完成（勿重做）
+- **DS-DEV-715（#718）attempt 1**：00:33:03 auto_issue → 00:34:43 claim → 00:42:04 accepted（**全自动，0 人工贴提示词**）。交付 6,927B/`63349363…`、patch 8,071B/`4c2f3c1f…`（`queue_monitor.py +19 −2` + 新测试 `+129`）、证据 E1–E5 MD5 5/5。
+- **PM-1650 粗评 PASS_WITH_CAVEAT**：干净树 apply rc=0；仅 T16 增量；**C8 双树 621 / 627（+6 新测），diff 空**；`sign accept/review` 已签。
+- **PM-1650 PM 自做加固（未入库，随 715 批提交）**：`scripts/queue_ticket.py::_check_matrix` 改为逐 occurrence 探测合规七列表头（正文提及「Evidence Matrix」不再假 FAIL）+ 新测试 `orchestrator/v1/tests/test_dev715_matrix_gate.py`（4/4 OK）。
+- **卡片接缝恢复**：dev 未走 `seal` 写 `sessions/dev/DONE_`（仅 outbox DONE），monitor accepted 但卡停 `check/await_done`；PM 按既有 `_write_session_done` 补接缝 + 复制交付件/patch 到流转 → `advance` 过 → `pm-review`。
+- **索引**：#718 待复核；**#719 = DS-QA-352（已派发）**。台账补 PM-1650/1651。
+
+### 19.2 在跑
+- **DS-QA-352（#719）**：12:2x 自动出票 `inbox/DS-QA-352.1.md`，等 QA 领取；C1–C9；矩阵 size/MD5 须实值禁占位。
+
+### 19.3 三个新登记的机制缺口（稳定性评估）
+1. **受理后交付件可漂移**：715 `accepted` 00:42:04 < 交付 mtime 00:43:20（714 亦有 8,034→8,679）；受理证据 ≠ 结案证据。建议受理时冻结/比对哈希。
+2. **队列 accepted ≠ 骨架卡推进**：`seal` 写 `sessions/<role>/DONE_` 的接缝可被绕过（dev 直接写 outbox DONE 也能被 monitor accepted），卡停在 check/await_done。建议 monitor accept 时强制补接缝或校验。
+3. **矩阵单元格值无机检**（QA-351 C-5 + 715 C-3）：`(见下)`/`T02:xx` 类占位放行。矩阵**列名/行**机检已加固。
+
+### 19.4 下一步
+1. 等 QA-352 报告 → 抽样亲核 → 结案 #718/#719 → 提交（T16 增量 + PM 自做矩阵闸门加固 + 文档/台账/索引/卡片）。
+2. 然后集中补 19.3 三个缺口，再做连续 10 单零人工干预验收，达标后交守门人评估 SL 接入。
+3. 约束不变：禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。

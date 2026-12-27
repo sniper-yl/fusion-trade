@@ -385,30 +385,26 @@ def _count_patch_lines(patch: Path) -> tuple[int, int]:
 
 
 def _check_matrix(text: str) -> tuple[bool, str]:
-    """Evidence Matrix 七列表头在位 + E1..E5 行在位。"""
+    """Evidence Matrix 七列表头在位 + E1..E5 行在位。
+
+    PM-1644 加固：正文/三必答里出现「Evidence Matrix」字样不应误判 ——
+    逐个出现位置探测，取其后 8 行内出现合规七列表头者；全无才判失败。"""
     lines = text.split("\n")
-    start = None
+    header_idx = None
     for i, ln in enumerate(lines):
         if "Evidence Matrix" in ln:
-            start = i
-            break
-    if start is None:
-        return False, "无 '## Evidence Matrix' 段"
-    # 找紧随其后的表头 + 分隔行
-    header_idx = None
-    for j in range(start, min(start + 8, len(lines))):
-        if lines[j].strip().startswith("|"):
-            header_idx = j
-            break
+            for j in range(i, min(i + 8, len(lines))):
+                if lines[j].strip().startswith("|"):
+                    cols = [c.strip() for c in lines[j].strip().strip("|").split("|")]
+                    if len(cols) == 7 and all(h in cols for h in MATRIX_HEADER):
+                        header_idx = j
+                    break
+            if header_idx is not None:
+                break
     if header_idx is None:
-        return False, "Evidence Matrix 后无表格"
-    cols = [c.strip() for c in lines[header_idx].strip().strip("|").split("|")]
-    if len(cols) != 7:
-        return False, f"表头列数={len(cols)}（需 7）"
-    missing = [h for h in MATRIX_HEADER if h not in cols]
-    if missing:
-        return False, f"表头缺列：{missing}"
-    # E1..E5 行（行首形如 `| E1 |`）
+        if not any("Evidence Matrix" in ln for ln in lines):
+            return False, "无 '## Evidence Matrix' 段"
+        return False, "Evidence Matrix 后无合规七列表头"
     body = "\n".join(lines[header_idx:])
     miss_rows = [f"E{k}" for k in range(1, 6)
                  if not re.search(rf"^\|\s*E{k}\s*\|", body, re.M)]

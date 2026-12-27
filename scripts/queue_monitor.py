@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -394,6 +395,7 @@ def probe_claimant(claimant: str | None) -> bool | None:
         return None   # 有 pid 但读不到 cmdline → 不可判，保留租约
     return b"zcode" in raw.lower()
 
+
 def _attempt_sealed(q: qt.Queue, tid: str | None, attempt: object) -> bool:
     """该 attempt 是否已盖章：`outbox/<tid>.<attempt>/DONE_<tid>.md` 存在。
 
@@ -557,6 +559,18 @@ def _summary_fields(outbox_dir: Path, tid: str, role: str, attempt: int) -> dict
     }
 
 
+def _routed_attempt(summary: Path) -> int | None:
+    """读 pm_inbox 摘要里已路由的 attempt；文件不存在或读不到 → None（视为未路由）。
+
+    摘要格式见 `_summary_fields`：`- stage：<stage>（attempt=<n>）`。
+    """
+    if not summary.is_file():
+        return None
+    m = re.search(r"attempt\s*=\s*(\d+)",
+                  summary.read_text(encoding="utf-8", errors="replace"))
+    return int(m.group(1)) if m else None
+
+
 def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
                 dry_run: bool) -> list[dict]:
     out = []
@@ -571,8 +585,11 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
         done = d / f"DONE_{tid}.md"
         if not done.exists():
             continue  # 最新 attempt 尚未盖章 → 角色仍在做，跳过（不回退旧 attempt）
-        # 幂等：已验收或已退件 → 跳过
-        if (q.pm_inbox / f"{tid}.md").exists():
+        # 幂等（attempt 感知，DS-DEV-713 T16）：同一 attempt 已路由 → 跳过；
+        # **更新的 attempt 必须重新路由**——旧口径只按 tid 判 pm_inbox 存在，返工
+        # attempt 被整单跳过：摘要永久停在旧 attempt，claimed 槽也不释放。
+        prev_att = _routed_attempt(q.pm_inbox / f"{tid}.md")
+        if prev_att is not None and prev_att >= attempt:
             continue
         if (q.bad / f"{tid}.{attempt}.md").exists():
             continue

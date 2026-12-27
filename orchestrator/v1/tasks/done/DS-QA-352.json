@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-QA-352",
+  "index_row": 719,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-715 T16",
+  "state": "done",
+  "created_at": "2026-12-27T04:28:09Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-27T04:28:09Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-27T04:28:10Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-27T05:58:33Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-27T05:58:33Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798345690.9390647
+  }
+}
