@@ -1,0 +1,18 @@
+$ env -u FT_ZCODE_MODE ../../.venv/bin/python -m pytest tests/test_dev718_manifest_roles.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/super/workbuddy/fusion-trade/orchestrator/v1/../../.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/super/workbuddy/fusion-trade
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/test_dev718_manifest_roles.py::test_four_roles_manifest PASSED     [ 14%]
+tests/test_dev718_manifest_roles.py::test_unknown_role_empty_manifest PASSED [ 28%]
+tests/test_dev718_manifest_roles.py::test_check_delivery_rejects_empty_manifest PASSED [ 42%]
+tests/test_dev718_manifest_roles.py::test_manifest_excludes_irrelevant_files PASSED [ 57%]
+tests/test_dev718_manifest_roles.py::test_real_outbox_matches_reference PASSED [ 71%]
+tests/test_dev718_manifest_roles.py::test_real_dev_sample_has_patch PASSED [ 85%]
+tests/test_dev718_manifest_roles.py::test_real_qa_sample_included PASSED [100%]
+
+============================== 7 passed in 0.16s ===============================

@@ -1,0 +1,8 @@
+$ ls -1 虚拟团队/流转/_queue/outbox/DS-DEV-718.1/
+交付-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.md
+DONE_DS-DEV-718.md
+patch-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.patch
+$ stat -c '%n size=%s' 虚拟团队/流转/_queue/outbox/DS-DEV-718.1/patch-DS-DEV-718-*.patch
+虚拟团队/流转/_queue/outbox/DS-DEV-718.1/patch-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.patch size=12617
+$ test -s 虚拟团队/流转/_queue/outbox/DS-DEV-718.1/交付-DS-DEV-718-*.md && echo '交付件存在且非空'
+交付件存在且非空

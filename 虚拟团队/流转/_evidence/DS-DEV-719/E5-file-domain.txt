@@ -1,0 +1,12 @@
+=== 文件域白名单核对（两新建文件） ===
+?? orchestrator/v1/tests/test_dev719_ledger_nul_clean.py
+?? scripts/ledger_nul_clean.py
+=== 台账本体校验（未改动） ===
+29db8f92da05f8962bcded0d292f5a37f97d37b8a5fcbc649ffbec1da978cfbe  虚拟团队/05-台账.md
+=== 产物 stat ===
+scripts/ledger_nul_clean.py mtime=1798371480 size=8440
+orchestrator/v1/tests/test_dev719_ledger_nul_clean.py mtime=1798371541 size=5748
+虚拟团队/流转/_queue/outbox/DS-DEV-719.1/patch-DS-DEV-719-台账NUL清洗脚本-开发.patch mtime=1798371884 size=14979
+eff7ad75797e304b6672c2a80b7e3bef  scripts/ledger_nul_clean.py
+27ddc24b325d20e0d36fd7260a8edd28  orchestrator/v1/tests/test_dev719_ledger_nul_clean.py
+b983b22994b602b9794490197b3c784e  虚拟团队/流转/_queue/outbox/DS-DEV-719.1/patch-DS-DEV-719-台账NUL清洗脚本-开发.patch

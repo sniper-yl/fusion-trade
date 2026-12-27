@@ -1,0 +1,8 @@
+$ pytest /tmp/qa355/fresh/orchestrator/v1/tests/test_dev718_manifest_roles.py -q -rs   # clean 树：无 虚拟团队/流转/_queue/outbox
+ls: 无法访问 '/tmp/qa355/fresh/虚拟团队/流转/_queue/outbox': 没有那个文件或目录
+....sss                                                                  [100%]
+=========================== short test summary info ============================
+SKIPPED [1] ../../../../tmp/qa355/fresh/orchestrator/v1/tests/test_dev718_manifest_roles.py:184: 真实 outbox 不存在或为空（clean worktree 无 _queue）
+SKIPPED [1] ../../../../tmp/qa355/fresh/orchestrator/v1/tests/test_dev718_manifest_roles.py:200: DS-DEV-717.1 不存在（真实样本缺失）
+SKIPPED [1] ../../../../tmp/qa355/fresh/orchestrator/v1/tests/test_dev718_manifest_roles.py:212: DS-QA-353.1 不存在（真实样本缺失）
+4 passed, 3 skipped in 0.06s

@@ -1,0 +1,5 @@
+# C2 patch 可应用性 @0990313（干净 detached worktree /tmp/qa346-wt-133578）
+099031379a98e4678d9bceb30e460d1a7b63593e
+git apply --check rc=0; git apply rc=0
+解出物 4 文件 vs data/dev362-wt / dev362-verify：逐字节同（cmp 全通过）
+git diff --stat @dev362-wt 相对基线：4 文件 825+/62-

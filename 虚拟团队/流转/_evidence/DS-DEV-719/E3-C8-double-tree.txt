@@ -1,0 +1,6 @@
+=== baseline HEAD ===
+658 passed, 91 subtests passed in 80.35s (0:01:20)
+=== worktree (HEAD + DS-DEV-719 两文件) ===
+672 passed, 91 subtests passed in 78.89s (0:01:18)
+=== ^FAILED|^ERROR diff ===
+EMPTY_DIFF_OK

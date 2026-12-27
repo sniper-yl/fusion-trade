@@ -1,0 +1,9 @@
+$ stat -c "%s %n" + md5sum 四项
+6620 虚拟团队/流转/_queue/outbox/DS-DEV-718.1/交付-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.md
+16b0424ab157b47e020e809023af84f8  虚拟团队/流转/_queue/outbox/DS-DEV-718.1/交付-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.md
+12617 虚拟团队/流转/_queue/outbox/DS-DEV-718.1/patch-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.patch
+b695c0a412ce532e5fbd8f0b01c8d69b  虚拟团队/流转/_queue/outbox/DS-DEV-718.1/patch-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.patch
+574 虚拟团队/流转/_queue/outbox/DS-DEV-718.2-r7/patch-DS-DEV-718-R7-C7自足化-真patch.patch
+6a9fb9d4c7367403b92a09b48b26b8fa  虚拟团队/流转/_queue/outbox/DS-DEV-718.2-r7/patch-DS-DEV-718-R7-C7自足化-真patch.patch
+251 虚拟团队/流转/_queue/outbox/DS-DEV-718.1/DONE_DS-DEV-718.md
+e9676c8c161e1253754a83867e9554ff  虚拟团队/流转/_queue/outbox/DS-DEV-718.1/DONE_DS-DEV-718.md

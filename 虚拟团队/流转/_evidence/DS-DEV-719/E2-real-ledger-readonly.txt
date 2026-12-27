@@ -1,0 +1,14 @@
+rc=0
+sha256_before=29db8f92da05f8962bcded0d292f5a37f97d37b8a5fcbc649ffbec1da978cfbe
+sha256_after=29db8f92da05f8962bcded0d292f5a37f97d37b8a5fcbc649ffbec1da978cfbe
+sha_unchanged=YES
+[ledger_nul_clean] mode=只读(scan) target=/home/super/workbuddy/fusion-trade/虚拟团队/05-台账.md
+NUL 字节数: 2529
+所在行号区间: 84874
+每处前 40 字节上下文（NUL 转义为 \x00）:
+  L84874 offset=7963481 ctx=DS-DEV-356 任务单自动流转实现*\n\x00
+  L84874 offset=7963482 ctx=S-DEV-356 任务单自动流转实现*\n\x00\x00
+...
+  L84874 offset=7966009 ctx=\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00
+建议动作: 由 PM 人闸执行 `python3 scripts/ledger_nul_clean.py --apply --backup <路径>`（或 --backup-dir <目录>），备份校验通过后才清洗并后置校验；校验失败自动用备份原子回滚。
+context_lines=2529

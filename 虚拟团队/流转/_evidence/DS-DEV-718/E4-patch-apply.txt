@@ -1,0 +1,5 @@
+$ git rev-parse HEAD
+9cd2fd0b36f1edc4bc7e474fb85d6343e885625a
+$ git archive HEAD | tar -x -C /tmp/dev718-CJtT
+$ git -C /tmp/dev718-CJtT apply --check --whitespace=nowarn <patch>
+rc=0

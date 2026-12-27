@@ -1,0 +1,10 @@
+$ grep -c "^+++" P2
+1
+$ grep "^@@" P2
+@@ -180,7 +180,8 @@
+$ diff P2前(C7段 from P1 line189) vs P2后(落盘测试文件 L183-184)
+  P1(C7): +    assert dirs, f"真实 outbox 不存在或为空：{REAL_OUTBOX}"
+  P2后:
+    if not dirs:
+        pytest.skip("真实 outbox 不存在或为空（clean worktree 无 _queue）")
+$ 结论: P2 仅把 assert dirs 一行换成 if not dirs: pytest.skip 两行，无其他改动

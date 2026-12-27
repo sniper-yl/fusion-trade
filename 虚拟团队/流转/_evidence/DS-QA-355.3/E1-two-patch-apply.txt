@@ -1,0 +1,60 @@
+$ # 全新基线 /tmp/qa355/fresh = git archive f2b6aff + git init + commit base（无任何 patch）
+$ git -C /tmp/qa355/fresh log --oneline
+b3c3cc8 patched
+545a73d base
+$ git -C /tmp/qa355/fresh rev-parse HEAD   # 当前 = 已叠加 P1+P2 的树
+b3c3cc85c99286995ee4d9619e3720f57aad6a3c
+$ md5sum P1 P2
+b695c0a412ce532e5fbd8f0b01c8d69b  虚拟团队/流转/_queue/outbox/DS-DEV-718.1/patch-DS-DEV-718-接缝A收口-manifest按角色DOC_GLOB-开发.patch
+6a9fb9d4c7367403b92a09b48b26b8fa  虚拟团队/流转/_queue/outbox/DS-DEV-718.2-r7/patch-DS-DEV-718-R7-C7自足化-真patch.patch
+
+$ # ---- 在 base 树（545a73d）上顺序应用（当时实跑记录）----
+$ git apply --check P1(b695c0a4)      # base 树
+rc=0
+$ git apply P1
+apply_rc=0
+$ git add -A; git diff --cached --numstat      # P1-only 结果
+218	0	orchestrator/v1/tests/test_dev718_manifest_roles.py
+32	8	scripts/queue_ticket.py
+$ # 此时 C7 仍为基线 patch 第 189 行原样：
++    assert dirs, f"真实 outbox 不存在或为空：{REAL_OUTBOX}"
+$ git apply --check P2(6a9fb9d4)      # P1 之后
+rc=0
+$ git apply P2
+apply_rc=0
+$ git show --numstat --format= HEAD   # P1+P2 提交
+219	0	orchestrator/v1/tests/test_dev718_manifest_roles.py
+32	8	scripts/queue_ticket.py
+
+$ sed -n 180,186p (P1+P2 后 C7 片段)
+def test_real_outbox_matches_reference() -> None:
+    """每个现存 outbox 目录 × 每个角色：manifest 与独立手工 glob 完全一致。"""
+    dirs = _real_outbox_dirs()
+    if not dirs:
+        pytest.skip("真实 outbox 不存在或为空（clean worktree 无 _queue）")
+    checked = 0
+    for d in dirs:
+
+$ # ---- P2 自身改动范围 ----
+$ grep -c '^+++' P2
+1
+$ grep '^@@' P2
+@@ -180,7 +180,8 @@
+$ # P2 全文（单 hunk：删 assert dirs 一行，加 if not dirs: + pytest.skip 两行）
+$ cat P2
+--- a/orchestrator/v1/tests/test_dev718_manifest_roles.py
++++ b/orchestrator/v1/tests/test_dev718_manifest_roles.py
+@@ -180,7 +180,8 @@
+ def test_real_outbox_matches_reference() -> None:
+     """每个现存 outbox 目录 × 每个角色：manifest 与独立手工 glob 完全一致。"""
+     dirs = _real_outbox_dirs()
+-    assert dirs, f"真实 outbox 不存在或为空：{REAL_OUTBOX}"
++    if not dirs:
++        pytest.skip("真实 outbox 不存在或为空（clean worktree 无 _queue）")
+     checked = 0
+     for d in dirs:
+         tid = d.name.rsplit(".", 1)[0]
+
+$ # ---- 注：在已叠加 P1+P2 的树（/tmp/dev720r）上对 P1 做反向 --check -R 报「补丁未应用」----
+$ # 原因：P1 的 C7 上下文行仍是 assert dirs，P2 已改写；git apply 上下文语义所致，非缺陷。
+$ # 结论：两 patch 必须顺序 P1→P2 应用；顺序应用两次 rc=0，已在上方实跑记录。

@@ -1,0 +1,57 @@
+FAILED orchestrator/v1/tests/test_zcode_adapters.py::TestZcodeApp::test_e5_deliver_accepted
+FAILED orchestrator/v1/tests/test_zcode_adapters.py::TestZcodeApp::test_e6_approval_signal
+FAILED orchestrator/v1/tests/test_zcode_adapters.py::TestZcodeApp::test_e6_session_not_found_permanent
+FAILED orchestrator/v1/tests/test_zcode_adapters.py::TestZcodeApp::test_hold_after_delivery_max_is_bounded
+FAILED orchestrator/v1/tests/test_zcode_adapters.py::TestZcodeApp::test_hold_after_delivery_waits_for_idle
+FAILED scripts/dsde218/test_daily_ingest.py::test_r1_missing_null - Attribute...
+FAILED tests/test_apply_hfq_regression.py::test_apply_hfq_deterministic_across_windows
+FAILED tests/test_decision_date_ar068.py::test_D1_prod_gate1_not_overridden_by_rolling
+FAILED tests/test_ds_de041_load_guard.py::test_negative_registry_cover_null_rejects
+FAILED tests/test_ds_de041_load_guard.py::test_negative_span_short_rejects - ...
+FAILED tests/test_ds_de041_load_guard.py::test_positive_prod_profile_passes_and_logs
+FAILED tests/test_dsde139_exit_code.py::test_fail_function_preserved_and_weekend_no_fail
+FAILED tests/test_dsde139_exit_code.py::test_is_trading_day_weekend_returns_false
+FAILED tests/test_dsde139_exit_code.py::test_weekend_branch_writes_run_log_exit_zero
+FAILED tests/test_dsde141_tier_schema.py::test_source_tags_correct - Assertio...
+FAILED tests/test_dsde141_tier_schema.py::test_tier_fields_not_compared - ass...
+FAILED tests/test_dsde141_tier_schema.py::test_tier_fields_not_merged - asser...
+FAILED tests/test_ds_dev008_l2.py::TestZeroBoundary::test_no_db_write_in_realtime_modules
+FAILED tests/test_ds_dev008_l2.py::TestZeroBoundary::test_no_indicators_import_modification
+FAILED tests/test_ds_dev012_l2_mainboard.py::test_06_api_route_zero_db_write
+FAILED tests/test_factor_weight_adaptive.py::test_05b_default_disabled_selection_identical
+FAILED tests/test_factor_weight_adaptive.py::test_07b_web_route_no_sql_write
+FAILED tests/test_factor_weight_adaptive.py::test_10_load_icir_from_validation
+FAILED tests/test_factor_weight_engine.py::test_10b_does_not_touch_src_factors
+FAILED tests/test_factor_weight_engine.py::test_10_no_sql_write_in_engine - F...
+FAILED tests/test_realtime_intraday_integration.py::test_intraday_timestamp_check
+FAILED tests/test_realtime_intraday_integration.py::test_l1_l3_daily_snapshot_with_factor_json
+FAILED tests/test_realtime_intraday_integration.py::test_l2_minute_snapshot_mainboard
+FAILED tests/test_realtime_intraday_integration.py::test_l2_non_mainboard_skip
+FAILED tests/test_realtime_intraday_integration.py::test_l3_five_level_sanity_block
+FAILED tests/test_realtime_intraday_integration.py::test_prod_db_zero_write
+FAILED tests/test_s2_factors.py::test_pipeline_persists - ValueError: no data...
+FAILED tests/test_s3_selection.py::test_caveatA_compute_scores_weights_equal
+FAILED tests/test_s3_selection.py::test_caveatA_selection_run_persists_equal_weights
+FAILED tests/test_s3_selection.py::test_caveatA_weights_independent_of_validation_table
+FAILED tests/test_s3_selection.py::test_pending_label - sqlite3.OperationalEr...
+FAILED tests/test_s3_selection.py::test_scores_rank_order - sqlite3.Operation...
+FAILED tests/test_s3_selection.py::test_selection_and_signal_persist - ValueE...
+FAILED tests/test_s4_backtest.py::test_backtest_runs_persists_and_records_trades
+FAILED tests/test_s4_backtest.py::test_engine_exports_open_positions_to_snapshot
+FAILED tests/test_s4_backtest.py::test_grid_optimize_requires_slippage - asse...
+FAILED tests/test_s4_backtest.py::test_multi_strategy_compare - ValueError: n...
+FAILED tests/test_s4_backtest.py::test_s3_strategy_runs_and_persists - ValueE...
+FAILED tests/test_s4_backtest.py::test_slippage_sensitivity_curve - ValueErro...
+FAILED tests/test_slde241_adj_baseline.py::test_real_ticket_matches_db[sz.000001]
+FAILED tests/test_slde241_adj_baseline.py::test_real_ticket_matches_db[sz.000831]
+FAILED tests/test_slde241_adj_baseline.py::test_real_ticket_matches_db[sz.002129]
+FAILED tests/test_slde241_adj_baseline.py::test_real_ticket_matches_db[sz.002623]
+FAILED tests/test_sl_dev027_alpha101_academic.py::test_formula_hash_matches_registry
+FAILED tests/test_sl_dev027_alpha101_academic.py::test_no_third_party_framework[src/factors/academic_classic.py]
+FAILED tests/test_sl_dev027_alpha101_academic.py::test_no_third_party_framework[src/factors/academic_classic_registry.py]
+FAILED tests/test_sl_dev027_alpha101_academic.py::test_no_third_party_framework[src/factors/alpha101.py]
+FAILED tests/test_sl_dev027_alpha101_academic.py::test_no_third_party_framework[src/factors/alpha101_registry.py]
+FAILED tests/test_sldev054_deflated_sharpe.py::test_admission_hook_runs_readonly_with_ledger
+FAILED tests/test_sldev054_deflated_sharpe.py::test_runner_runs_with_ledger_and_produces_output
+FAILED tests/test_window_end_caliber.py::test_A8_real_calendar_prod_db - sqli...
+FAILED tests/test_window_end_caliber.py::test_C5_prod_db_window_end_filter_runs
