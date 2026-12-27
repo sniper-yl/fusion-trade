@@ -45,10 +45,14 @@ ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
 DEFAULT_COOLDOWN_S = 300  # 遗留值：--spawn-cooldown-s 已为 no-op，仅兼容旧引用
 POLL_COOLDOWN_DEFAULT = 1800  # 同角色轮询冷却下限 ≥30min（协议 v2 DS-DEV-361 T1）
 
+# 角色显示名（只用于进度板与消息首行，不进任何判定）
+ROLE_LABEL = {"dev": "开发", "qa": "测试质量", "de": "数据工程", "ar": "架构"}
+
 # §二 模板消息（不带单号；resume/send 失败时票留 inbox、不计 attempt）
 # 角色名在 poll_role 内按被唤醒角色填入（§十五 R7：模板不得留角色占位符）
+# 首行带角色标签：ZCode 左侧会话标题取 prompt 前 ~40 字，不带标签时各角色会话长得一样。
 MSG_POLL = (
-    "【待办盘】你名下可能有待领活。执行 `.venv/bin/python scripts/queue_ticket.py "
+    "【待办盘·{label}】你名下可能有待领活。执行 `.venv/bin/python scripts/queue_ticket.py "
     "claim --role {role}`，无票即返回、不干活；有票按票上指针读派单，"
     "交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` 后跑 `seal` 盖章，"
     "会话正文回报一行。没有票就什么都不做，不要向 PM 要活。"
@@ -57,7 +61,7 @@ MSG_POLL = (
 
 def msg_poll(role: str) -> str:
     """按被唤醒角色生成 §二 模板消息（AR-077 A2：不带单号；§十五 R7：不留占位符）。"""
-    return MSG_POLL.format(role=role)
+    return MSG_POLL.format(role=role, label=ROLE_LABEL.get(role, role))
 
 
 class MonitorError(RuntimeError):
@@ -670,6 +674,191 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
 # --------------------------------------------------------------------------- #
 # 一轮
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# 进度板（给人看：IDE 左侧文件树里打开 `_queue/STATUS.md` 即见在办全景）
+# --------------------------------------------------------------------------- #
+BOARD_NAME = "STATUS.md"
+BOARD_EVENTS = 12
+
+
+def _age_str(start_iso: str | None, now: datetime) -> str:
+    t0 = qt.parse_iso(start_iso) if start_iso else None
+    if t0 is None:
+        return "—"
+    mins = max(0, int((now - t0).total_seconds() // 60))
+    return f"{mins} 分钟" if mins < 60 else f"{mins // 60}h{mins % 60:02d}m"
+
+
+def _short(ptr, n: int = 46) -> str:
+    s = str(ptr or "—")
+    base = Path(s).name if ("/" in s or "\\" in s) else s
+    return base if len(base) <= n else base[: n - 1] + "…"
+
+
+def _board_events(q: qt.Queue, limit: int = BOARD_EVENTS) -> list[str]:
+    """最近事件（_log/<date>.jsonl 尾部，只读）。"""
+    files = sorted(q.log.glob("*.jsonl"))[-2:] if q.log.is_dir() else []
+    recs: list[dict] = []
+    for f in files:
+        try:
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    recs.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+        except OSError:
+            continue
+    out: list[str] = []
+    for r in recs[-limit:]:
+        ts = str(r.get("ts") or "")
+        hms = ts[11:19] if len(ts) >= 19 else ts
+        rest = {k: v for k, v in r.items() if k not in ("ts", "kind")}
+        detail = " ".join(
+            f"{k}={json.dumps(v, ensure_ascii=False)[:30] if isinstance(v, (dict, list)) else _short(v, 30)}"
+            for k, v in rest.items())
+        out.append(f"- `{hms}` **{r.get('kind')}** {detail}".rstrip())
+    return out
+
+
+def _tid_of(t: dict) -> str:
+    """票号：front-matter 有 tid 用 tid，否则取文件名主干（pm_inbox 摘要票无 tid 字段）。"""
+    tid = t.get("tid")
+    if tid:
+        return str(tid)
+    name = Path(str(t.get("_path") or "")).name
+    return name.rsplit(".", 1)[0] if name else ""
+
+
+def _accepted_tids(q: qt.Queue) -> set[str]:
+    """_log 里已落 accepted 的票号（历史 outbox 目录据此判「已受理」而非待验收）。"""
+    tids: set[str] = set()
+    if not q.log.is_dir():
+        return tids
+    for f in sorted(q.log.glob("*.jsonl")):
+        try:
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                if '"accepted"' not in line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if rec.get("kind") == "accepted" and rec.get("tid"):
+                    tids.add(str(rec["tid"]))
+        except OSError:
+            continue
+    return tids
+
+
+def write_status_board(q: qt.Queue, *, now: datetime | None = None,
+                       board_path: Path | None = None) -> Path:
+    """把待办盘当前状态重写成一块人可读进度板（默认 `_queue/STATUS.md`，git 忽略）。
+
+    纯展示层：只读票据/流水，不做任何业务判定；每轮原子覆盖写（tmp + replace）。
+    """
+    now = now or datetime.now(qt.TZ)
+    path = board_path or (q.root / BOARD_NAME)
+    L: list[str] = [
+        f"# 自流转进度板 · 待办盘（{now.strftime('%Y-%m-%d %H:%M:%S')}）",
+        "",
+        "> 由 `scripts/queue_monitor.py` 每拍自动重写，**勿手改**（改了下拍即被覆盖）。",
+        "> 范围：待办盘（系统线 DS-* 与走票的策略线 SL-*）；策略线未建票的进度看 `虚拟团队/流转/00-任务闭环索引.md`。",
+        "",
+    ]
+
+    # ① 在手（claimed/）
+    rows: list[str] = []
+    for role in qt.ROLES:
+        for t in qt.iter_tickets(q.claimed_role(role)):
+            lease = str(t.get("lease_until") or "")
+            t_lease = qt.parse_iso(lease) if lease else None
+            late = bool(t_lease and t_lease < now)
+            rows.append(
+                f"| {t.get('tid')}（第 {t.get('attempt', '?')} 次） | {ROLE_LABEL.get(role, role)} | "
+                f"{_age_str(t.get('claimed_at') or t.get('created_at'), now)} | "
+                f"{lease[11:19] if len(lease) >= 19 else '—'} | "
+                f"{'⏰ 租约已过（下拍收回）' if late else '在手'} | {_short(t.get('pointer'))} |"
+            )
+    L += [f"## 在办（在手 {len(rows)} 张）", ""]
+    L += ["| 票号 | 角色 | 已耗时 | 租约至 | 状态 | 指针 |", "|---|---|---|---|---|---|"]
+    L += rows or ["| — | — | — | — | 无 | — |"]
+    L.append("")
+
+    # ② 待领（inbox/）
+    rows = []
+    for role in qt.ROLES:
+        for t in qt.iter_tickets(q.inbox):
+            if t.get("role") != role:
+                continue
+            rows.append(
+                f"| {t.get('tid')} | {ROLE_LABEL.get(role, role)} | "
+                f"{_age_str(t.get('created_at'), now)} | 第 {t.get('attempt', '?')} 次 | "
+                f"{_short(t.get('pointer'))} |"
+            )
+    L += [f"## 待领（inbox {len(rows)} 张 · 等值班员唤醒）", ""]
+    L += ["| 票号 | 角色 | 已等 | 次数 | 指针 |", "|---|---|---|---|---|"]
+    L += rows or ["| — | — | — | — | 无 |"]
+    L.append("")
+
+    # ③ 已交付（outbox/）：只列未受理的；已受理的历史件折叠成计数，免得淹没在办
+    accepted_tids = _accepted_tids(q)
+    pm_tids = {_tid_of(t) for t in qt.iter_tickets(q.pm_inbox)} if q.pm_inbox.is_dir() else set()
+    rows = []
+    n_accepted = 0
+    # 同名多 attempt 只留最新一份（旧 attempt 目录是历史残留，不占版面）
+    latest: dict[str, tuple[int, Path]] = {}
+    for d in (sorted(dd for dd in q.outbox.iterdir() if dd.is_dir()) if q.outbox.is_dir() else []):
+        tid, _, att = d.name.rpartition(".")
+        try:
+            att_i = int(att)
+        except ValueError:
+            att_i = 0
+        if tid not in latest or att_i >= latest[tid][0]:
+            latest[tid] = (att_i, d)
+    for tid, (_, d) in latest.items():
+        if tid in accepted_tids or (d / ".accepted_manifest.json").is_file():
+            n_accepted += 1
+            continue
+        n_files = sum(1 for f in d.iterdir() if f.is_file())
+        done = any(d.glob("DONE_*.md"))
+        state = "待 PM 验收" if tid in pm_tids else ("待机械体检" if done else "未回执")
+        rows.append(f"| {tid} | {d.name} | {n_files} | {'✅' if done else '—'} | {state} |")
+    L += [f"## 已交付 · 未受理（{len(rows)} 件 · 已受理 {n_accepted} 件折叠）", ""]
+    L += ["| 单号 | 目录 | 文件数 | DONE | 状态 |", "|---|---|---|---|---|"]
+    L += rows or ["| — | — | — | — | 无 |"]
+    L.append("")
+
+    # ④ 待 PM 验收（pm_inbox/ 中尚未受理的）与死信（bad/）
+    pm = [t for t in qt.iter_tickets(q.pm_inbox) if _tid_of(t) not in accepted_tids] \
+        if q.pm_inbox.is_dir() else []
+    bad = qt.iter_tickets(q.bad)
+    L += [f"## 待 PM 验收 {len(pm)} 件 · 死信 {len(bad)} 件", ""]
+    for t in pm:
+        L.append(f"- 待验收：`{_tid_of(t)}`（{_short(t.get('pointer'), 60)}）")
+    for t in bad:
+        tid = _tid_of(t)
+        L.append(f"- 死信：`{tid}` role={t.get('role') or qt.role_from_tid(tid)} "
+                 f"attempt={t.get('attempt', '?')}（{_short(t.get('pointer'), 60)}）")
+    if not pm and not bad:
+        L.append("- 无")
+    L.append("")
+
+    # ⑤ 最近事件
+    L += ["## 最近事件", ""]
+    L += _board_events(q) or ["- 无"]
+    L.append("")
+
+    text = "\n".join(L) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+    return path
+
+
 def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
               repo_root: Path | None = None, baseline: str | None = None,
               cooldown_s: int = DEFAULT_COOLDOWN_S,
@@ -728,6 +917,14 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     reminder_pm = f"PM 有 {pm_pending} 件待验收"
     reminder_roles = [f"role={r} 有 {n} 张票可领" for r, n in role_ready.items()]
 
+    board = None
+    if not dry_run:  # 进度板是展示层：失败只记账，不得影响值班员主流程
+        try:
+            board = str(write_status_board(q, now=now))
+        except Exception as exc:  # noqa: BLE001
+            board = f"error: {exc}"
+            qt.log_line(q, "board_failed", detail=str(exc)[:200])
+
     return {
         "dry_run": dry_run,
         "spawn": spawn,
@@ -738,6 +935,7 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "routed": routed,
         "reclaimed": reclaimed,
         "pm_pending": pm_pending,
+        "board": board,
         "reminders": [reminder_pm] + reminder_roles,
     }
 

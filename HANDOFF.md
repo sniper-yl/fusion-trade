@@ -509,3 +509,60 @@
 1. 等 QA-352 报告 → 抽样亲核 → 结案 #718/#719 → 提交（T16 增量 + PM 自做矩阵闸门加固 + 文档/台账/索引/卡片）。
 2. 然后集中补 19.3 三个缺口，再做连续 10 单零人工干预验收，达标后交守门人评估 SL 接入。
 3. 约束不变：禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。
+
+## §20 · 2026-12-27 14:05 · DS-DEV-716（#720）三处缺口定单
+
+### 20.1 已完成（勿重做）
+- **commit `178a4ef`**（16 文件）：DS-DEV-715（#718）结案 + DS-QA-352（#719）结案（T16 route 感知幂等收口；R11 PASS_WITH_CAVEAT；含 PM 自做 `_check_matrix` 逐 occurrence 加固 + 4 单测）。
+- **三处缺口定单**：#720 **DS-DEV-716**，状态 **已派发**；派单 `流转/派单-DS-DEV-716-三处接缝机检缺口修复-开发.md`（A 受理时冻结 `.accepted_manifest.json`；B monitor accepted 补 sessions DONE 接缝；C `_check_matrix` 矩阵单元格值机检）。基线 `178a4ef`。
+- **queue_ticket.py 恢复**：本批内暂手工改动（matrix 加固尝试）已回退到 `178a4ef` 版本，未入库（无损坏，py_compile 验证通过），由 #720 重新交付。
+
+### 20.2 在做
+- **DS-DEV-716（#720）**：等待开发领票（auto_issue 已排）；T16-1..T16-3 判据。
+
+### 20.3 已知未决（不阻塞）
+- 矩阵**单元格值**机检缺口（QA-351 报告的 `(见下)`/`T02:xx` 占位）→ 现在属于 DS-DEV-716 C 判据。
+- 受理后交付件漂移缺口（accepted 后交付件仍可编辑）→ 现在属于 DS-DEV-716 A 判据。
+- monitor accepted 补 DONE 接缝缺口（715 实测触发）→ 现在属于 DS-DEV-716 B 判据。
+- 连续 10 单零人工干进验收待 #720/#721（下一步）达标后交守门人评估 SL 接入。
+- 历史：旧 QA-350 矩阵 N/A 风格报告已是过渡形态，按 #720 C 判据重做。
+
+### 20.4 约束
+禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。
+
+## §16 · 2026-12-27 · SL-AR-041(#5062)+SL-QA-147(#5063) 结案落盘
+
+- 已确认并执行结案：R11 PASS_WITH_CAVEAT（C1–C8 无阻断，机检 `(True,[])`，7 件证据 MD5 一致）；R7 同件追加 18,820→20,723 B（正文前 18,820 B 不动），消化 CAVEAT-1/3/4/6、登记 2/5。
+- 索引 #5062/#5063 → 结案；台账 SL-357 + 流水已落；commit `91cff1a` 已推 gitea。
+- 下一步：SL-DE-145 席位历史回补执行单按四项裁定 + 11 条验收判据另立（待派发）；未派发单仍等自流转方案稳定后再派。
+
+## §21 · 2026-12-27 19:00 · PM 系统线状态（716/353 已结案并推 gitee；进度板上线）
+
+### 21.1 已完成（勿重做）
+- **DS-DEV-716（#720）+ DS-QA-353（#721）已结案**，commit `bf28e5d` 已推 origin(gitee)（`git log --oneline -2` 可验）。
+  R11 PASS_WITH_CAVEAT 11/11；C8 双树回归 536→552 passed、0 FAILED/ERROR；零写库；证据 MD5 5/5。
+  交付件 R7 注记只追加尾部（正文 5,256 B `396374b2…` 未动）。
+- **A/B/C 三处缺口修复已入库**：A 受理时冻结 `outbox/<tid>/<att>/.accepted_manifest.json`；
+  B `route_round` accepted 后补写 `orchestrator/v1/sessions/<role>/DONE_<tid>.md`；
+  C `_check_matrix` 校验 E1–E5 行 mtime/size/MD5 实值。
+- **自流转进度可见性（PM-1656）**：`scripts/queue_monitor.py` 每拍重写 `虚拟团队/流转/_queue/STATUS.md`
+  （git 忽略；在办/待领/已交付未受理/待验收与死信/最近事件）；`MSG_POLL` 首行带角色标签
+  `【待办盘·<角色名>】`（仍不带单号）。7 单测 + 相关面 109 passed。
+- 清理：`/tmp/dev716a`、`/tmp/dev716clean` 已 `git worktree remove --force` 并删目录。
+
+### 21.2 在做 / 下一步
+- **连续 10 单零人工干预验收**（下一步第一件事）：指标＝唤醒成功率、有效开工率、完成率、误唤醒率=0、收尸时限；
+  观测面＝`虚拟团队/流转/_queue/STATUS.md` + `orchestrator/v1/state/queue_monitor.log` + `_queue/_log/<date>.jsonl`。
+  达标后交守门人评估策略线接入。
+- 后续单（不阻断）：B 透传 `repo_root`（worktree 场景）、A 按角色 `DOC_GLOB` 扩展 manifest 收录面、台账 NUL 清洗。
+
+### 21.3 已知未决
+- **SL-DE-145 反复 seal_fail**（策略线，归守门人）：18:31/18:34/18:36 三次 `seal_fail`
+  （交付目录存在 / 交付文件存在>200B / 首行前缀 / Evidence Matrix 七列 / 三必答），领票进程死亡 →
+  18:54 自动回盘重投、新会话重领（attempt 仍 1）。回盘链路正常，需核派单里的交付落点口径
+  （seal 只认 `_queue/outbox/<单号>.<次数>/`）。
+- 遗留：`orchestrator/v1/tasks/rejected/DONE_DS-DEV-716*.md`、`state/rejected_DS-DEV-716.json`
+  属运行时留痕未随批提交（按惯例不进提交）。
+
+### 21.4 约束
+禁 `git add .`/`-A`；`data/` 不入 git；禁复制生产库；分钟库只读 URI；HANDOFF 零敏感信息。
