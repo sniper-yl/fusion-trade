@@ -1,0 +1,4 @@
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/orchestrator/v1/../../.venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/orchestrator/v1/../../.venv
+........                                                                 [100%]
+8 passed in 0.08s

@@ -1,0 +1,4 @@
+HEAD = f2e68bb03ba31dd26d2d5aaca1dde46b088788c9
+patch = /home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-717.1/patch-DS-DEV-717-接缝B收口-repo-root透传-开发.patch
+apply --check rc = 0
+stderr: (empty)

@@ -1,0 +1,221 @@
+E.........................................................................................................................................................../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217214 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217215 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217216 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217223 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217224 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217225 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217230 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217233 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.........E.................................................usage: orchestrator.py(v1) pending [-h] --id ID --stage {check,dev,test}
+                                   [--note NOTE]
+orchestrator.py(v1) pending: error: argument --stage: invalid choice: 'bogus' (choose from 'check', 'dev', 'test')
+........................................................................................⛔ --now 不是合法 UTC ISO8601：not-a-time
+...........................................................................FF.F.F.F../usr/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.BufferedWriter name=4>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217667 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217707 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.BufferedWriter name=8>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.BufferedReader name=9>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:822: ResourceWarning: unclosed file <_io.BufferedWriter name=6>
+  _cleanup()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/subprocess.py:822: ResourceWarning: unclosed file <_io.BufferedReader name=7>
+  _cleanup()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217713 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+................./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217784 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217818 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217820 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217854 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217886 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217948 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1217985 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1218020 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+............../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1218054 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1218055 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1218066 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1218069 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1218091 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 1218092 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..
+======================================================================
+ERROR: test_080_isolation_guard (unittest.loader._FailedTest.test_080_isolation_guard)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_080_isolation_guard
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/unittest/loader.py", line 394, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/loader.py", line 337, in _get_module_from_name
+    __import__(name)
+  File "/tmp/dsdev357-r7/full/orchestrator/v1/tests/test_080_isolation_guard.py", line 21, in <module>
+    import safeio
+ModuleNotFoundError: No module named 'safeio'
+
+
+======================================================================
+ERROR: test_ds_dev_354_stage (unittest.loader._FailedTest.test_ds_dev_354_stage)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_ds_dev_354_stage
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/unittest/loader.py", line 394, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/loader.py", line 337, in _get_module_from_name
+    __import__(name)
+  File "/tmp/dsdev357-r7/full/orchestrator/v1/tests/test_ds_dev_354_stage.py", line 19, in <module>
+    import pytest
+ModuleNotFoundError: No module named 'pytest'
+
+
+======================================================================
+FAIL: test_e5_deliver_accepted (test_zcode_adapters.TestZcodeApp.test_e5_deliver_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/dsdev357-r7/full/orchestrator/v1/tests/test_zcode_adapters.py", line 313, in test_e5_deliver_accepted
+    self.assertTrue(r.ok, r.detail)
+AssertionError: False is not true : 常驻宿主不可用（FT_ZCODE_MODE=host）
+
+======================================================================
+FAIL: test_e6_approval_signal (test_zcode_adapters.TestZcodeApp.test_e6_approval_signal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/dsdev357-r7/full/orchestrator/v1/tests/test_zcode_adapters.py", line 339, in test_e6_approval_signal
+    self.assertTrue(r.ok, r.detail)
+AssertionError: False is not true : 常驻宿主不可用（FT_ZCODE_MODE=host）
+
+======================================================================
+FAIL: test_e6_session_not_found_permanent (test_zcode_adapters.TestZcodeApp.test_e6_session_not_found_permanent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/dsdev357-r7/full/orchestrator/v1/tests/test_zcode_adapters.py", line 334, in test_e6_session_not_found_permanent
+    self.assertIn("sessionNotFound", r.detail)
+AssertionError: 'sessionNotFound' not found in '常驻宿主不可用（FT_ZCODE_MODE=host）'
+
+======================================================================
+FAIL: test_hold_after_delivery_max_is_bounded (test_zcode_adapters.TestZcodeApp.test_hold_after_delivery_max_is_bounded)
+DS-DEV-337 T4 口径修订：观察窗有上限，且**到点不得 terminate 在途回合**。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/dsdev357-r7/full/orchestrator/v1/tests/test_zcode_adapters.py", line 398, in test_hold_after_delivery_max_is_bounded
+    self.assertTrue(r.ok, r.detail)
+AssertionError: False is not true : 常驻宿主不可用（FT_ZCODE_MODE=host）
+
+======================================================================
+FAIL: test_hold_after_delivery_waits_for_idle (test_zcode_adapters.TestZcodeApp.test_hold_after_delivery_waits_for_idle)
+投递后存活窗口应等到回合跑完（idle）再收尸，而不是 accepted 即关。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/dsdev357-r7/full/orchestrator/v1/tests/test_zcode_adapters.py", line 367, in test_hold_after_delivery_waits_for_idle
+    self.assertTrue(r.ok, r.detail)
+AssertionError: False is not true : 常驻宿主不可用（FT_ZCODE_MODE=host）
+
+----------------------------------------------------------------------
+Ran 452 tests in 64.199s
+
+FAILED (failures=5, errors=2)
+  📨 DS-DEV-932: dev 无 DONE → 已投 PENDING（sessions/dev/），等执行方落盘
+  📨 DS-DEV-933: dev 无 DONE → 已投 PENDING（sessions/dev/），等执行方落盘
+  ⛔ DS-DEV-934: 三源不一致 → 停单 hold（1 因，已存）
+HOLD 1 张: DS-DEV-934
+  ⚠️ DS-DEV-935: 读③ 索引「结案」无 复核报告-*DS-DEV-935*，但索引备注命中免复核关键词「不派 R11」 → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除
+  ⚠️ DS-DEV-936: 读③ 索引「结案」无 复核报告-*DS-DEV-936*，但索引备注命中免复核关键词「不派 R11」 → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除
+  ⛔ DS-DEV-936: 三源不一致 → 停单 hold（1 因，DS-DEV-936.md）
+HOLD 1 张: DS-DEV-936
+  ⚠️ DS-DEV-936: 读③ 索引「结案」无 复核报告-*DS-DEV-936*，但索引备注命中免复核关键词「不派 R11」 → 按 05 §四 降为二读（台账回合 + 交付件 mtime），复核报告要求免除
+🆕 已投递 PENDING：/tmp/v1ut_pending_w_gqysn_/sessions/dev/PENDING_DS-DEV-345.md
+⚠️  DONE 不存在 → 保持当前态 + hold(await_done)，不伪造完成
+ℹ️  PENDING 已存在：/tmp/v1ut_pending_iv5zazwl/sessions/dev/PENDING_DS-DEV-345.md
+⚠️  DONE 不存在 → 保持当前态 + hold(await_done)，不伪造完成
+🆕 已投递 PENDING：/tmp/v1ut_pending__d088hz8/sessions/dev/PENDING_DS-DEV-345.md
+✅ DONE 已存在（/tmp/v1ut_pending__d088hz8/sessions/dev/DONE_DS-DEV-345.md），卡片可进下一轮 advance
+🆕 已投递 PENDING：/tmp/v1ut_pending_pnr3xume/sessions/dev/PENDING_DS-DEV-345.md
+⚠️  DONE 不存在 → 保持当前态 + hold(await_done)，不伪造完成
+🆕 已投递 PENDING：/tmp/v1ut_pending_z9l1x9dd/sessions/dev/PENDING_DS-DEV-345.md
+⚠️  DONE 不存在 → 保持当前态 + hold(await_done)，不伪造完成
+🆕 已投递 PENDING：/tmp/v1ut_pending_jjpynhlo/sessions/dev/PENDING_DS-DEV-345.md
+⚠️  DONE 不存在 → 保持当前态 + hold(await_done)，不伪造完成
+=== 卡推状态词 vs 索引状态列（共 1 张任务卡，1 张差异）===
+  DS-DEV-345 行 672: 卡推='执行中' 索引='已派发'  →  卡推='执行中' vs 索引='已派发'（DS）
+✅ 影子产物已生成：/tmp/v1ut_rsv_gr6nuat9/orchestrator/v1/state/state_views.json、/tmp/v1ut_rsv_gr6nuat9/orchestrator/v1/state/state_views.md
+✅ 影子产物已生成：/tmp/v1ut_rsv_jmmblo6g/orchestrator/v1/state/state_views.json、/tmp/v1ut_rsv_jmmblo6g/orchestrator/v1/state/state_views.md
+  ⚠️ DS-DEV-321: 复核报告结构缺项（未设 STRUCTURE_GATE_SINCE，只告警不退回）：三必答, 数据口径, 指标来源, Evidence Matrix
+  ✅ DS-DEV-321: 结案评审通过（对照 R11 报告）→ done=结案（fixture 结案评审）
+  ⚠️ DS-DEV-321: 复核报告结构缺项（未设 STRUCTURE_GATE_SINCE，只告警不退回）：三必答, 数据口径, 指标来源, Evidence Matrix
+  ⛔ DS-DEV-321: 结案评审通过，但索引/流水写回失败：索引 #999 找不到 DS-DEV-321 行（编号错或行缺失）→ 零改动（hold 已留，索引未写）
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=20>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=21>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=18>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=19>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=16>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=17>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=14>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=15>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=12>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=13>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=10>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=11>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=8>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=9>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=6>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=7>
+sys:1: ResourceWarning: unclosed file <_io.BufferedWriter name=4>
+sys:1: ResourceWarning: unclosed file <_io.BufferedReader name=5>

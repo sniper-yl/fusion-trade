@@ -1,0 +1,5 @@
+# DS-DEV-357 R7 修复后：_epoch_or_iso_threshold(epoch float) 正确转换
+_epoch_or_iso_threshold(epoch float) = 2026-12-24 00:20:03.811886+00:00
+_epoch_or_iso_threshold(str(epoch))  = 2026-12-24 00:20:03.811886+00:00
+parse_iso(ISO) 对照                 = 2026-12-24 02:20:03+00:00
+=> 两口径均可解析为 UTC datetime -> 守卫 threshold 不再为 None

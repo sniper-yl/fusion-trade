@@ -1,0 +1,27 @@
+test_t11_epoch_float_hit (tests.test_dev357_fixes.TestD3GuardEpochCompat.test_t11_epoch_float_hit)
+epoch float（生产口径，time.time() 直接写入）晚于阈值 → 命中。 ... ok
+test_t12_epoch_float_not_block_when_done_older (tests.test_dev357_fixes.TestD3GuardEpochCompat.test_t12_epoch_float_not_block_when_done_older)
+epoch float 投递时刻晚于 DONE → 旧 DONE 不挡（正常路径）。 ... ok
+test_t13_iso_string_hit (tests.test_dev357_fixes.TestD3GuardEpochCompat.test_t13_iso_string_hit)
+ISO 字符串（历史口径）晚于阈值 → 命中（对照）。 ... ok
+test_t14_iso_string_not_block_when_done_older (tests.test_dev357_fixes.TestD3GuardEpochCompat.test_t14_iso_string_not_block_when_done_older)
+ISO 字符串投递时刻晚于 DONE → 不挡（对照）。 ... ok
+test_t15_artifact_guard_epoch_float_hit (tests.test_dev357_fixes.TestD3GuardEpochCompat.test_t15_artifact_guard_epoch_float_hit)
+产物守卫：epoch float 口径，产物晚于 pending → 命中。 ... ok
+test_t16_artifact_guard_epoch_float_old_artifact_not_block (tests.test_dev357_fixes.TestD3GuardEpochCompat.test_t16_artifact_guard_epoch_float_old_artifact_not_block)
+产物守卫：旧产物（早于 pending）不挡。 ... ok
+test_t5_review_order_fallback (tests.test_dev357_fixes.TestD4PointerFallback.test_t5_review_order_fallback) ... ok
+test_t6_finalize_response_idempotent (tests.test_dev357_fixes.TestD5OneshotResponse.test_t6_finalize_response_idempotent) ... ok
+test_t1_accept_prefixes_and_globs (tests.test_dev357_fixes.TestD7QaArtifacts.test_t1_accept_prefixes_and_globs) ... ok
+test_t2_review_report_preferred_over_pointer (tests.test_dev357_fixes.TestD7QaArtifacts.test_t2_review_report_preferred_over_pointer) ... ok
+test_t3_pointer_alone_not_report (tests.test_dev357_fixes.TestD7QaArtifacts.test_t3_pointer_alone_not_report) ... ok
+test_t4_review_report_same_matrix_rules (tests.test_dev357_fixes.TestD7QaArtifacts.test_t4_review_report_same_matrix_rules) ... ok
+test_t10_ar_guardian_supervisor_chains_include_oneshot (tests.test_dev357_fixes.TestD9ResumeHeal.test_t10_ar_guardian_supervisor_chains_include_oneshot) ... ok
+test_t7_not_ready_bounded_retry (tests.test_dev357_fixes.TestD9ResumeHeal.test_t7_not_ready_bounded_retry) ... ok
+test_t8_not_found_rebuilds_session (tests.test_dev357_fixes.TestD9ResumeHeal.test_t8_not_found_rebuilds_session) ... ok
+test_t9_exhausted_raises_and_chain_downgraded_logged (tests.test_dev357_fixes.TestD9ResumeHeal.test_t9_exhausted_raises_and_chain_downgraded_logged) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.083s
+
+OK

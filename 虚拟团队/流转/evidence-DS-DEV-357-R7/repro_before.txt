@@ -1,0 +1,5 @@
+# DS-DEV-357 R7 复现：epoch float pending_at -> parse_iso None（修复前空转）
+# 实测 DS-DEV-357.json pending_at["dev"] 真实值
+pending_at 值 (epoch float): 1798071603.8118858
+parse_iso(str(epoch))      = None
+=> 旧实现返回 None -> 两守卫 threshold=None -> 恒 return None -> 空转

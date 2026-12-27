@@ -1,0 +1,7 @@
+# patch 基线复验：fresh HEAD 提取 → git apply --check / --apply
+fresh HEAD wakeup.py md5: 0ff565af0f4708609894f8ee68048918
+patch: DS-DEV-357-R7.patch  md5: 3badf06677bf147cbda18821e9d20ed8
+git apply --check rc=0 ; git apply rc=0
+apply 后 wakeup.py md5: 76c40df3518def3e18c9a1f5923df94b (== full/ 修改版)
+apply 后 test md5: b8558de82f3e9ed1150d0a34738b86a2 (== full/ 修改版)
+=> 旧侧==当前HEAD(0ff565af)，新侧MD5 round-trip一致
