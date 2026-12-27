@@ -13,7 +13,8 @@
 2. **被复核件**：`_queue/outbox/DS-DEV-721.1/交付-DS-DEV-721-seal失败原因回传票面-开发.md`（**4,727 B / `5e3a7637cfba180684882d34c4cc3f67`**）——先复算 MD5，不符即停手回报；
 3. **patch**：`_queue/outbox/DS-DEV-721.1/patch-DS-DEV-721-seal失败原因回传票面-开发.patch`（**11,844 B / `39c82ad85c1ef62c4b8629cf11cb42c5`**；2 文件 = `scripts/queue_ticket.py` + 新测 `orchestrator/v1/tests/test_dev721_seal_fail_note.py`）；
 4. **回执**：`_queue/outbox/DS-DEV-721.1/DONE_DS-DEV-721.md`（**251 B / `18131dfeb5e5e525216101fa35a658c6`**）；
-5. **证据**：`_queue/outbox/DS-DEV-721.1/证据-E1..E5-*.txt` 5 件（MD5：E1 `087def5b…`／E2 `a6c84792…`／E3 `fb17d939…`／E4 `5be1deeb…`／E5 `c17450b3…`）。
+5. **证据**：`_queue/outbox/DS-DEV-721.1/证据-E1..E5-*.txt` 5 件（机出，`scripts/fingerprint_check.py dump --tid DS-DEV-721`）：
+   E1 `087def5bc3ee2f762e657eaf4141be6a`／E2 `a6c8479203868ac9c9ac3ea7b61f4d35`／E3 `fb17d93910a30961bf660bc6b0496e85`／E4 `5be1deeb124e17a0b6969b0b2786a6db`／E5 `c17450b3deb9c00b0fe813e7c77035d3`。
 
 > 上述 5 项任一不符 → 判「复核错单」，停手回报，**不要**按记忆或邻单件继续。
 

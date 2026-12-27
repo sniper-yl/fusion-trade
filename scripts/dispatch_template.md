@@ -41,6 +41,7 @@
 - [ ] 三源一致性确认：☐ 一致 / ☐ 不一致（说明：________）
 - [ ] hm_map 专项核查（如涉及）：registry 状态：________ / notes 含 SL-180：☐ 是/☐ 否
 - [ ] **三源一致性确认**：☐ 一致 / ☐ 不一致（不一致则禁止派单）
+- [ ] **取件指纹机出机核（G-4，2026-12-27 起必做）**：`python3 scripts/fingerprint_check.py dump --tid <单号>` 的输出**原样粘贴**进派单 §一，禁止手写/沿用旧值；派单件写完后跑 `python3 scripts/fingerprint_check.py verify <派单件路径>`，**PASS 才准发**（MISSING/SIZE_MISMATCH 即重写）
 
 > **派单人确认**：我已完成上述所有核查，确认三源一致，同意派单。
 > **派单人/时间**：________
@@ -139,7 +140,7 @@
 > 1. `git pull --rebase`（先处理工作区，再 rebase；冲突停手报用户，禁 force）
 > 2. 按 §十④ 清单**显式 `git add`**（禁 `add .` / `add -A`）
 > 3. `git commit -m "<§十②预取编号> <任务名>结案"`（带锁定编号）
-> 4. `git push origin master`（后结案者先 rebase，避免冲突）
+> 4. `git push gitea master`（后结案者先 rebase，避免冲突）
 
 ---
 
