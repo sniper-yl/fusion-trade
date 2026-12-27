@@ -96,3 +96,18 @@ def test_verify_no_hash_is_pass(mod, tmp_path, capsys):
     f = tmp_path / "派单-沙箱.md"
     f.write_text("# 派单\n无指纹。\n", encoding="utf-8")
     assert mod.cmd_verify(f) == 0
+
+
+def test_verify_matches_log_evidence(mod, tmp_path, capsys):
+    """证据日志（.log 后缀）的 MD5 也应能命中——扫描域须覆盖 .log（真实在案回归：722 证据全为 .log）。"""
+    # 用真实流转域内已存在的 .log 的 MD5 造一份派单文本，cmd_verify 应判 PASS
+    logs = [p for p in mod.iter_candidate_files() if p.suffix == ".log"]
+    assert logs, "扫描域未覆盖 .log 证据日志"
+    sample = logs[0]
+    h = mod.md5_of(sample)
+    f = tmp_path / "派单-沙箱.md"
+    f.write_text(f"证据 {sample.stat().st_size} B / `{h}`\n", encoding="utf-8")
+    rc = mod.cmd_verify(f)
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert "PASS" in out

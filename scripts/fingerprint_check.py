@@ -48,7 +48,7 @@ def iter_candidate_files() -> list[Path]:
     files: list[Path] = []
     if FLOW.is_dir():
         for p in FLOW.rglob("*"):
-            if p.is_file() and p.suffix in {".md", ".patch", ".txt", ".json"}:
+            if p.is_file() and p.suffix in {".md", ".patch", ".txt", ".json", ".log"}:
                 files.append(p)
     return files
 
