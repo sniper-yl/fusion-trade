@@ -1,0 +1,17 @@
+{
+  "task": "DS-QA-340",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-23T23:55:04Z",
+  "receipt_archived": "state/receipts/DONE_DS-QA-340.md",
+  "fm": {
+    "task_id": "DS-QA-340",
+    "stage": "test",
+    "role": "qa",
+    "status": "done",
+    "line": "DS",
+    "index_row": "697",
+    "delivered_at": "2026-12-24",
+    "verdict": "FAIL"
+  }
+}

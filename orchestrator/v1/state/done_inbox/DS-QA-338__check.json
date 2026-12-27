@@ -1,0 +1,17 @@
+{
+  "task": "DS-QA-338",
+  "stage": "check",
+  "role": "qa",
+  "at": "2026-12-23T01:15:04Z",
+  "receipt_archived": "state/receipts/DONE_DS-QA-338.md",
+  "fm": {
+    "task_id": "DS-QA-338",
+    "stage": "check",
+    "role": "qa",
+    "status": "done",
+    "line": "DS",
+    "index_row": "692",
+    "delivered_at": "2026-12-23",
+    "verdict": "PASS_WITH_CAVEAT"
+  }
+}

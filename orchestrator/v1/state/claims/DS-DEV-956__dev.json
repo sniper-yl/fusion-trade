@@ -1,0 +1,1 @@
+{"claimant": {"host": "super-VM", "pid": 384351, "session_id": ""}, "claimed_at": "2026-12-23T00:00:00Z", "heartbeat_at": "2026-12-23T00:00:00Z", "nonce": "10715e2a7b884453990fd3ad62c9eeb8", "pointer_path": null, "role": "dev", "stage": "dev", "task_id": "DS-DEV-956", "ttl_s": 7200}

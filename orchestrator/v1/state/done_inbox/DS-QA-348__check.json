@@ -1,0 +1,15 @@
+{
+  "task": "DS-QA-348",
+  "stage": "check",
+  "role": "qa",
+  "at": "2026-12-26T05:45:02Z",
+  "receipt_archived": "state/receipts/DONE_DS-QA-348.md",
+  "fm": {
+    "task_id": "DS-QA-348",
+    "role": "qa",
+    "stage": "check",
+    "status": "done",
+    "created_at": "2026-12-26T13:43:10+08:00",
+    "done_at": "2026-12-26T13:43:10+08:00"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "task": "DS-QA-334",
+  "stage": "check",
+  "role": "qa",
+  "at": "2026-12-22T12:55:02Z",
+  "receipt_archived": "state/receipts/DONE_DS-QA-334.md",
+  "fm": {
+    "task_id": "DS-QA-334",
+    "stage": "check",
+    "role": "qa"
+  }
+}

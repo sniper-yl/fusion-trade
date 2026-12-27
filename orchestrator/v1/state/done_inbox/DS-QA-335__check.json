@@ -1,0 +1,21 @@
+{
+  "task": "DS-QA-335",
+  "stage": "check",
+  "role": "qa",
+  "at": "2026-12-22T11:15:02Z",
+  "receipt_archived": "state/receipts/DONE_DS-QA-335_20261222111502.md",
+  "fm": {
+    "task_id": "DS-QA-335",
+    "role": "qa",
+    "stage": "check",
+    "line": "DS",
+    "index_row": "685",
+    "status": "delivered",
+    "r11": "applicable",
+    "report_md5": "2953b29260edb812342ba83117982ca4",
+    "report_sha256": "08f9f008f386038fb7221ee8b9025bec0e30d162eb715a9239603989f8905d38",
+    "baseline": "0ab4ea8",
+    "reviewer": "tester",
+    "review_date": "2026-12-22"
+  }
+}
