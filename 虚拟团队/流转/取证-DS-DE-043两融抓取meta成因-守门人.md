@@ -40,3 +40,11 @@
 ---
 
 *守门人 · 2026-12-27 · 取证：DS-DE-043 两融抓取 meta 成因结论（用户同步件）*
+
+---
+
+## R7 补充更正（2026-12-27 · DS-DE-060 已补 15 天空洞）
+
+- `margin_em_full_daily_meta.json` 的 `no_data_dates_list` 现为 0，但 `no_data_dates_list_history` 载明：原 15 个 `count=0` 日（2010-06-30 等半年末/年末最后交易日）已由 **DS-DE-060（2026-11-15，交易所官网口径兜底，14,258 行）**补入 `sys_margin_stock_daily_hist`，覆盖 4,004 → 4,019 日，来源标 `exchange_sse`/`exchange_szse`。
+- 因此本取证 §一.6「15 日源端 count=0 属源端固定空洞」成立，§二.4「count=0 登记 no_data 不填 0」作为**新回补硬约束**仍成立，但这 15 日**已由 DS-DE-060 处置完毕，无需重复回补**；798,052 行历史短少是**另外的 3,611 个日期**（与 15 日 disjoint，393 日全等）。
+- 对账口径补充：逐日 API `count` 对账仅适用于 `margin_rzrq_detail_em` 来源行；DS-DE-060 补的 15 日（14,258 行，`exchange_*`）须从对账目标中剔除，否则会出现假缺口。
