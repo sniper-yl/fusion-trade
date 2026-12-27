@@ -1,0 +1,15 @@
+== 新增单测 7 例（patched tree）==
+
+$ env -u FT_ZCODE_MODE <venv>/python -m pytest orchestrator/v1/tests/test_dev720_pm_inbox_archive.py -v
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+orchestrator/v1/tests/test_dev720_pm_inbox_archive.py::PMInboxArchive::test_dry_run_does_not_move PASSED [ 14%]
+orchestrator/v1/tests/test_dev720_pm_inbox_archive.py::PMInboxArchive::test_fresh_route_archives_summary PASSED [ 28%]
+orchestrator/v1/tests/test_dev720_pm_inbox_archive.py::PMInboxArchive::test_iter_tickets_ignores_accepted_subdir PASSED [ 42%]
+orchestrator/v1/tests/test_dev720_pm_inbox_archive.py::PMInboxArchive::test_newer_attempt_overwrites_archive PASSED [ 57%]
+orchestrator/v1/tests/test_dev720_pm_inbox_archive.py::PMInboxArchive::test_rejected_route_archives_existing_summary PASSED [ 71%]
+orchestrator/v1/tests/test_dev720_pm_inbox_archive.py::PMInboxArchive::test_repeated_route_does_not_move_twice PASSED [ 85%]
+orchestrator/v1/tests/test_dev720_pm_inbox_archive.py::PMInboxArchive::test_sweep_archives_preexisting_accepted_summary PASSED [100%]
+
+============================== 7 passed in 0.11s ===============================

@@ -216,3 +216,17 @@
 | X5 | 零越权：`wakeup.py`、`orchestrator.py`、`data/`、纲领零 diff；改动仍限 `scripts/queue_monitor.py`、`scripts/test_dev361_unit.py`、`orchestrator/v1/config/agents.yaml`、`orchestrator/v1/tests/test_*` | `git diff --stat` |
 
 交付同前：更新交付件 + patch（新 MD5、写明基线 = 当前 HEAD）+ 台账回合（回合头把「DS-DEV-361」与级别词放括号外同一子句）+ 回执 `sessions/dev/DONE_DS-DEV-361.md`（`stage: dev`）。
+
+---
+
+## §十五 R7（PM-1617 · 2026-12-25）：M3 追加必改项 —— 轮询消息不得留角色占位符
+
+> **依据**：DS-DEV-362 结案后 20:02 真单验证现场：`queue_monitor.py` 的 `MSG_POLL` 以 `<你的角色>` 占位符下发（`scripts/queue_monitor.py:49-50`），QA 会话误猜 `claim --role dev`、回「无票，待命」空转；票仍在 inbox，靠 PM 显式 `role=qa` 重唤才领到（DS-QA-346）。属 361 T1 消息模板缺陷，非 362 问题。
+
+### 追加要求（M3 合并交付）
+
+1. `MSG_POLL` 必须按被唤醒角色生成具体角色值（如 `role=qa` → `claim --role qa`），**不得**再出现 `<你的角色>` 占位符；实现可复用 `role_prompt.py` 的角色常量，但消息仍**不带单号**（AR-077 A2）。
+2. 配套单测：对 dev/qa 两角色生成的消息断言含 `--role <role>` 且不含 `<你的角色>`；并跑一次真实/沙箱 `poll_role('qa', ...)` → 被拉起会话能 `claim` 到 qa 票（W7 口径，勿 mock claim）。
+3. 验收补充 X6：`grep -n '<你的角色>' scripts/queue_monitor.py` 为 0 命中；qa 角色消息含 `claim --role qa`。
+
+*PM · 2026-12-25 · PM-1617 · 361 恢复执行（M3 + §十五）*

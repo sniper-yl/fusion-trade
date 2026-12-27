@@ -1,0 +1,2554 @@
+diff --git a/orchestrator/v1/claims.py b/orchestrator/v1/claims.py
+new file mode 100644
+index 0000000..90ada22
+--- /dev/null
++++ b/orchestrator/v1/claims.py
+@@ -0,0 +1,178 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · claims.py —— F4 认领（DS-DEV-356 · 裁定 2 / 需求分解 §八 8.5）
++
++**解决什么**：同一 (单号, 阶段) 可能被多条通道/多个会话同时投递（oneshot 与常驻并存、
++重投与人工自取并发）→ 双写、重复开工。认领文件把「谁在做这张卡」变成可核事实。
++
++落点与命名（派单 §二.3 / §四 补正表）：
++  - 文件：`state/claims/<task_id>__<stage>.json`（复合名沿用 `zcode_oneshot._state_path` 风格）
++  - 字段：`{task_id, stage, role, claimant:{session_id,pid}, claimed_at, heartbeat_at,
++            ttl_s:7200, pointer_path, nonce}`
++  - **O_EXCL 原子创建**（`open(..., "x")`）；接管过期认领用「临时文件 + os.replace」
++
++三态（派单 §三 E3，三态各有单测）：
++  - `acquired`  —— 无认领（新建）或旧认领已过期（接管，`takeover=True`）
++  - `extended`  —— 同 nonce 的持有者续期（心跳刷新，不抢占）
++  - `conflict`  —— 他人持有且心跳新鲜（`now - heartbeat_at < ttl_s`）→ **后来者跳过、不重试**
++
++纪律：本模块只写 `state/claims/`（v1 内部），不写索引/台账/流水，不碰 tasks/；无业务判定。
++"""
++from __future__ import annotations
++
++import json
++import os
++import socket
++import uuid
++from datetime import datetime, timezone
++from pathlib import Path
++
++import safeio
++
++TTL_S_DEFAULT = 7200  # 对齐 MAX_RUNTIME（派单 §二.3）
++
++ACQUIRED = "acquired"
++EXTENDED = "extended"
++CONFLICT = "conflict"
++
++
++def _v1_root() -> Path:
++    """动态取 v1 根（测试可 patch safeio.V1_ROOT；模块级常量会绕过夹具）。"""
++    return Path(safeio.V1_ROOT)
++
++
++def claims_dir() -> Path:
++    return _v1_root() / "state" / "claims"
++
++
++def claim_path(task_id: str, stage: str) -> Path:
++    return claims_dir() / f"{task_id}__{stage}.json"
++
++
++def _iso(dt: datetime) -> str:
++    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def _parse(ts: str | None) -> datetime | None:
++    if not ts:
++        return None
++    try:
++        return datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
++    except ValueError:
++        return None
++
++
++def new_nonce() -> str:
++    return uuid.uuid4().hex
++
++
++def _identity(session_id: str = "") -> dict:
++    return {"session_id": session_id or os.environ.get("FT_SESSION_ID", ""),
++            "pid": os.getpid(), "host": socket.gethostname()}
++
++
++def is_fresh(claim: dict, now: datetime | None = None, ttl_s: int | None = None) -> bool:
++    """心跳新鲜 = `now - heartbeat_at < ttl_s`（缺字段/不可解析 → 视为过期，可接管）。"""
++    now = now or datetime.now(timezone.utc)
++    ttl = int(claim.get("ttl_s") or TTL_S_DEFAULT) if ttl_s is None else int(ttl_s)
++    hb = _parse(claim.get("heartbeat_at")) or _parse(claim.get("claimed_at"))
++    if hb is None:
++        return False
++    return (now - hb).total_seconds() < ttl
++
++
++def read(task_id: str, stage: str) -> dict | None:
++    p = claim_path(task_id, stage)
++    try:
++        return json.loads(p.read_text(encoding="utf-8"))
++    except (FileNotFoundError, ValueError, OSError):
++        return None
++
++
++def _write_atomic(p: Path, claim: dict) -> None:
++    p.parent.mkdir(parents=True, exist_ok=True)
++    tmp = p.with_name(p.name + f".tmp.{os.getpid()}.{uuid.uuid4().hex[:8]}")
++    tmp.write_text(json.dumps(claim, ensure_ascii=False, sort_keys=True), encoding="utf-8")
++    os.replace(tmp, p)
++
++
++def acquire(task_id: str, stage: str, role: str, *,
++            session_id: str = "", pid: int | None = None,
++            pointer_path: str | None = None,
++            ttl_s: int = TTL_S_DEFAULT,
++            nonce: str | None = None,
++            now: datetime | None = None) -> tuple[str, dict]:
++    """认领 (task_id, stage)。返回 (三态之一, 认领记录)。
++
++    - 无文件 → O_EXCL 新建 → acquired
++    - 同 nonce 且心跳新鲜 → 续期 → extended
++    - 他人 nonce 且心跳新鲜 → conflict（调用方应跳过，**不重试**）
++    - 心跳过期 → 接管（takeover=True）→ acquired
++    """
++    now = now or datetime.now(timezone.utc)
++    nonce = nonce or new_nonce()
++    claim = {
++        "task_id": task_id,
++        "stage": stage,
++        "role": role,
++        "claimant": {**_identity(session_id), "pid": pid or os.getpid()},
++        "claimed_at": _iso(now),
++        "heartbeat_at": _iso(now),
++        "ttl_s": int(ttl_s),
++        "pointer_path": pointer_path,
++        "nonce": nonce,
++    }
++    p = claim_path(task_id, stage)
++    p.parent.mkdir(parents=True, exist_ok=True)
++
++    try:
++        fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
++    except FileExistsError:
++        cur = read(task_id, stage)
++        if cur is None:  # 半截文件（写者崩溃）→ 视为过期，接管
++            taken = {**claim, "takeover": True, "prev_nonce": None}
++            _write_atomic(p, taken)
++            return ACQUIRED, taken
++        if is_fresh(cur, now=now):
++            if cur.get("nonce") and cur.get("nonce") == nonce:
++                renewed = {**cur, "heartbeat_at": _iso(now), "ttl_s": int(ttl_s)}
++                _write_atomic(p, renewed)
++                return EXTENDED, renewed
++            return CONFLICT, cur
++        taken = {**claim, "takeover": True, "prev_nonce": cur.get("nonce")}
++        _write_atomic(p, taken)
++        return ACQUIRED, taken
++    else:
++        with os.fdopen(fd, "w", encoding="utf-8") as fh:
++            fh.write(json.dumps(claim, ensure_ascii=False, sort_keys=True))
++        return ACQUIRED, claim
++
++
++def heartbeat(task_id: str, stage: str, nonce: str, *,
++              now: datetime | None = None) -> bool:
++    """持有者续期。nonce 不符 / 已过期 / 无认领 → False（不复活过期认领）。"""
++    now = now or datetime.now(timezone.utc)
++    cur = read(task_id, stage)
++    if not cur or cur.get("nonce") != nonce or not is_fresh(cur, now=now):
++        return False
++    _write_atomic(claim_path(task_id, stage), {**cur, "heartbeat_at": _iso(now)})
++    return True
++
++
++def release(task_id: str, stage: str, nonce: str | None = None) -> bool:
++    """释放认领（nonce 为空则强制释放，供 PM/运维显式解卡）。"""
++    cur = read(task_id, stage)
++    if cur is None:
++        return False
++    if nonce and cur.get("nonce") != nonce:
++        return False
++    try:
++        claim_path(task_id, stage).unlink()
++        return True
++    except OSError:
++        return False
++
++
++def holder(task_id: str, stage: str, *, now: datetime | None = None) -> dict | None:
++    """当前新鲜持有者（无/过期 → None）。"""
++    cur = read(task_id, stage)
++    return cur if cur and is_fresh(cur, now=now) else None
+diff --git a/orchestrator/v1/config/agents.yaml b/orchestrator/v1/config/agents.yaml
+index 472072a..0e81dcb 100644
+--- a/orchestrator/v1/config/agents.yaml
++++ b/orchestrator/v1/config/agents.yaml
+@@ -28,9 +28,15 @@ roles:
+       #   而 zcode_app 会把同一单重复推进用户已手工排队的窗口。
+       #   故 dev 链暂只留 fs_queue：落 state/dispatch/dev/ 指针留痕，不 spawn、不推送。
+       #   卡片状态与回执收取**不受影响**（collect 在 orchestrator advance 里，不经 wakeup）。
+-      #   **恢复口径**：353/354/355 三单结案后，把下面两行原样加回本块即可（不改代码）：
+-      #     - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
+-      #     - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
++      #   **恢复口径**：353/354/355 三单结案后，把下面两行原样加回本块即可（不改代码）。
++      #   **已按口径恢复（DS-DEV-356 · 裁定 1② 用户拍板 2026-12-23）**：353/354/355 三单
++      #   已结案，两行原样加回；回滚口径不变（删这两行即回 fs_queue 单通道，零代码改动）。
++      #   ⚠️ 事实补记（DS-DEV-356 实测 git 4a3193f）：PM-1519 当时实删**三行**（含本块
++      #   orca_cli），与本注释「两行」不符。本单按派单 §三 E1 字面只恢复两行
++      #   `[zcode_oneshot, zcode_app, fs_queue]`，**不擅自补回 dev orca_cli**；
++      #   是否补第四行交 PM 裁定（已登记为观察项）。
++      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
++      - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
+       - {type: fs_queue}
+   qa:
+     adapters:
+diff --git a/orchestrator/v1/levels.py b/orchestrator/v1/levels.py
+new file mode 100644
+index 0000000..d4c4be8
+--- /dev/null
++++ b/orchestrator/v1/levels.py
+@@ -0,0 +1,287 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · levels.py —— 异常分级 / 三类熔断 / 分级告警（DS-DEV-356 · 需求分解 §八/§九）
++
++**只做处置分级，不做业务判定**：本模块不判 PASS/FAIL、不改受控六词、不写索引/台账/流水。
++
++§九 9.1 五级（数值按 §九 建议基线，架构裁定见 DS-AR-075 §十二）：
++  - **L0 自动重试**：同动作重投，退避 `900s × 2^(n-1)`，最多 3 次（复用 wakeup max_wakes=3）
++  - **L1 自动降级**：换链序下一适配器；链尽 → L3
++  - **L2 结构退回**：回上游补齐，**不判 PASS/FAIL**（结构门在 `structure_gate.py`）
++  - **L3 告警升级**：写 `state/escalations.jsonl`（`level:"L3"`）+ 待转发清单；
++    触发 = 连续 3 次未成（第 4 次起）或 45min 无进展（复用 `upgrade_after_min=45`）
++  - **L4 停单**：单卡 hold（`kind="stopped_l4"`），PM 介入后 `resume`；≥6 次未成 或 ≥2h 无进展
++
++§九 9.2 三类熔断：
++  - **单卡**：同一 (单号, 阶段) 累计失败 ≥6 → L4 停单（只停该卡，其余在途卡照常推进）
++  - **角色**：同角色连续 3 张卡在环节 4 失败 → 停用该角色自动投递（全转人工）+ L3
++  - **全局**：5 分钟内 ≥5 张卡失败，或 heartbeat 停摆（>30min 未 tick）→ 自流转整体降级手动 + L3
++
++§九 9.3 告警落点：`state/escalations.jsonl`（每行一条 JSON，含 `level`）；幂等由 `nonce` 保证
++（同 (单号, 阶段, 级别, nonce) 在去重窗口内不重复写；**换 nonce = 换指纹，必须放行**，E8）。
++"""
++from __future__ import annotations
++
++import json
++import os
++import uuid
++from datetime import datetime, timezone
++from pathlib import Path
++
++import safeio
++
++LEVELS = ("L0", "L1", "L2", "L3", "L4")
++CARD_L4_FAILS = 6
++ROLE_STREAK = 3
++GLOBAL_WINDOW_S = 300.0
++GLOBAL_CARDS = 5
++STALL_S = 1800.0          # heartbeat 停摆阈值（30min）
++UPGRADE_AFTER_S = 2700.0  # 45min 无进展 → L3
++L4_AFTER_S = 7200.0       # 2h 无进展 → L4
++DEDUP_WINDOW_S = 900.0
++
++ESC_LOG_NAME = "state/escalations.jsonl"
++
++
++def _v1_root() -> Path:
++    return Path(safeio.V1_ROOT)
++
++
++def _state_dir() -> Path:
++    p = _v1_root() / "state"
++    p.mkdir(parents=True, exist_ok=True)
++    return p
++
++
++def ledger_path() -> Path:
++    return _state_dir() / "levels.json"
++
++
++def esc_log_path() -> Path:
++    return _v1_root() / ESC_LOG_NAME
++
++
++def heartbeat_path() -> Path:
++    return _state_dir() / "heartbeat.json"
++
++
++def now_utc() -> datetime:
++    return datetime.now(timezone.utc)
++
++
++def _iso(dt: datetime) -> str:
++    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def _parse(ts: str | None) -> datetime | None:
++    if not ts:
++        return None
++    try:
++        return datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
++    except ValueError:
++        return None
++
++
++def _load() -> dict:
++    try:
++        led = json.loads(ledger_path().read_text(encoding="utf-8"))
++    except (FileNotFoundError, ValueError, OSError):
++        led = {}
++    led.setdefault("cards", {})
++    led.setdefault("role_streak", {})
++    led.setdefault("global", [])
++    led.setdefault("escalated", {})
++    return led
++
++
++def _save(led: dict) -> None:
++    p = ledger_path()
++    tmp = p.with_name(p.name + f".tmp.{os.getpid()}")
++    tmp.write_text(json.dumps(led, ensure_ascii=False, sort_keys=True), encoding="utf-8")
++    os.replace(tmp, p)
++
++
++def classify(card: dict, now: datetime | None = None) -> tuple[str, str, int]:
++    """按失败次数与滞留时长定级 → (level, action, backoff_s)。"""
++    now = now or now_utc()
++    fails = int(card.get("fails") or 0)
++    first = _parse(card.get("first_at"))
++    elapsed = (now - first).total_seconds() if first else 0.0
++    backoff = int(900 * (2 ** max(0, fails - 1)))
++    if fails >= CARD_L4_FAILS or elapsed >= L4_AFTER_S:
++        return "L4", "停单：单卡 hold(kind=stopped_l4)，PM 显式 resume", backoff
++    if fails >= ROLE_STREAK + 1 or elapsed >= UPGRADE_AFTER_S:
++        return "L3", "告警升级：escalations.jsonl(level=L3) + 待转发清单，人工介入", backoff
++    if fails >= ROLE_STREAK:
++        return "L1", "自动降级：换链序下一适配器；链尽 → L3", backoff
++    return "L0", f"自动重试：退避 {backoff}s 后重投（max_wakes=3）", backoff
++
++
++def check_breakers(now: datetime | None = None, led: dict | None = None) -> list[dict]:
++    """三类熔断判定（只读，返回命中的熔断项）。"""
++    now = now or now_utc()
++    led = led if led is not None else _load()
++    hits: list[dict] = []
++    for key, card in led["cards"].items():
++        if int(card.get("fails") or 0) >= CARD_L4_FAILS:
++            hits.append({"kind": "card", "key": key, "task_id": card.get("task_id"),
++                         "stage": card.get("stage"), "fails": card.get("fails"),
++                         "action": "L4 停单（该卡 hold，其余卡继续）"})
++    for role, st in led["role_streak"].items():
++        cards = st.get("cards") or []
++        if len(cards) >= ROLE_STREAK:
++            hits.append({"kind": "role", "key": role, "role": role, "cards": cards,
++                         "action": "停用该角色自动投递（全转人工）+ L3"})
++    recent = [g for g in led["global"]
++              if (now - (_parse(g.get("at")) or now)).total_seconds() <= GLOBAL_WINDOW_S]
++    distinct = sorted({g.get("task_id") for g in recent})
++    if len(distinct) >= GLOBAL_CARDS:
++        hits.append({"kind": "global", "key": "window", "cards": distinct,
++                     "action": f"{int(GLOBAL_WINDOW_S)}s 内 ≥{GLOBAL_CARDS} 张卡失败 → 降级手动 + L3"})
++    if heartbeat_stalled(now):
++        hits.append({"kind": "global", "key": "heartbeat_stall", "action":
++                     f"heartbeat >{int(STALL_S)}s 未 tick → 降级手动 + L3"})
++    return hits
++
++
++def record_failure(task_id: str, stage: str, role: str, kind: str, detail: str = "",
++                   now: datetime | None = None) -> dict:
++    """记一次失败并定级（L0–L4）。返回 {level, fails, action, backoff_s, breakers}。"""
++    now = now or now_utc()
++    led = _load()
++    key = f"{task_id}::{stage}"
++    card = led["cards"].setdefault(key, {"task_id": task_id, "stage": stage, "role": role,
++                                         "fails": 0, "first_at": _iso(now)})
++    card.update({"task_id": task_id, "stage": stage, "role": role,
++                 "fails": int(card.get("fails") or 0) + 1,
++                 "last_at": _iso(now), "kind": kind, "detail": detail[:300]})
++    lv, action, backoff = classify(card, now)
++    card["level"] = lv
++    led["global"].append({"task_id": task_id, "stage": stage, "role": role,
++                          "kind": kind, "at": _iso(now)})
++    led["global"] = [g for g in led["global"]
++                     if (now - (_parse(g.get("at")) or now)).total_seconds() <= max(GLOBAL_WINDOW_S, 60.0)]
++    hits = check_breakers(now, led)
++    for h in hits:
++        if h["kind"] == "role" and h.get("role") == role:
++            card["level"] = lv = "L3"
++    _save(led)
++    return {"level": lv, "fails": card["fails"], "action": action,
++            "backoff_s": backoff, "breakers": hits}
++
++
++def record_success(task_id: str, stage: str, role: str = "",
++                   now: datetime | None = None) -> None:
++    """成功后清零该卡计数（角色连续失败链被打断）。"""
++    now = now or now_utc()
++    led = _load()
++    led["cards"].pop(f"{task_id}::{stage}", None)
++    if role:
++        led["role_streak"].pop(role, None)
++    _save(led)
++
++
++def record_role_failure(role: str, task_id: str, now: datetime | None = None) -> dict:
++    """角色维度失败链：同角色连续 3 张**不同卡**失败 → 角色熔断。"""
++    now = now or now_utc()
++    led = _load()
++    st = led["role_streak"].setdefault(role, {"cards": [], "at": _iso(now)})
++    cards = [c for c in (st.get("cards") or []) if c != task_id]
++    cards.append(task_id)
++    st["cards"] = cards[-ROLE_STREAK:]
++    st["at"] = _iso(now)
++    _save(led)
++    return {"role": role, "cards": st["cards"], "tripped": len(st["cards"]) >= ROLE_STREAK}
++
++
++def escalate(level: str, task_id: str, stage: str, role: str, kind: str, detail: str,
++             action: str = "", nonce: str | None = None,
++             now: datetime | None = None) -> bool:
++    """写分级告警（§九 9.3）。幂等：同 (单号, 阶段, 级别, nonce) 窗口内不重复写；
++    换 nonce → 换指纹 → 必写（E8）。返回是否新写入。"""
++    if level not in LEVELS:
++        raise ValueError(f"未知级别：{level}（只认 {LEVELS}）")
++    now = now or now_utc()
++    nonce = nonce or uuid.uuid4().hex
++    led = _load()
++    dkey = f"{task_id}|{stage}|{level}"
++    prev = led["escalated"].get(dkey)
++    if prev and prev.get("nonce") == nonce:
++        at = _parse(prev.get("at"))
++        if at and (now - at).total_seconds() < DEDUP_WINDOW_S:
++            return False  # 同指纹、窗口内 → 幂等跳过
++    rec = {"at": _iso(now), "event": "escalated", "source": "levels",
++           "level": level, "task_id": task_id, "stage": stage, "role": role,
++           "kind": kind, "detail": detail[:500], "action": action, "nonce": nonce}
++    p = esc_log_path()
++    p.parent.mkdir(parents=True, exist_ok=True)
++    with p.open("a", encoding="utf-8") as fh:
++        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
++    led["escalated"][dkey] = {"at": _iso(now), "nonce": nonce, "level": level}
++    _save(led)
++    return True
++
++
++def suppress_dispatch(role: str, now: datetime | None = None) -> str | None:
++    """熔断期间是否抑制该角色的自动投递。返回熔断类型（global / role / None）。"""
++    for h in check_breakers(now):
++        if h["kind"] == "global":
++            return "global"
++        if h["kind"] == "role" and h.get("role") == role:
++            return "role"
++    return None
++
++
++def stop_card(task_id: str, stage: str, reasons: list[str],
++              now: datetime | None = None) -> Path:
++    """L4 停单：只给该卡写 hold（kind=stopped_l4），其余卡不受影响（E7 隔离）。"""
++    now = now or now_utc()
++    p = _v1_root() / "state" / "hold" / f"{task_id}.md"
++    p.parent.mkdir(parents=True, exist_ok=True)
++    body = [f"# HOLD：{task_id}（L4 停单）", "",
++            f"- 时间：{_iso(now)}｜类型：stopped_l4",
++            "- 处置：该卡停在当前阶段，禁自动投递；PM 显式 resume 后解除"
++            "（其余在途卡不受影响）", "", "## 原因", *[f"- {r}" for r in reasons]]
++    safeio.v1_write(str(p.relative_to(_v1_root())), "\n".join(body) + "\n")
++    return p
++
++
++def resume_card(task_id: str) -> bool:
++    """PM 显式 resume：清 L4 hold 与计数。"""
++    p = _v1_root() / "state" / "hold" / f"{task_id}.md"
++    led = _load()
++    for k in [k for k in led["cards"] if led["cards"][k].get("task_id") == task_id]:
++        led["cards"].pop(k, None)
++    _save(led)
++    if p.exists():
++        p.unlink()
++        return True
++    return False
++
++
++def heartbeat_tick(now: datetime | None = None) -> dict:
++    now = now or now_utc()
++    rec = {"at": _iso(now), "pid": os.getpid(), "nonce": uuid.uuid4().hex}
++    p = heartbeat_path()
++    tmp = p.with_name(p.name + f".tmp.{os.getpid()}")
++    tmp.write_text(json.dumps(rec), encoding="utf-8")
++    os.replace(tmp, p)
++    return rec
++
++
++def heartbeat_stalled(now: datetime | None = None) -> bool:
++    """heartbeat 停摆 = 有记录且超过 STALL_S 未 tick（无记录不误判，首次 tick 建立基线）。"""
++    now = now or now_utc()
++    try:
++        rec = json.loads(heartbeat_path().read_text(encoding="utf-8"))
++    except (FileNotFoundError, ValueError, OSError):
++        return False
++    at = _parse(rec.get("at"))
++    return bool(at) and (now - at).total_seconds() > STALL_S
++
++
++def status() -> dict:
++    """只读状态（board/巡检用）：计数、级别、熔断。"""
++    led = _load()
++    return {"cards": led["cards"], "role_streak": led["role_streak"],
++            "breakers": check_breakers(led=led), "escalated": led["escalated"],
++            "heartbeat_stalled": heartbeat_stalled()}
+diff --git a/orchestrator/v1/orchestrator.py b/orchestrator/v1/orchestrator.py
+index edbb628..d0a6029 100644
+--- a/orchestrator/v1/orchestrator.py
++++ b/orchestrator/v1/orchestrator.py
+@@ -7,7 +7,11 @@ DONE 权属 = 执行方会话落盘；本文件与 v1bridge **无任何写 DONE
+ advance 每轮语义：
+   0) C3 防线：state_map vs 01 受控六词漂移 → 整体拒跑（exit 2）
+   1) 三读一核（前置门）：不一致 → hold(原因=drift) + 报警，禁自动推进
+-  2) 对齐索引：不兼容时仅允许**前进**同步（sync_from_index）；索引倒退视为漂移 → hold
++  2) 对齐索引（F8 单层判定 · DS-DEV-356）：卡片 stage 为唯一事实源、索引为派生视图。
++     - 不兼容且索引**前进** → 同步（sync_from_index，索引先行的人工/骨架写回路径）
++     - 卡片处骨架内部态（pm-review / test-review，`word_of=None`）→ 不判漂移、不 hold，
++       索引侧只提示「刷新为 <stage> 视图」（E5 冲突样本取卡片）
++     - 索引**倒退**（卡片与索引都有词且冲突）→ 取卡片 stage + 提示刷新，**不 hold**
+   3) 阶段处理（dev/test）：v1bridge.collect——
+        accepted → dev→pm-review / test→test-review（等 PM/QA 签字=任务3 范围）
+        rejected → 保持当前态 + hold(receipt_rejected)，不补写
+@@ -43,12 +47,16 @@ import state_map as sm  # noqa: E402
+ import writeback  # noqa: E402  DS-DEV-320：close 写回索引状态与流水
+ import three_read  # noqa: E402
+ import v1bridge  # noqa: E402
++import claims  # noqa: E402  DS-DEV-356 F4：认领（state/claims）
++import levels  # noqa: E402  DS-DEV-356：L0–L4 / 三类熔断 / 分级告警
++import structure_gate  # noqa: E402  DS-DEV-356 F7：结构门（只判结构，不判 PASS/FAIL）
+ from safeio import V1_ROOT, v1_write  # noqa: E402
+ 
+ TASKS = V1_ROOT / "tasks"
+ STATE = V1_ROOT / "state"
+ HOLD = STATE / "hold"
+ SESSIONS = V1_ROOT / "sessions"
++FLOW_DIR = safeio.REPO_ROOT / "虚拟团队" / "流转"  # 派单/交付/复核报告权威落点
+ 
+ STATE_ORDER = sm.SKELETON_STATES  # 链序：inbox→check→dev→pm-review→test→test-review→done
+ # 2026-12-11：check（索引「已派发」）纳入执行阶段。此前 check 既非执行阶段也非闸门态，
+@@ -192,15 +200,16 @@ def resolve_hold(task_id: str) -> None:
+         log_event(task=task_id, event="hold_resolved")
+ 
+ 
+-def alarm(task_id: str, reasons: list[str]) -> None:
++def alarm(task_id: str, reasons: list[str], level: str | None = None) -> None:
+     # [DS-DE-268 夹具单告警噪音隔离] 判定标志=task json index_override 含 tests/fixtures/
+     # → 写独立流 alarm_fixture.jsonl（测试重跑的漂移产出，不混入真实巡检主流）。
+     # 仅动告警分流，不动状态机流转；任务缺失/不可读 fail-safe 落主流（不漏真实告警）。
+     dest = ("state/alarm_fixture.jsonl" if _is_fixture_task(task_id)
+             else "state/alarm.jsonl")
+-    v1_write(dest, json.dumps(
+-        {"at": now_iso(), "task": task_id, "reasons": reasons}, ensure_ascii=False) + "\n",
+-        append=True)
++    rec = {"at": now_iso(), "task": task_id, "reasons": reasons}
++    if level:  # DS-DEV-356：分级告警（L2 结构退回等）；缺省保持旧字段集不变
++        rec["level"] = level
++    v1_write(dest, json.dumps(rec, ensure_ascii=False) + "\n", append=True)
+ 
+ 
+ FIXTURE_OVERRIDE_MARK = "tests/fixtures/"
+@@ -219,16 +228,62 @@ def _is_fixture_task(task_id: str) -> bool:
+ 
+ # ---------- PENDING 投递（执行方唤醒提示，非 DONE） ----------
+ 
++def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
++    """F3：解析派单文件相对路径（仓库相对）。**严格解析**——解析不到返回 None，不猜路径。
++
++    解析顺序（stage=test 时优先 R11 复核单，其余阶段取派单件）：
++      派单-<tid>-R11-*.md（仅 test）→ 派单-<tid>-*.md
++    命中多个取文件名序最后一件（与 wakeup.pointer_for 同口径）。
++    """
++    flow = Path(FLOW_DIR)
++    if not flow.is_dir():
++        return None
++    pats = [f"派单-{task_id}-R11-*.md", f"派单-{task_id}-*.md"] if stage == "test" \
++        else [f"派单-{task_id}-*.md"]
++    for pat in pats:
++        hits = sorted(p for p in flow.glob(pat) if p.is_file())
++        if hits:
++            try:
++                return str(hits[-1].relative_to(safeio.REPO_ROOT))
++            except ValueError:
++                return str(hits[-1])
++    return None
++
++
+ def ensure_pending(task: dict, stage: str) -> bool:
+     exp = v1bridge.expected_role(task, stage)
+     p = SESSIONS / exp / f"PENDING_{task['task_id']}.md"
+     if p.exists():
+         return False
++    # F3（DS-DEV-356 E2 / 裁定 3）：PENDING front-matter 增 `pointer_path`（仓相对路径）。
++    #
++    # **两段判据**（裁定 3 §三③ 与 需求分解 §八 8.3 合并读，二者不可混为一谈）：
++    #   ① 骨架侧（本函数）：派单件尚未落盘 → 照旧投 PENDING（既有契约 K5：已派发单 advance
++    #      必须真会动＝投 PENDING + hold），`pointer_path` 留空 + 标注「dispatch 待补」。
++    #      此处**不猜路径、不投假指针**。
++    #   ② 取件侧（角色自取时）：PENDING 在但 `pointer_path` 缺失或路径不存在 →
++    #      **跳过该卡 + L3 告警「dispatch 待补」，绝不猜路径**（需求分解 §八 8.3 首行原文
++    #      「PENDING 在但 `dispatch:` 解析不到（F3 未补齐）」）。
++    # 附注：若在骨架侧就跳过该卡，会使「上游未派单」被误判为「dispatch 待补」，
++    #      且违反既有契约 K5（合成单/派单未落盘时也须投 PENDING）。
++    ptr = resolve_dispatch_pointer(task["task_id"], stage)
++    if ptr is None:
++        alarm(task["task_id"],
++              [f"dispatch 待补：{stage} 阶段未找到派单文件"
++               f"（派单-{task['task_id']}-*.md）→ PENDING 照常投，pointer_path 留空，不猜路径"],
++              level="L2")
++        log_event(task=task["task_id"], event="pending_no_pointer", stage=stage,
++                  reason="dispatch_missing")
++        ptr_note = ("派单件 `pointer_path` 暂空（dispatch 待补，见告警）；"
++                    "角色自取时**不得猜路径**，按 §八 8.3 跳过该卡并报 PM 补派单。\n")
++    else:
++        ptr_note = "派单文件见 front-matter `pointer_path`（角色自取时直接读该路径，不猜）。\n"
+     body = (f"---\ntask_id: {task['task_id']}\nstage: {stage}\nrole: {exp}\n"
+-            f"created_at: {now_iso()}\n---\n\n"
++            f"pointer_path: {ptr or ''}\ncreated_at: {now_iso()}\n---\n\n"
+             f"# 待执行：{task['task_id']}（{stage}，角色 {exp}）\n\n"
+             "完成后由**执行方会话自己**落盘 `sessions/" + exp + f"/DONE_{task['task_id']}.md`，"
+             "front-matter 必含 `task_id` / `role: " + exp + "`。\n"
++            + ptr_note +
+             "骨架只校验收取、**绝不代写**（safeio 对 DONE_* 一律拒写）；缺失/不合格 → 停单不伪造。\n")
+     v1_write(str(p.relative_to(V1_ROOT)), body)
+     # 关键：从盘上重读再登记 pending_at——内存 task 可能滞后于本轮 move_task 的新态目录
+@@ -345,11 +400,21 @@ def cmd_advance(a) -> int:
+         # 若后续 move_task/write_hold 也会调用 resolve_hold，此处调用是幂等的（无 hold 文件时 no-op）
+         resolve_hold(tid)
+ 
+-        # 2) 对齐索引（仅前进；倒退=漂移）
++        # 2) 对齐索引（F8 单层判定 · DS-DEV-356：卡片 stage 为唯一事实源，索引为派生视图）
+         cur = task["state"]
+         if not sm.is_compatible(cur, word):
+             tgt = sm.state_for_word(word)
+-            if STATE_ORDER.index(tgt) > STATE_ORDER.index(cur):
++            if tgt is None:  # 防御：索引词不可映射（正常不会发生，受控六词全覆盖）
++                print(f"  ⚠️ {tid}: 索引词「{word}」无法映射到骨架态，跳过对齐")
++            elif sm.word_of(cur) is None:
++                # 骨架内部态（pm-review / test-review）：索引无对应词 ≠ 漂移。
++                # 不 hold、不反向推进；索引侧只提示「刷新为 <cur> 视图」（E5 冲突样本取卡片）
++                hint = f"刷新为 {cur} 视图"
++                print(f"  ℹ️ {tid}: 卡片 {cur} 为骨架内部态（索引无对应词），"
++                      f"索引「{word}」→ 提示{hint}（不 hold）")
++                log_event(task=tid, event="index_view_hint", card_state=cur,
++                          index_word=word, hint=hint)
++            elif STATE_ORDER.index(tgt) > STATE_ORDER.index(cur):
+                 move_task(tid, tgt, event=f"sync_from_index[{word}]")
+                 print(f"  ✅ {tid}: 对齐索引「{word}」{cur}→{tgt}")
+                 cur = tgt
+@@ -357,13 +422,13 @@ def cmd_advance(a) -> int:
+             elif STATE_ORDER.index(tgt) == STATE_ORDER.index(cur):
+                 cur = tgt  # 同位替换（如 dev↔pm-review 归一），不动目录序
+             else:
+-                r = [f"索引态倒退：当前 {cur}（{sm.STATE_TO_WORD.get(cur)}）vs 索引「{word}」——视为漂移，停单"]
+-                write_hold(task, "drift", r, res["warnings"], res["snapshot"], idempotent=True)
+-                alarm(tid, r)
+-                log_event(task=tid, event="hold", kind="index_regress", reasons=r)
+-                print(f"  ⛔ {tid}: {'；'.join(r)}")
+-                holds.append((tid, "index_regress"))
+-                continue
++                # 冲突（索引倒退）：取卡片 stage，索引侧只提示刷新——不 hold（F8 / 纲领 01 §二）
++                cw = sm.word_of(cur)
++                hint = f"刷新为 {cw} 视图"
++                print(f"  ℹ️ {tid}: 索引「{word}」落后于卡片 {cur}（{cw}）→ 取卡片 stage，"
++                      f"提示{hint}（不 hold）")
++                log_event(task=tid, event="index_view_hint", card_state=cur,
++                          index_word=word, hint=hint)
+ 
+         # 3) 阶段处理：DONE 只校验收取
+         if cur in STAGE_ROLES:
+@@ -664,6 +729,28 @@ def cmd_sign(a) -> int:
+             log_event(task=tid, event="rejected", kind="accept_failed", reasons=fails)
+             print(f"  ⛔ {tid}: {'；'.join(fails)}")
+             return 1
++        # ③-B F7 结构门（DS-DEV-356 E4）：**只判结构、不判 PASS/FAIL**；缺章节/缺件 → L2 退回
++        # **受 structure_gate.enforced() 门控**（§四-9：默认 dormant，存量交付不受影响；
++        # 与 close 复核报告路径同一口径，避免 ③-B 无差别拒存量/沙箱交付件——DS-DEV-356 回归 k2/k4）。
++        sg: list[str] = []
++        if structure_gate.enforced(_flow_dir(task)):
++            ptr = resolve_dispatch_pointer(tid, "check")
++            if ptr:
++                g = structure_gate.check_dispatch(safeio.REPO_ROOT / ptr)
++                if not g["ok"]:
++                    sg += [f"派单结构缺项（{Path(ptr).name}）：{m}" for m in g["missing"]]
++            gd = structure_gate.check_deliverables(_flow_dir(task), tid,
++                                                   prefixes=tuple(prefixes))
++            if not gd["ok"]:
++                sg += [f"交付件结构缺项：{m}" for m in gd["missing"]]
++            if sg:
++                move_task(tid, structure_gate.back_to("dispatch"), event="structure_back_to",
++                          extra=hist_extra, set_fields={"pm_step": None})
++                alarm(tid, sg, level="L2")
++                log_event(task=tid, event="rejected", kind="structure_gate", reasons=sg)
++                print(f"  ⛔ {tid}: L2 结构退回（只判结构、不判 PASS/FAIL）→ "
++                      f"{structure_gate.back_to('dispatch')}：{'；'.join(sg)}")
++                return 1
+         move_task(tid, "pm-review", event="pm_accept", extra=hist_extra,
+                   set_fields={"pm_step": "review"})  # 子步前进：accept→review
+         print(f"  ✅ {tid}: 受理检查通过（交付件齐全+首行/必答校验）→ pm-review，下一步子步 review")
+@@ -774,6 +861,21 @@ def cmd_sign(a) -> int:
+                     fails.append(
+                         f"复核报告 {latest['name']} 结论明确为 FAIL/BLOCK → 不得结案（打回 test）"
+                     )
++                # F7 结构门（DS-DEV-356 E4）：复核报告必含章节 + Evidence Matrix，**只判结构**
++                rp = Path(art["flow_dir"]) / latest["name"]
++                sg_rep = structure_gate.check_review_report(rp)
++                if not sg_rep["ok"]:
++                    if structure_gate.enforced(rp):
++                        no_report = True
++                        fails.append(
++                            f"复核报告结构缺项（{latest['name']}）：{', '.join(sg_rep['missing'])}"
++                            " → L2 结构退回 test（只判结构，不判 PASS/FAIL）")
++                    else:
++                        # 存量豁免（STRUCTURE_GATE_SINCE 未设）：只告警不退回，不阻断结案
++                        log_event(task=tid, event="structure_warn", kind="review_report",
++                                  file=latest["name"], missing=sg_rep["missing"])
++                        print(f"  ⚠️ {tid}: 复核报告结构缺项（未设 STRUCTURE_GATE_SINCE，"
++                              f"只告警不退回）：{', '.join(sg_rep['missing'])}")
+ 
+         if fails:
+             if verdict_blocked:
+@@ -938,6 +1040,63 @@ def cmd_pending(a) -> int:
+     return 3
+ 
+ 
++# ---------- DS-DEV-356：认领（F4）/ 结构门（F7）/ 分级状态（L0–L4） ----------
++
++def cmd_claim(a) -> int:
++    """F4 认领：acquired/extended → rc=0；conflict → rc=3（后来者**跳过、不重试**）。"""
++    st, rec = claims.acquire(a.id, a.stage, a.role, session_id=a.session_id or "",
++                             pointer_path=a.pointer_path, ttl_s=a.ttl, nonce=a.nonce)
++    print(json.dumps({"status": st, "claim": rec}, ensure_ascii=False, indent=2))
++    return 0 if st in (claims.ACQUIRED, claims.EXTENDED) else 3
++
++
++def cmd_claim_hb(a) -> int:
++    ok = claims.heartbeat(a.id, a.stage, a.nonce)
++    print(f"{'✅' if ok else '⛔'} claim 心跳"
++          f"{'续期成功' if ok else '失败（无认领 / nonce 不符 / 已过期）'}：{a.id}__{a.stage}")
++    return 0 if ok else 3
++
++
++def cmd_claim_release(a) -> int:
++    ok = claims.release(a.id, a.stage, a.nonce)
++    print(f"{'✅' if ok else 'ℹ️'} claim 释放"
++          f"{'成功' if ok else '跳过（无认领 / nonce 不符）'}：{a.id}__{a.stage}")
++    return 0 if ok else 3
++
++
++def cmd_structure_gate(a) -> int:
++    """F7 结构门：只判结构，不判 PASS/FAIL。rc=0 合规 / rc=3 L2 退回。"""
++    if a.kind == "deliverable":
++        if not a.task_id:
++            print("⛔ deliverable 结构门须给 --task-id")
++            return 2
++        dtext = Path(a.dispatch).read_text(encoding="utf-8") if a.dispatch else None
++        res = structure_gate.check_deliverables(Path(a.path), a.task_id, dispatch_text=dtext)
++    elif a.kind == "dispatch":
++        res = structure_gate.check_dispatch(Path(a.path))
++    else:
++        res = structure_gate.check_review_report(Path(a.path))
++    print(json.dumps(res, ensure_ascii=False, indent=2))
++    if res["ok"]:
++        print(f"✅ 结构合规（kind={a.kind}）——本门只判结构，不产 PASS/FAIL")
++        return 0
++    print(f"⛔ L2 结构退回 → {structure_gate.back_to(a.kind)}（只判结构，不判 PASS/FAIL）："
++          f"{'；'.join(res['missing'])}")
++    return 3
++
++
++def cmd_levels(_a) -> int:
++    print(json.dumps(levels.status(), ensure_ascii=False, indent=2))
++    return 0
++
++
++def cmd_resume(a) -> int:
++    ok = levels.resume_card(a.id)
++    print(f"{'✅' if ok else 'ℹ️'} {a.id}: "
++          f"{'已 resume（L4 hold 与失败计数已清）' if ok else '无 L4 hold，无需 resume'}")
++    return 0
++
++
+ def main() -> int:
+     ap = argparse.ArgumentParser(prog="orchestrator.py(v1)")
+     sub = ap.add_subparsers(dest="cmd", required=True)
+@@ -979,10 +1138,40 @@ def main() -> int:
+     p.add_argument("--stage", required=True, choices=list(STAGE_ROLES),
+                    help="骨架执行阶段（check/dev/test）")
+     p.add_argument("--note", default="", help="手工登记说明（入 history note）")
++    # DS-DEV-356 F4：认领（O_EXCL / ttl / 心跳 / 三态）
++    c = sub.add_parser("claim")
++    c.add_argument("--id", required=True)
++    c.add_argument("--stage", required=True, choices=list(STAGE_ROLES))
++    c.add_argument("--role", required=True)
++    c.add_argument("--session-id", default="")
++    c.add_argument("--pointer-path", default=None)
++    c.add_argument("--ttl", type=int, default=claims.TTL_S_DEFAULT)
++    c.add_argument("--nonce", default=None)
++    h = sub.add_parser("claim-hb")
++    h.add_argument("--id", required=True)
++    h.add_argument("--stage", required=True, choices=list(STAGE_ROLES))
++    h.add_argument("--nonce", required=True)
++    rl = sub.add_parser("claim-release")
++    rl.add_argument("--id", required=True)
++    rl.add_argument("--stage", required=True, choices=list(STAGE_ROLES))
++    rl.add_argument("--nonce", default=None)
++    # DS-DEV-356 F7：结构门（只判结构，不判 PASS/FAIL）
++    g = sub.add_parser("structure-gate")
++    g.add_argument("--kind", required=True,
++                   choices=["dispatch", "deliverable", "review_report"])
++    g.add_argument("--path", required=True)
++    g.add_argument("--task-id", default=None)
++    g.add_argument("--dispatch", default=None, help="派单件（deliverable 件数口径来源）")
++    sub.add_parser("levels")
++    rs = sub.add_parser("resume")
++    rs.add_argument("--id", required=True)
+     a = ap.parse_args()
+     return {"create": cmd_create, "repoint": cmd_repoint, "advance": cmd_advance,
+             "sign": cmd_sign, "board": cmd_board, "show": cmd_show,
+-            "selfcheck": cmd_selfcheck, "pending": cmd_pending}[a.cmd](a)
++            "selfcheck": cmd_selfcheck, "pending": cmd_pending,
++            "claim": cmd_claim, "claim-hb": cmd_claim_hb,
++            "claim-release": cmd_claim_release, "structure-gate": cmd_structure_gate,
++            "levels": cmd_levels, "resume": cmd_resume}[a.cmd](a)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/orchestrator/v1/state_map.py b/orchestrator/v1/state_map.py
+index 6d72b5e..affcaed 100644
+--- a/orchestrator/v1/state_map.py
++++ b/orchestrator/v1/state_map.py
+@@ -9,6 +9,12 @@ DS-DEV-051 任务1 交付物。依据：
+   - 骨架只读索引状态列判当前态，映射用于对齐；本模块不产生任何写索引/台账/流水的行为。
+   - pm-review 是 PM 多步审查第一段（受理+粗评），介于 执行中/待复核 之间，**索引不落词**——
+     与「执行中」兼容，但不参与 WORD_TO_STATE 反向映射（反向唯一落 dev）。
++  - **test-review 是骨架内部态（F8 单层判定，DS-DEV-356 / 纲领 01 §二）**：R11 回执通过后
++    卡片进入 test-review，`STATE_TO_WORD` 落 None（索引侧不因「卡片有态、索引无词」判漂移）。
++    索引侧可持「复核通过」（事件 7 写回），故 `STATE_COMPATIBLE_WORDS["test-review"]` 收
++    {待复核, 复核通过}：两者都不判 drift；`WORD_TO_STATE["复核通过"]` 保留，仅用于
++    「索引 → 卡片」对齐方向（事件 7 之后 advance 把 test 推进到 test-review），**不构成
++    卡片 → 索引 的双向映射**（STATE_TO_WORD 该 key 为 None）。
+ 
+ 变更本表 = 变更制度口径，须先经架构/PM 确认（不属骨架日常运行范围）。
+ """
+@@ -28,18 +34,20 @@ CONTROLLED_WORDS: list[str] = [
+ ]
+ WORD_LEVEL: dict[str, int] = {w: i for i, w in enumerate(CONTROLLED_WORDS)}
+ 
+-# 7 态 → 六词（pm-review 索引不落词 → None）
++# 7 态 → 六词（pm-review / test-review 均为骨架内部态，索引不落词 → None；F8 单层判定）
+ STATE_TO_WORD: dict[str, str | None] = {
+     "inbox": "暂缓",
+     "check": "已派发",
+     "dev": "执行中",
+     "pm-review": None,          # 介于执行中与待复核之间，索引不落词
+     "test": "待复核",
+-    "test-review": "复核通过",
++    "test-review": None,        # DS-DEV-356 F8：R11 通过后骨架内部态，索引侧可持「复核通过」
+     "done": "结案",
+ }
+ 
+ # 六词 → 7 态（唯一反向；执行中规范态取 dev）
++# 注：test-review 的「复核通过」条目只服务「索引 → 卡片」对齐方向（事件 7 后 advance 推进），
++#     不构成 STATE_TO_WORD 的双向映射（该 key 为 None，见上表）。
+ WORD_TO_STATE: dict[str, str] = {
+     "暂缓": "inbox",
+     "已派发": "check",
+@@ -54,6 +62,9 @@ STATE_COMPATIBLE_WORDS: dict[str, set[str]] = {
+     # 2026-12-11：pm-review 同时兼容「已派发」——执行方在索引尚未由 PM 从已派发改为执行中时
+     # 交付落盘，受理段不应被误判"索引态倒退"停单（check 纳入执行阶段后的配套）。
+     "pm-review": {"执行中", "已派发"},
++    # DS-DEV-356 F8：test-review 期间索引侧可持「复核通过」（事件 7 写回）或仍滞后在
++    # 「待复核」（PM 未刷新视图）——两者都不判 drift（索引降级为派生视图）。
++    "test-review": {"复核通过", "待复核"},
+ }
+ 
+ # 单号归属角色段（公共条款 §八）
+diff --git a/orchestrator/v1/structure_gate.py b/orchestrator/v1/structure_gate.py
+new file mode 100644
+index 0000000..f094489
+--- /dev/null
++++ b/orchestrator/v1/structure_gate.py
+@@ -0,0 +1,201 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · structure_gate.py —— F7 结构门（DS-DEV-356 · 裁定 6 / 需求分解 §九 9.1 L2）
++
++**只判结构，不判 PASS/FAIL**（派单 §二.4 逐字）：
++  - 判：派单必含章节（§一 范围 / §四 约束 / §十 四字段）；交付件件数（派单写明几件就数几件）；
++        复核报告必含章节（结论 / 三必答 / 数据口径 / 指标来源 / Evidence Matrix）
++  - Evidence Matrix 机检复用 `orchestrator.validate_evidence_matrix`（七列 E1–E5），延迟导入避免循环
++  - 不合格 → **L2 结构退回**（`sign --back-to` 同语义：回上游补齐，人工补、不自动判定对错）
++
++返回结构统一为 `{"ok": bool, "kind": ..., "path": ..., "missing": [...], "verdict": None}`。
++`verdict` 恒为 None —— 本模块**不产出** PASS/FAIL/CONDITIONAL，避免越权替 R11/gate 下结论。
++"""
++from __future__ import annotations
++
++import re
++from datetime import datetime
++from pathlib import Path
++
++import safeio
++
++# 派单必含章节（章节号 → 正则；兼容「## §一 范围」「## 一、范围」两种写法）
++REQUIRED_DISPATCH: tuple[tuple[str, str], ...] = (
++    ("§一 范围", r"^#{1,3}\s*(?:§\s*)?一[、\s·.．]"),
++    ("§四 约束", r"^#{1,3}\s*(?:§\s*)?四[、\s·.．]"),
++)
++DISPATCH_FIELDS_MARKERS = ("§十", "四字段", "Git 结案四字段")
++# §十 四字段的锁定字段（内容口径，兼容无 §十 标题的老格式派单）
++DISPATCH_FIELD_CONTENT = ("交付件", "patch", "基线")
++
++# 复核报告必含章节（marker → 是否必需字面出现）
++REQUIRED_REPORT: tuple[tuple[str, str], ...] = (
++    ("结论", r"结论"),
++    ("三必答", r"三必答"),
++    ("数据口径", r"数据口径"),
++    ("指标来源", r"指标来源"),
++    ("Evidence Matrix", r"^##\s*Evidence Matrix"),
++)
++
++# L2 退回目标（卡片状态；结构缺陷回上游补齐，不判 PASS/FAIL）
++BACK_TO = {"dispatch": "dev", "deliverable": "dev", "review_report": "test"}
++
++
++def _read(p: Path) -> str:
++    return Path(p).read_text(encoding="utf-8", errors="replace")
++
++
++def _missing_markers(text: str, required) -> list[str]:
++    lines = text.splitlines()
++    missing: list[str] = []
++    for name, pat in required:
++        rx = re.compile(pat, re.MULTILINE)
++        if not rx.search(text) and not any(rx.search(ln) for ln in lines):
++            missing.append(name)
++    return missing
++
++
++def check_dispatch(path: Path) -> dict:
++    """派单结构：§一 范围 / §四 约束 标题在位，且 §十 四字段在位。
++
++    §十 四字段按**内容**判（`scripts/dispatch_template.md` §十 的锁定字段）：章节标题 `§十`
++    或字面「四字段」任一命中，或 交付件 / patch / 基线 三个锁定字段同时出现（老格式派单
++    无 §十 标题但四字段内容齐全 → 视为合规；两者都无 → 结构不合格）。
++    """
++    p = Path(path)
++    if not p.exists():
++        return {"ok": False, "kind": "dispatch", "path": str(p),
++                "missing": ["派单文件不存在"], "verdict": None}
++    text = _read(p)
++    missing = _missing_markers(text, REQUIRED_DISPATCH)
++    declared = any(m in text for m in DISPATCH_FIELDS_MARKERS)
++    fields_ok = all(m in text for m in DISPATCH_FIELD_CONTENT)
++    if not (declared or fields_ok):
++        missing.append("§十 四字段（交付件 / patch / 基线 三字段）")
++    return {"ok": not missing, "kind": "dispatch", "path": str(p),
++            "missing": missing, "verdict": None}
++
++
++def expected_artifact_count(dispatch_text: str) -> int | None:
++    """派单写明的交付件件数（`交付件：N 件` / `交付件数 N`）；未写明 → None（不判件数）。"""
++    m = re.search(r"交付件(?:数)?\s*[：:]\s*(\d+)\s*件", dispatch_text)
++    if m:
++        return int(m.group(1))
++    m = re.search(r"交付件(?:数)?\s*[：:]\s*(\d+)\b", dispatch_text)
++    return int(m.group(1)) if m else None
++
++
++def check_deliverables(flow_dir: Path, task_id: str, *,
++                       dispatch_text: str | None = None,
++                       prefixes: tuple[str, ...] = ("交付-",)) -> dict:
++    """交付件件数：派单写明几件就数几件（未写明只要求 ≥1 件且首行合规）。"""
++    flow = Path(flow_dir)
++    tid_rx = re.compile(r"^" + re.escape(task_id) + r"(?!\d)")
++    hits: list[Path] = []
++    for pre in prefixes:
++        for p in sorted(flow.glob(f"{pre}*.md")):
++            stem = p.name[len(pre):]
++            if tid_rx.match(stem):
++                hits.append(p)
++    missing: list[str] = []
++    if not hits:
++        missing.append("无交付件")
++    exp = expected_artifact_count(dispatch_text) if dispatch_text else None
++    if exp is not None and len(hits) != exp:
++        missing.append(f"交付件件数不符：派单写明 {exp} 件，实有 {len(hits)} 件")
++    for p in hits:
++        try:
++            first = _read(p).splitlines()[0]
++        except IndexError:
++            missing.append(f"{p.name} 为空文件")
++            continue
++        if not re.match(r"^#\s*交付[：:]", first):
++            missing.append(f"{p.name} 首行非「# 交付：」（实际：{first[:40]}）")
++    return {"ok": not missing, "kind": "deliverable", "path": str(flow),
++            "count": len(hits), "expected": exp, "missing": missing, "verdict": None}
++
++
++def check_review_report(path: Path) -> dict:
++    """复核报告结构：结论/三必答/数据口径/指标来源/Evidence Matrix（矩阵复用机检）。"""
++    p = Path(path)
++    if not p.exists():
++        return {"ok": False, "kind": "review_report", "path": str(p),
++                "missing": ["复核报告不存在"], "verdict": None}
++    text = _read(p)
++    missing = _missing_markers(text, REQUIRED_REPORT)
++    if "## Evidence Matrix" in text:
++        import orchestrator  # 延迟导入：orchestrator 顶层 import 本模块，避免循环依赖
++        ok, reasons = orchestrator.validate_evidence_matrix(p)
++        if not ok:
++            missing.extend(reasons)
++    return {"ok": not missing, "kind": "review_report", "path": str(p),
++            "missing": missing, "verdict": None}
++
++
++def back_to(kind: str) -> str:
++    """结构缺陷的退回目标角色（L2 退回 = `sign --back-to` 同语义）。"""
++    return BACK_TO.get(kind, "pm")
++
++
++def enforced(path: Path, since: str | None = None) -> bool:
++    """复核报告结构门是否对该文件生效（存量豁免，与 `EVIDENCE_GATE_SINCE` 同机制）。
++
++    生效日 = `orchestrator/v1/config/STRUCTURE_GATE_SINCE`（ISO 日期，PM 可调）。
++    未配置 → **只告警不退回**（存量报告结构口径未达标时不得一刀切拒结案）；
++    文件 mtime 早于生效日 → 同样豁免。PM 设日期后，新报告缺章节即 L2 退回。
++    """
++    if since is None:
++        try:
++            import safeio
++            p = Path(safeio.V1_ROOT) / "config" / "STRUCTURE_GATE_SINCE"
++            since = p.read_text(encoding="utf-8").strip()
++        except (FileNotFoundError, OSError):
++            return False
++    if not since:
++        return False
++    try:
++        cutoff = datetime.strptime(since, "%Y-%m-%d").timestamp()
++        return Path(path).stat().st_mtime >= cutoff
++    except (ValueError, OSError):
++        return False
++
++
++def check(kind: str, path: Path, **kw) -> dict:
++    if kind == "dispatch":
++        return check_dispatch(path)
++    if kind == "deliverable":
++        return check_deliverables(path, kw["task_id"], dispatch_text=kw.get("dispatch_text"))
++    if kind == "review_report":
++        return check_review_report(path)
++    raise ValueError(f"未知结构门类型：{kind}")
++
++
++def check_pending_pointer(pending_path: Path, repo_root: Path | None = None) -> dict:
++    """取件侧校验（需求分解 §八 8.3 首行）：PENDING 在但 `pointer_path` 取不到。
++
++    返回 `{"ok": bool, "pointer_path": str|None, "reason": str}`：
++      - `pointer_path` 字段缺失 → reason="字段缺失"
++      - 路径不存在 / 不可读      → reason="路径不存在"
++      - 正常                    → reason=""
++    **只判可读性，不判内容、不判 PASS/FAIL**（角色据此跳过该卡 + L3 告警）。
++    """
++    p = Path(pending_path)
++    if not p.exists():
++        return {"ok": False, "pointer_path": None, "reason": "PENDING 不存在"}
++    try:
++        text = p.read_text(encoding="utf-8", errors="replace")
++    except OSError as exc:
++        return {"ok": False, "pointer_path": None, "reason": f"PENDING 不可读：{exc}"}
++    ptr: str | None = None
++    for line in text.splitlines()[:12]:
++        if line.strip().startswith("pointer_path:"):
++            ptr = line.split(":", 1)[1].strip()
++            break
++    if not ptr:
++        return {"ok": False, "pointer_path": None, "reason": "字段缺失"}
++    root = Path(repo_root) if repo_root else Path(safeio.REPO_ROOT)
++    target = Path(ptr)
++    if not target.is_absolute():
++        target = root / ptr
++    if not target.exists() or not target.is_file():
++        return {"ok": False, "pointer_path": ptr, "reason": "路径不存在"}
++    return {"ok": True, "pointer_path": ptr, "reason": ""}
+diff --git a/orchestrator/v1/test_claims_356.py b/orchestrator/v1/test_claims_356.py
+new file mode 100644
+index 0000000..c3393ed
+--- /dev/null
++++ b/orchestrator/v1/test_claims_356.py
+@@ -0,0 +1,162 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · test_claims_356.py —— DS-DEV-356 F4 认领（E3 + E8 心跳续期）
++
++覆盖派单 §二.3 / §三 E3、E8：
++  - 三态：acquired（新建）/ extended（同 nonce 续期）/ conflict（他人新鲜持有 → 冲突跳过）
++  - 过期接管：now - heartbeat_at ≥ ttl_s → 允许 takeover（不冲突）
++  - 心跳续期：同 nonce 刷新 heartbeat_at；错 nonce / 已过期 / 无认领 → False 且不复活
++  - 释放：同 nonce 可释放；错 nonce 拒；缺省强制释放
++  - 文件字段：task_id/stage/role/claimant{session_id,pid,host}/claimed_at/heartbeat_at/
++    ttl_s/nonce/pointer_path；落点 `state/claims/<tid>__<stage>.json`
++
++隔离：mock safeio.V1_ROOT → 临时目录，实盘 state/ 零触碰。
++运行：cd orchestrator/v1 && python3 -m unittest -v test_claims_356
++"""
++from __future__ import annotations
++
++import json
++import tempfile
++import unittest
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++from unittest import mock
++
++import claims
++import safeio
++
++T0 = datetime(2026, 12, 23, 0, 0, 0, tzinfo=timezone.utc)
++
++
++class ClaimsSandbox(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_claims_")
++        self.root = Path(self._tmp.name)
++        self._patchers = [
++            mock.patch.object(safeio, "V1_ROOT", self.root),
++            mock.patch.object(safeio, "REPO_ROOT", self.root),
++        ]
++        for p in self._patchers:
++            p.start()
++
++    def tearDown(self):
++        for p in reversed(self._patchers):
++            p.stop()
++        self._tmp.cleanup()
++
++
++class TestAcquireThreeStates(ClaimsSandbox):
++    def test_acquire_new(self):
++        st, rec = claims.acquire("DS-DEV-901", "dev", "dev", session_id="s1", now=T0,
++                                 pointer_path="虚拟团队/流转/派单-DS-DEV-901-x.md")
++        self.assertEqual(st, claims.ACQUIRED)
++        self.assertFalse(rec.get("takeover"))
++        p = self.root / "state" / "claims" / "DS-DEV-901__dev.json"
++        self.assertTrue(p.exists(), "claims 文件应落在 state/claims/<tid>__<stage>.json")
++        on_disk = json.loads(p.read_text(encoding="utf-8"))
++        # 字段契约（派单 §二.3）
++        for k in ("task_id", "stage", "role", "claimant", "claimed_at",
++                  "heartbeat_at", "ttl_s", "nonce", "pointer_path"):
++            self.assertIn(k, on_disk, f"缺字段 {k}")
++        self.assertEqual(on_disk["task_id"], "DS-DEV-901")
++        self.assertEqual(on_disk["stage"], "dev")
++        self.assertEqual(on_disk["ttl_s"], claims.TTL_S_DEFAULT)
++        self.assertEqual(on_disk["ttl_s"], 7200)
++        self.assertEqual(on_disk["claimant"]["session_id"], "s1")
++        self.assertIn("pid", on_disk["claimant"])
++        self.assertIn("host", on_disk["claimant"])
++        self.assertEqual(on_disk["pointer_path"],
++                         "虚拟团队/流转/派单-DS-DEV-901-x.md")
++
++    def test_acquire_same_nonce_extends(self):
++        st, rec = claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        self.assertEqual(st, claims.ACQUIRED)
++        st2, rec2 = claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1",
++                                   now=T0 + timedelta(seconds=600))
++        self.assertEqual(st2, claims.EXTENDED)
++        self.assertEqual(rec2["heartbeat_at"], "2026-12-23T00:10:00Z")
++        self.assertEqual(rec2["nonce"], "N1")
++
++    def test_acquire_other_nonce_conflict(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        st, rec = claims.acquire("DS-DEV-901", "dev", "dev", nonce="N2",
++                                 now=T0 + timedelta(seconds=10))
++        self.assertEqual(st, claims.CONFLICT)
++        self.assertEqual(rec["nonce"], "N1", "冲突时返回原持有者，后来者跳过不抢占")
++
++    def test_acquire_expired_takeover(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        # ttl=7200s：超过 7201s 后心跳不新鲜 → 可接管（takeover=True）
++        t_late = T0 + timedelta(seconds=7201)
++        st, rec = claims.acquire("DS-DEV-901", "dev", "dev", nonce="N2", now=t_late)
++        self.assertEqual(st, claims.ACQUIRED)
++        self.assertTrue(rec.get("takeover"))
++        self.assertEqual(rec["nonce"], "N2")
++
++    def test_acquire_exactly_ttl_is_fresh(self):
++        # 边界：now - heartbeat_at == ttl_s 仍算新鲜（< ttl_s 才新鲜？按 is_fresh 实现判定）
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        t_edge = T0 + timedelta(seconds=7200)
++        # 文档：心跳新鲜 = now - heartbeat_at < ttl_s；等于 TTL → 不新鲜 → 可接管
++        self.assertFalse(claims.is_fresh(claims.read("DS-DEV-901", "dev"), now=t_edge))
++        st, _ = claims.acquire("DS-DEV-901", "dev", "dev", nonce="N2", now=t_edge)
++        self.assertEqual(st, claims.ACQUIRED)
++
++
++class TestHeartbeatE8(ClaimsSandbox):
++    def test_heartbeat_renews_same_nonce(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        ok = claims.heartbeat("DS-DEV-901", "dev", "N1", now=T0 + timedelta(seconds=600))
++        self.assertTrue(ok)
++        cur = claims.read("DS-DEV-901", "dev")
++        self.assertEqual(cur["heartbeat_at"], "2026-12-23T00:10:00Z")
++        # 续期后窗口从新心跳重算：距 T0+7200 的 600s 处仍新鲜
++        self.assertTrue(claims.is_fresh(cur, now=T0 + timedelta(seconds=600) + timedelta(seconds=7199)))
++
++    def test_heartbeat_wrong_nonce_rejected(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        self.assertFalse(claims.heartbeat("DS-DEV-901", "dev", "WRONG", now=T0))
++        cur = claims.read("DS-DEV-901", "dev")
++        self.assertEqual(cur["heartbeat_at"], "2026-12-23T00:00:00Z", "错 nonce 不得刷新")
++
++    def test_heartbeat_after_expiry_does_not_revive(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        t_late = T0 + timedelta(seconds=7200)
++        self.assertFalse(claims.heartbeat("DS-DEV-901", "dev", "N1", now=t_late),
++                         "过期认领不得被心跳复活")
++        self.assertIsNone(claims.holder("DS-DEV-901", "dev", now=t_late))
++
++    def test_heartbeat_no_claim_false(self):
++        self.assertFalse(claims.heartbeat("DS-NOPE", "dev", "N1", now=T0))
++
++
++class TestRelease(ClaimsSandbox):
++    def test_release_right_nonce(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        self.assertTrue(claims.release("DS-DEV-901", "dev", "N1"))
++        self.assertIsNone(claims.read("DS-DEV-901", "dev"))
++
++    def test_release_wrong_nonce_rejected(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        self.assertFalse(claims.release("DS-DEV-901", "dev", "N2"))
++        self.assertIsNotNone(claims.read("DS-DEV-901", "dev"))
++
++    def test_release_force_without_nonce(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        self.assertTrue(claims.release("DS-DEV-901", "dev"))
++        self.assertIsNone(claims.read("DS-DEV-901", "dev"))
++
++    def test_release_absent_false(self):
++        self.assertFalse(claims.release("DS-NOPE", "dev", "N1"))
++
++
++class TestPerStageIsolation(ClaimsSandbox):
++    def test_same_tid_different_stage_independent(self):
++        claims.acquire("DS-DEV-901", "dev", "dev", nonce="N1", now=T0)
++        st, _ = claims.acquire("DS-DEV-901", "test", "qa", nonce="N2", now=T0)
++        self.assertEqual(st, claims.ACQUIRED, "不同阶段认领互不干扰")
++        paths = sorted(p.name for p in (self.root / "state" / "claims").glob("*.json"))
++        self.assertEqual(paths, ["DS-DEV-901__dev.json", "DS-DEV-901__test.json"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/test_levels_356.py b/orchestrator/v1/test_levels_356.py
+new file mode 100644
+index 0000000..ef19453
+--- /dev/null
++++ b/orchestrator/v1/test_levels_356.py
+@@ -0,0 +1,194 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · test_levels_356.py —— DS-DEV-356 §九 分级 / 三类熔断 / 告警 / 幂等
++
++覆盖派单 §二.6 / §三 E6、E7、E8：
++  - L0–L4 各一次故障注入（按失败次数与滞留时长分级）
++  - 单卡熔断（≥6 次）→ L4 停单 hold(stopped_l4)，**其余卡不受影响**（E7 隔离）；resume_card 解除
++  - 角色熔断（同角色连续 3 张不同卡失败）→ 停该角色自动投递，他角色不受影响；record_success 恢复
++  - 全局熔断（5 分钟内 ≥5 张不同卡失败 / heartbeat 停摆）→ 整体降级；窗口过期恢复
++  - 告警幂等（E8）：同 (任务,阶段,级别,nonce) 窗口内不重复写；换 nonce 必写
++  - heartbeat_tick / heartbeat_stalled
++
++隔离：mock safeio.V1_ROOT → 临时目录，实盘 state/ 零触碰。
++运行：cd orchestrator/v1 && python3 -m unittest -v test_levels_356
++"""
++from __future__ import annotations
++
++import json
++import tempfile
++import unittest
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++from unittest import mock
++
++import levels
++import safeio
++
++T0 = datetime(2026, 12, 23, 0, 0, 0, tzinfo=timezone.utc)
++
++
++class LevelsSandbox(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_levels_")
++        self.root = Path(self._tmp.name)
++        (self.root / "state" / "hold").mkdir(parents=True, exist_ok=True)
++        (self.root / "config").mkdir(parents=True, exist_ok=True)
++        self._p = mock.patch.object(safeio, "V1_ROOT", self.root)
++        self._p.start()
++
++    def tearDown(self):
++        self._p.stop()
++        self._tmp.cleanup()
++
++    def esc_lines(self) -> list[dict]:
++        p = self.root / "state" / "escalations.jsonl"
++        if not p.exists():
++            return []
++        return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
++
++
++class TestClassifyL0toL4(LevelsSandbox):
++    def test_levels_by_failure_count(self):
++        # 依次注入失败：1→L0, 3→L1, 4→L3, 6→L4（CARD_L4_FAILS=6 / ROLE_STREAK=3 / UPGRADE=ROLE+1）
++        got = {}
++        for _ in range(6):
++            r = levels.record_failure("DS-DEV-901", "dev", "dev", "wake_fail", now=T0)
++            got[r["fails"]] = r["level"]
++        self.assertEqual(got[1], "L0")
++        self.assertEqual(got[2], "L0")
++        self.assertEqual(got[3], "L1")
++        self.assertEqual(got[4], "L3")
++        self.assertEqual(got[5], "L3")
++        self.assertEqual(got[6], "L4")
++
++    def test_l0_backoff_grows(self):
++        r1 = levels.record_failure("DS-DEV-901", "dev", "dev", "wake_fail", now=T0)
++        self.assertEqual(r1["backoff_s"], 900)
++        r2 = levels.record_failure("DS-DEV-901", "dev", "dev", "wake_fail", now=T0)
++        self.assertEqual(r2["backoff_s"], 1800)
++
++    def test_l3_by_elapsed(self):
++        card = {"fails": 1, "first_at": "2026-12-23T00:00:00Z"}
++        lv, _, _ = levels.classify(card, now=T0 + timedelta(seconds=int(levels.UPGRADE_AFTER_S)))
++        self.assertEqual(lv, "L3")
++
++    def test_l4_by_elapsed(self):
++        card = {"fails": 1, "first_at": "2026-12-23T00:00:00Z"}
++        lv, _, _ = levels.classify(card, now=T0 + timedelta(seconds=int(levels.L4_AFTER_S)))
++        self.assertEqual(lv, "L4")
++
++
++class TestCardBreakerE6E7(LevelsSandbox):
++    def test_card_breaker_trigger_and_isolation_and_resume(self):
++        for _ in range(levels.CARD_L4_FAILS):
++            levels.record_failure("DS-DEV-901", "dev", "dev", "wake_fail", now=T0)
++        hits = levels.check_breakers(T0)
++        card_hits = [h for h in hits if h["kind"] == "card"]
++        self.assertEqual(len(card_hits), 1)
++        self.assertEqual(card_hits[0]["task_id"], "DS-DEV-901")
++
++        # L4 停单：只给该卡写 hold（kind=stopped_l4），E7 隔离——别的卡不触发
++        hp = levels.stop_card("DS-DEV-901", "dev", ["L4 停单"],
++                              now=T0)
++        self.assertTrue(hp.exists())
++        txt = hp.read_text(encoding="utf-8")
++        self.assertIn("stopped_l4", txt)
++        self.assertIn("DS-DEV-901", txt)
++        self.assertNotIn("DS-DEV-902", txt, "E7 隔离：只给停的单写 hold")
++
++        # 单卡熔断不影响角色/全局抑制（其他在途卡继续）
++        self.assertIsNone(levels.suppress_dispatch("dev", T0),
++                          "单卡熔断只停该卡，不抑制同角色其他卡")
++
++        # PM 显式 resume → 解除
++        self.assertTrue(levels.resume_card("DS-DEV-901"))
++        self.assertFalse(hp.exists())
++        self.assertEqual([h for h in levels.check_breakers(T0) if h["kind"] == "card"], [])
++
++
++class TestRoleBreaker(LevelsSandbox):
++    def test_role_breaker_trigger_and_recover(self):
++        levels.heartbeat_tick(T0)  # 确保 heartbeat 不触发全局
++        for tid in ("DS-DEV-901", "DS-DEV-902", "DS-DEV-903"):
++            levels.record_role_failure("dev", tid, now=T0)
++        hits = levels.check_breakers(T0)
++        self.assertTrue(any(h["kind"] == "role" and h.get("role") == "dev" for h in hits),
++                        hits)
++        self.assertEqual(levels.suppress_dispatch("dev", T0), "role")
++        self.assertIsNone(levels.suppress_dispatch("qa", T0),
++                          "角色熔断只停该角色，他角色不受影响")
++
++        # 恢复：record_success 清空该角色连续失败链
++        levels.record_success("DS-DEV-901", "dev", "dev", now=T0)
++        self.assertIsNone(levels.suppress_dispatch("dev", T0))
++
++
++class TestGlobalBreaker(LevelsSandbox):
++    def test_global_breaker_five_cards_in_window_and_window_recover(self):
++        levels.heartbeat_tick(T0)
++        for i in range(levels.GLOBAL_CARDS):
++            levels.record_failure(f"DS-DEV-90{i}", "dev", "dev", "wake_fail", now=T0)
++        hits = levels.check_breakers(T0)
++        self.assertTrue(any(h["kind"] == "global" and h.get("key") == "window" for h in hits),
++                        hits)
++        self.assertEqual(levels.suppress_dispatch("dev", T0), "global")
++        self.assertEqual(levels.suppress_dispatch("qa", T0), "global",
++                         "全局熔断抑制所有角色")
++
++        # 恢复：5 分钟窗口过后 recent 清空（心跳续新防停摆误判）
++        t_after = T0 + timedelta(seconds=int(levels.GLOBAL_WINDOW_S) + 1)
++        levels.heartbeat_tick(t_after)
++        self.assertIsNone(levels.suppress_dispatch("dev", t_after))
++
++    def test_heartbeat_stall_global(self):
++        levels.heartbeat_tick(T0)
++        self.assertFalse(levels.heartbeat_stalled(T0 + timedelta(seconds=10)))
++        t_stall = T0 + timedelta(seconds=int(levels.STALL_S) + 1)
++        self.assertTrue(levels.heartbeat_stalled(t_stall))
++        hits = levels.check_breakers(t_stall)
++        self.assertTrue(any(h["kind"] == "global" and h.get("key") == "heartbeat_stall"
++                            for h in hits), hits)
++        # 心跳恢复 → 停摆解除
++        levels.heartbeat_tick(t_stall)
++        self.assertFalse(levels.heartbeat_stalled(t_stall))
++
++
++class TestEscalateNonceIdempotency(LevelsSandbox):
++    def test_escalate_fields_and_nonce_dedup(self):
++        ok1 = levels.escalate("L3", "DS-DEV-901", "dev", "dev", "max_wakes", "升级",
++                              action="人工介入", nonce="N1", now=T0)
++        self.assertTrue(ok1)
++        esc = self.esc_lines()
++        self.assertEqual(len(esc), 1)
++        rec = esc[0]
++        for k in ("at", "level", "task_id", "stage", "kind", "detail", "action"):
++            self.assertIn(k, rec, f"escalations.jsonl 缺字段 {k}（现有 schema 用 at 记时间）")
++        self.assertEqual(rec["level"], "L3")
++        self.assertEqual(rec["task_id"], "DS-DEV-901")
++
++        # 同 nonce 窗口内 → 不重复写
++        ok2 = levels.escalate("L3", "DS-DEV-901", "dev", "dev", "max_wakes", "升级",
++                              action="人工介入", nonce="N1", now=T0 + timedelta(seconds=10))
++        self.assertFalse(ok2)
++        self.assertEqual(len(self.esc_lines()), 1)
++
++        # 换 nonce → 换指纹 → 必写（E8）
++        ok3 = levels.escalate("L3", "DS-DEV-901", "dev", "dev", "max_wakes", "升级",
++                              action="人工介入", nonce="N2", now=T0 + timedelta(seconds=20))
++        self.assertTrue(ok3)
++        self.assertEqual(len(self.esc_lines()), 2)
++
++        # 同 nonce 窗口已过 → 允许再写
++        t_late = T0 + timedelta(seconds=int(levels.DEDUP_WINDOW_S) + 1)
++        ok4 = levels.escalate("L3", "DS-DEV-901", "dev", "dev", "max_wakes", "升级",
++                              action="人工介入", nonce="N1", now=t_late)
++        self.assertTrue(ok4)
++        self.assertEqual(len(self.esc_lines()), 3)
++
++    def test_unknown_level_raises(self):
++        with self.assertRaises(ValueError):
++            levels.escalate("L9", "DS-DEV-901", "dev", "dev", "x", "d", now=T0)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/test_state_map.py b/orchestrator/v1/test_state_map.py
+index 258f518..f49e40f 100644
+--- a/orchestrator/v1/test_state_map.py
++++ b/orchestrator/v1/test_state_map.py
+@@ -28,14 +28,28 @@ class TestMapping(unittest.TestCase):
+         self.assertEqual(sm.SKELETON_STATES,
+                          ["inbox", "check", "dev", "pm-review", "test", "test-review", "done"])
+ 
+-    def test_state_to_word(self):  # 立项单 §二 表逐行
++    def test_state_to_word(self):  # 立项单 §二 表逐行（test-review 按 DS-DEV-356 F8 落 None）
+         expect = {"inbox": "暂缓", "check": "已派发", "dev": "执行中",
+-                  "pm-review": None, "test": "待复核", "test-review": "复核通过", "done": "结案"}
++                  "pm-review": None, "test": "待复核", "test-review": None, "done": "结案"}
+         self.assertEqual(sm.STATE_TO_WORD, expect)
+ 
+-    def test_word_to_state_inverse(self):  # 六词反查唯一
++    def test_word_to_state_inverse(self):  # 六词反查唯一（内部态 key 为 None，不参与双向断言）
+         for w, s in sm.WORD_TO_STATE.items():
++            if sm.STATE_TO_WORD[s] is None:
++                continue  # pm-review / test-review：骨架内部态，反向条目只服务索引→卡片对齐
+             self.assertEqual(sm.STATE_TO_WORD[s], w, f"双向映射断裂：{w}<->{s}")
++        # 内部态的索引→卡片方向仍必须可解析（事件 7「复核通过」推进 test → test-review）
++        self.assertEqual(sm.state_for_word("复核通过"), "test-review")
++        self.assertEqual(sm.STATE_TO_WORD["test-review"], None)
++
++    def test_test_review_no_word_but_compatible(self):
++        # DS-DEV-356 F8：test-review 期间索引持「复核通过」（事件 7 写回）或滞后「待复核」都不判 drift
++        self.assertIsNone(sm.STATE_TO_WORD["test-review"])
++        self.assertIsNone(sm.word_of("test-review"))
++        self.assertTrue(sm.is_compatible("test-review", "复核通过"))
++        self.assertTrue(sm.is_compatible("test-review", "待复核"))
++        self.assertFalse(sm.is_compatible("test-review", "执行中"))
++        self.assertFalse(sm.is_compatible("test-review", "结案"))
+ 
+     def test_pm_review_no_word_but_compatible(self):
+         self.assertIsNone(sm.STATE_TO_WORD["pm-review"])
+diff --git a/orchestrator/v1/test_structure_gate_356.py b/orchestrator/v1/test_structure_gate_356.py
+new file mode 100644
+index 0000000..37b8960
+--- /dev/null
++++ b/orchestrator/v1/test_structure_gate_356.py
+@@ -0,0 +1,207 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · test_structure_gate_356.py —— DS-DEV-356 F7 结构门（E4）
++
++覆盖派单 §二.4 / §三 E4：**只判结构、不判 PASS/FAIL**
++  - 派单必含章节：§一 范围 / §四 约束；§十 四字段（标题或内容任一等价）
++  - 交付件件数：派单写明几件就数几件；未写明只要求 ≥1 件 + 首行合规
++  - 复核报告必含章节：结论 / 三必答 / 数据口径 / 指标来源 / Evidence Matrix
++  - 不合格 → 返回 ok=False + missing 列表（**verdict 恒为 None**，无 PASS/FAIL）
++  - 存量豁免：enforced() 默认 False（无 config/STRUCTURE_GATE_SINCE）→ 不退回
++
++隔离：mock safeio.V1_ROOT → 临时目录（check_dispatch 不落盘；enforced 读 sandbox config）。
++运行：cd orchestrator/v1 && python3 -m unittest -v test_structure_gate_356
++"""
++from __future__ import annotations
++
++import tempfile
++import unittest
++from datetime import datetime, timezone
++from pathlib import Path
++from unittest import mock
++
++import safeio
++import structure_gate as sg
++
++GOOD_DISPATCH = """# 派单：DS-DEV-901
++
++## §一 范围
++- 只做 X
++
++## §四 约束
++- 不碰 Y
++
++## §十 Git 结案四字段
++- 交付件：`虚拟团队/流转/交付-DS-DEV-901-x.md`
++- patch：`虚拟团队/流转/patch-DS-DEV-901-x.patch`
++- 基线：`abc1234`
++"""
++
++GOOD_REPORT = """# 复核报告：DS-QA-901
++
++## 结论
++PASS
++
++## 三必答
++数据口径声明：无
++指标来源声明：无
++未成交：无
++
++## 数据口径
++无
++
++## 指标来源
++无
++
++## Evidence Matrix
++| E 项 | 命令 |
++"""
++
++
++class StructureGateSandbox(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_sg_")
++        self.root = Path(self._tmp.name)
++        self._p = mock.patch.object(safeio, "V1_ROOT", self.root)
++        self._p.start()
++        (self.root / "config").mkdir(parents=True, exist_ok=True)
++        (self.root / "flow").mkdir(parents=True, exist_ok=True)
++
++    def tearDown(self):
++        self._p.stop()
++        self._tmp.cleanup()
++
++
++class TestCheckDispatch(StructureGateSandbox):
++    def test_valid_dispatch(self):
++        p = self.root / "d.md"
++        p.write_text(GOOD_DISPATCH, encoding="utf-8")
++        g = sg.check_dispatch(p)
++        self.assertTrue(g["ok"], g)
++        self.assertEqual(g["missing"], [])
++        self.assertIsNone(g["verdict"], "结构门不产 PASS/FAIL：verdict 恒 None")
++
++    def test_missing_section_one(self):
++        p = self.root / "d.md"
++        p.write_text(GOOD_DISPATCH.replace("## §一 范围", "## 其它"), encoding="utf-8")
++        g = sg.check_dispatch(p)
++        self.assertFalse(g["ok"])
++        self.assertTrue(any("§一" in m or "一 范围" in m for m in g["missing"]), g["missing"])
++
++    def test_missing_section_four(self):
++        p = self.root / "d.md"
++        p.write_text(GOOD_DISPATCH.replace("## §四 约束", "## 其它"), encoding="utf-8")
++        g = sg.check_dispatch(p)
++        self.assertFalse(g["ok"])
++        self.assertIsNone(g["verdict"])
++
++    def test_missing_four_fields(self):
++        text = GOOD_DISPATCH.replace("## §十 Git 结案四字段", "## 尾巴")
++        text = text.replace("交付件：", "x：").replace("patch：", "y：").replace("基线：", "z：")
++        p = self.root / "d.md"
++        p.write_text(text, encoding="utf-8")
++        g = sg.check_dispatch(p)
++        self.assertFalse(g["ok"])
++        self.assertTrue(any("四字段" in m for m in g["missing"]), g["missing"])
++
++    def test_old_format_fields_without_heading(self):
++        # 老格式派单无 §十 标题，但 交付件/patch/基线 三字段齐全 → 合规
++        text = GOOD_DISPATCH.replace("## §十 Git 结案四字段", "## 其它")
++        p = self.root / "d.md"
++        p.write_text(text, encoding="utf-8")
++        self.assertTrue(sg.check_dispatch(p)["ok"])
++
++    def test_missing_file(self):
++        g = sg.check_dispatch(self.root / "nope.md")
++        self.assertFalse(g["ok"])
++        self.assertIn("派单文件不存在", " ".join(g["missing"]))
++
++
++class TestCheckDeliverables(StructureGateSandbox):
++    def test_one_deliverable_ok(self):
++        (self.root / "flow" / "交付-DS-DEV-901-x.md").write_text(
++            "# 交付：DS-DEV-901\n\n## 一\n内容\n", encoding="utf-8")
++        g = sg.check_deliverables(self.root / "flow", "DS-DEV-901")
++        self.assertTrue(g["ok"], g)
++        self.assertIsNone(g["verdict"])
++
++    def test_no_deliverable(self):
++        g = sg.check_deliverables(self.root / "flow", "DS-DEV-901")
++        self.assertFalse(g["ok"])
++        self.assertTrue(any("无交付件" in m for m in g["missing"]), g["missing"])
++
++    def test_expected_count_not_met(self):
++        (self.root / "flow" / "交付-DS-DEV-901-x.md").write_text(
++            "# 交付：DS-DEV-901\n\n内容\n", encoding="utf-8")
++        g = sg.check_deliverables(self.root / "flow", "DS-DEV-901",
++                                  dispatch_text="交付件：2 件")
++        self.assertFalse(g["ok"])
++        self.assertTrue(any("2" in m or "件" in m for m in g["missing"]), g["missing"])
++
++    def test_expected_count_met(self):
++        for suf in ("a", "b"):
++            (self.root / "flow" / f"交付-DS-DEV-901-{suf}.md").write_text(
++                "# 交付：DS-DEV-901\n\n内容\n", encoding="utf-8")
++        g = sg.check_deliverables(self.root / "flow", "DS-DEV-901",
++                                  dispatch_text="交付件：2 件")
++        self.assertTrue(g["ok"], g)
++
++    def test_other_task_not_counted(self):
++        (self.root / "flow" / "交付-DS-DEV-901-x.md").write_text(
++            "# 交付：DS-DEV-901\n内容\n", encoding="utf-8")
++        (self.root / "flow" / "交付-DS-DEV-9011-y.md").write_text(
++            "# 交付：DS-DEV-9011\n内容\n", encoding="utf-8")
++        g = sg.check_deliverables(self.root / "flow", "DS-DEV-901")
++        # 前缀边界：DS-DEV-9011 不应被算作 DS-DEV-901 的交付件
++        self.assertTrue(g["ok"])
++        self.assertEqual(g.get("count", 1), 1)
++
++
++class TestCheckReviewReport(StructureGateSandbox):
++    def test_all_sections_present(self):
++        rp = self.root / "flow" / "复核报告-DS-QA-901-x.md"
++        rp.write_text(GOOD_REPORT, encoding="utf-8")
++        # 隔离矩阵机检（只测结构门，不测 Evidence Matrix 七列本身）
++        with mock.patch("orchestrator.validate_evidence_matrix", return_value=(True, [])):
++            g = sg.check_review_report(rp)
++        self.assertTrue(g["ok"], g)
++        self.assertIsNone(g["verdict"])
++
++    def test_missing_conclusion(self):
++        rp = self.root / "flow" / "复核报告-DS-QA-901-x.md"
++        text = GOOD_REPORT.replace("## 结论", "## 其它")
++        rp.write_text(text, encoding="utf-8")
++        with mock.patch("orchestrator.validate_evidence_matrix", return_value=(True, [])):
++            g = sg.check_review_report(rp)
++        self.assertFalse(g["ok"])
++        self.assertTrue(any("结论" in m for m in g["missing"]), g["missing"])
++
++    def test_missing_evidence_matrix(self):
++        rp = self.root / "flow" / "复核报告-DS-QA-901-x.md"
++        rp.write_text(GOOD_REPORT.replace("## Evidence Matrix", "## 其它"), encoding="utf-8")
++        g = sg.check_review_report(rp)
++        self.assertFalse(g["ok"])
++        self.assertTrue(any("Evidence Matrix" in m for m in g["missing"]), g["missing"])
++        self.assertIsNone(g["verdict"])
++
++
++class TestEnforcedDefaultDormant(StructureGateSandbox):
++    def test_enforced_false_without_config(self):
++        # 无 config/STRUCTURE_GATE_SINCE → 默认 dormant（存量交付不受影响，§四-9）
++        rp = self.root / "flow" / "复核报告-DS-QA-901-x.md"
++        rp.write_text(GOOD_REPORT, encoding="utf-8")
++        self.assertFalse(sg.enforced(rp))
++
++    def test_enforced_true_when_since_set_and_file_newer(self):
++        since = self.root / "config" / "STRUCTURE_GATE_SINCE"
++        since.write_text("2026-01-01", encoding="utf-8")
++        rp = self.root / "flow" / "复核报告-DS-QA-901-x.md"
++        rp.write_text(GOOD_REPORT, encoding="utf-8")
++        # 文件 mtime 明显晚于 2026-01-01 → enforced True
++        import os
++        ts = datetime(2026, 6, 1, tzinfo=timezone.utc).timestamp()
++        os.utime(rp, (ts, ts))
++        self.assertTrue(sg.enforced(rp))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/tests/test_adapters.py b/orchestrator/v1/tests/test_adapters.py
+index 0eb8801..265d3e5 100644
+--- a/orchestrator/v1/tests/test_adapters.py
++++ b/orchestrator/v1/tests/test_adapters.py
+@@ -420,7 +420,9 @@ class TestLoader(unittest.TestCase):
+                     for r in ("pm", "dev", "qa")})
+         env["ORCA_BIN"] = "orca-ide"
+         for role, expect in (("pm", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
+-                             ("dev", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
++                             # DS-DEV-356 E1：dev 链按派单字面恢复为三项（PM-1519 实删三行含
++                             # dev orca_cli；补不补第四行待 PM 裁定，本单不擅自扩范围）
++                             ("dev", ["zcode_oneshot", "zcode_app", "fs_queue"]),
+                              ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
+                              ("ar", ["zcode_app", "fs_queue"]),
+                              ("de", ["zcode_oneshot", "zcode_app", "fs_queue"]),
+diff --git a/orchestrator/v1/tests/test_dev356_auto_flow.py b/orchestrator/v1/tests/test_dev356_auto_flow.py
+new file mode 100644
+index 0000000..83d6f67
+--- /dev/null
++++ b/orchestrator/v1/tests/test_dev356_auto_flow.py
+@@ -0,0 +1,573 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · tests/test_dev356_auto_flow.py —— DS-DEV-356 自动流转实现单测
++
++覆盖派单 §三 验收门槛 E1–E9：
++  E1 agents.yaml dev 链恢复为 [zcode_oneshot, zcode_app, fs_queue]（两行启用 + 恢复口径注释保留）
++  E2 PENDING front-matter 含 pointer_path；解析不到派单 → 跳过该卡 + 告警「dispatch 待补」（不猜路径）
++  E3 claims 三态：O_EXCL 创建 / ttl 7200 过期接管 / 心跳新鲜冲突跳过 / 同 nonce 续期
++  E4 结构门：缺章节/缺件 → L2 退回，**不产 PASS/FAIL**（verdict 恒 None）
++  E5 F8 单层判定：pm-review/test-review 卡片态不判 drift；冲突样本取卡片 stage（不 hold）
++  E6 L0–L4 各 ≥1 次故障注入
++  E7 单卡 L4 停单时其余在途卡继续推进（隔离实证）
++  E8 幂等：nonce 生效（dedup 窗口内重投换指纹）；claim 心跳续期生效
++  E9 零越权：受控六词 / R11 语义 / 三读一核 / sign / 索引写入分权 零改动（diff 可证）
++
++运行：cd orchestrator/v1 && python3 -m unittest -v tests.test_dev356_auto_flow
++"""
++from __future__ import annotations
++
++import contextlib
++import hashlib
++import io
++import json
++import shutil
++import sys
++import tempfile
++import unittest
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++from unittest import mock
++
++BASE = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(BASE))
++
++import claims  # noqa: E402
++import levels  # noqa: E402
++import orchestrator  # noqa: E402
++import safeio  # noqa: E402
++import state_map as sm  # noqa: E402
++import structure_gate  # noqa: E402
++import wakeup  # noqa: E402
++from adapters.base import DeliveryResult  # noqa: E402
++
++T0 = datetime(2026, 12, 23, 0, 0, 0, tzinfo=timezone.utc)
++TID = "DS-DEV-356"
++
++
++def sha(p: Path) -> str:
++    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
++
++
++class FakeAdapter:
++    """假适配器：记录调用，可配置 ok/retryable。"""
++
++    def __init__(self, name: str, *, ok: bool = True, retryable: bool = True):
++        self.name = name
++        self.ok = ok
++        self.retryable = retryable
++        self.calls: list[tuple] = []
++
++    def deliver(self, role, task_id, pointer_path, stage):
++        self.calls.append((role, task_id, pointer_path, stage))
++        return DeliveryResult(ok=self.ok, channel=self.name,
++                              detail="fake", retryable=self.retryable)
++
++
++class Sandbox(unittest.TestCase):
++    """隔离 v1_root 到临时目录（safeio.V1_ROOT 打补丁，实盘零触碰）。"""
++
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_d356_")
++        self.root = Path(self._tmp.name)
++        for rel in ("state/hold", "state/claims", "tasks/check", "tasks/dev",
++                    "tasks/test", "tasks/pm-review", "tasks/test-review", "tasks/done",
++                    "config", "sessions/dev", "sessions/qa"):
++            (self.root / rel).mkdir(parents=True, exist_ok=True)
++        p = mock.patch.object(safeio, "V1_ROOT", self.root)
++        p.start()
++        self.addCleanup(p.stop)
++        self.addCleanup(self._tmp.cleanup)
++
++    # ---- 夹具 -------------------------------------------------------------
++
++    def add_hold(self, tid: str, kind: str = "await_done", *, name: str | None = None) -> Path:
++        p = self.root / "state" / "hold" / (name or f"{tid}.md")
++        p.write_text(f"# HOLD：{tid}（索引 #900）\n\n"
++                     f"- 时间：2026-12-23T00:00:00Z｜类型：{kind}\n"
++                     "- 处置：停在该态，禁自动推进/禁伪造\n\n## 原因\n- 夹具\n",
++                     encoding="utf-8")
++        return p
++
++    def add_card(self, tid: str, state: str, *, row: int = 900, role: str = "DEV") -> Path:
++        p = self.root / "tasks" / state / f"{tid}.json"
++        p.write_text(json.dumps({
++            "task_id": tid, "index_row": row, "role": role, "line": "DS",
++            "title": "夹具", "state": state, "history": [],
++            "last_check": {"index_word": "已派发"}, "pending_at": {},
++        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
++        return p
++
++    def jsonl(self, rel: str) -> list[dict]:
++        p = self.root / rel
++        if not p.exists():
++            return []
++        return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
++
++    def run_wakeup(self, chain, *, now=None, env=None) -> int:
++        params = {"repeat_sec": 900, "backoff": 2, "max_wakes": 3,
++                  "upgrade_after_min": 45, "digest_sec": 10800}
++        with mock.patch.object(wakeup.loader, "load_chain", return_value=(list(chain), [])), \
++             mock.patch.object(wakeup.loader, "load_wakeup", return_value=(params, [])), \
++             mock.patch.object(wakeup.loader, "probe_session_alive",
++                               return_value=ProbeOk()), \
++             mock.patch.dict("os.environ", env or {}, clear=False), \
++             contextlib.redirect_stdout(io.StringIO()):
++            return wakeup.run(now=now or T0)
++
++
++class ProbeOk:
++    status = "running"
++
++
++# ---------------------------------------------------------------- E1
++class TestE1DevChain(unittest.TestCase):
++    """E1：agents.yaml dev 链 = [zcode_oneshot, zcode_app, fs_queue]，恢复口径注释保留。"""
++
++    def test_dev_chain_restored(self):
++        import yaml
++        cfg = yaml.safe_load((BASE / "config" / "agents.yaml").read_text(encoding="utf-8"))
++        types = [a["type"] for a in cfg["roles"]["dev"]["adapters"]]
++        self.assertEqual(types, ["zcode_oneshot", "zcode_app", "fs_queue"])
++
++    def test_restore_note_kept(self):
++        txt = (BASE / "config" / "agents.yaml").read_text(encoding="utf-8")
++        self.assertIn("恢复口径", txt)
++        self.assertIn("已按口径恢复", txt)
++
++    def test_other_chains_untouched(self):
++        import yaml
++        cfg = yaml.safe_load((BASE / "config" / "agents.yaml").read_text(encoding="utf-8"))
++        for role in ("pm", "qa", "ar", "de", "guardian", "supervisor"):
++            types = [a["type"] for a in cfg["roles"][role]["adapters"]]
++            self.assertEqual(types[-1], "fs_queue", role)
++        self.assertEqual([a["type"] for a in cfg["roles"]["pm"]["adapters"]],
++                         ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"])
++
++
++# ---------------------------------------------------------------- E2
++class TestE2PointerPath(Sandbox):
++    """E2：PENDING front-matter 含 pointer_path；派单解析不到 → 跳过 + 告警，不猜路径。"""
++
++    def _flow_with_dispatch(self, name: str) -> Path:
++        flow = self.root / "虚拟团队" / "流转"
++        flow.mkdir(parents=True, exist_ok=True)
++        (flow / name).write_text("# 派单：x\n", encoding="utf-8")
++        return flow
++
++    def test_pending_has_pointer_path(self):
++        flow = self._flow_with_dispatch(f"派单-{TID}-某单-开发.md")
++        with mock.patch.object(orchestrator, "FLOW_DIR", flow), \
++             mock.patch.object(safeio, "REPO_ROOT", self.root):
++            task = {"task_id": TID, "state": "dev", "role": "DEV"}
++            ok = orchestrator.ensure_pending(task, "dev")
++        self.assertTrue(ok)
++        p = self.root / "sessions" / "dev" / f"PENDING_{TID}.md"
++        text = p.read_text(encoding="utf-8")
++        self.assertIn("pointer_path:", text)
++        self.assertIn(f"派单-{TID}-某单-开发.md", text)
++
++    def test_missing_dispatch_leaves_pointer_empty_and_alarms(self):
++        """骨架侧（两段判据①）：派单件未落盘 → 照旧投 PENDING，pointer_path 留空 + 告警待补。
++
++        取件侧（两段判据②「PENDING 在但 pointer_path 取不到 → 跳过该卡 + L3」）
++        见 test_take_side_pointer_missing_is_l3。
++        """
++        empty = self.root / "虚拟团队" / "流转"
++        empty.mkdir(parents=True, exist_ok=True)
++        with mock.patch.object(orchestrator, "FLOW_DIR", empty), \
++             mock.patch.object(safeio, "REPO_ROOT", self.root), \
++             contextlib.redirect_stdout(io.StringIO()):
++            ok = orchestrator.ensure_pending({"task_id": TID, "state": "dev", "role": "DEV"}, "dev")
++        self.assertTrue(ok)                        # 照旧投 PENDING（既有契约 K5）
++        p = self.root / "sessions" / "dev" / f"PENDING_{TID}.md"
++        self.assertTrue(p.exists())
++        text = p.read_text(encoding="utf-8")
++        self.assertIn("pointer_path: \n", text)   # 字段在位但留空（取件侧据此判「字段缺失」）
++        alarms = self.jsonl("state/alarm.jsonl")
++        self.assertTrue(any("dispatch 待补" in a["reasons"][0] for a in alarms))
++
++    def test_take_side_pointer_missing_is_l3(self):
++        """取件侧（两段判据②）：PENDING 在但 pointer_path 缺失/指不到 → 不可取、不猜路径。"""
++        p = self.root / "sessions" / "dev" / f"PENDING_{TID}.md"
++        p.parent.mkdir(parents=True, exist_ok=True)
++        p.write_text("---\ntask_id: " + TID + "\nstage: dev\nrole: dev\n---\n\n# 待执行\n",
++                     encoding="utf-8")
++        res = structure_gate.check_pending_pointer(p, repo_root=self.root)
++        self.assertFalse(res["ok"])
++        self.assertEqual(res["reason"], "字段缺失")
++
++        p.write_text("---\ntask_id: " + TID + "\npointer_path: 虚拟团队/流转/派单-x.md\n---\n",
++                     encoding="utf-8")
++        res2 = structure_gate.check_pending_pointer(p, repo_root=self.root)
++        self.assertFalse(res2["ok"])
++        self.assertEqual(res2["reason"], "路径不存在")
++
++        good = self.root / "虚拟团队" / "流转" / "派单-x.md"
++        good.parent.mkdir(parents=True, exist_ok=True)
++        good.write_text("# 派单\n", encoding="utf-8")
++        p.write_text("---\ntask_id: " + TID +
++                     "\npointer_path: 虚拟团队/流转/派单-x.md\n---\n", encoding="utf-8")
++        res3 = structure_gate.check_pending_pointer(p, repo_root=self.root)
++        self.assertTrue(res3["ok"], res3)
++
++
++# ---------------------------------------------------------------- E3
++class TestE3Claims(Sandbox):
++    """E3：claims 三态 —— O_EXCL 新建 / ttl 7200 过期接管 / 心跳新鲜冲突跳过 / 同 nonce 续期。"""
++
++    def test_acquire_creates_with_o_excl(self):
++        st, rec = claims.acquire(TID, "dev", "dev", session_id="s1")
++        self.assertEqual(st, claims.ACQUIRED)
++        p = self.root / "state" / "claims" / f"{TID}__dev.json"
++        self.assertTrue(p.exists())
++        data = json.loads(p.read_text(encoding="utf-8"))
++        for k in ("task_id", "stage", "role", "claimant", "claimed_at",
++                  "heartbeat_at", "ttl_s", "pointer_path", "nonce"):
++            self.assertIn(k, data)
++        self.assertEqual(data["ttl_s"], 7200)
++        self.assertEqual(data["claimant"]["session_id"], "s1")
++
++    def test_conflict_when_fresh(self):
++        claims.acquire(TID, "dev", "dev", session_id="s1")
++        st, rec = claims.acquire(TID, "dev", "dev", session_id="s2")
++        self.assertEqual(st, claims.CONFLICT)
++        self.assertEqual(rec["claimant"]["session_id"], "s1")
++
++    def test_takeover_when_expired(self):
++        claims.acquire(TID, "dev", "dev", session_id="s1", now=T0)
++        later = T0 + timedelta(seconds=7201)
++        st, rec = claims.acquire(TID, "dev", "dev", session_id="s2", now=later)
++        self.assertEqual(st, claims.ACQUIRED)
++        self.assertTrue((self.root / "state" / "claims" / f"{TID}__dev.json").exists())
++        cur = claims.read(TID, "dev")
++        self.assertEqual(cur["claimant"]["session_id"], "s2")
++        self.assertTrue(cur.get("takeover"))
++
++    def test_same_nonce_extends(self):
++        n = "n1"
++        claims.acquire(TID, "dev", "dev", session_id="s1", nonce=n, now=T0)
++        st, rec = claims.acquire(TID, "dev", "dev", session_id="s1", nonce=n,
++                                 now=T0 + timedelta(seconds=60))
++        self.assertEqual(st, claims.EXTENDED)
++        self.assertEqual(rec["nonce"], n)
++
++    def test_heartbeat_renews(self):
++        n = "n1"
++        claims.acquire(TID, "dev", "dev", nonce=n, now=T0)
++        ok = claims.heartbeat(TID, "dev", n, now=T0 + timedelta(seconds=300))
++        self.assertTrue(ok)
++        self.assertFalse(claims.heartbeat(TID, "dev", "other", now=T0))
++
++    def test_heartbeat_cannot_revive_expired(self):
++        n = "n1"
++        claims.acquire(TID, "dev", "dev", nonce=n, now=T0)
++        self.assertFalse(claims.heartbeat(TID, "dev", n, now=T0 + timedelta(seconds=7201)))
++
++    def test_release_only_owner(self):
++        n = "n1"
++        claims.acquire(TID, "dev", "dev", nonce=n)
++        self.assertFalse(claims.release(TID, "dev", "other"))
++        self.assertTrue(claims.release(TID, "dev", n))
++        self.assertIsNone(claims.read(TID, "dev"))
++
++
++# ---------------------------------------------------------------- E4
++class TestE4StructureGate(Sandbox):
++    """E4：结构门只判结构、不判 PASS/FAIL；缺章节/缺件 → L2 退回。"""
++
++    def _dispatch(self, *, with_sections=True, with_fields=True) -> Path:
++        flow = self.root / "虚拟团队" / "流转"
++        flow.mkdir(parents=True, exist_ok=True)
++        body = ["# 派单：x", ""]
++        if with_sections:
++            body += ["## §一 范围", "- 范围", "", "## §四 约束", "- 约束", ""]
++        if with_fields:
++            body += ["## §十 Git 结案提交锁定", "- 交付件：2 件", "- patch：x.patch", "- 基线：abc", ""]
++        p = flow / f"派单-{TID}-某单-开发.md"
++        p.write_text("\n".join(body), encoding="utf-8")
++        return p
++
++    def test_dispatch_ok(self):
++        res = structure_gate.check_dispatch(self._dispatch())
++        self.assertTrue(res["ok"], res["missing"])
++
++    def test_dispatch_missing_sections(self):
++        res = structure_gate.check_dispatch(self._dispatch(with_sections=False))
++        self.assertFalse(res["ok"])
++        self.assertTrue(any("§一" in m or "§四" in m for m in res["missing"]))
++
++    def test_dispatch_missing_fields(self):
++        res = structure_gate.check_dispatch(self._dispatch(with_fields=False))
++        self.assertFalse(res["ok"])
++        self.assertTrue(any("四字段" in m for m in res["missing"]))
++
++    def test_deliverable_count_mismatch(self):
++        flow = self.root / "虚拟团队" / "流转"
++        flow.mkdir(parents=True, exist_ok=True)
++        (flow / f"交付-{TID}-一件-开发.md").write_text(f"# 交付：{TID}\n\n内容\n", encoding="utf-8")
++        res = structure_gate.check_deliverables(flow, TID, dispatch_text="交付件：2 件",
++                                                prefixes=("交付-",))
++        self.assertFalse(res["ok"])
++        self.assertEqual(res["expected"], 2)
++        self.assertEqual(res["count"], 1)
++
++    def test_never_emits_verdict(self):
++        """结构门**不产 PASS/FAIL**（不越权替 R11/gate 下结论）。"""
++        flow = self.root / "虚拟团队" / "流转"
++        flow.mkdir(parents=True, exist_ok=True)
++        res = structure_gate.check_deliverables(flow, TID)
++        self.assertIsNone(res["verdict"])
++        res2 = structure_gate.check_dispatch(self.root / "nope.md")
++        self.assertIsNone(res2["verdict"])
++
++    def test_review_report_structure(self):
++        rp = self.root / "复核报告-x.md"
++        rp.write_text("# 复核报告\n\n## 结论\nPASS\n\n## 三必答\n- a\n\n"
++                      "## 数据口径\n- b\n\n## 指标来源\n- c\n\n"
++                      "## Evidence Matrix\n\n| E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |\n"
++                      "|---|---|---|---|---|---|---|\n"
++                      "| E1 | x | y | z | 1 | 2 | 3 |\n"
++                      "| E2 | x | y | z | 1 | 2 | 3 |\n"
++                      "| E3 | x | y | z | 1 | 2 | 3 |\n"
++                      "| E4 | x | y | z | 1 | 2 | 3 |\n"
++                      "| E5 | x | y | z | 1 | 2 | 3 |\n", encoding="utf-8")
++        res = structure_gate.check_review_report(rp)
++        self.assertTrue(res["ok"], res["missing"])
++
++    def test_review_report_missing_sections(self):
++        rp = self.root / "复核报告-x.md"
++        rp.write_text("# 复核报告\n\n## 结论\nPASS\n", encoding="utf-8")
++        res = structure_gate.check_review_report(rp)
++        self.assertFalse(res["ok"])
++        self.assertTrue(len(res["missing"]) >= 3)
++
++
++# ---------------------------------------------------------------- E5
++class TestE5SingleLayerJudge(Sandbox):
++    """E5：F8 单层判定 —— 内部态不判 drift；冲突样本取卡片 stage（不 hold）。"""
++
++    def test_internal_states_have_no_word(self):
++        self.assertIsNone(sm.STATE_TO_WORD["pm-review"])
++        self.assertIsNone(sm.STATE_TO_WORD["test-review"])
++        self.assertIsNone(sm.word_of("pm-review"))
++        self.assertIsNone(sm.word_of("test-review"))
++
++    def test_test_review_compatible_with_review_pass(self):
++        self.assertTrue(sm.is_compatible("test-review", "复核通过"))
++        self.assertTrue(sm.is_compatible("test-review", "待复核"))
++
++    def test_word_to_state_keeps_review_pass_direction(self):
++        self.assertEqual(sm.state_for_word("复核通过"), "test-review")
++
++    def test_advance_does_not_hold_on_internal_state(self):
++        """卡片 test-review + 索引「复核通过」→ 不 hold、不判 drift。"""
++        self.add_card(TID, "test-review", row=901)
++        with mock.patch.object(orchestrator, "three_read") as tr:
++            tr.check.return_value = {
++                "ok": True, "reasons": [], "warnings": [],
++                "checked_at": "2026-12-23T00:00:00Z",
++                "snapshot": {"index": {"status_word": "复核通过"}},
++            }
++            tr.AUTHORITY = {"state_def": Path("/nonexistent")}
++            with mock.patch.object(sm, "selfcheck", return_value=[]), \
++                 contextlib.redirect_stdout(io.StringIO()):
++                rc = orchestrator.cmd_advance(mock.Mock(cmd="advance", only=TID))
++        self.assertNotEqual(rc, 3)   # 未 hold
++
++    def test_advance_conflict_takes_card_stage(self):
++        """卡片 dev + 索引「结案」（倒退）→ 取卡片 stage，不 hold。"""
++        self.add_card(TID, "dev", row=902)
++        with mock.patch.object(orchestrator, "three_read") as tr:
++            tr.check.return_value = {
++                "ok": True, "reasons": [], "warnings": [],
++                "checked_at": "2026-12-23T00:00:00Z",
++                "snapshot": {"index": {"status_word": "结案"}},
++            }
++            tr.AUTHORITY = {"state_def": Path("/nonexistent")}
++            with mock.patch.object(sm, "selfcheck", return_value=[]), \
++                 contextlib.redirect_stdout(io.StringIO()):
++                rc = orchestrator.cmd_advance(mock.Mock(cmd="advance", only=TID))
++        self.assertNotEqual(rc, 3)
++        # 卡片仍在 dev（未被 hold / 未被倒退）
++        self.assertTrue((self.root / "tasks" / "dev" / f"{TID}.json").exists())
++
++
++# ---------------------------------------------------------------- E6
++class TestE6Levels(Sandbox):
++    """E6：L0–L4 五级，各 ≥1 次故障注入。"""
++
++    def test_l0_first_failure(self):
++        r = levels.record_failure(TID, "dev", "dev", "deliver_failed", now=T0)
++        self.assertEqual(r["level"], "L0")
++        self.assertEqual(r["fails"], 1)
++        self.assertEqual(r["backoff_s"], 900)
++
++    def test_backoff_doubles(self):
++        r1 = levels.record_failure(TID, "dev", "dev", "x", now=T0)
++        r2 = levels.record_failure(TID, "dev", "dev", "x", now=T0 + timedelta(seconds=1))
++        r3 = levels.record_failure(TID, "dev", "dev", "x", now=T0 + timedelta(seconds=2))
++        self.assertEqual(r1["backoff_s"], 900)
++        self.assertEqual(r2["backoff_s"], 1800)
++        self.assertEqual(r3["backoff_s"], 3600)
++
++    def test_l1_degrade(self):
++        for i in range(3):
++            r = levels.record_failure(TID, "dev", "dev", "x", now=T0 + timedelta(seconds=i))
++        self.assertEqual(r["level"], "L1")
++        self.assertIn("降级", r["action"])
++
++    def test_l3_escalate(self):
++        for i in range(4):
++            r = levels.record_failure(TID, "dev", "dev", "x", now=T0 + timedelta(seconds=i))
++        self.assertEqual(r["level"], "L3")
++        self.assertTrue(levels.escalate("L3", TID, "dev", "dev", "deliver_failed",
++                                        detail="d", action="a",
++                                        nonce="n1", now=T0))
++        rows = self.jsonl("state/escalations.jsonl")
++        self.assertEqual(rows[-1]["level"], "L3")
++        self.assertEqual(rows[-1]["source"], "levels")
++
++    def test_l4_stop(self):
++        for i in range(6):
++            r = levels.record_failure(TID, "dev", "dev", "x", now=T0 + timedelta(seconds=i))
++        self.assertEqual(r["level"], "L4")
++        p = levels.stop_card(TID, "dev", ["L4 停单"], now=T0)
++        self.assertTrue(p.exists())
++        self.assertIn("stopped_l4", p.read_text(encoding="utf-8"))
++
++    def test_l4_by_stall(self):
++        r = levels.record_failure(TID, "dev", "dev", "x", now=T0)
++        self.assertEqual(r["level"], "L0")
++        r2 = levels.record_failure(TID, "dev", "dev", "x", now=T0 + timedelta(seconds=7201))
++        self.assertEqual(r2["level"], "L4")
++
++    def test_l2_is_structure_back(self):
++        """L2 = 结构退回（structure_gate.back_to），不判 PASS/FAIL。"""
++        self.assertEqual(structure_gate.back_to("dispatch"), "dev")
++        self.assertEqual(structure_gate.back_to("review_report"), "test")
++
++
++# ---------------------------------------------------------------- E7
++class TestE7Isolation(Sandbox):
++    """E7：单卡 L4 停单时，其余在途卡继续推进（隔离实证）。"""
++
++    def test_other_cards_keep_advancing(self):
++        self.add_hold("DS-DEV-901")
++        self.add_card("DS-DEV-901", "dev")
++        self.add_hold("DS-DEV-902")
++        self.add_card("DS-DEV-902", "dev")
++        # 让 901 达到 L4
++        for i in range(6):
++            levels.record_failure("DS-DEV-901", "dev", "dev", "x", now=T0 + timedelta(seconds=i))
++        levels.stop_card("DS-DEV-901", "dev", ["L4"], now=T0)
++        self.assertTrue((self.root / "state" / "hold" / "DS-DEV-901.md").exists())
++        # 902 不受影响：hold 仍在、卡片仍在 dev、无 stopped_l4
++        self.assertTrue((self.root / "state" / "hold" / "DS-DEV-902.md").exists())
++        self.assertTrue((self.root / "tasks" / "dev" / "DS-DEV-902.json").exists())
++        self.assertNotIn("stopped_l4",
++                         (self.root / "state" / "hold" / "DS-DEV-902.md").read_text(encoding="utf-8"))
++
++    def test_resume_clears_l4(self):
++        for i in range(6):
++            levels.record_failure(TID, "dev", "dev", "x", now=T0 + timedelta(seconds=i))
++        levels.stop_card(TID, "dev", ["L4"], now=T0)
++        self.assertTrue(levels.resume_card(TID))
++        self.assertFalse((self.root / "state" / "hold" / f"{TID}.md").exists())
++        self.assertNotIn(TID, levels.status()["cards"])
++
++
++# ---------------------------------------------------------------- E8
++class TestE8Idempotency(Sandbox):
++    """E8：nonce 幂等（窗口内重投跳过 / 换指纹放行）+ claim 心跳续期生效。"""
++
++    def test_nonce_dedup_window(self):
++        recs = [{"task_id": TID, "stage": "dev", "event": "delivered",
++                 "nonce": "n1", "at": "2026-12-23T00:00:00Z"}]
++        self.assertTrue(wakeup.nonce_seen(recs, TID, "dev", "n1", T0, 900))
++        self.assertFalse(wakeup.nonce_seen(recs, TID, "dev", "n2", T0, 900))  # 换指纹放行
++        self.assertFalse(wakeup.nonce_seen(recs, TID, "dev", "n1",
++                                            T0 + timedelta(seconds=901), 900))  # 窗口外放行
++
++    def test_claim_conflict_blocks_second_delivery(self):
++        """他人持有（心跳新鲜）→ 第二轮 wakeup 跳过、不重试。"""
++        self.add_hold(TID)
++        self.add_card(TID, "dev")
++        claims.acquire(TID, "dev", "dev", session_id="other", now=T0)
++        ad = FakeAdapter("fake", ok=True)
++        self.run_wakeup([ad], now=T0)
++        self.assertEqual(ad.calls, [])                     # 未投递
++        rows = self.jsonl("state/wakeup.jsonl")
++        self.assertTrue(any(r.get("reason") == "claim_conflict" for r in rows))
++
++    def test_claim_released_after_delivery(self):
++        """投递结束即释放认领（避免与 repeat_sec 重投语义冲突）。"""
++        self.add_hold(TID)
++        self.add_card(TID, "dev")
++        ad = FakeAdapter("fake", ok=True)
++        self.run_wakeup([ad], now=T0)
++        self.assertEqual(len(ad.calls), 1)
++        self.assertIsNone(claims.read(TID, "dev"))
++
++    def test_heartbeat_extends_holder(self):
++        n = "n1"
++        claims.acquire(TID, "dev", "dev", nonce=n, now=T0)
++        self.assertTrue(claims.heartbeat(TID, "dev", n, now=T0 + timedelta(seconds=100)))
++        cur = claims.read(TID, "dev")
++        self.assertEqual(cur["heartbeat_at"], "2026-12-23T00:01:40Z")
++
++
++# ---------------------------------------------------------------- E9
++class TestE9ZeroOverreach(Sandbox):
++    """E9：零越权 —— 受控六词 / R11 / 三读一核 / sign / 索引写入分权 零改动。"""
++
++    def setUp(self):
++        super().setUp()
++        self.auth = self.root / "虚拟团队"
++        (self.auth / "流转").mkdir(parents=True, exist_ok=True)
++        self.index = self.auth / "00-任务闭环索引.md"
++        self.index.write_text("# 索引\n\n| 单号 | 状态 |\n|---|---|\n| DS-DEV-356 | 已派发 |\n",
++                               encoding="utf-8")
++        self.ledger = self.auth / "05-台账.md"
++        self.ledger.write_text("# 台账\n", encoding="utf-8")
++        self.flow = self.auth / "01-任务变更流水.md"
++        self.flow.write_text("# 流水\n", encoding="utf-8")
++        self.digest = {p.name: sha(p) for p in (self.index, self.ledger, self.flow)}
++
++    def test_controlled_words_unchanged(self):
++        self.assertEqual(sm.CONTROLLED_WORDS,
++                         ["暂缓", "已派发", "执行中", "待复核", "复核通过", "结案"])
++
++    def test_authoritative_files_untouched_by_new_modules(self):
++        claims.acquire(TID, "dev", "dev")
++        levels.record_failure(TID, "dev", "dev", "x", now=T0)
++        levels.escalate("L3", TID, "dev", "dev", "x", detail="d", action="a",
++                        nonce="n", now=T0)
++        for p in (self.index, self.ledger, self.flow):
++            self.assertEqual(sha(p), self.digest[p.name], p.name)
++
++    def test_no_pass_fail_judgement_in_new_modules(self):
++        """新模块不得产出 PASS/FAIL 判定（结构门/分级只判结构与级别）。"""
++        src = (BASE / "structure_gate.py").read_text(encoding="utf-8")
++        self.assertNotIn('"PASS"', src)
++        self.assertNotIn('"FAIL"', src)
++        self.assertIn('verdict', src)
++
++    def test_sign_gate_semantics_untouched(self):
++        """R11/三读一核/sign 语义未被改动：受控六词集合与 sign 三拒入口不变。"""
++        import sign_gate
++        self.assertTrue(hasattr(sign_gate, "gate_three_rejects"))
++        self.assertTrue(hasattr(sign_gate, "has_blocking_verdict"))
++        self.assertEqual(sm.WORD_LEVEL, {w: i for i, w in enumerate(sm.CONTROLLED_WORDS)})
++
++    def test_readonly_modules_do_not_write_authority(self):
++        """只读判定（state_map/structure_gate/three_read）不得写索引/台账/流水。"""
++        before = {p.name: sha(p) for p in (self.index, self.ledger, self.flow)}
++        structure_gate.check_dispatch(self.root / "nope.md")
++        sm.is_compatible("test-review", "复核通过")
++        sm.state_for_word("复核通过")
++        after = {p.name: sha(p) for p in (self.index, self.ledger, self.flow)}
++        self.assertEqual(before, after)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/tests/test_done_stage_352.py b/orchestrator/v1/tests/test_done_stage_352.py
+index 3dfd123..ed5a315 100644
+--- a/orchestrator/v1/tests/test_done_stage_352.py
++++ b/orchestrator/v1/tests/test_done_stage_352.py
+@@ -250,8 +250,10 @@ class TestA4YamlChains(StageBlindSandbox):
+         for r in roles:
+             self.assertEqual(roles[r]["adapters"][-1]["type"], "fs_queue", r)
+         # 兜底顺序不变（去掉 oneshot 后即原链）
++        # DS-DEV-356 E1：dev 链按派单字面恢复为 [zcode_oneshot, zcode_app, fs_queue]
++        # （PM-1519 实删三行含 dev orca_cli；补不补第四行待 PM 裁定，本单不擅自扩范围）
+         self.assertEqual([a["type"] for a in roles["dev"]["adapters"]],
+-                         ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"])
++                         ["zcode_oneshot", "zcode_app", "fs_queue"])
+         self.assertEqual([a["type"] for a in roles["pm"]["adapters"]],
+                          ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"])
+         self.assertEqual([a["type"] for a in roles["de"]["adapters"]],
+diff --git a/orchestrator/v1/tests/test_zcode_adapters.py b/orchestrator/v1/tests/test_zcode_adapters.py
+index f26d661..1ff49b4 100644
+--- a/orchestrator/v1/tests/test_zcode_adapters.py
++++ b/orchestrator/v1/tests/test_zcode_adapters.py
+@@ -664,8 +664,12 @@ class TestLoaderWiring(_Tmp):
+         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
+             # DS-DEV-352 Gap-1：zcode_oneshot 前置 dev/de/pm（qa 保持）；ar/guardian/
+             # supervisor 不动；兜底顺序（zcode_app → orca_cli → fs_queue）不变。
+-            if role in ("qa", "dev", "pm"):
++            if role in ("qa", "pm"):
+                 expect = ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]
++            elif role == "dev":
++                # DS-DEV-356 E1：dev 按派单字面恢复三项（PM-1519 实删三行含 dev orca_cli；
++                # 补不补第四行待 PM 裁定，本单不擅自扩范围）
++                expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
+             elif role == "de":
+                 expect = ["zcode_oneshot", "zcode_app", "fs_queue"]
+             else:
+@@ -678,11 +682,16 @@ class TestLoaderWiring(_Tmp):
+             self.assertIsInstance(ch[0], first, role)
+             self.assertEqual(warns, [], (role, warns))
+             self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
+-            if role in ("qa", "dev", "pm"):
++            if role in ("qa", "pm"):
+                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
+                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+                 self.assertIsInstance(ch[2], OrcaCliAdapter)
+                 self.assertEqual(ch[2]._binary, "${ORCA_BIN}")
++            elif role == "dev":
++                # DS-DEV-356 E1：dev 三项链（无 orca_cli）→ ch[2] 是链尾 fs_queue
++                self.assertIsInstance(ch[1], ZcodeAppAdapter)
++                self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
++                self.assertIsInstance(ch[2], FsQueueAdapter)
+             elif role == "de":
+                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
+                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+diff --git a/orchestrator/v1/wakeup.py b/orchestrator/v1/wakeup.py
+index aacb1d3..56df0c8 100644
+--- a/orchestrator/v1/wakeup.py
++++ b/orchestrator/v1/wakeup.py
+@@ -28,8 +28,10 @@ from __future__ import annotations
+ 
+ import argparse
+ import json
++import os
+ import re
+ import sys
++import uuid
+ from dataclasses import dataclass
+ from datetime import datetime, timezone
+ from pathlib import Path
+@@ -40,6 +42,8 @@ sys.path.insert(0, str(BASE))
+ import safeio  # noqa: E402
+ import state_map as sm  # noqa: E402
+ import done_receipt  # noqa: E402
++import claims  # noqa: E402  DS-DEV-356 F4：认领（冲突即跳过、不重试）
++import levels  # noqa: E402  DS-DEV-356：L0–L4 / 三类熔断 / 分级告警 / heartbeat
+ 
+ from adapters import loader  # noqa: E402
+ 
+@@ -298,6 +302,25 @@ def _last_at(records: list[dict]) -> datetime | None:
+     return None
+ 
+ 
++def nonce_seen(records: list[dict], task_id: str, stage: str, nonce: str,
++               now: datetime, window_s: float) -> bool:
++    """E8 幂等：同 (单号, 阶段, nonce) 在窗口内已投递/完成过 → 重复（跳过）。
++
++    换 nonce 即换指纹 → **必须放行**（幂等键含 nonce，不是只按单号+阶段去重）。
++    重投方若要「窗口内重新投递」，须换 nonce（`FT_WAKE_NONCE` 或新 uuid）。
++    """
++    for rec in reversed(records):
++        if rec.get("task_id") != task_id or rec.get("stage") != stage:
++            continue
++        if rec.get("event") not in ("delivered", "completed"):
++            continue
++        if rec.get("nonce") != nonce:
++            continue
++        at = parse_iso(rec.get("at")) if isinstance(rec.get("at"), str) else None
++        return bool(at) and (now - at).total_seconds() < window_s
++    return False
++
++
+ def _last_delivered_at(records: list[dict], task_id: str,
+                        stage: str,
+                        since: datetime | None = None) -> datetime | None:
+@@ -429,6 +452,8 @@ def clear_on_progress(now: datetime | None = None,
+     for r in esc_records:
+         if not _is_escalated_row(r):
+             continue
++        if r.get("source") == "levels":   # DS-DEV-356：分级告警（L0–L4）不参与 hold 对账
++            continue
+         tid = r.get("task_id") or "?"
+         stg = r.get("stage") or "?"
+         ep = r.get("episode") or _episode_key(tid, stg)
+@@ -550,6 +575,9 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+ 
+     holds = sorted(hold_dir.glob("*.md")) if hold_dir.is_dir() else []
+ 
++    # DS-DEV-356 E6：heartbeat tick（全局熔断「heartbeat 停摆」判据的基线，每轮必写）
++    levels.heartbeat_tick(now)
++
+     # DS-DEV-337 T1-b：先做推进对账再投递——episode 已解除（hold 消失 / 阶段推进 /
+     # DONE 已收）→ 追加 cleared_on_progress，计数归零、允许重新投递与新升级。
+     cleared = clear_on_progress(now)
+@@ -566,13 +594,14 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             continue
+         if hold.kind not in PUSH_TYPES:
+             # 设计 §4.6 第 6 步：drift 不推送，仅留审计（人工裁决）
++            # DS-DEV-356：非推送类 hold（drift / stopped_l4）按 kind 记 reason，便于区分停单原因
+             _append_jsonl(WAKE_LOG, {
+                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "task_id": hold.task_id,
+                 "stage": None,
+                 "role": None,
+                 "event": "skipped",
+-                "reason": "drift",
++                "reason": hold.kind,
+             })
+             continue
+ 
+@@ -640,12 +669,62 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+ 
+         chain, chain_warnings = loader.load_chain(
+             role, config_path=config_path, runtime_path=runtime_path, env=env)
++        # DS-DEV-356 E6/E7：熔断抑制（全局 / 角色）——只停自动投递，不判 PASS/FAIL
++        br = levels.suppress_dispatch(role, now)
++        if br:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "skipped",
++                "reason": f"breaker:{br}",
++                "detail": f"熔断生效（{br}）→ 停自动投递、转人工；PM 修复通道后 resume",
++                "warnings": warnings + chain_warnings + cfg_warnings,
++            })
++            continue
++        # DS-DEV-356 F4：认领（O_EXCL + ttl 7200 + 心跳）。他人持有且心跳新鲜 → 跳过、不重试
++        # nonce：默认每轮新 uuid（换指纹）；`FT_WAKE_NONCE` 可显式指定，供重投方验证幂等（E8）
++        nonce = (os.environ.get("FT_WAKE_NONCE") or "").strip() or uuid.uuid4().hex
++        cst, crec = claims.acquire(hold.task_id, stage, role, now=now, nonce=nonce,
++                                   pointer_path=pointer_for(hold.task_id, stage))
++        if cst == claims.CONFLICT:
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "skipped",
++                "reason": "claim_conflict",
++                "detail": f"holder_nonce={crec.get('nonce')} "
++                          f"holder_pid={(crec.get('claimant') or {}).get('pid')} "
++                          f"heartbeat_at={crec.get('heartbeat_at')}",
++                "warnings": warnings + chain_warnings + cfg_warnings,
++            })
++            continue
++        # DS-DEV-356 E8：幂等键 = (单号, 阶段, nonce)；窗口内同 nonce 重投 → 跳过，换 nonce 放行
++        if nonce_seen(recs, hold.task_id, stage, nonce, now, repeat_sec):
++            claims.release(hold.task_id, stage, nonce)
++            _append_jsonl(WAKE_LOG, {
++                "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "task_id": hold.task_id,
++                "stage": stage,
++                "role": role,
++                "event": "skipped",
++                "reason": "nonce_dedup",
++                "nonce": nonce,
++                "detail": f"同 nonce 在 {int(repeat_sec)}s 窗口内已投递 → 幂等跳过（换 nonce 可放行）",
++                "warnings": warnings + chain_warnings + cfg_warnings,
++            })
++            continue
+         # DS-DEV-352 D1：投递**前**先做 (单号, 阶段) 复合键判定——本阶段回执已在案 →
+         # 不投递，记 completed（旧实现只查单号：同单 dev 回执会让 test 阶段跳过）。
+         pre_obs: list[str] = []
+         pre_res = done_receipt.stage_events(hold.task_id, stage, role,
+                                             root=_v1_root(), observations=pre_obs)
+         if pre_res["done"]:
++            claims.release(hold.task_id, stage, nonce)   # 完成 → 释放本 tick 认领
++            levels.record_success(hold.task_id, stage, role, now=now)
+             _append_jsonl(WAKE_LOG, {
+                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "task_id": hold.task_id,
+@@ -664,16 +743,44 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+         warnings = warnings + pre_obs
+         result, adapter, attempts = deliver_chain(
+             chain, role, hold.task_id, pointer_for(hold.task_id, stage), stage)
++        # DS-DEV-356 F4：认领只作**本次投递尝试**的锁——投递结束即释放（只释放自己的 nonce）。
++        #   持续占用会与 repeat_sec 重投语义冲突（ttl 7200s 会把 15min 重投全挡成 conflict）；
++        #   角色侧自取可用 `orchestrator.py claim` 持锁，届时下一轮 wakeup 判 conflict 跳过。
++        claims.release(hold.task_id, stage, nonce)
+         if result is None:
++            # DS-DEV-356 E6/E7：分级处置（L0 重投 / L1 换通道已由链序完成 / L3 告警 / L4 停单）
++            lv = levels.record_failure(hold.task_id, stage, role, "deliver_failed",
++                                       detail=f"attempts={len(attempts)}", now=now)
++            rolef = levels.record_role_failure(role, hold.task_id, now=now)
+             _append_jsonl(WAKE_LOG, {
+                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "task_id": hold.task_id,
+                 "stage": stage,
+                 "role": role,
+                 "event": "failed",
++                "level": lv["level"],
++                "fails": lv["fails"],
++                "next_action": lv["action"],
++                "nonce": nonce,
+                 "attempts": attempts,
+                 "warnings": warnings + chain_warnings + cfg_warnings,
+             })
++            # 告警 nonce 由「单号:阶段:级别:失败次数」派生：同失败数幂等、失败数变化即换指纹（E8）
++            enonce = f"{hold.task_id}:{stage}:{lv['level']}:{lv['fails']}"
++            if lv["level"] in ("L3", "L4"):
++                levels.escalate(lv["level"], hold.task_id, stage, role, "deliver_failed",
++                                detail=f"{lv['fails']} 次投递失败；{lv['action']}",
++                                action=lv["action"], nonce=enonce, now=now)
++            if lv["level"] == "L4":
++                # 单卡停单（只停该卡，其余在途卡继续推进 → E7 隔离）
++                levels.stop_card(hold.task_id, stage,
++                                 [f"L4 停单：{lv['fails']} 次投递失败（{lv['action']}）"], now=now)
++            if rolef["tripped"]:
++                levels.escalate("L3", hold.task_id, stage, role, "role_breaker",
++                                detail=f"同角色连续 {len(rolef['cards'])} 张卡失败：{rolef['cards']}",
++                                action="停用该角色自动投递（全转人工），PM 修复通道后 resume",
++                                nonce=f"{role}:{stage}:role_breaker:{len(rolef['cards'])}",
++                                now=now)
+             continue
+ 
+         # DS-DEV-343 ① 完成契约：DONE 文件为唯一完成判据，turn_state 降级为提示。
+@@ -709,6 +816,8 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+                                              root=_v1_root(), observations=done_obs)
+         done_landed = done_res["done"]
+         if done_landed:
++            claims.release(hold.task_id, stage, nonce)   # 完成 → 释放本 tick 认领（F4）
++            levels.record_success(hold.task_id, stage, role, now=now)
+             _append_jsonl(WAKE_LOG, {
+                 "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "task_id": hold.task_id,
+@@ -776,8 +885,10 @@ def run(*, now: datetime | None = None, config_path: str | None = None,
+             "channel": getattr(result, "channel", getattr(adapter, "name", "")),
+             "detail": str(getattr(result, "detail", "")),
+             "turn_state": turn_state or "accepted",
++            "nonce": nonce,
+             "warnings": warnings + chain_warnings + cfg_warnings,
+         })
++        levels.record_success(hold.task_id, stage, role, now=now)  # 投递成功 → 失败计数清零
+         n += 1
+         probe_status = "unknown"
+         try:

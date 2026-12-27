@@ -1,0 +1,1082 @@
+diff --git a/orchestrator/v1/orchestrator.py b/orchestrator/v1/orchestrator.py
+index 9c5432d..381c305 100644
+--- a/orchestrator/v1/orchestrator.py
++++ b/orchestrator/v1/orchestrator.py
+@@ -296,7 +296,8 @@ def resolve_dispatch_pointer(task_id: str, stage: str) -> str | None:
+     return None
+ 
+ 
+-def ensure_pending(task: dict, stage: str, *, queue_root=None) -> bool:
++def ensure_pending(task: dict, stage: str, *, queue_root=None,
++                   bridge: bool = True) -> bool:
+     exp = v1bridge.expected_role(task, stage)
+     p = SESSIONS / exp / f"PENDING_{task['task_id']}.md"
+     # 派单指针：PENDING 新旧都解析一次（旧代码在 PENDING 存在时早退、不解析；DS-DEV-362 起
+@@ -346,7 +347,10 @@ def ensure_pending(task: dict, stage: str, *, queue_root=None) -> bool:
+         log_event(task=task["task_id"], event="pending_feed", stage=stage)
+     # DS-DEV-362：PENDING 在/新建都过一遍票桥 → 补齐「骨架投了 PENDING 但票盘无票」的缝。
+     # 出票资格与幂等全部收敛在 ticket_bridge（沙箱下自动停用，不写正式票盘）。
+-    _bridge_reconcile(task, stage, exp, ptr, queue_root)
++    # DS-DEV-713 D-2：QA 单自持 R11 时 `bridge=False`——只投 PENDING（让角色知道要交报告），
++    # 不出第二张票（T4：本卡即 R11 单，再发票只会白起一个会话）。
++    if bridge:
++        _bridge_reconcile(task, stage, exp, ptr, queue_root)
+     return created
+ 
+ 
+@@ -915,6 +919,33 @@ def cmd_sign(a) -> int:
+             print(f"  ✅ {tid}: 免复核命中（{basis}）→ test-review，可签 close"
+                   "（零 QA PENDING / 零 R11 todo，05 §四）")
+             return 0
++        # D-2（DS-DEV-713 T4/T5）：QA 单（本卡即 R11 单）签 r11 不得自派第二张票
++        # （DS-QA-348 13:54 白起一个 QA 会话后才被作废）。识别口径 = 单号角色段
++        # sm.role_segment（QA 段），与 DS-AR 前缀豁免同风格、不新造判据。
++        # 命中 → 不派票：QA 报告已到账（sessions/qa/DONE_<tid>.md 在场）→ 直进
++        # test-review；未到账 → 停在 test 等 QA 报告（test 段 DONE 后 advance
++        # 自动推 test-review，链路已实现，无需新机制）。
++        if sm.role_segment(tid) == "QA":
++            qa_done = SESSIONS / "qa" / f"DONE_{tid}.md"
++            if qa_done.is_file():
++                move_task(tid, "test-review", event="pm_r11_qa_card_done",
++                          extra={**(hist_extra or {}),
++                                 "qa_done": str(qa_done.relative_to(V1_ROOT))},
++                          set_fields={"pm_step": None})
++                print(f"  ✅ {tid}: QA 单签 r11——本卡即 R11 单（QA 报告已到账）→ "
++                      f"test-review，可直接签 close（不派第二张票）")
++            else:
++                move_task(tid, "test", event="pm_r11_qa_card_wait",
++                          extra={**(hist_extra or {}),
++                                 "wait": "QA 报告（test 段 DONE，不派票）"},
++                          set_fields={"pm_step": None})
++                # 报告未到账：仍投 PENDING（角色才知道要交报告，K5 契约不变），
++                # 但**不过票桥**——本卡即 R11 单，再出票只会白起一个会话（T4）。
++                ensure_pending(task, "test",
++                                queue_root=getattr(a, "queue_root", None), bridge=False)
++                print(f"  ✅ {tid}: QA 单签 r11——本卡即 R11 单 → 停在 test 等 QA 报告"
++                      f"（只投 PENDING，不派第二张票）")
++            return 0
+         todo = V1_ROOT / "state" / "todo" / f"R11_{tid}.md"
+         body = (f"# R11 待办：{tid}（索引 #{task['index_row']}）\n\n"
+                 f"- 生成：{now_iso()}｜PM 五步之⑤（派单 DS-DEV-054 §一.2）\n"
+diff --git a/orchestrator/v1/tests/test_r11_exempt_channel_083.py b/orchestrator/v1/tests/test_r11_exempt_channel_083.py
+index a9ad1ce..50e72b8 100644
+--- a/orchestrator/v1/tests/test_r11_exempt_channel_083.py
++++ b/orchestrator/v1/tests/test_r11_exempt_channel_083.py
+@@ -146,15 +146,19 @@ class TestJ1ExemptChannel(E2ESandbox):
+ 
+ class TestJ2NoRegression(E2ESandbox):
+     def test_no_keyword_keeps_old_path(self):
+-        """J2 负向：无关键词 → 老路一字不改（todo 卡 + 转 test + 投 QA PENDING）。"""
+-        self.make_card("DS-QA-902", 9903, "正常单，必派 R11")
+-        for rc, text in self.run_to_r11("DS-QA-902"):
++        """J2 负向：无关键词 → 老路一字不改（todo 卡 + 转 test + 投 QA PENDING）。
++
++        DS-DEV-713 D-2 起：**QA 单（本卡即 R11 单）签 r11 不再派第二张票**（见 T4），
++        故「老路不变」的样本改用非 QA 卡（DS-DEV-902）——AR/DEV 无声明仍走老路。
++        """
++        self.make_card("DS-DEV-902", 9903, "正常单，必派 R11")
++        for rc, text in self.run_to_r11("DS-DEV-902"):
+             self.assertEqual(rc, 0, text)
+-        card = self.card_on_disk("DS-QA-902")
++        card = self.card_on_disk("DS-DEV-902")
+         self.assertEqual(card["state"], "test", "无关键词必须仍转 test 等 QA")
+-        self.assertTrue((self.root / "state" / "todo" / "R11_DS-QA-902.md").exists(),
++        self.assertTrue((self.root / "state" / "todo" / "R11_DS-DEV-902.md").exists(),
+                         "无关键词必须生成 R11 todo")
+-        self.assertTrue((self.root / "sessions" / "qa" / "PENDING_DS-QA-902.md").exists(),
++        self.assertTrue((self.root / "sessions" / "qa" / "PENDING_DS-DEV-902.md").exists(),
+                         "无关键词必须投 QA PENDING")
+         self.assertFalse(any(h["event"] == "pm_r11_exempt" for h in card["history"]))
+         self.assertIn("pm_r11_dispatched", [h["event"] for h in card["history"]])
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py
+index 3885dde..5f75fb4 100644
+--- a/scripts/queue_monitor.py
++++ b/scripts/queue_monitor.py
+@@ -270,9 +270,24 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
+             # 冷却按角色粒度：同角色在同一 poll 冷却窗口内只投一次
+             key = f"poll|{role}"
+             last = qt.parse_iso(ledger.get(key))
+-            if last and (now - last).total_seconds() < cooldown_s:
+-                qt.log_line(q, "poll_cooldown", role=role, inbox_count=len(tickets))
+-                continue
++            in_cd = bool(last) and (now - last).total_seconds() < cooldown_s
++            if in_cd:
++                # D-1（DS-DEV-713）：冷却只防「同角色重复打扰」，不防「该角色确实还有
++                # 未领的票」。判据二选一（T1/T2）：
++                #  · 该角色有已领（claimed）且未 seal 的票 → 会话正在跑 → 不重复唤醒
++                #    （不白起、不堆进程，T2）；
++                #  · 无活 claimed 且 inbox 仍有票 → 穿透冷却照常投（T1：下一轮 cron ≤1min
++                #    即被唤醒，不必等 1800s）。
++                claimed_open = _claimed_open_count(q, role)
++                if claimed_open > 0:
++                    qt.log_line(q, "poll_claimed_busy", role=role,
++                                inbox_count=len(tickets), claimed_open=claimed_open,
++                                detail="claimed 未 seal（正在干活）→ 本轮不唤醒")
++                    continue
++                qt.log_line(q, "poll_cooldown_bypass", role=role,
++                            inbox_count=len(tickets),
++                            detail="D-1：inbox 有票且无活 claimed → 穿透冷却投")
++            # 冷却外 → 原行为不变（T3 单票回归：票领走后 inbox 空 → 上方「无票不打扰」）。
+             candidates.append({"role": role, "ticket": best, "key": key,
+                                "claimed_count": claimed_counts.get(role, 0),
+                                "inbox_count": len(tickets)})
+@@ -341,6 +356,115 @@ def expire_round(q: qt.Queue, now: datetime, dry_run: bool) -> list[dict]:
+ # --------------------------------------------------------------------------- #
+ # 收件 + 机械体检 → pm_inbox / bad
+ # --------------------------------------------------------------------------- #
++# D-4（DS-DEV-713 / PM-1632 §7.3）：扫 claimed/ 探 claimant 存活，死则本轮退回 inbox
++# --------------------------------------------------------------------------- #
++def _proc_root() -> Path:
++    """`/proc` 根；`FT_QUEUE_PROC_ROOT` 仅供沙箱/测试注入（T10 模拟不可读）。"""
++    return Path(os.environ.get("FT_QUEUE_PROC_ROOT", "/proc"))
++
++
++def probe_claimant(claimant: str | None) -> bool | None:
++    """探测 claimant 对应的会话进程是否存活（D-4 判据）。
++
++    claimant 形如 `pid-<pid>`（`queue_ticket.cmd_claim` 写入；也可被 `--claimant` 覆盖）。
++    派单判据：`/proc/<pid>/cmdline` 含 `zcode` → 活。
++
++    返回三态（调用方只对 False 动手）：
++      True  = 活（含 pid 被别的 zcode 会话复用——lease/expire 仍兜底）；
++      False = 死（进程已退出，或进程还在但 cmdline 已不含 `zcode`）；
++      None  = 不可判（claimant 非 pid-N、`/proc` 不可见/不可读、cmdline 读失败）
++              → 保持原租约不误收。
++    """
++    s = (claimant or "").strip()
++    if not s.lower().startswith("pid-"):
++        return None
++    pid = s[4:]
++    if not pid.isdigit():
++        return None
++    root = _proc_root()
++    try:
++        os.listdir(root)  # 根不可见/不可读 → 不可判（不是「进程死了」）
++    except OSError:
++        return None
++    try:
++        raw = (root / pid / "cmdline").read_bytes()
++    except FileNotFoundError:
++        return False  # 根可读但 pid 不存在 → 进程已退出
++    except OSError:
++        return None   # 有 pid 但读不到 cmdline → 不可判，保留租约
++    return b"zcode" in raw.lower()
++
++
++def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
++    """D-4：每轮把 `claimed/` 里 claimant 已死的票退回 inbox（**attempt 不变**）。
++
++    只处理可判为「死」的 claimant：活 → 保留（不打断在干活的会话）；不可判 → 保留
++    （不误收，`expire_round` 仍按租约兜底）。退回时清 claimant/lease_until/claimed_at，
++    与 `expire_round` 回盘口径一致，便于下一轮 claim 重新写入。
++    """
++    out: list[dict] = []
++    for role in qt.ROLES:
++        for t in qt.iter_tickets(q.claimed_role(role)):
++            if t.get("role") != role:
++                continue
++            claimant = t.get("claimant")
++            if probe_claimant(claimant) is not False:
++                continue
++            src = Path(t["_path"])
++            rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),
++                   "claimant": claimant}
++            if dry_run:
++                rec["dry_run"] = True
++                out.append(rec)
++                continue
++            fm, body = qt.split_frontmatter(src.read_text(encoding="utf-8"))
++            fm.pop("claimant", None)
++            fm.pop("lease_until", None)
++            fm.pop("claimed_at", None)
++            q.inbox.mkdir(parents=True, exist_ok=True)
++            dst = q.inbox / src.name
++            if dst.exists():
++                # 同 (tid, attempt) 已在 inbox（重投已落盘）→ 去重，不再造双份
++                src.unlink()
++                rec["to"] = f"inbox/{src.name} (deduped)"
++            else:
++                qt.write_ticket(dst, fm, body)
++                src.unlink()
++                rec["to"] = f"inbox/{src.name}"
++            qt.log_line(q, "return_dead_claimant", tid=t.get("tid"), role=role,
++                        attempt=t.get("attempt"), claimant=claimant, to=rec["to"])
++            out.append(rec)
++    return out
++
++
++# --------------------------------------------------------------------------- #
++def _claimed_open_count(q: qt.Queue, role: str) -> int:
++    """DS-DEV-713 D-1（T2）：该角色「已领（claimed）且未 seal」的活票数量。
++
++    判据（与 D-1 派单要求一致）：
++      · claimed/<role>/ 下存在该角色的票（任意 attempt）；且
++      · 其**最大 attempt** 既未盖章（outbox 目录缺 DONE 件，seal fail-closed 不写 DONE）
++        又未流转出去（不在 bad/、pm_inbox/、_state/void/）→ 角色会话正在跑。
++    返回 0 = 无活 claimed（已 seal / 已作废 / 已退件），此时若 inbox 有票可穿透冷却再唤醒。
++    """
++    d = q.claimed_role(role)
++    if not d.is_dir():
++        return 0
++    tickets = [t for t in qt.iter_tickets(d) if t.get("role") == role]
++    if not tickets:
++        return 0
++    max_att = max(int(t.get("attempt") or 0) for t in tickets)
++    open_t = [t for t in tickets if int(t.get("attempt") or 0) == max_att]
++    if not open_t:
++        return 0
++    hit = qt.ticket_zone_state(q.root, open_t[0]["tid"], max_att)
++    ob = q.outbox / f"{open_t[0]['tid']}.{max_att}"
++    if (ob / f"DONE_{open_t[0]['tid']}.md").is_file():
++        return 0  # 已 seal（seal fail-closed 时 DONE 在 outbox 目录）
++    if hit.get("bad") or hit.get("pm_inbox") or hit.get("void"):
++        return 0  # 已流转走（退件/验收/作废），不算「正在干活」
++    return len(open_t)
++
+ def _outbox_dirs(q: qt.Queue) -> list[tuple[str, int, Path]]:
+     if not q.outbox.is_dir():
+         return []
+@@ -496,6 +620,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
+     q = qt.Queue(queue_root)
+     now = datetime.now(qt.TZ)
+     ledger = load_ledger(q)
++    # D-4：先扫 claimed/ 收回死 claimant（attempt 不变），再排本轮唤醒候选
++    reclaimed = reclaim_dead_round(q, dry_run) if q.claimed.is_dir() else []
+     candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now, no_spawn=not spawn)
+ 
+     polled: list[dict] = []
+@@ -552,6 +678,7 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
+         "would_poll": would_poll,
+         "expired": expired,
+         "routed": routed,
++        "reclaimed": reclaimed,
+         "pm_pending": pm_pending,
+         "reminders": [reminder_pm] + reminder_roles,
+     }
+@@ -604,6 +731,9 @@ def main(argv=None) -> int:
+             print(f"    + {s['role']} 票={s['inbox_count']} channel={s.get('channel', '')}")
+     for s in summary["would_poll"]:
+         print(f"    ·(计划) {s['role']} 票={s['inbox_count']}")
++    print(f"  死 claimant 回盘(reclaim): {len(summary['reclaimed'])}")
++    for e in summary["reclaimed"]:
++        print(f"    - {e['tid']} attempt={e['attempt']} claimant={e['claimant']} → {e.get('to', '')}")
+     print(f"  超时回盘(expire): {len(summary['expired'])}")
+     for e in summary["expired"]:
+         print(f"    - {e['tid']} 第 {e['count']} 次 → {e.get('to', 'bad/')}")
+diff --git a/scripts/queue_sandbox_t713.py b/scripts/queue_sandbox_t713.py
+new file mode 100644
+index 0000000..8b6d9c9
+--- /dev/null
++++ b/scripts/queue_sandbox_t713.py
+@@ -0,0 +1,476 @@
++#!/usr/bin/env python3
++"""DS-DEV-713 · T1–T7 沙箱真跑（禁动正式票盘；--queue-root 全在 /tmp；禁起真会话）。
++
++值班员一律用 `--dry-run`（只算不投、不起进程），冷却用 `_state/spawned.json` 预置
++「上一轮刚投过」来复现 30min 冷却窗口——这就是 T1 要判的那一秒。
++
++用法：
++  .venv/bin/python scripts/queue_sandbox_t713.py T1 T2 T3 ... [--evidence DIR]
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import shutil
++import subprocess
++import sys
++import tempfile
++from unittest import mock
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parent.parent
++PY = REPO / ".venv" / "bin" / "python"
++TZ = timezone(timedelta(hours=8))
++ORCH = str(REPO / "orchestrator" / "v1" / "orchestrator.py")
++QT = str(REPO / "scripts" / "queue_ticket.py")
++MON = str(REPO / "scripts" / "queue_monitor.py")
++
++
++def sh(cmd: list[str], env: dict | None = None, **kw) -> subprocess.CompletedProcess:
++    e = None
++    if env:
++        e = {**os.environ, **env}
++    return subprocess.run(cmd, capture_output=True, text=True, cwd=REPO, env=e, **kw)
++
++
++def qt(*args: str, root: Path) -> subprocess.CompletedProcess:
++    return sh([str(PY), QT, "--queue-root", str(root), *args])
++
++
++def orch(*args: str, root: Path) -> subprocess.CompletedProcess:
++    return sh([str(PY), ORCH, *args, "--queue-root", str(root)])
++
++
++def fresh_queue(name: str) -> Path:
++    root = Path(tempfile.mkdtemp(prefix=f"ft713_{name}_"))
++    r = qt("init", root=root)
++    assert r.returncode == 0, r.stderr
++    return root
++
++
++def issue(root: Path, tid: str, role: str, stage: str = "check",
++          attempt: int = 1, priority: str = "P0") -> None:
++    r = qt("issue", "--tid", tid, "--role", role, "--stage", stage,
++           "--attempt", str(attempt), "--priority", priority,
++           "--pointer", "派单-x.md", root=root)
++    assert r.returncode == 0, r.stdout + r.stderr
++
++
++def monitor(root: Path) -> dict:
++    """一轮值班员（dry-run：只算不投、不起会话）。"""
++    r = sh([str(PY), MON, "--queue-root", str(root), "--repo-root", str(REPO),
++            "--baseline", "HEAD", "--dry-run", "--json"])
++    assert r.returncode == 0, r.stdout + r.stderr
++    line = [l for l in r.stdout.splitlines() if l.strip().startswith("{")][-1]
++    out = json.loads(line)
++    out["_rc"] = r.returncode
++    return out
++
++
++def seed_cooldown(root: Path, role: str) -> None:
++    """预置「该角色刚刚被投过」= 冷却窗口内（模拟上一轮 cron 已投）。"""
++    p = root / "_state" / "spawned.json"
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text(json.dumps({f"poll|{role}": datetime.now(TZ).isoformat(timespec="seconds")},
++                            ensure_ascii=False, indent=2), encoding="utf-8")
++
++
++def log_entries(root: Path, kind: str) -> list[dict]:
++    out = []
++    for f in sorted((root / "_log").glob("*.jsonl")):
++        for ln in f.read_text(encoding="utf-8").splitlines():
++            if ln.strip():
++                rec = json.loads(ln)
++                if rec.get("kind") == kind:
++                    out.append(rec)
++    return out
++
++
++def roles_polled(out: dict) -> list[str]:
++    return [c["role"] for c in out.get("would_poll", [])]
++
++
++# --------------------------------------------------------------------------- #
++# D-1
++# --------------------------------------------------------------------------- #
++def T1() -> str:
++    """同角色 2 张票：第 1 张已领取并收工（sealed），第 2 张在冷却窗口内的下一轮被唤醒。"""
++    q = fresh_queue("t1")
++    issue(q, "DS-DEV-901", "dev")
++    issue(q, "DS-DEV-902", "dev")
++    first = monitor(q)                      # 轮 1：无冷却 → 投 dev
++    assert "dev" in roles_polled(first), first
++    r = qt("claim", "--role", "dev", "--claimant", "pid-t1", root=q)  # 第 1 张被领走
++    assert r.returncode == 0, r.stdout + r.stderr
++    # 第 1 张收工（seal 写 DONE 件、票移出 claimed）→ 角色会话已结束
++    ob = q / "outbox" / "DS-DEV-901.1"
++    ob.mkdir(parents=True, exist_ok=True)
++    (ob / "DONE_DS-DEV-901.md").write_text(
++        "---\ntask_id: DS-DEV-901\nrole: dev\nstage: check\nstatus: done\n---\n",
++        encoding="utf-8")
++    (q / "claimed" / "dev" / "DS-DEV-901.1.md").unlink()
++    seed_cooldown(q, "dev")                 # 冷却窗口内（上一轮刚投过）
++    second = monitor(q)                     # 轮 2：≤1 分钟的下一轮 cron
++    assert "dev" in roles_polled(second), f"T1 FAIL：第 2 张未被唤醒 {second}"
++    bypass = log_entries(q, "poll_cooldown_bypass")
++    assert any(e.get("role") == "dev" for e in bypass), "T1 FAIL：无穿透留痕"
++    return (f"轮1 would_poll={roles_polled(first)}\n"
++            f"轮2 would_poll={roles_polled(second)}（冷却窗口内仍投）\n"
++            f"_log poll_cooldown_bypass={json.dumps(bypass, ensure_ascii=False)}")
++
++
++def T2() -> str:
++    """同角色 1 张票已 claim 未 seal：下一轮 cron 不再唤醒（不白起）。"""
++    q = fresh_queue("t2")
++    issue(q, "DS-DEV-911", "dev")
++    issue(q, "DS-DEV-912", "dev")
++    first = monitor(q)
++    assert "dev" in roles_polled(first), first
++    r = qt("claim", "--role", "dev", "--claimant", "pid-t2", root=q)
++    assert r.returncode == 0, r.stdout + r.stderr
++    seed_cooldown(q, "dev")
++    second = monitor(q)                     # 轮 2：claimed 未 seal → 沉默
++    assert "dev" not in roles_polled(second), f"T2 FAIL：白起 {second}"
++    busy = [e for e in log_entries(q, "poll_claimed_busy") if e.get("role") == "dev"]
++    assert busy, "T2 FAIL：无 poll_claimed_busy 留痕"
++    return (f"轮1 would_poll={roles_polled(first)}\n"
++            f"轮2 would_poll={roles_polled(second)}（claimed 未 seal → 不唤醒）\n"
++            f"_log poll_claimed_busy={json.dumps(busy, ensure_ascii=False)}")
++
++
++def T3() -> str:
++    """单票场景与现状一致：票领走后无 inbox 余票 → 冷却内照旧跳过（poll_cooldown）。"""
++    q = fresh_queue("t3")
++    issue(q, "DS-DEV-921", "dev")
++    first = monitor(q)
++    assert "dev" in roles_polled(first), first
++    r = qt("claim", "--role", "dev", "--claimant", "pid-t3", root=q)
++    assert r.returncode == 0, r.stdout + r.stderr
++    ob = q / "outbox" / "DS-DEV-921.1"
++    ob.mkdir(parents=True, exist_ok=True)
++    (ob / "DONE_DS-DEV-921.md").write_text(
++        "---\ntask_id: DS-DEV-921\nrole: dev\nstage: check\nstatus: done\n---\n",
++        encoding="utf-8")
++    (q / "claimed" / "dev" / "DS-DEV-921.1.md").unlink()
++    seed_cooldown(q, "dev")
++    second = monitor(q)                     # 无票 → 无候选（不打扰）
++    assert "dev" not in roles_polled(second), f"T3 FAIL：无票仍被投 {second}"
++    return (f"轮1 would_poll={roles_polled(first)}\n"
++            f"轮2 would_poll={roles_polled(second)}（inbox 已空 → 不打扰，原语义）\n"
++            f"_log kinds={sorted({e.get('kind') for e in log_entries(q, 'poll_cooldown')})}")
++
++
++# --------------------------------------------------------------------------- #
++# D-2 / D-3（进程内沙箱：V1_ROOT / REPO_ROOT 全指 /tmp，禁写真实 tasks/ 与票盘）
++# --------------------------------------------------------------------------- #
++def _sandbox_v1(name: str):
++    """进程内沙箱：复刻 test_dev362 的隔离口径，返回 (root, flow)。"""
++    sys.path.insert(0, str(REPO / "orchestrator" / "v1"))
++    import safeio  # noqa: E402
++    import orchestrator as orch_mod  # noqa: E402
++    import three_read  # noqa: E402
++
++    root = Path(tempfile.mkdtemp(prefix=f"ft713_{name}_"))
++    for rel in ("state/hold", "state/claims", "state/done_inbox", "state/todo",
++                "tasks/inbox", "tasks/check", "tasks/dev", "tasks/test",
++                "tasks/pm-review", "tasks/test-review", "tasks/done",
++                "config", "sessions/dev", "sessions/qa", "sessions/de",
++                "sessions/ar", "虚拟团队/流转"):
++        (root / rel).mkdir(parents=True, exist_ok=True)
++    flow = root / "虚拟团队" / "流转"
++    qroot = flow / "_queue"
++    for rel in ("inbox", "outbox", "bad", "pm_inbox", "_log", "_state/void",
++                "claimed/dev", "claimed/qa", "claimed/de", "claimed/ar"):
++        (qroot / rel).mkdir(parents=True, exist_ok=True)
++    auth = dict(three_read.AUTHORITY)
++    auth["flow"] = flow
++    patches = [
++        mock.patch.object(safeio, "V1_ROOT", root),
++        mock.patch.object(orch_mod, "V1_ROOT", root),
++        mock.patch.object(orch_mod, "TASKS", root / "tasks"),
++        mock.patch.object(orch_mod, "STATE", root / "state"),
++        mock.patch.object(orch_mod, "HOLD", root / "state" / "hold"),
++        mock.patch.object(orch_mod, "SESSIONS", root / "sessions"),
++        mock.patch.object(orch_mod, "FLOW_DIR", flow),
++        mock.patch.object(three_read, "AUTHORITY", auth),
++        mock.patch.object(three_read, "REPO_ROOT", root),
++    ]
++    for p in patches:
++        p.start()
++    return root, flow, qroot, patches
++
++
++def _add_card(root: Path, tid: str, state: str, role: str = "DEV", line: str = "DS", **extra):
++    card = {"task_id": tid, "index_row": 963, "role": role, "line": line,
++            "title": "", "state": state,
++            "created_at": "2026-12-26T00:00:00Z",
++            "history": [{"event": "create", "to": "inbox", "at": "2026-12-26T00:00:00Z"},
++                        {"event": "sync", "to": state, "at": "2026-12-26T00:00:01Z"}],
++            "pending_at": {}}
++    card.update(extra)
++    p = root / "tasks" / state / f"{tid}.json"
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
++    return card
++
++
++def _inproc_sign(tid: str, step: str, qroot: Path):
++    import orchestrator as orch_mod  # noqa: E402
++    a = argparse.Namespace(id=tid, who="pm", step=step, reason="T 真跑",
++                           verdict="pass", back_to=None, queue_root=str(qroot),
++                           cmd="sign", role=None, stage=None, queue_root_=None)
++    return orch_mod.cmd_sign(a)
++
++
++def T4() -> str:
++    """QA 卡在 pm-review 签 r11：不新增 QA 票、无 auto_issue、无 R11 todo。"""
++    root, flow, qroot, patches = _sandbox_v1("t4")
++    tid = "DS-QA-963"
++    try:
++        _add_card(root, tid, "pm-review", role="QA", line="DS", pm_step="r11")
++        rc = _inproc_sign(tid, "r11", qroot)
++        assert rc == 0, f"cmd_sign rc={rc}"
++        ai = [e for e in log_entries(qroot, "auto_issue") if e.get("tid") == tid]
++        assert not ai, f"T4 FAIL：仍自派 {ai}"
++        inbox = sorted(p.name for p in (qroot / "inbox").glob(f"{tid}*"))
++        assert not inbox, f"T4 FAIL：inbox 出现 {inbox}"
++        todo = list((root / "state" / "todo").glob(f"R11_{tid}.md"))
++        assert not todo, f"T4 FAIL：仍写 R11 todo {todo}"
++        card = json.loads((root / "tasks" / "test" / f"{tid}.json").read_text(encoding="utf-8"))
++        assert card["state"] == "test", card["state"]
++        return (f"cmd_sign rc={rc}\n卡片 state={card['state']} pm_step={card.get('pm_step')}\n"
++                f"inbox={inbox} auto_issue={ai} R11_todo={todo}")
++    finally:
++        for p in patches:
++            p.stop()
++
++
++def T5() -> str:
++    """非 QA 卡（DEV）签 r11：行为不变，仍派 R11 票 + 转 test（回归）。"""
++    root, flow, qroot, patches = _sandbox_v1("t5")
++    tid = "DS-DEV-963"
++    try:
++        _add_card(root, tid, "pm-review", role="DEV", line="DS", pm_step="r11")
++        rc = _inproc_sign(tid, "r11", qroot)
++        assert rc == 0, f"cmd_sign rc={rc}"
++        todo = list((root / "state" / "todo").glob(f"R11_{tid}.md"))
++        assert todo, "T5 FAIL：DEV 单未写 R11 todo（回归破坏）"
++        inbox = sorted(p.name for p in (qroot / "inbox").glob(f"{tid}*"))
++        card = json.loads((root / "tasks" / "test" / f"{tid}.json").read_text(encoding="utf-8"))
++        assert card["state"] == "test", card["state"]
++        return (f"cmd_sign rc={rc}\n卡片 state={card['state']} "
++                f"R11_todo={[p.name for p in todo]} inbox={inbox}")
++    finally:
++        for p in patches:
++            p.stop()
++
++
++def _sandbox_queue(name: str):
++    """queue_ticket 沙箱：把 REPO_ROOT 指到 /tmp（_card_stage 才认沙箱卡片）。"""
++    sys.path.insert(0, str(REPO / "scripts"))
++    import queue_ticket as qtm  # noqa: E402
++    root = Path(tempfile.mkdtemp(prefix=f"ft713_{name}_"))
++    for rel in ("tasks/done", "tasks/dev", "tasks/test", "tasks/check",
++                "tasks/pm-review", "tasks/test-review", "tasks/inbox"):
++        (root / "orchestrator/v1" / rel).mkdir(parents=True, exist_ok=True)
++    patch = mock.patch.object(qtm, "REPO_ROOT", root)
++    patch.start()
++    qroot = root / "q"
++    qtm.Queue(qroot)
++    for d in ("inbox", "outbox", "bad", "pm_inbox", "_log", "_state/void",
++              "claimed/dev", "claimed/qa", "claimed/de", "claimed/ar"):
++        (qroot / d).mkdir(parents=True, exist_ok=True)
++    return root, qroot, qtm, patch
++
++
++def _write_card(root: Path, tid: str, state: str) -> None:
++    p = root / "orchestrator/v1/tasks" / state / f"{tid}.json"
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text(json.dumps({"task_id": tid, "state": state}, ensure_ascii=False),
++                 encoding="utf-8")
++
++
++def T6() -> str:
++    """对已 done 的卡片 return：直接落 _state/void/，inbox 空，无 poll_sent/唤醒。"""
++    root, qroot, qtm, patch = _sandbox_queue("t6")
++    tid = "DS-DEV-931"
++    try:
++        _write_card(root, tid, "done")
++        issue(qroot, tid, "dev")
++        r0 = qt("claim", "--role", "dev", "--claimant", "pid-t6", root=qroot)
++        assert r0.returncode == 0, r0.stdout + r0.stderr
++        a = argparse.Namespace(tid=tid, reason="T6 真跑", queue_root=str(qroot))
++        rc = qtm.cmd_return(a)
++        assert rc == 0, f"cmd_return rc={rc}"
++        inbox = sorted(p.name for p in (qroot / "inbox").glob(f"{tid}*"))
++        voids = sorted((qroot / "_state" / "void").glob(f"{tid}*"))
++        assert not inbox, f"T6 FAIL：inbox 有票 {inbox}"
++        assert voids, "T6 FAIL：_state/void 无票"
++        text = voids[0].read_text(encoding="utf-8")
++        assert "off_state:done" in text, f"T6 FAIL：void_reason 缺失\n{text}"
++        mon = monitor(qroot)
++        ps = log_entries(qroot, "poll_sent")
++        assert not ps, "T6 FAIL：有 poll_sent"
++        assert "dev" not in roles_polled(mon), mon
++        return (f"cmd_return rc={rc}\nvoid 件={voids[0].name}\n"
++                f"--- void 件 ---\n{text}\ninbox={inbox}；下一轮 would_poll={roles_polled(mon)}；"
++                f"poll_sent={ps}")
++    finally:
++        patch.stop()
++
++
++def T7() -> str:
++    """test/dev 态卡片 return：仍按原语义重投 inbox（回归）。"""
++    root, qroot, qtm, patch = _sandbox_queue("t7")
++    tid = "DS-DEV-941"
++    try:
++        _write_card(root, tid, "dev")
++        issue(qroot, tid, "dev")
++        r0 = qt("claim", "--role", "dev", "--claimant", "pid-t7", root=qroot)
++        assert r0.returncode == 0, r0.stdout + r0.stderr
++        a = argparse.Namespace(tid=tid, reason="T7 真跑", queue_root=str(qroot))
++        rc = qtm.cmd_return(a)
++        assert rc == 0, f"cmd_return rc={rc}"
++        inbox = sorted(p.name for p in (qroot / "inbox").glob(f"{tid}*"))
++        assert inbox, "T7 FAIL：dev 态 return 未重投 inbox（回归破坏）"
++        voids = sorted((qroot / "_state" / "void").glob(f"{tid}*"))
++        assert not voids, f"T7 FAIL：dev 态被误作废 {voids}"
++        return (f"cmd_return rc={rc}\ninbox={inbox}（attempt+1 重投，原语义）void={voids}")
++    finally:
++        patch.stop()
++
++
++def monitor_move(root: Path, env: dict | None = None) -> dict:
++    """一轮值班员（**真写**：`--no-spawn` 只收死 claimant/超时/收件，不投唤醒）。"""
++    r = sh([str(PY), MON, "--queue-root", str(root), "--repo-root", str(REPO),
++            "--baseline", "HEAD", "--no-spawn", "--json"], env=env)
++    assert r.returncode == 0, r.stdout + r.stderr
++    line = [l for l in r.stdout.splitlines() if l.strip().startswith("{")][-1]
++    out = json.loads(line)
++    out["_rc"] = r.returncode
++    return out
++
++
++def _spawn_zcode_pid() -> subprocess.Popen:
++    """造一个 cmdline 含 `zcode` 的真进程（argv[0] 伪装，不真起会话）。"""
++    return subprocess.Popen(["bash", "-c", "exec -a zcode sleep 60"])
++
++
++def T8() -> str:
++    """D-4（T8）：claim 后 claimant 进程退出 → 下一轮退回 inbox、attempt 不变。"""
++    q = fresh_queue("t8")
++    tid = "DS-DEV-951"
++    issue(q, tid, "dev")
++    p = _spawn_zcode_pid()
++    try:
++        claimed = q / "claimed" / "dev" / f"{tid}.1.md"
++        r = qt("claim", "--role", "dev", "--claimant", f"pid-{p.pid}", root=q)
++        assert r.returncode == 0, r.stdout + r.stderr
++        assert claimed.is_file(), "claim 后票应在 claimed"
++        p.kill()
++        p.wait()
++        out = monitor_move(q)
++        inbox = q / "inbox" / f"{tid}.1.md"
++        assert not claimed.exists(), f"T8 FAIL：死 claimant 仍在 claimed\n{out}"
++        assert inbox.is_file(), f"T8 FAIL：票未退回 inbox\n{out}"
++        text = inbox.read_text(encoding="utf-8")
++        assert "\nattempt: 1\n" in text, f"T8 FAIL：attempt 被改\n{text}"
++        recs = log_entries(q, "return_dead_claimant")
++        assert len(recs) == 1, f"T8 FAIL：return_dead_claimant 条数={len(recs)}"
++        assert recs[0]["attempt"] == "1"
++        return (f"claimant=pid-{p.pid}（kill 后已退出）\n"
++                f"claimed={claimed.name} → inbox={inbox.name}（attempt 1 不变）\n"
++                f"reclaimed={json.dumps(out.get('reclaimed'), ensure_ascii=False)}\n"
++                f"return_dead_claimant={json.dumps(recs, ensure_ascii=False)}")
++    finally:
++        if p.poll() is None:
++            p.kill()
++            p.wait()
++
++
++def T9() -> str:
++    """D-4（T9）：claimant 是活 zcode 进程 → 票留 claimed，不写 return_dead_claimant。"""
++    q = fresh_queue("t9")
++    tid = "DS-DEV-952"
++    issue(q, tid, "dev")
++    p = _spawn_zcode_pid()
++    try:
++        claimed = q / "claimed" / "dev" / f"{tid}.1.md"
++        r = qt("claim", "--role", "dev", "--claimant", f"pid-{p.pid}", root=q)
++        assert r.returncode == 0, r.stdout + r.stderr
++        assert claimed.is_file()
++        out = monitor_move(q)
++        assert claimed.is_file(), f"T9 FAIL：活 claimant 票被退回\n{out}"
++        recs = log_entries(q, "return_dead_claimant")
++        assert not recs, f"T9 FAIL：出现 return_dead_claimant {recs}"
++        cmdline = Path(f"/proc/{p.pid}/cmdline").read_bytes().replace(b"\x00", b" ")
++        return (f"claimant=pid-{p.pid}（存活，cmdline={cmdline.decode()!r}）\n"
++                f"claimed={claimed.name} 保留\n"
++                f"reclaimed={json.dumps(out.get('reclaimed'), ensure_ascii=False)}\n"
++                f"return_dead_claimant={recs}")
++    finally:
++        if p.poll() is None:
++            p.kill()
++            p.wait()
++
++
++def T10() -> str:
++    """D-4（T10）：`/proc` 不可读 → 不可判，保持原租约不误收。"""
++    q = fresh_queue("t10")
++    tid = "DS-DEV-953"
++    issue(q, tid, "dev")
++    blocked = q.parent / f"{q.name}_proc_blocked"
++    blocked.mkdir()
++    blocked.chmod(0o000)
++    try:
++        r = qt("claim", "--role", "dev", "--claimant", "pid-999999", root=q)
++        assert r.returncode == 0, r.stdout + r.stderr
++        claimed = q / "claimed" / "dev" / f"{tid}.1.md"
++        assert claimed.is_file()
++        out = monitor_move(q, env={"FT_QUEUE_PROC_ROOT": str(blocked)})
++        assert claimed.is_file(), f"T10 FAIL：不可判时误退\n{out}"
++        recs = log_entries(q, "return_dead_claimant")
++        assert not recs, f"T10 FAIL：不可判时写了 return_dead_claimant {recs}"
++        return (f"FT_QUEUE_PROC_ROOT={blocked}（chmod 000，探不到 /proc）\n"
++                f"claimant=pid-999999（本就无此进程，但根不可读 → 不可判）\n"
++                f"claimed={claimed.name} 保留（不误收）\n"
++                f"reclaimed={json.dumps(out.get('reclaimed'), ensure_ascii=False)}\n"
++                f"return_dead_claimant={recs}")
++    finally:
++        blocked.chmod(0o700)
++
++
++CASES = {"T1": T1, "T2": T2, "T3": T3, "T4": T4, "T5": T5, "T6": T6, "T7": T7,
++         "T8": T8, "T9": T9, "T10": T10}
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("case", nargs="+", choices=list(CASES))
++    ap.add_argument("--evidence", default=None, help="证据输出目录（可选）")
++    a = ap.parse_args()
++    ev = Path(a.evidence) if a.evidence else None
++    if ev:
++        ev.mkdir(parents=True, exist_ok=True)
++    rc = 0
++    for c in a.case:
++        print(f"\n===== {c} =====")
++        try:
++            body = CASES[c]()
++            txt = f"# {c} PASS\n\n{body}\n"
++        except AssertionError as e:
++            txt = f"# {c} FAIL\n\n{e}\n"
++            rc = 1
++        except Exception as e:  # noqa: BLE001
++            txt = f"# {c} ERROR\n\n{e!r}\n"
++            rc = 1
++        print(txt)
++        if ev:
++            (ev / f"{c}.md").write_text(txt, encoding="utf-8")
++    return rc
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/queue_ticket.py b/scripts/queue_ticket.py
+index 9dc668c..d1fe240 100644
+--- a/scripts/queue_ticket.py
++++ b/scripts/queue_ticket.py
+@@ -626,6 +626,36 @@ def cmd_issue(args) -> int:
+     return 0
+ 
+ 
++def _session_claimant(*, proc_root: str | None = None,
++                      start_pid: int | None = None) -> str:
++    """D-4（DS-DEV-713）：默认 claimant 必须指向**会话进程**，不能是 claim 进程自身。
++
++    `queue_ticket.py claim` 是会话里一次性跑完即退出的子进程；若把 `pid-<自身>` 写进
++    claimant，D-4 下一轮就会判「claimant 已死」把票退回 inbox，配合 D-1 冷却穿透
++    形成「每分钟退回 + 重新唤醒」风暴（2026-12-26 真跑实测）。
++    沿父链向上找**最外层** cmdline 含 `zcode` 的进程（通常是 `zcode --prompt ...`
++    会话宿主），它随会话存活；找不到才退回 claim 进程 pid（旧行为）。
++    `proc_root` / `start_pid` 仅供单测注入假 `/proc` 链。
++    """
++    root = Path(proc_root or os.environ.get("FT_QUEUE_PROC_ROOT", "/proc"))
++    me = os.getpid() if start_pid is None else start_pid
++    pid = me
++    top = None
++    for _ in range(16):
++        try:
++            st = (root / str(pid) / "stat").read_bytes().split()
++            ppid = int(st[3])
++            cl = (root / str(pid) / "cmdline").read_bytes().lower()
++        except (OSError, ValueError, IndexError):
++            break
++        if pid != me and b"zcode" in cl:
++            top = pid
++        if ppid <= 1:
++            break
++        pid = ppid
++    return f"pid-{top if top is not None else me}"
++
++
+ def cmd_claim(args) -> int:
+     q = Queue(Path(args.queue_root))
+     role = args.role
+@@ -634,7 +664,7 @@ def cmd_claim(args) -> int:
+         return 2
+     tickets = [t for t in iter_tickets(q.inbox) if t.get("role") == role]
+     ordered_t = ordered(tickets)
+-    claimant = args.claimant or os.environ.get("FT_SESSION_ID") or f"pid-{os.getpid()}"
++    claimant = args.claimant or os.environ.get("FT_SESSION_ID") or _session_claimant()
+     for t in ordered_t:
+         src = Path(t["_path"])
+         dst = q.claimed_role(role) / src.name
+@@ -740,21 +770,46 @@ def cmd_seal(args) -> int:
+     return 0
+ 
+ 
++def _write_void(q: "Queue", fm: dict[str, str], body: str, state: str) -> Path:
++    """D-3（DS-DEV-713 T6/T7）：把票写进 `_state/void/<原票名>`（保留原 front-matter
++    全部字段 + status: void + void_reason=off_state:<state> + voided_at），返回落点。
++    审计口径同 `void_stale`（ticket_bridge）：保留原票全部字段，不删历史。"""
++    d = q.state / "void"
++    d.mkdir(parents=True, exist_ok=True)
++    dst = d / f"{fm.get('tid', 'unknown')}.{fm.get('attempt', '0')}.md"
++    nfm = dict(fm)
++    nfm["status"] = "void"
++    nfm["void_reason"] = f"off_state:{state}"
++    nfm["voided_at"] = now_iso()
++    nfm.pop("claimant", None)
++    nfm.pop("lease_until", None)
++    nfm.pop("claimed_at", None)
++    write_ticket(dst, nfm, body)
++    return dst
++
++
+ def _card_stage(tid: str) -> str | None:
+     """读 advance 卡片当前阶段（orchestrator/v1/tasks/<state>/<tid>.json）；无则 None。"""
+     tdir = REPO_ROOT / "orchestrator" / "v1" / "tasks"
+     if not tdir.is_dir():
+         return None
+-    for sub in ("inbox", "dev", "check", "test-review", "done", "in-progress"):
++    for sub in ("inbox", "dev", "check", "test", "test-review", "pm-review",
++                "done", "in-progress", "rejected"):
+         p = tdir / sub / f"{tid}.json"
+         if p.is_file():
+             try:
+-                return (json.loads(p.read_text(encoding="utf-8")) or {}).get("state")
+-            except Exception:  # noqa: BLE001
+-                return None
++                return json.loads(p.read_text(encoding="utf-8")).get("state") or sub
++            except (OSError, ValueError):
++                return sub
+     return None
+ 
+ 
++# D-3（DS-DEV-713 T6/T7）：离态集合——卡片 done 或索引已结案。
++# 卡态 done 即结案（STATE 链 done 是终态；索引侧「结案」由 advance 归一到 done，
++# 不新造第三套判据）；test/dev/check/pm-review 均非离态 → 原语义重投 inbox。
++_OFF_STATES = frozenset({"done"})
++
++
+ def _write_session_done(role: str, tid: str, stage: str) -> Path | None:
+     """写 orchestrator/v1/sessions/<role>/DONE_<tid>.md（front-matter stage/status=done）。"""
+     if not role:
+@@ -782,6 +837,17 @@ def cmd_return(args) -> int:
+         return 2
+     t = hits[0]
+     src = Path(t["_path"])
++    # D-3（DS-DEV-713 T6/T7）：重投前先认卡片态——卡片已 done → 直接落 void，不入 inbox。
++    cur_state = _card_stage(t.get("tid"))
++    if cur_state in _OFF_STATES:
++        fm0, body0 = split_frontmatter(src.read_text(encoding="utf-8"))
++        dst = _write_void(q, fm0, body0, cur_state)
++        src.unlink()
++        log_line(q, "return_off_state", tid=t.get("tid"), state=cur_state,
++                 dst=str(dst.relative_to(q.root)), src=str(src.relative_to(q.root)))
++        print(f"[return] {t.get('tid')}: 卡片态 {cur_state} → 作废 → {dst.name}"
++              f"（void_reason=off_state:{cur_state}），不入 inbox")
++        return 0
+     role = t.get("role")
+     old_attempt = int(t.get("attempt", "1") or 1)
+     new_attempt = old_attempt + 1
+@@ -859,6 +925,16 @@ def cmd_expire(args) -> int:
+         print(f"[expire] {args.tid} 连续 {cnt} 次过期 → bad/{dst.name}（报 PM）")
+         return 0
+     q.inbox.mkdir(parents=True, exist_ok=True)
++    # D-3（DS-DEV-713）：过期重投前同样认卡片态——卡片已 done/结案 → 落 void 不入 inbox。
++    cur_state = _card_stage(args.tid)
++    if cur_state in _OFF_STATES:
++        dst = _write_void(q, fm, body, cur_state)
++        src.unlink()
++        log_line(q, "expire_off_state", tid=args.tid, state=cur_state,
++                 dst=str(dst.relative_to(q.root)))
++        print(f"[expire] {args.tid}: 卡片态 {cur_state} → 作废 → {dst.name}"
++              f"（void_reason=off_state:{cur_state}），不入 inbox")
++        return 0
+     dst = q.inbox / src.name  # attempt 不变
+     write_ticket(dst, fm, body)
+     src.unlink()
+diff --git a/scripts/test_dev361_unit.py b/scripts/test_dev361_unit.py
+index 9ea9c02..c09f54d 100644
+--- a/scripts/test_dev361_unit.py
++++ b/scripts/test_dev361_unit.py
+@@ -3,7 +3,7 @@
+ 
+ 覆盖：
+   T1 queue_monitor 去 spawn 改投轮询：无票不投 / 投递成功 poll_sent / 失败 poll_failed 不计 attempt /
+-     同角色冷却 poll_cooldown / 消息不带单号 / spawn_role 已删除。
++     同角色冷却（DS-DEV-713 D-1 起：inbox 余票穿透冷却 poll_cooldown_bypass；claimed 未 seal 不唤醒 poll_claimed_busy）/ 消息不带单号 / spawn_role 已删除。
+   T2 queue_ticket seal → sessions/<role>/DONE_<tid>.md 接缝：stage 取卡（或票）/ status=done。
+   T3 advance_cron.sh 无 wakeup 调用 / cron_queue_monitor.sh.example 无 ZCODE_BIN 硬前置。
+   T4 agents/*.md（7 份）均含【待办盘】领取条。
+@@ -18,6 +18,7 @@ from __future__ import annotations
+ import importlib
+ import json
+ import os
++import shutil
+ import sys
+ import tempfile
+ import time
+@@ -73,7 +74,7 @@ class T1PollTest(_Base):
+     def test_no_ticket_no_poll(self):
+         """无票不打扰：inbox 空 → 不投任何角色。"""
+         called = []
+-        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True}):
++        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True, "channel": "oneshot"}):
+             qm.run_round(self.q.root, spawn=True)
+         self.assertEqual(called, [], "无票不应投轮询")
+ 
+@@ -103,16 +104,35 @@ class T1PollTest(_Base):
+         self.assertIn("poll_failed", kinds)
+ 
+     def test_cooldown_skips_and_logs(self):
++        """DS-DEV-713 D-1（T1）：冷却内**还有未领的票** → 穿透冷却照常投（原「冷却内一律跳过」
++        已被 D-1 取代：冷却只防同角色重复打扰，不防该角色确实还有未领的票）。"""
+         self._ticket("DS-DEV-992", "dev")
+         # 预置冷却：最近刚投过
+         ledger = {"poll|dev": qt.now_iso()}
+         (self.q.state / "spawned.json").write_text(__import__("json").dumps(ledger), encoding="utf-8")
+         called = []
+-        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True}):
++        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True, "channel": "oneshot"}):
+             qm.run_round(self.q.root, spawn=True)
+-        self.assertEqual(called, [], "冷却内不应再投")
++        self.assertEqual(len(called), 1, "冷却内仍有未领票 → 应穿透冷却投")
+         kinds = [r["kind"] for r in self._log()]
+-        self.assertIn("poll_cooldown", kinds)
++        self.assertIn("poll_cooldown_bypass", kinds)
++
++    def test_cooldown_busy_when_claimed_unsealed(self):
++        """DS-DEV-713 D-1（T2）：该角色有 claimed 且未 seal（正在干活）→ 不重复唤醒。"""
++        self._ticket("DS-DEV-994", "dev")
++        cdir = self.q.claimed / "dev"
++        cdir.mkdir(parents=True, exist_ok=True)
++        fm = {"task_id": "DS-DEV-995", "tid": "DS-DEV-995", "role": "dev",
++              "stage": "dev", "attempt": "1", "created_at": qt.now_iso()}
++        qt.write_ticket(cdir / "DS-DEV-995.1.md", fm, "# DS-DEV-995\n")
++        ledger = {"poll|dev": qt.now_iso()}
++        (self.q.state / "spawned.json").write_text(__import__("json").dumps(ledger), encoding="utf-8")
++        called = []
++        with mock.patch.object(qm, "poll_role", side_effect=lambda *a, **k: called.append(a) or {"ok": True, "channel": "oneshot"}):
++            qm.run_round(self.q.root, spawn=True)
++        self.assertEqual(called, [], "claimed 未 seal（正在干活）→ 不应再唤醒")
++        kinds = [r["kind"] for r in self._log()]
++        self.assertIn("poll_claimed_busy", kinds)
+ 
+     def test_message_has_no_tid(self):
+         import re
+@@ -453,5 +473,129 @@ class W7EndToEndTest(_Base):
+         self.assertTrue(claims[0]["lease_until"])
+ 
+ 
++# --------------------------------------------------------------------------- #
++# T8–T10 · D-4（DS-DEV-713 / PM-1632 §7.3）：claimed 探 claimant 存活，死则退回 inbox
++# --------------------------------------------------------------------------- #
++class T8ReclaimDeadClaimantTest(_Base):
++    def _log_recs(self):
++        out = []
++        for f in sorted(self.q.log.glob("*.jsonl")):
++            for line in f.read_text(encoding="utf-8").splitlines():
++                if line.strip():
++                    out.append(json.loads(line))
++        return out
++
++    def _claim(self, tid, role, claimant):
++        self._ticket(tid, role)
++        rc = qt.main(["--queue-root", str(self.q.root), "claim", "--role", role,
++                      "--claimant", claimant])
++        self.assertEqual(rc, 0, f"claim 失败: tid={tid} claimant={claimant}")
++
++    def test_probe_claimant_non_pid_is_indeterminate(self):
++        """T1/T2 沙箱用的 `pid-t1` 类 claimant 不是真 pid → 不可判（不误退）。"""
++        self.assertIsNone(qm.probe_claimant("pid-t1"))
++        self.assertIsNone(qm.probe_claimant(""))
++        self.assertIsNone(qm.probe_claimant(None))
++
++    def test_dead_claimant_returned(self):
++        """T8：claim 后进程退出 → 下一轮退回 inbox、attempt 不变、留 return_dead_claimant。"""
++        import subprocess
++        p = subprocess.Popen(["bash", "-c", "exec -a zcode sleep 30"])
++        try:
++            self._claim("DS-DEV-995", "dev", f"pid-{p.pid}")
++            self.assertTrue((self.q.claimed / "dev" / "DS-DEV-995.1.md").is_file())
++            p.kill()
++            p.wait()
++            qm.run_round(self.q.root, spawn=False)
++            self.assertFalse((self.q.claimed / "dev" / "DS-DEV-995.1.md").exists(),
++                             "死 claimant 应离开 claimed")
++            self.assertTrue((self.q.inbox / "DS-DEV-995.1.md").is_file(),
++                            "死 claimant 应退回 inbox")
++            fm, _ = qt.split_frontmatter(
++                (self.q.inbox / "DS-DEV-995.1.md").read_text(encoding="utf-8"))
++            self.assertEqual(fm.get("attempt"), "1", "attempt 不得递增")
++            self.assertNotIn("claimant", fm)
++            hits = [r for r in self._log_recs() if r["kind"] == "return_dead_claimant"]
++            self.assertEqual(len(hits), 1, f"应留 return_dead_claimant 日志: {self._log_recs()}")
++            self.assertEqual(int(hits[0]["attempt"]), 1)
++        finally:
++            if p.poll() is None:
++                p.kill()
++                p.wait()
++
++    def test_live_claimant_kept(self):
++        """T9：claimant 是活 zcode 进程 → 票留在 claimed，不写 return_dead_claimant。"""
++        import subprocess
++        p = subprocess.Popen(["bash", "-c", "exec -a zcode sleep 30"])
++        try:
++            self.assertTrue(qm.probe_claimant(f"pid-{p.pid}"))
++            self._claim("DS-DEV-996", "dev", f"pid-{p.pid}")
++            qm.run_round(self.q.root, spawn=False)
++            self.assertTrue((self.q.claimed / "dev" / "DS-DEV-996.1.md").is_file(),
++                            "活 claimant 不得退回")
++            kinds = [r["kind"] for r in self._log_recs()]
++            self.assertNotIn("return_dead_claimant", kinds)
++        finally:
++            if p.poll() is None:
++                p.kill()
++                p.wait()
++
++    def test_proc_unreadable_kept(self):
++        """T10：`/proc` 不可读 → 不可判，保持原租约不误收。"""
++        blocked = self.tmp / "proc_blocked"
++        blocked.mkdir()
++        blocked.chmod(0o000)
++        self.addCleanup(blocked.chmod, 0o700)
++        old = os.environ.get("FT_QUEUE_PROC_ROOT")
++        os.environ["FT_QUEUE_PROC_ROOT"] = str(blocked)
++        self.addCleanup(lambda: os.environ.__setitem__("FT_QUEUE_PROC_ROOT", old)
++                        if old is not None else os.environ.pop("FT_QUEUE_PROC_ROOT", None))
++        self.assertIsNone(qm.probe_claimant("pid-999999"))
++        self._claim("DS-DEV-997", "dev", "pid-999999")
++        qm.run_round(self.q.root, spawn=False)
++        self.assertTrue((self.q.claimed / "dev" / "DS-DEV-997.1.md").is_file(),
++                        "不可判不得退回（保留租约）")
++        kinds = [r["kind"] for r in self._log_recs()]
++        self.assertNotIn("return_dead_claimant", kinds)
++
++
++# --------------------------------------------------------------------------- #
++# T11 · D-4 修复（DS-DEV-713）：默认 claimant 必须是会话宿主，不能是 claim 进程
++# --------------------------------------------------------------------------- #
++class T11SessionClaimantTest(unittest.TestCase):
++    def _proc_chain(self, root, chain):
++        """chain = [(pid, ppid, cmdline)]，在假 /proc 根下造 stat + cmdline。"""
++        for pid, ppid, cmdline in chain:
++            d = root / str(pid)
++            d.mkdir(parents=True, exist_ok=True)
++            (d / "stat").write_bytes(f"{pid} (x) S {ppid} 0 0 0\n".encode())
++            (d / "cmdline").write_bytes(cmdline.encode() + b"\x00")
++
++    def test_default_claimant_is_topmost_zcode_ancestor(self):
++        """claim 进程自身会退出；默认 claimant 必须指向最外层 zcode 会话宿主。"""
++        root = Path(tempfile.mkdtemp(prefix="ft713_proc_"))
++        try:
++            self._proc_chain(root, [
++                (100, 200, ".venv/bin/python scripts/queue_ticket.py claim"),
++                (200, 300, "/usr/bin/bash -c ... /home/u/.zcode/cli/exec/snapshot.sh"),
++                (300, 400, "zcode-cli"),
++                (400, 1, "timeout 3600 /home/u/.zcode/server/bin/zcode --prompt x"),
++            ])
++            self.assertEqual(qt._session_claimant(proc_root=str(root), start_pid=100),
++                             "pid-400")
++        finally:
++            shutil.rmtree(root, ignore_errors=True)
++
++    def test_fallback_to_self_when_no_zcode_ancestor(self):
++        """非 zcode 环境（如人工终端）找不到会话宿主 → 退回 claim 进程 pid。"""
++        root = Path(tempfile.mkdtemp(prefix="ft713_proc2_"))
++        try:
++            self._proc_chain(root, [(500, 501, "python claim.py"), (501, 1, "bash")])
++            self.assertEqual(qt._session_claimant(proc_root=str(root), start_pid=500),
++                             "pid-500")
++        finally:
++            shutil.rmtree(root, ignore_errors=True)
++
++
+ if __name__ == "__main__":
+     unittest.main()

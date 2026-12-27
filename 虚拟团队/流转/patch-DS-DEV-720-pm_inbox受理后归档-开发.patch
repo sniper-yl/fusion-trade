@@ -1,0 +1,288 @@
+diff --git a/orchestrator/v1/tests/test_dev720_pm_inbox_archive.py b/orchestrator/v1/tests/test_dev720_pm_inbox_archive.py
+new file mode 100644
+index 0000000..a328016
+--- /dev/null
++++ b/orchestrator/v1/tests/test_dev720_pm_inbox_archive.py
+@@ -0,0 +1,179 @@
++#!/usr/bin/env python3
++"""orchestrator/v1/tests/test_dev720_pm_inbox_archive.py —— DS-DEV-720 pm_inbox 受理后归档
++
++覆盖派单 §二 T20-1..T20-3：
++  T20-1 受理即归档：route_round accepted 后 pm_inbox/<tid>.md 不再在顶层，
++        移入 pm_inbox/_accepted/<tid>.md（移不删）；pm_pending 只计未受理的。
++  T20-2 幂等：同一 attempt 重复 route 不重复移动、不报错、不丢票；
++        _accepted/ 已有同名文件时以最新 attempt 覆盖并落 route_archive 日志。
++  T20-3 不回归：iter_tickets(pm_inbox) 不把 _accepted/ 子目录当票。
++
++被测改动点（scripts/queue_monitor.py）：
++  - `_archive_pm_inbox(q, tid, attempt)`：顶层摘要 → `_accepted/`，落 route_archive；
++  - `_routed_attempt_any(q, tid)`：幂等判定先读顶层、再读归档；
++  - `_sweep_accepted_pm_inbox(q, accepted)`：_log 已落 accepted 的历史摘要清扫；
++  - route_round：accepted 即归档；rejected 同步归档旧摘要；dry_run 只读不动。
++
++运行：cd orchestrator/v1 && python3 -m pytest tests/test_dev720_pm_inbox_archive.py -v
++"""
++from __future__ import annotations
++
++import json
++import shutil
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++_V1 = Path(__file__).resolve().parents[1]
++_REPO = _V1.parent.parent
++
++sys.path.insert(0, str(_REPO / "scripts"))
++import queue_monitor  # noqa: E402
++import queue_ticket as qt  # noqa: E402
++
++_OK = [{"item": "mock", "ok": True, "detail": "mocked"}]
++_FAIL = [{"item": "mock", "ok": False, "detail": "mocked-fail"}]
++
++
++def _write_done(outbox_dir: Path, tid: str, attempt: int, stage: str = "check") -> None:
++    outbox_dir.mkdir(parents=True, exist_ok=True)
++    (outbox_dir / f"DONE_{tid}.md").write_text(
++        f"---\ntask_id: {tid}\ntid: {tid}\nrole: dev\nstage: {stage}\n"
++        f"attempt: {attempt}\nstatus: done\n---\n# DONE · {tid}\n",
++        encoding="utf-8",
++    )
++    (outbox_dir / f"交付-{tid}-测试.md").write_text(
++        f"# 交付：{tid} · 测试\n\n结论：交付完成\n", encoding="utf-8"
++    )
++    (outbox_dir / f"patch-{tid}-测试.patch").write_text(
++        "diff --git a/x b/x\n--- a/x\n+++ b/x\n", encoding="utf-8"
++    )
++
++
++def _write_summary(q: qt.Queue, tid: str, attempt: int) -> Path:
++    q.pm_inbox.mkdir(parents=True, exist_ok=True)
++    p = q.pm_inbox / f"{tid}.md"
++    p.write_text(
++        f"# 待验收摘要 · {tid}\n\n- 单号：{tid}\n- stage：check（attempt={attempt}）\n",
++        encoding="utf-8",
++    )
++    return p
++
++
++def _write_accepted_log(q: qt.Queue, tid: str) -> None:
++    qt.log_line(q, "accepted", tid=tid, role="dev", attempt=1)
++
++
++def _route_archive_events(q: qt.Queue) -> list[dict]:
++    out: list[dict] = []
++    if not q.log.is_dir():
++        return out
++    for f in sorted(q.log.glob("*.jsonl")):
++        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
++            try:
++                rec = json.loads(line)
++            except ValueError:
++                continue
++            if rec.get("kind") == "route_archive":
++                out.append(rec)
++    return out
++
++
++class PMInboxArchive(unittest.TestCase):
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp(prefix="dsdev720_"))
++        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
++        self.q = qt.Queue(self.tmp)
++        for d in (self.q.outbox, self.q.pm_inbox, self.q.bad, self.q.claimed):
++            d.mkdir(parents=True, exist_ok=True)
++
++    def _route(self, results: list[dict] | None = None, dry_run: bool = False):
++        with mock.patch.object(qt, "check_delivery",
++                               return_value=results if results is not None else _OK):
++            return queue_monitor.route_round(self.q, self.tmp, None, dry_run)
++
++    # T20-1 ---------------------------------------------------------------- #
++    def test_fresh_route_archives_summary(self):
++        _write_done(self.q.outbox / "DS-DEV-980.1", "DS-DEV-980", 1)
++        out = self._route()
++        self.assertEqual(len(out), 1)
++        self.assertFalse((self.q.pm_inbox / "DS-DEV-980.md").exists())
++        archived = self.q.pm_inbox / "_accepted" / "DS-DEV-980.md"
++        self.assertTrue(archived.is_file())
++        self.assertIn("attempt=1", archived.read_text(encoding="utf-8"))
++        self.assertEqual(out[0]["archived"], str(archived))
++        # 幂等判定能从归档读到 attempt
++        self.assertEqual(queue_monitor._routed_attempt_any(self.q, "DS-DEV-980"), 1)
++        # route_archive 留痕
++        events = _route_archive_events(self.q)
++        self.assertEqual(len(events), 1)
++        self.assertEqual(events[0]["tid"], "DS-DEV-980")
++        self.assertEqual(events[0]["attempt"], 1)
++        self.assertTrue(events[0]["dst"].endswith("_accepted/DS-DEV-980.md"))
++
++    def test_sweep_archives_preexisting_accepted_summary(self):
++        # 历史摘要（已受理但没赶上归档）在下一拍 route_round 被清扫
++        _write_summary(self.q, "DS-DEV-981", 1)
++        _write_accepted_log(self.q, "DS-DEV-981")
++        self._route()
++        self.assertFalse((self.q.pm_inbox / "DS-DEV-981.md").exists())
++        self.assertTrue((self.q.pm_inbox / "_accepted" / "DS-DEV-981.md").is_file())
++        self.assertEqual(len(_route_archive_events(self.q)), 1)
++
++    def test_dry_run_does_not_move(self):
++        _write_summary(self.q, "DS-DEV-982", 1)
++        _write_accepted_log(self.q, "DS-DEV-982")
++        self._route(dry_run=True)
++        self.assertTrue((self.q.pm_inbox / "DS-DEV-982.md").exists())
++        self.assertFalse((self.q.pm_inbox / "_accepted" / "DS-DEV-982.md").exists())
++
++    # T20-2 ---------------------------------------------------------------- #
++    def test_repeated_route_does_not_move_twice(self):
++        _write_done(self.q.outbox / "DS-DEV-983.1", "DS-DEV-983", 1)
++        first = self._route()
++        self.assertEqual(len(first), 1)
++        archived = self.q.pm_inbox / "_accepted" / "DS-DEV-983.md"
++        before = archived.read_text(encoding="utf-8")
++        # 同一 attempt 再跑：幂等跳过，不重复移动、不报错
++        second = self._route()
++        self.assertEqual(second, [])
++        self.assertTrue(archived.is_file())
++        self.assertEqual(archived.read_text(encoding="utf-8"), before)
++        self.assertEqual(len(_route_archive_events(self.q)), 1)
++
++    def test_newer_attempt_overwrites_archive(self):
++        _write_done(self.q.outbox / "DS-DEV-984.1", "DS-DEV-984", 1)
++        self._route()
++        archived = self.q.pm_inbox / "_accepted" / "DS-DEV-984.md"
++        self.assertIn("attempt=1", archived.read_text(encoding="utf-8"))
++        # 返工 attempt=2：重新路由并覆盖归档（以最新为准）
++        _write_done(self.q.outbox / "DS-DEV-984.2", "DS-DEV-984", 2)
++        out = self._route()
++        self.assertEqual(len(out), 1)
++        self.assertIn("attempt=2", archived.read_text(encoding="utf-8"))
++        self.assertFalse((self.q.pm_inbox / "DS-DEV-984.md").exists())
++        self.assertEqual(len(_route_archive_events(self.q)), 2)
++
++    def test_rejected_route_archives_existing_summary(self):
++        # 旧 attempt 已受理、新 attempt 退件 → 旧摘要同步归档
++        _write_summary(self.q, "DS-DEV-985", 1)
++        _write_done(self.q.outbox / "DS-DEV-985.2", "DS-DEV-985", 2)
++        out = self._route(results=_FAIL)
++        self.assertEqual(len(out), 1)
++        self.assertFalse((self.q.pm_inbox / "DS-DEV-985.md").exists())
++        self.assertTrue((self.q.pm_inbox / "_accepted" / "DS-DEV-985.md").is_file())
++        self.assertTrue((self.q.bad / "DS-DEV-985.2.md").is_file())
++
++    # T20-3 ---------------------------------------------------------------- #
++    def test_iter_tickets_ignores_accepted_subdir(self):
++        _write_done(self.q.outbox / "DS-DEV-986.1", "DS-DEV-986", 1)
++        self._route()
++        self.assertFalse((self.q.pm_inbox / "DS-DEV-986.md").exists())
++        self.assertTrue((self.q.pm_inbox / "_accepted" / "DS-DEV-986.md").is_file())
++        self.assertEqual(qt.iter_tickets(self.q.pm_inbox), [])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py
+index 1c7c33e..7ef13a1 100644
+--- a/scripts/queue_monitor.py
++++ b/scripts/queue_monitor.py
+@@ -575,9 +575,63 @@ def _routed_attempt(summary: Path) -> int | None:
+     return int(m.group(1)) if m else None
+ 
+ 
++def _routed_attempt_any(q: qt.Queue, tid: str) -> int | None:
++    """已路由 attempt（T20-1）：先读 pm_inbox 顶层摘要，再读 _accepted/ 归档。
++
++    受理即归档后顶层不再留摘要，幂等判定必须能从归档读到 attempt，
++    否则同一 attempt 会被每拍重复路由（重复 accepted 事件 / 重复摘要）。
++    """
++    att = _routed_attempt(q.pm_inbox / f"{tid}.md")
++    if att is not None:
++        return att
++    return _routed_attempt(q.pm_inbox / "_accepted" / f"{tid}.md")
++
++
++def _archive_pm_inbox(q: qt.Queue, tid: str, attempt: int) -> str | None:
++    """把 pm_inbox/<tid>.md 移入 pm_inbox/_accepted/（移不删、留痕；T20-1/T20-2）。
++
++    - 源不存在 → None（幂等：重复 route 不重复移动）。
++    - 目标已存在 → 以最新覆盖（同文件系统 rename 原子覆盖），并落
++      route_archive 日志（tid/attempt/src/dst/ts）。
++    """
++    src = q.pm_inbox / f"{tid}.md"
++    if not src.is_file():
++        return None
++    logged_attempt = _routed_attempt(src) or attempt
++    dst_dir = q.pm_inbox / "_accepted"
++    dst_dir.mkdir(parents=True, exist_ok=True)
++    dst = dst_dir / f"{tid}.md"
++    src.rename(dst)
++    qt.log_line(q, "route_archive", tid=tid, attempt=logged_attempt,
++                src=str(src), dst=str(dst))
++    return str(dst)
++
++
++def _sweep_accepted_pm_inbox(q: qt.Queue, accepted: set[str]) -> list[dict]:
++    """T20-1：把 _log 已落 accepted 的历史摘要移出顶层（修「PM 有 N 件待验收」假提醒）。
++
++    只动顶层 `*.md`；`_accepted/` 子目录不递归（iter_tickets 同样只看顶层）。
++    """
++    moved: list[dict] = []
++    for p in sorted(q.pm_inbox.glob("*.md")):
++        tid = p.stem
++        if tid not in accepted:
++            continue
++        attempt = _routed_attempt(p) or 1
++        dst = _archive_pm_inbox(q, tid, attempt)
++        if dst:
++            moved.append({"tid": tid, "attempt": attempt, "archived": dst})
++    return moved
++
++
+ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+                 dry_run: bool) -> list[dict]:
+     out = []
++    # T20-1：先清扫历史已受理摘要（_log 有 accepted 的票不再计入待验收），
++    # 再走本轮路由；dry_run 只读不动文件。
++    accepted_snapshot = _accepted_tids(q)
++    if not dry_run:
++        _sweep_accepted_pm_inbox(q, accepted_snapshot)
+     # 同一单号多个 attempt：只看最大 attempt 的 outbox（避免把旧 attempt 的封印当最新）
+     latest: dict[str, tuple[int, Path]] = {}
+     for tid, attempt, d in _outbox_dirs(q):
+@@ -592,7 +646,7 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+         # 幂等（attempt 感知，DS-DEV-713 T16）：同一 attempt 已路由 → 跳过；
+         # **更新的 attempt 必须重新路由**——旧口径只按 tid 判 pm_inbox 存在，返工
+         # attempt 被整单跳过：摘要永久停在旧 attempt，claimed 槽也不释放。
+-        prev_att = _routed_attempt(q.pm_inbox / f"{tid}.md")
++        prev_att = _routed_attempt_any(q, tid)
+         if prev_att is not None and prev_att >= attempt:
+             continue
+         if (q.bad / f"{tid}.{attempt}.md").exists():
+@@ -656,6 +710,14 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+                     qt.log_line(q, "session_done_warn", tid=tid, role=role,
+                                 reason=f"补写 sessions DONE 失败：{e}")
+             rec["summary"] = str(q.pm_inbox / f"{tid}.md")
++            # T20-1：受理即归档 —— 顶层不再留摘要，pm_pending 只计未受理的。
++            # 只归档本路由可追溯的票：新路由（无旧摘要）或 _log 已落 accepted 的返工票；
++            # 手工预置、日志无法佐证的摘要保持原样，避免误归档。
++            if prev_att is None or tid in accepted_snapshot:
++                archived = _archive_pm_inbox(q, tid, attempt)
++                if archived:
++                    rec["archived"] = archived
++                    rec["summary"] = archived
+         else:
+             q.bad.mkdir(parents=True, exist_ok=True)
+             badlines = [f"# 退件 · {tid}（第 {attempt} 次）", "",
+@@ -666,6 +728,10 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
+                         failed=rec["failed"])
+             qt.log_line(q, "report_pm", tid=tid, reason="这单没交齐：" + "、".join(rec["failed"]))
+             rec["bad"] = str(q.bad / f"{tid}.{attempt}.md")
++            # T20-2：退件同步归档旧摘要（若有），避免残留顶层摘要继续计入待验收。
++            archived = _archive_pm_inbox(q, tid, attempt)
++            if archived:
++                rec["archived"] = archived
+         for c in claimed:
+             c.unlink()
+         out.append(rec)

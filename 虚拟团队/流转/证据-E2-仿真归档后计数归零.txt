@@ -1,0 +1,7 @@
+仿真队列：/tmp/dsdev720_sim（真实 _queue 的 pm_inbox + _log 副本，outbox 置空）
+归档前 pm_pending = 19
+归档后 pm_pending = 0（只计顶层未受理摘要）
+_accepted/ 归档件数 = 19（移不删）
+route_archive 日志条数 = 19
+顶层残留 = []
+样例： DS-DEV-362 attempt=1 dst=/tmp/dsdev720_sim/pm_inbox/_accepted/DS-DEV-362.md

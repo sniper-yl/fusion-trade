@@ -1,0 +1,8 @@
+命令：.venv/bin/python - <<'PY'（只读，复刻 run_round 的 pm_pending 表达式）
+import queue_monitor as qm, queue_ticket as qt; q = qt.Queue('虚拟团队/流转/_queue')
+pm_pending = len(qt.iter_tickets(q.pm_inbox))
+
+pm_inbox 顶层摘要 = 19 件
+pm_pending（提醒计数） = 19
+其中 _log 已落 accepted = 19 件
+已受理却仍计入提醒（假提醒） = 19 件

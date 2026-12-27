@@ -1,0 +1,9 @@
+== T20-3 四套回归（patched tree /tmp/dsdev720）==
+
+$ env -u FT_ZCODE_MODE <venv>/python -m pytest orchestrator/v1/tests/test_dev716_seam_gates.py orchestrator/v1/tests/test_dev715_t16_route_idempotency.py orchestrator/v1/tests/test_dev362_auto_issue.py -q
+.............................                                            [100%]
+29 passed in 2.17s
+
+$ env -u FT_ZCODE_MODE <venv>/python scripts/test_dev361_unit.py
+Ran 33 tests in 1.034s
+OK

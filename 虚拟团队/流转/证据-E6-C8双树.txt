@@ -1,0 +1,9 @@
+== C8 双树全量套件（HEAD 1b836eb / e37f804，代码同内容）==
+
+$ (baseline) cd /tmp/dsdev720_base/orchestrator/v1 && env -u FT_ZCODE_MODE <venv>/python -m pytest tests/ -q
+563 passed, 89 subtests passed in 74.49s (0:01:14)
+$ (patched)  cd /tmp/dsdev720/orchestrator/v1       && env -u FT_ZCODE_MODE <venv>/python -m pytest tests/ -q
+570 passed, 89 subtests passed in 77.74s (0:01:17)
+
+$ diff <(grep -E '^FAILED|^ERROR' baseline) <(grep -E '^FAILED|^ERROR' patched)
+(empty diff)
