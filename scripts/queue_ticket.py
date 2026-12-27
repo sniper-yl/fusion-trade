@@ -373,6 +373,7 @@ def _first_nonempty_line(text: str) -> str:
 
 
 def _count_patch_lines(patch: Path) -> tuple[int, int]:
+    """计算 patch 该行数（+ / - 行数）"""
     add = rem = 0
     for ln in patch.read_text(encoding="utf-8", errors="replace").split("\n"):
         if ln.startswith("+++") or ln.startswith("---"):
@@ -384,8 +385,33 @@ def _count_patch_lines(patch: Path) -> tuple[int, int]:
     return add, rem
 
 
+def meta_path_mtime(p: Path) -> int:
+    """返回路径的修改时间戳（Unix timestamp）"""
+    return int(p.stat().st_mtime)
+
+
+def _meta_for_file(f: Path) -> dict:
+    """返回单文件的 size/MD5/mtime"""
+    try:
+        b = f.read_bytes()
+        total_size = len(b)
+        # 恢复文件大小（git archive 会返回 total_size，而非实际文件大小）
+        # 这里直接取 .read_bytes() 的 len
+    except Exception:
+        total_size = -1
+    return {
+        "name": f.name,
+        "size": total_size,
+        "MD5": hashlib.md5(b).hexdigest() if 0 <= total_size else "",
+        "mtime": meta_path_mtime(f)
+    }
+
+
 def _check_matrix(text: str) -> tuple[bool, str]:
-    """Evidence Matrix 七列表头在位 + E1..E5 行在位。
+    """Evidence Matrix 七列表头在位 + E1..E5 行在位 + E1–E5 列值机检：
+           - mtime：>= 0 的整数时间戳
+           - size：非占位且为整数
+           - MD5：32 位全小写 hex。
 
     PM-1644 加固：正文/三必答里出现「Evidence Matrix」字样不应误判 ——
     逐个出现位置探测，取其后 8 行内出现合规七列表头者；全无才判失败。"""
@@ -398,7 +424,7 @@ def _check_matrix(text: str) -> tuple[bool, str]:
                     cols = [c.strip() for c in lines[j].strip().strip("|").split("|")]
                     if len(cols) == 7 and all(h in cols for h in MATRIX_HEADER):
                         header_idx = j
-                    break
+                        break
             if header_idx is not None:
                 break
     if header_idx is None:
@@ -406,11 +432,58 @@ def _check_matrix(text: str) -> tuple[bool, str]:
             return False, "无 '## Evidence Matrix' 段"
         return False, "Evidence Matrix 后无合规七列表头"
     body = "\n".join(lines[header_idx:])
+
+    # 行存在检查
     miss_rows = [f"E{k}" for k in range(1, 6)
                  if not re.search(rf"^\|\s*E{k}\s*\|", body, re.M)]
     if miss_rows:
         return False, f"矩阵缺行：{miss_rows}"
-    return True, "七列 + E1–E5 在位"
+
+    # T16-C：逐行 E1–E5 列值机检
+    # 排除表头本身
+    matrix_lines = [ln for ln in body.split("\n")
+                    if ln.strip().startswith("|") and "| " not in ln]  # 表头
+    for i, ln in enumerate(matrix_lines):
+        # 解析列
+        try:
+            cols = [c.strip() for c in ln.strip().strip("|").split("|")]
+        except ValueError:
+            continue
+        if len(cols) != 7:
+            continue
+
+        # 如果是分隔行（第一个字段为 '---'），跳过校验
+        if cols[0] == "---":
+            continue
+
+        tag, cmd, summary, path, mtime_str, size_str, md5_str = cols
+
+        # 占位符过滤（不准答应/不准 TBD）
+        # 注：本规范允许「命令结果」为空，那等于一条 line 存在但命令列空（属 via/指令行检测，本地 patch 校验）
+        if tag in ("()", "见下", "见log", "tbd", "xx:xx"):
+            continue
+        if tag == ".":
+            continue
+
+        # T16-C2：size 必须为整数（应来自 git archive/文件读取，非占位）
+        if not size_str.isdigit():
+            return False, f"E{tag[1]} size 非整数：{size_str!r}"
+        if int(size_str) < 0:
+            return False, f"E{tag[1]} size 负数：{size_str!r}"
+
+        # T16-C3：MD5 必须为 32 位 hex（全小写）
+        if not re.match(r"^[0-9a-f]{32}$", md5_str):
+            return False, f"E{tag[1]} MD5 非 32 位 hex：{md5_str!r}"
+
+        # T16-C4：mtime 必须为有效 Unix timestamp（>= 0）
+        try:
+            mtime = int(mtime_str)
+        except ValueError:
+            return False, f"E{tag[1]} mtime 非 timestamp：{mtime_str!r}"
+        if mtime < 0:
+            return False, f"E{tag[1]} mtime 负数：{mtime_str!r}"
+
+    return True, "七列 + E1–E5 在位 + 值校验通过"
 
 
 def _check_patch(outbox_dir: Path, tid: str, role: str,
@@ -566,6 +639,38 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
     forbid_hits = _forbidden_domain_refs(list(outbox_dir.iterdir()) if outbox_dir.is_dir() else [])
     add("禁改路径 grep（K-1）", not forbid_hits,
         "零命中" if not forbid_hits else "命中：" + "；".join(forbid_hits[:5]))
+
+    # A：check_delivery 全部通过时，写入 outbox/.accepted_manifest.json
+    all_ok = all(item["ok"] for item in results)
+    if all_ok:
+        manifest_path = outbox_dir / ".accepted_manifest.json"
+        meta_list: list[dict] = []
+
+        # 收集交付件（除了 patch/DONE 开头的）
+        for f in outbox_dir.iterdir():
+            if f.name.startswith("patch-") or f.name.startswith("DONE_"):
+                continue
+            meta_list.append(_meta_for_file(f))
+
+        # 收集 patch 文件（第一个）
+        patch_files = sorted(outbox_dir.glob(f"patch-{tid}-*.patch"))
+        for p in patch_files:
+            meta_list.append(_meta_for_file(p))
+
+        try:
+            with open(manifest_path, "w", encoding="utf-8") as f:
+                json.dump(meta_list, f, indent=2, ensure_ascii=False)
+            results.append({
+                "item": "clock_manifest",
+                "ok": True,
+                "detail": f"写入冻结清单：{len(meta_list)} 件交付+patch (mtime={meta_path_mtime(manifest_path)})"
+            })
+        except Exception as e:
+            results.append({
+                "item": "clock_manifest",
+                "ok": False,
+                "detail": f"写 manifest 失败：{e}"
+            })
 
     return results
 

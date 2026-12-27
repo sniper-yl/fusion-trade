@@ -638,6 +638,14 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
                      f"- stage：{summary['stage']}（attempt={attempt}）", ""]
             (q.pm_inbox / f"{tid}.md").write_text("\n".join(lines), encoding="utf-8")
             qt.log_line(q, "accepted", tid=tid, role=role, attempt=attempt)
+            # B：accepted 后补接缝 —— 若 sessions/<role>/DONE_{tid}.md 缺失则补写
+            if stage:
+                try:
+                    session_done_path = qt._write_session_done(role, tid, stage)
+                    if not session_done_path:
+                        pass  # 已存在或权限失败，幂等
+                except Exception:
+                    pass  # 任何异常均不阻断主流程
             rec["summary"] = str(q.pm_inbox / f"{tid}.md")
         else:
             q.bad.mkdir(parents=True, exist_ok=True)
