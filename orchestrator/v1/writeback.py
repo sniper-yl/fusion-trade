@@ -9,7 +9,7 @@
   - 行级编辑，禁整体重写（05 §三 第 2 条）：只改目标行状态格、只在流水尾部追加；
   - 原子写：临时文件 + os.replace；中途失败目标保持原样、临时文件清理（§五.5）；
   - 幂等：状态已是结案 → 零写入（§三-A E3 / §三-B R2）；
-  - SL 行拒绝：策略线任务表由守门人维护，骨架不写回（§一.3 / §三-B R4）；
+  - 两线状态列均可写回（§三 第4条授权）；单号行区须与索引行区块一致；跨线冲突拒写（保留 §三-B R4 / §一.3 的跨线保护语义）；
   - 台账永不写：本模块不构造台账路径；误指台账由 _guard 拒绝并留痕（R3）；
   - 平台无关：仅标准库，无平台专名 / 绝对路径 / subprocess（03 §八 约束 1）。
 
@@ -136,14 +136,12 @@ def _flow_has_row(ftext: str, tid: str, new_word: str) -> bool:
 def writeback_state(tid: str, index_row: int, new_word: str, note: str | None = None,
                     *, index_path: Path, flow_path: Path,
                     round_label: str | None = None, who: str = "") -> dict:
-    """写回索引状态格 + 流水尾部追加一行；幂等；SL 拒绝。
+    """写回索引状态格 + 流水尾部追加一行；幂等；两线状态列均可写回。
 
     new_word 必须是受控六词之一；#9 打回事件另须给出回边表四种必写备注之一。
     返回 {"index_changed": bool, "flow_appended": bool, "flow_row": str|None,
           "round_label": str}；任何失败抛 WriteBackError（目标零改动或已回滚）。
     """
-    if _SL_TID.match(tid):
-        raise WriteBackError(f"SL 行拒绝：策略线任务表由守门人维护，骨架不写回（{tid}）")
     if new_word not in _STATE_WORDS:
         raise WriteBackError(f"状态词非受控六词（{new_word!r}），拒绝写回 {tid}")
     if note is not None and note not in _NOTE_WORDS:
@@ -163,8 +161,10 @@ def writeback_state(tid: str, index_row: int, new_word: str, note: str | None = 
     row_i, section = _locate_row(lines, index_row, tid)
     if row_i < 0:
         raise WriteBackError(f"索引 #{index_row} 找不到 {tid} 行（编号错或行缺失）→ 零改动")
-    if section != "DS":
-        raise WriteBackError(f"索引 #{index_row} 行属策略线区块，骨架拒绝写回（{tid}）")
+    # 跨线冲突守卫（§一.3 / §三-B R4）：骨架只写单号所属行区的状态格，跨行写回一律拒绝
+    tid_cls = "SL" if _SL_TID.match(tid) else "DS"
+    if section != tid_cls:
+        raise WriteBackError(f"跨线冲突：单号{tid_cls}行与索引行区块{section}不一致，拒绝写回（{tid}）")
     old_word = lines[row_i].strip().strip("|").split("|")[2].strip().strip("*").strip()
     index_changed = False
     if old_word != new_word:

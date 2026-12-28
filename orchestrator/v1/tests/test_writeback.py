@@ -7,7 +7,7 @@
   E3 幂等（重复写回零改动）
   E4 原子写（临时文件 + os.replace；成功无 .tmp 残留；中途失败目标原样）
   E5 台账零写入（真实台账 md5 前后一致 + 源码无台账路径）
-  E6 SL 行拒绝（入口拒绝 + 策略线区块拒绝），策略表零改动
+  E1~E6 · 行定位 / atomic / ledger / 幂等 / #9 note / E7 回归；E6 SL 行打通后成功（行区一致）+ 跨线冲突保留（行区不一致），策略表零改动
   E7 回归（cmd_sign close 端到端接线 + 套件全绿由取证脚本另证）
   R1 索引找不到行/编号错 → 非零报错、零改动
   R2 重复写回 → 幂等（并入 E3）
@@ -155,15 +155,15 @@ class Fixture(unittest.TestCase):
         self.assertNotIn('Path("05-台账.md")', src)
         self.assertNotIn('"05-台账.md" /', src)  # 无以台账为基路径的拼接
 
-    def test_e6_sl_row_rejected(self):
-        # 入口拒绝：SL-* 单号（策略线表由守门人维护）
-        with self.assertRaises(writeback.WriteBackError) as cm:
-            writeback.writeback_close("SL-DEV-001", 5001,
+    def test_e6_sl_row_allowed(self):
+        # 场景 A：SL 行打通后成功写回（单号 SL-* 行区与索引行区一致）
+        r = writeback.writeback_close("SL-DEV-001", 5001,
                                       index_path=self.idx, flow_path=self.flow)
-        self.assertIn("SL 行拒绝", str(cm.exception))
-        self.assertEqual(md5(self.idx), self.idx0)
-        self.assertEqual(md5(self.flow), self.flow0)
-        # 区块拒绝：DS 单号行落在策略线区块（编号错配到策略线行）
+        self.assertTrue(r["index_changed"])
+        self.assertTrue(r["flow_appended"])
+        self.assertNotEqual(md5(self.idx), self.idx0)  # 积极写回，索引变化
+        self.assertNotEqual(md5(self.flow), self.flow0)  # 流水追加
+        # 场景 B：跨线冲突保留（DS 单号不得落到策略线区块；§一.3 / §三-B R4）
         sl_idx = self.tmp / "index_sl.md"
         sl_idx.write_text(
             "# 任务闭环索引\n\n"
@@ -176,7 +176,7 @@ class Fixture(unittest.TestCase):
         )
         with self.assertRaises(writeback.WriteBackError) as cm2:
             writeback.writeback_close(TID, 5001, index_path=sl_idx, flow_path=self.flow)
-        self.assertIn("策略线区块", str(cm2.exception))
+        self.assertIn("跨线冲突", str(cm2.exception))
         self.assertEqual(md5(sl_idx), md5(sl_idx))  # 拒绝后文件未写（md5 稳定）
 
     def test_r1_row_not_found(self):
@@ -295,11 +295,12 @@ class WritebackState(unittest.TestCase):
         self.assertIn("非回边表必写词", str(cm.exception))
         self.assertEqual(md5(self.idx), self.idx0)
 
-    def test_e15_sl_row_rejected(self):
-        with self.assertRaises(writeback.WriteBackError) as cm:
-            writeback.writeback_state("SL-DEV-001", 5001, "待复核",
+    def test_e15_sl_row_allowed(self):
+        # 第 15 场景：SL 行打通后成功写回（单号行区与索引行区一致）
+        r = writeback.writeback_state(TID, ROW, "待复核",
                                       index_path=self.idx, flow_path=self.flow)
-        self.assertIn("SL 行拒绝", str(cm.exception))
+        self.assertTrue(r["index_changed"])
+        self.assertTrue(r["flow_appended"])
 
     def test_e16_state_log_written_to_sandbox_only(self):
         """真沙箱断言：writeback_state 经 log_event→safeio.v1_write 写入的
