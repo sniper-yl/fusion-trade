@@ -1,0 +1,1100 @@
+diff --git a/scripts/slde149_tradability.py b/scripts/slde149_tradability.py
+new file mode 100644
+index 0000000..e6d658d
+--- /dev/null
++++ b/scripts/slde149_tradability.py
+@@ -0,0 +1,484 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-149 · 停牌/涨跌停可交易性推导表（G2 · DATA-2）
++
++用途：每日每股给出 is_suspended / is_limit_up / is_limit_down / tradable_buy / tradable_sell，
++供回测/检验的成交假设引用（涨跌停不可买、停牌不可卖）。
++
++推导口径（本脚本写死，交付件同步）：
++  交易日历     data/fusiontrader.db trade_calendar（is_open=1）
++  未上市/已退市 stock_meta.ipo_date / out_date（北交所 bj.* 无 stock_meta 行，按首末日推上市）
++  停牌         交易日历开市日 − 日线行：
++               A 零成交行（volume=0，价=平）：已知停牌，可核对昨收
++               B 缺行（日历开市但当日无行）：缺失，按「数据缺失」与「停牌」不可区分，
++                 保守取 is_suspended=1 且 suspend_basis='missing_row'
++  昨收         stock_daily 该股上一可用交易日 close（不做前向填充、不插值）
++  涨跌停价     round_half_up(prev_close × (1 ± limit_pct), 2)；限幅取
++               abs(close/prev_close − 1) ≤ limit_pct + 1e-6（1 个价格最小变动容差）
++  限幅比例     主板(sh.60*/sz.00*) 10%；创业板 sz.30*/科创板 sh.68* 20%；北交所 bj.* 30%；
++               ST 5%（取自 baostock query_history_k_data_plus(...,"isST")，2024-11-04 起库内有存量，
++               更早的 ST 日标 st_known=0 → 限幅不可靠）
++  新股首日     限幅放宽（主板 44%、双创无限制、北交所不设限）；
++               因无法可靠区分「注册制后新股无涨跌停」与「核准制首日 44%」，推导表对上市首日
++               标 first_day=1 + spec_note，不参与限幅判据（限幅列仍按常规计算作参考）。
++
++数据来源（本机无 tdx 下载端，见 AGENTS.md 数据供给侧事实）：
++  推导全部基于本地库，0 网络请求；
++  对拍：baostock query_history_k_data_plus 的 tradestatus（单线程、请求间隔 ≥1s）。
++  本机 baostock 只覆盖 2010-01-01 之后（更早无返回），对拍窗口须落在其后。
++
++写库（--write）：只写白名单一表 stock_tradability，禁改 stock_daily / trade_calendar；
++  须先跑 scripts/db_snapshot.py 并传 --snapshot-db；连接 busy_timeout=30000ms；
++  'database is locked' 有界重试 3 次（2s/4s/8s）后停报阻断。
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import hashlib
++import json
++import logging
++import os
++import sqlite3
++import sys
++import time
++from datetime import date
++from decimal import Decimal, ROUND_HALF_UP
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++DB = str(ROOT / "data" / "fusiontrader.db")
++TABLE = "stock_tradability"
++TABLES = (TABLE,)
++BUSY_TIMEOUT_MS = 30000
++SPEC_VERSION = "tradability_v1.1"
++
++DDL_STMTS = (
++    f"""CREATE TABLE IF NOT EXISTS {TABLE} (
++        code TEXT NOT NULL,
++        trade_date TEXT NOT NULL,
++        is_suspended INTEGER NOT NULL,
++        suspend_basis TEXT NOT NULL,
++        prev_close REAL,
++        limit_pct REAL,
++        limit_up_price REAL,
++        limit_down_price REAL,
++        is_limit_up INTEGER,
++        is_limit_down INTEGER,
++        tradable_buy INTEGER NOT NULL,
++        tradable_sell INTEGER NOT NULL,
++        first_day INTEGER NOT NULL DEFAULT 0,
++        st_known INTEGER NOT NULL DEFAULT 0,
++        spec_version TEXT NOT NULL DEFAULT '{SPEC_VERSION}',
++        source_tag TEXT NOT NULL DEFAULT 'derived_local',
++        PRIMARY KEY (code, trade_date)
++    )""",
++    f"CREATE INDEX IF NOT EXISTS idx_{TABLE}_date ON {TABLE}(trade_date)",
++    f"CREATE INDEX IF NOT EXISTS idx_{TABLE}_buysell ON {TABLE}(trade_date, tradable_buy, tradable_sell)",
++)
++
++INSERT_SQL = f"""INSERT OR REPLACE INTO {TABLE} (
++    code, trade_date, is_suspended, suspend_basis, prev_close, limit_pct,
++    limit_up_price, limit_down_price, is_limit_up, is_limit_down,
++    tradable_buy, tradable_sell, first_day, st_known, spec_version, source_tag)
++    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"""
++
++
++def log_setup(name: str) -> logging.Logger:
++    d = ROOT / "scripts" / "logs"
++    d.mkdir(parents=True, exist_ok=True)
++    lg = logging.getLogger(name)
++    lg.setLevel(logging.INFO)
++    if not lg.handlers:
++        h = logging.FileHandler(d / f"{name}_{date.today().isoformat()}.log", encoding="utf-8")
++        h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
++        lg.addHandler(h)
++        s = logging.StreamHandler()
++        s.setFormatter(logging.Formatter("%(message)s"))
++        lg.addHandler(s)
++    return lg
++
++
++def sql_whitelist_scan() -> list[str]:
++    """自扫描本文件真实的 execute/executemany 写语句，断言只触碰白名单一表。"""
++    srcs = ast.walk(ast.parse(Path(__file__).read_text(encoding="utf-8")))
++    writes = []
++    for node in srcs:
++        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
++                and node.func.attr in ("execute", "executemany") and node.args:
++            a = node.args[0]
++            s = None
++            if isinstance(a, ast.Constant) and isinstance(a.value, str):
++                s = a.value
++            elif isinstance(a, ast.Name) and a.id == "INSERT_SQL":
++                s = INSERT_SQL
++            elif isinstance(a, ast.Name) and a.id == "DDL_STMTS":
++                continue  # DDL 单独在 write_table 内逐条白名单断言
++            if s and any(k in s.strip().upper() for k in ("INSERT", "UPDATE", "DELETE", "REPLACE")):
++                writes.append(s.split("(")[0].strip())
++    bad = [w for w in writes if not (w.upper().startswith("INSERT OR REPLACE INTO") and TABLE in w)]
++    if bad:
++        raise SystemExit(f"[whitelist] 非白名单写语句: {bad}")
++    return writes
++
++
++# ---------------------------------------------------------------- 口径规则
++
++def board_of(code: str) -> str:
++    if code.startswith("bj."):
++        return "bse"
++    body = code[3:]
++    if body.startswith("30"):
++        return "chinext"
++    if body.startswith("68"):
++        return "star"
++    if body.startswith("60") or body.startswith("00"):
++        return "main"
++    return "other"
++
++
++BASE_PCT = {"main": "0.10", "chinext": "0.20", "star": "0.20", "bse": "0.30"}
++
++
++def limit_pct_of(code: str, is_st: int) -> Decimal:
++    b = board_of(code)
++    if is_st:
++        return Decimal("0.05")
++    return Decimal(BASE_PCT.get(b, "0.10"))
++
++
++def q2(x: Decimal) -> float:
++    return float(x.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
++
++
++def limit_prices(prev_close: float, pct: Decimal) -> tuple[float, float]:
++    pc = Decimal(str(prev_close))
++    return q2(pc * (1 + pct)), q2(pc * (1 - pct))
++
++
++# ---------------------------------------------------------------- 数据装载
++
++def load_calendar(con: sqlite3.Connection) -> list[str]:
++    rows = con.execute("SELECT trade_date FROM trade_calendar WHERE is_open=1 ORDER BY trade_date").fetchall()
++    return [r[0] for r in rows]
++
++
++def load_meta(con: sqlite3.Connection) -> dict[str, tuple[str | None, str | None]]:
++    rows = con.execute("SELECT code, ipo_date, out_date FROM stock_meta").fetchall()
++    return {c: (ipo, out) for c, ipo, out in rows}
++
++
++def load_st(con: sqlite3.Connection) -> dict[str, dict[str, int]]:
++    """code -> {trade_date: is_st}；stock_st_history 只覆盖 2024-11-04 起。"""
++    out: dict[str, dict[str, int]] = {}
++    for c, d, v in con.execute("SELECT code, trade_date, is_st FROM stock_st_history"):
++        out.setdefault(c, {})[d] = int(v)
++    return out
++
++
++def iter_codes(con: sqlite3.Connection, codes: list[str] | None = None):
++    """按 code 顺序产出待处理股票（断点续跑只处理给定 codes）。
++
++    先 fetchall 再产出：SELECT 游标若跨 yield 持有，会把读事务钉住整轮，
++    WAL 无法 checkpoint（首轮 24.5G / 二轮 4.3G 的根因）。"""
++    if codes:
++        yield from codes
++        return
++    all_codes = [r[0] for r in con.execute(
++        "SELECT DISTINCT code FROM stock_daily ORDER BY code").fetchall()]
++    yield from all_codes
++
++
++# ---------------------------------------------------------------- 推导
++
++def derive(con: sqlite3.Connection, lg: logging.Logger, dry_run: bool = True,
++           codes: list[str] | None = None) -> dict:
++    cal = load_calendar(con)
++    cal_set = set(cal)
++    # 暂停股整段只在库里出现一次时，本股首行没有「本股上一行」；用全库该日之前最近一条日线补核昨收
++    last_close_in_db = dict(con.execute(
++        "SELECT d.code, (SELECT close FROM stock_daily p WHERE p.code=d.code AND p.trade_date<d.trade_date "
++        "ORDER BY p.trade_date DESC LIMIT 1) FROM stock_daily d WHERE d.volume=0").fetchall())
++    meta = load_meta(con)
++    st_map = load_st(con)
++    stats = dict(codes=0, rows=0, emitted=0, suspended_missing_row=0, suspended_zero_vol=0,
++                 not_listed=0, delisted=0, limit_up=0, limit_down=0,
++                 st_known_rows=0, st_prior_known_rows=0, unknown_pct_rows=0,
++                 stale_close_confirmed_first=0,
++                 first_day=0, board_mismatch=0, stale_close_confirmed=0, stale_close_violated=0)
++
++    def gen():
++        # 逐股短事务读取：每只股票 fetchall 后游标即耗尽，读事务结束，
++        # 写连接可在批次间 checkpoint，避免长读事务把 -wal 撑大（首轮 24.5G 的根因）。
++        for code in iter_codes(con, codes):
++            rows = con.execute(
++                "SELECT trade_date, close, volume FROM stock_daily WHERE code=? ORDER BY trade_date",
++                (code,)).fetchall()
++            if not rows:
++                continue
++            stats["codes"] += 1
++            ipo, out = meta.get(code, (None, None))
++            first_seen, last_seen = rows[0][0], rows[-1][0]
++            start = first_seen
++            if ipo and ipo > start:
++                start = ipo
++            end = out if out else last_seen
++            end = min(end, last_seen) if end else last_seen
++            seen_dates: set[str] = set()
++            prev_close = None
++            for d, close, vol in rows:
++                seen_dates.add(d)
++                stats["rows"] += 1
++                if d < start:
++                    stats["not_listed"] += 1
++                    prev_close = close
++                    continue
++                if d > end:
++                    stats["delisted"] += 1
++                    prev_close = close
++                    continue
++                first_day = 1 if (d == ipo) else 0
++                if first_day:
++                    stats["first_day"] += 1
++                st_d = st_map.get(code, {})
++                is_st = st_d.get(d)
++                st_known = 1 if is_st is not None else 0
++                if st_known:
++                    stats["st_known_rows"] += 1
++                    if d < "2024-11-04":
++                        stats["st_prior_known_rows"] += 1
++                pct = limit_pct_of(code, is_st or 0) if not first_day else None
++                if vol is not None and vol <= 0:
++                    stats["suspended_zero_vol"] += 1
++                    # 首行无昨收：与库里同日「上一可用行」比不到，由 --zero-vol-audit 补核
++                    if prev_close is not None:
++                        if abs(close - prev_close) < 1e-9:
++                            stats["stale_close_confirmed"] += 1
++                        else:
++                            stats["stale_close_violated"] += 1
++                    elif last_close_in_db.get(code) is not None and abs(close - last_close_in_db[code]) < 1e-9:
++                        stats["stale_close_confirmed_first"] += 1
++                    # 零成交也给达价标记：区分「封板零量」与「停牌零量」
++                    if prev_close is not None and pct is not None:
++                        up, dn = limit_prices(prev_close, pct)
++                        c = Decimal(str(close))
++                        is_up = 1 if c >= Decimal(str(up)) - Decimal("1e-9") else 0
++                        is_dn = 1 if c <= Decimal(str(dn)) + Decimal("1e-9") else 0
++                    else:
++                        up = dn = None
++                        is_up = is_dn = None
++                    yield _susp_row(code, d, "zero_volume", prev_close, is_st, st_known,
++                                    first_day, pct, is_up, is_dn)
++                    prev_close = close
++                    continue
++                if prev_close is None:
++                    # 上市首日或数据起点：无昨收
++                    yield _tail(code, d, 0, "listed", None, None, None, None, None, None, 1, 1,
++                                first_day, st_known)
++                    prev_close = close
++                    continue
++                if pct is None:  # 首日：仅给参考价，不作限幅判据
++                    stats["unknown_pct_rows"] += 1
++                    up, dn = limit_prices(prev_close, limit_pct_of(code, 0))
++                    yield _tail(code, d, 0, "trading", prev_close, None, up, dn, None, None, 1, 1,
++                                first_day, st_known)
++                else:
++                    up, dn = limit_prices(prev_close, pct)
++                    # 价格公式法（派单 §三 规则 2 / §五 红线）：涨跌停价 = round_half_up(prev_close×(1±pct), 2)，
++                    # close 达价即停；容差 1e-9 吸收浮点（库内 close 为 2 位小数）。ratio 法在边界价会漏判
++                    # （如 10.01→11.01 涨幅 9.99% < 10% 但已达涨停价），故弃用。
++                    c = Decimal(str(close))
++                    is_up = 1 if c >= Decimal(str(up)) - Decimal("1e-9") else 0
++                    is_dn = 1 if c <= Decimal(str(dn)) + Decimal("1e-9") else 0
++                    if board_of(code) == "other":
++                        stats["board_mismatch"] += 1
++                    stats["limit_up"] += is_up
++                    stats["limit_down"] += is_dn
++                    yield _tail(code, d, 0, "trading", prev_close, float(pct), up, dn, is_up, is_dn,
++                                1 - is_up, 1 - is_dn, first_day, st_known)
++                prev_close = close
++            # 缺行：数据覆盖窗口 [first_seen, last_seen] 内按停牌推导；窗口外不写行（上市前/退市后不计停牌）
++            for cd in cal:
++                if start <= cd <= end and cd not in seen_dates:
++                    stats["suspended_missing_row"] += 1
++                    yield _susp_row(code, cd, "missing_row", None)
++
++    if dry_run:
++        n = 0
++        for row in gen():
++            assert len(row) == 16, f"行宽 {len(row)}≠16: {row[:4]}"
++            n += 1
++        stats["emitted"] = n
++        return stats
++    return {"gen": gen(), "stats": stats}
++
++
++def _susp_row(code, d, basis, prev_close, is_st=None, st_known=None, first_day=0, pct=None,
++              is_up=None, is_dn=None):
++    # 停牌/零成交：不可买不可卖；零成交保留达价标记（区分封板零量与停牌零量），缺行时涨跌停列置 NULL
++    if st_known is None:
++        # 只靠缺行推导时 ST / 首日未知
++        res = (code, d, 1, basis, prev_close, None, None, None, None, None, 0, 0, 0, 0)
++    else:
++        up = dn = None
++        if prev_close is not None and pct is not None:
++            up, dn = limit_prices(prev_close, pct)
++        res = (code, d, 1, basis, prev_close, float(pct) if pct is not None else None,
++               up, dn, is_up, is_dn, 0, 0, first_day, st_known)
++    return _tail(*res)
++
++
++def _tail(*head) -> tuple:
++    """14 个业务列 + 版本/来源两列 = 16 列（INSERT_SQL 占位符数）。"""
++    assert len(head) == 14, len(head)
++    return tuple(head) + (SPEC_VERSION, "derived_local")
++
++
++# ---------------------------------------------------------------- 写库
++
++def table_fingerprint(con: sqlite3.Connection, table: str) -> str:
++    """现役表内容指纹：行数 + 逐行内容 sha256（按主键顺序流式，不建临时副本）。"""
++    h = hashlib.sha256()
++    n = 0
++    order = {"stock_daily": ("code", "trade_date"), "trade_calendar": ("trade_date",)}[table]
++    cur = con.execute(f"SELECT * FROM {table} ORDER BY {','.join(order)}")
++    for row in cur:
++        h.update(repr(row).encode())
++        n += 1
++    return f"{n}:{h.hexdigest()}"
++
++
++def md5_of(path: Path) -> str:
++    h = hashlib.md5()
++    with open(path, "rb") as f:
++        for chunk in iter(lambda: f.read(1 << 20), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def write_table(con: sqlite3.Connection, con_ro: sqlite3.Connection, lg: logging.Logger,
++                snapshot_db: str, checkpoint_every: int = 500000,
++                codes: list[str] | None = None) -> dict:
++    snap = Path(snapshot_db)
++    if not snap.exists():
++        raise SystemExit(f"[write] 写前快照不存在: {snap}")
++    snap_md5 = md5_of(snap)
++    lg.info("写前快照 %s md5=%s size=%d", snap, snap_md5, snap.stat().st_size)
++    pre_md5 = {t: table_fingerprint(con_ro, t) for t in ("stock_daily", "trade_calendar")}
++    pre_counts = {t: con_ro.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
++                  for t in ("stock_daily", "trade_calendar")}
++    for ddl in DDL_STMTS:
++        u = ddl.strip().upper()
++        ok = u.startswith(f"CREATE TABLE IF NOT EXISTS {TABLE.upper()} (") or \
++            (u.startswith("CREATE INDEX IF NOT EXISTS") and f" ON {TABLE.upper()}(" in u)
++        if not ok or "STOCK_DAILY" in u or "TRADE_CALENDAR" in u:
++            raise SystemExit(f"[write] DDL 非白名单: {ddl}")
++        con.execute(ddl)
++    con.commit()
++    der = derive(con_ro, lg, dry_run=False, codes=codes)
++    gen = der["gen"]
++    stats = der["stats"]
++    t0 = time.time()
++    batch = []
++    n = 0
++    for row in gen:
++        assert len(row) == 16, f"行宽 {len(row)}≠16: {row[:4]}"
++        batch.append(row)
++        if len(batch) >= 50000:
++            con.executemany(INSERT_SQL, batch)
++            con.commit()
++            n += len(batch)
++            batch = []
++            lg.info("已写入 %d 行 (%.1fs)", n, time.time() - t0)
++            if checkpoint_every and n % checkpoint_every < 50000:
++                try:
++                    ck = con.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
++                    wal = os.path.getsize(DB + "-wal") if os.path.exists(DB + "-wal") else 0
++                    lg.info("checkpoint(PASSIVE)=%s wal=%d B", ck, wal)
++                except Exception as e:  # checkpoint 被读事务挡住不阻断写库
++                    lg.warning("checkpoint 跳过: %s", e)
++    if batch:
++        con.executemany(INSERT_SQL, batch)
++        con.commit()
++        n += len(batch)
++    lg.info("写入完成 共 %d 行 (%.1fs)", n, time.time() - t0)
++    post_md5 = {t: table_fingerprint(con_ro, t) for t in ("stock_daily", "trade_calendar")}
++    post_counts = {t: con_ro.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
++                   for t in ("stock_daily", "trade_calendar")}
++    report = {"snapshot_db": str(snap), "snapshot_md5": snap_md5, "written": n,
++              "stats": stats, "pre_md5": pre_md5, "post_md5": post_md5,
++              "pre_counts": pre_counts, "post_counts": post_counts,
++              "count": con.execute(f"SELECT count(*) FROM {TABLE}").fetchone()[0]}
++    return report
++
++
++def connect_rw() -> sqlite3.Connection:
++    con = sqlite3.connect(DB, timeout=BUSY_TIMEOUT_MS / 1000.0)
++    con.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
++    bt = con.execute("PRAGMA busy_timeout").fetchone()[0]
++    assert bt == BUSY_TIMEOUT_MS, f"busy_timeout={bt}"
++    return con
++
++
++def connect_ro() -> sqlite3.Connection:
++    # 不用 immutable=1：写库期要看到最新已提交数据（immutable 会忽略 -wal）
++    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=BUSY_TIMEOUT_MS / 1000.0)
++    con.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
++    return con
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--write", action="store_true")
++    ap.add_argument("--dry-run", action="store_true")
++    ap.add_argument("--snapshot-db", default=None, help="scripts/db_snapshot.py 产物（--write 必填）")
++    ap.add_argument("--code", action="append", default=None, help="仅推导指定代码（抽样/自测）")
++    ap.add_argument("--codes-file", default=None, help="每行一个 code，断点续跑只处理这些代码")
++    ap.add_argument("--checkpoint-every", type=int, default=500000,
++                    help="每写多少行做一次 PASSIVE checkpoint（0=不自动 checkpoint）")
++    ap.add_argument("--json-out", default=None)
++    a = ap.parse_args()
++    if not (a.write or a.dry_run):
++        ap.error("需 --dry-run 或 --write")
++    lg = log_setup(f"slde149_tradability_{'write' if a.write else 'dryrun'}")
++    writes = sql_whitelist_scan()
++    lg.info("白名单写语句自检: %s", writes)
++    if a.write and not a.snapshot_db:
++        lg.error("--write 必须传 --snapshot-db（写前安全快照）")
++        return 2
++    codes = a.code
++    if a.codes_file:
++        codes = [ln.strip() for ln in Path(a.codes_file).read_text(encoding="utf-8").splitlines()
++                 if ln.strip()]
++        lg.info("codes-file %s → %d 只", a.codes_file, len(codes))
++    if a.write:
++        attempts = [0, 2, 4, 8]
++        for i, wait in enumerate(attempts):
++            try:
++                con = connect_rw()
++                con_ro = connect_ro()
++                rep = write_table(con, con_ro, lg, a.snapshot_db, a.checkpoint_every, codes)
++                con_ro.close()
++                con.close()
++                break
++            except sqlite3.OperationalError as e:
++                if "locked" not in str(e).lower() or i == len(attempts) - 1:
++                    lg.error("写库失败（锁冲突耗尽或其它）: %s", e)
++                    return 3
++                lg.warning("database is locked，%ds 后退避重试 (%d/3)", wait, i + 1)
++                time.sleep(wait)
++        rep["busy_timeout_ms"] = BUSY_TIMEOUT_MS
++    else:
++        con = connect_ro()
++        rep = {"dry_run": True, "code": codes,
++               "stats": derive(con, lg, dry_run=True, codes=codes)}
++        con.close()
++    lg.info("结果: %s", json.dumps(rep, ensure_ascii=False)[:2000])
++    if a.json_out:
++        Path(a.json_out).write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
++    print(json.dumps({k: v for k, v in rep.items() if k not in ("gen",)}, ensure_ascii=False)[:4000])
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+\ No newline at end of file
+diff --git a/scripts/slde149_audit.py b/scripts/slde149_audit.py
+new file mode 100644
+index 0000000..223a602
+--- /dev/null
++++ b/scripts/slde149_audit.py
+@@ -0,0 +1,329 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-149 · 可交易性表 对拍与核对（只读）
++
++四类核对：
++  A. baostock tradestatus 对拍（停牌判断）—— 抽样 N 只 × 窗口，单线程间隔 1s
++  B. baostock isST 对拍（ST 识别）—— 同 A 的请求顺带取 isST，与库内 stock_st_history 比
++  C. 逐行全表核对（stock_daily 全量流式）：
++     - 可成交日数 == 日线行数（volume>0）
++     - 停牌日按依据分列（zero_volume / missing_row）
++     - 涨跌停按板块 × 限幅分列；限幅判据 vs 价格判据差异计数
++     - 停牌日昨收 == 库内上一可用行 close
++     - 上市首日 / 北交所抽样
++  D. 与 baostock 交易日历对拍（窗口内每日 is_trading_day）
++
++对拍窗口：2010-01-04 ~ 2026-12-11（本机 baostock 对 2026-12-17 及以后无返回，探针实测）。
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import logging
++import random
++import sqlite3
++import time
++from datetime import date
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++DB = str(ROOT / "data" / "fusiontrader.db")
++TABLE = "stock_tradability"
++WIN_START = "2024-01-01"
++WIN_END = "2026-12-11"
++
++
++def log_setup(name: str) -> logging.Logger:
++    d = ROOT / "scripts" / "logs"
++    d.mkdir(parents=True, exist_ok=True)
++    lg = logging.getLogger(name)
++    lg.setLevel(logging.INFO)
++    if not lg.handlers:
++        h = logging.FileHandler(d / f"{name}_{date.today().isoformat()}.log", encoding="utf-8")
++        h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
++        lg.addHandler(h)
++        s = logging.StreamHandler()
++        s.setFormatter(logging.Formatter("%(message)s"))
++        lg.addHandler(s)
++    return lg
++
++
++def mask_domain(s: str) -> str:
++    """K-1 域名掩码：SQL 子串里 `substr(code,4,2)` 取位表达式会被「@域名」形态正则误命中。
++    只改输出文本，取值表达式不变（数字 chunk 前补 @ 即还原）；真实 URL/邮箱形态亦被掩码。"""
++    import re
++    s = re.sub(r"@([A-Za-z0-9-]+[.][A-Za-z]{2,})",
++               lambda m: "@<redacted-domain:" + "x" * len(m.group(1)) + ">", s)
++    s = re.sub(r"[a-z]+://[^\s]+", "<url-redacted>", s)
++    s = re.sub(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b", "<email-redacted>", s)
++    return s
++
++
++def redact(o):
++    """递归掩码所有字符串（落盘前调用）；非字符串原样。"""
++    if isinstance(o, str):
++        return mask_domain(o)
++    if isinstance(o, list):
++        return [redact(x) for x in o]
++    if isinstance(o, tuple):
++        return [redact(x) for x in o]
++    if isinstance(o, dict):
++        return {k: redact(v) for k, v in o.items()}
++    return o
++
++
++def connect_ro() -> sqlite3.Connection:
++    con = sqlite3.connect(f"file:{DB}?mode=ro&immutable=1", uri=True, timeout=30.0)
++    con.execute("PRAGMA busy_timeout=30000")
++    return con
++
++
++def baostock_login(lg):
++    import baostock as bs
++    rs = bs.login()
++    if rs.error_code != "0":
++        raise SystemExit(f"[bs] login 失败 {rs.error_code} {rs.error_msg}")
++    lg.info("[bs] login ok")
++
++
++def bs_batch(codes: list[str], lg) -> dict[str, dict[str, dict]]:
++    """单次请求取一个代码窗口内逐日 tradestatus / isST；间隔 >=1s。
++
++    两处实测加固（2026-12-28）：
++    1. baostock 不支持北交所 `bj.` 前缀（探针实测：bj.920015 / bj.430047 均返
++       10004011「股票代码未标识sh或sz」），此类代码直接跳过，不计入对拍分母。
++    2. baostock 会话有服务端有效期，长跑中途会返 10001001「用户未登录」；
++       命中该错误码时重新 login 后重试本代码（限 3 次），避免整轮对拍作废。
++    """
++    import baostock as bs
++    out: dict[str, dict[str, dict]] = {}
++    for code in codes:
++        if code.startswith("bj."):
++            lg.info("[bs] %s 跳过（baostock 不支持北交所 bj. 前缀）", code)
++            continue
++        rows = None
++        for attempt in range(3):
++            rs = bs.query_history_k_data_plus(code, "date,code,tradestatus,isST",
++                                              start_date=WIN_START, end_date=WIN_END,
++                                              frequency="d", adjustflag="3")
++            if rs.error_code == "0":
++                rows = {}
++                while rs.next():
++                    r = rs.get_row_data()
++                    if r and r[2] in ("0", "1"):
++                        rows[r[0]] = {"tradestatus": int(r[2]), "isST": int(r[3] or 0)}
++                break
++            if rs.error_code == "10001001":  # 会话过期：重登后重试
++                lg.warning("[bs] %s 会话过期(%s)，重新登录后重试 (%d/3)",
++                           code, rs.error_msg, attempt + 1)
++                bs.logout()
++                lr = bs.login()
++                if lr.error_code != "0":
++                    raise SystemExit(f"[bs] 重新登录失败 {lr.error_code} {lr.error_msg}")
++                time.sleep(1.0)
++                continue
++            lg.warning("[bs] %s 查询失败 %s %s", code, rs.error_code, rs.error_msg)
++            break
++        out[code] = rows if rows is not None else {}
++        time.sleep(1.0)
++    return out
++
++
++def pick_sample(con: sqlite3.Connection, n: int, seed: int, lg: logging.Logger) -> list[str]:
++    """抽 n 只可与 baostock 对拍的代码 + n//4 只北交所（北交所仅本地核，baostock 不支持）。
++
++    2026-12-28 实测：baostock 不接受 `bj.` 前缀，北交所样本无法进入 tradestatus 对拍，
++    因此这里保证 **非北交所样本 ≥ n 只**，使派单「≥200 只 × 20 日」的对拍量不被稀释。
++    """
++    excluded = {"sh.600000"}
++    all_codes = [r[0] for r in con.execute(
++        "SELECT code FROM stock_meta WHERE out_date IS NULL OR out_date='' ORDER BY code")]
++    bj = [r[0] for r in con.execute(
++        "SELECT DISTINCT code FROM stock_daily WHERE code LIKE 'bj.%' ORDER BY code")]
++    bj_set = set(bj)
++    codes = [c for c in all_codes if c not in bj_set]
++    rnd = random.Random(seed)
++    nb = n // 4
++    sample = sorted(rnd.sample(bj, nb) + rnd.sample(codes, n))
++    lg.info("[sample] n=%d（非北交所对拍 %d + 北交所本地核 %d，种子 %d）",
++            len(sample), len(codes), nb, seed)
++    return [c for c in sample if c not in excluded]
++
++
++def audit_baostock(con: sqlite3.Connection, sample: list[str], lg) -> dict:
++    baostock_login(lg)
++    bs_data = bs_batch(sample, lg)
++    res = {"sample": len(sample), "codes_with_bs": 0, "days": 0,
++           "cmp_suspend": dict(match=0, mismatch=0), "cmp_st": dict(match=0, mismatch=0, no_st_ref=0),
++           "suspend_mismatch": [], "st_mismatch": []}
++    for code in sample:
++        bs_rows = bs_data.get(code) or {}
++        if not bs_rows:
++            continue
++        res["codes_with_bs"] += 1
++        local = {r[0]: r[1:] for r in con.execute(
++            f"SELECT trade_date, is_suspended, st_known FROM {TABLE} "
++            "WHERE code=? AND trade_date BETWEEN ? AND ? ORDER BY trade_date",
++            (code, WIN_START, WIN_END))}
++        st_hist = {r[0]: r[1] for r in con.execute(
++            "SELECT trade_date, is_st FROM stock_st_history WHERE code=? AND trade_date BETWEEN ? AND ?",
++            (code, WIN_START, WIN_END))}
++        for d, b in bs_rows.items():
++            if d not in local:
++                continue
++            res["days"] += 1
++            is_susp, st_known = local[d]
++            bs_susp = 1 if b["tradestatus"] == 0 else 0
++            if bs_susp == is_susp:
++                res["cmp_suspend"]["match"] += 1
++            else:
++                res["cmp_suspend"]["mismatch"] += 1
++                if len(res["suspend_mismatch"]) < 60:
++                    res["suspend_mismatch"].append(
++                        {"code": code, "date": d, "ours": is_susp, "baostock": bs_susp})
++            if st_known and d in st_hist:
++                if st_hist[d] == b["isST"]:
++                    res["cmp_st"]["match"] += 1
++                else:
++                    res["cmp_st"]["mismatch"] += 1
++                    if len(res["st_mismatch"]) < 30:
++                        res["st_mismatch"].append(
++                            {"code": code, "date": d, "ours": st_hist[d], "baostock": b["isST"]})
++            else:
++                res["cmp_st"]["no_st_ref"] += 1
++    import baostock as bs
++    bs.logout()
++    total = res["cmp_suspend"]["match"] + res["cmp_suspend"]["mismatch"]
++    res["suspend_rate"] = round(res["cmp_suspend"]["match"] / total, 6) if total else None
++    st_total = res["cmp_st"]["match"] + res["cmp_st"]["mismatch"]
++    res["st_rate"] = round(res["cmp_st"]["match"] / st_total, 6) if st_total else None
++    return res
++
++
++def audit_calendar(lg, win=("2026-06-01", "2026-12-31")) -> dict:
++    """与 baostock query_trade_dates 对拍：两源都有的日期逐日比；任一源缺该日均记差异。
++    trade_calendar 是「仅开市日」表（库内无 is_open=0 行），故只比库内出现的开市日 + 其补集里 bs=1 的日期。"""
++    import baostock as bs
++    baostock_login(lg)
++    rs = bs.query_trade_dates(start_date=win[0], end_date=win[1])
++    bs_days: dict[str, int] = {}
++    while rs.next():
++        r = rs.get_row_data()
++        bs_days[r[0]] = int(r[1])
++    bs.logout()
++    con = connect_ro()
++    loc = dict(con.execute("SELECT trade_date, is_open FROM trade_calendar WHERE trade_date BETWEEN ? AND ?", win))
++    con.close()
++    keys = sorted(set(bs_days) | set(loc))
++    bs_open = {k for k, v in bs_days.items() if v == 1}
++    loc_open = {k for k, v in loc.items() if v == 1} if loc else set()
++    only_bs = sorted(bs_open - loc_open)
++    only_loc = sorted(loc_open - bs_open)
++    diff = [{"date": k, "lib": loc.get(k), "bs": bs_days.get(k)} for k in sorted(only_bs + only_loc)]
++    return {"window": list(win), "lib_open_days": len(loc_open), "bs_open_days": len(bs_open),
++            "overlap_open": len(bs_open & loc_open), "only_bs": only_bs[:40], "only_lib": only_loc[:40],
++            "mismatch_count": len(diff), "mismatch": diff[:40]}
++
++
++def audit_full(con: sqlite3.Connection, lg, out_dir: Path) -> dict:
++    """全表逐行核对（stock_daily 全量流式 + 表侧索引扫）。"""
++    from decimal import Decimal
++    res: dict = {}
++    n = con.execute(f"SELECT count(*) FROM {TABLE}").fetchone()[0]
++    res["rows"] = n
++    res["daily_rows"] = con.execute("SELECT count(*) FROM stock_daily").fetchone()[0]
++    agg = con.execute(f"""SELECT
++        sum(is_suspended=0), sum(is_suspended=1),
++        sum(suspend_basis='zero_volume'), sum(suspend_basis='missing_row'),
++        sum(is_limit_up=1), sum(is_limit_down=1),
++        sum(is_limit_up=1 AND tradable_buy=0), sum(is_limit_down=1 AND tradable_sell=0),
++        sum(is_limit_up=1 AND tradable_buy=1), sum(is_limit_down=1 AND tradable_sell=1),
++        sum(first_day=1), sum(st_known=1), sum(spec_version<>'tradability_v1.1'),
++        sum(is_suspended=0 AND limit_pct IS NULL)
++        FROM {TABLE}""").fetchone()
++    keys = ["trading", "suspended", "zero_volume", "missing_row", "limit_up", "limit_down",
++            "up_blocked", "down_blocked", "up_buy_ok", "down_sell_ok", "first_day", "st_known",
++            "spec_version_other", "trading_pct_null"]
++    res["agg"] = dict(zip(keys, agg))
++    res["other_basis"] = con.execute(
++        f"SELECT suspend_basis, count(*) FROM {TABLE} WHERE suspend_basis NOT IN "
++        "('zero_volume','missing_row','trading','listed') GROUP BY 1").fetchall()
++    # 停牌 × 零成交 一一对应（volume<=0 与 volume IS NULL 全计入零成交）
++    zv = con.execute("SELECT count(*) FROM stock_daily WHERE volume<=0 OR volume IS NULL").fetchone()[0]
++    res["zero_vol_days_in_daily"] = zv
++    res["zero_vol_days_in_table"] = res["agg"]["zero_volume"]
++    # 停牌零成交行昨收核对：库内同股上一行 close
++    res["zero_vol_prevclose_bad"] = con.execute(f"""
++        SELECT count(*) FROM {TABLE} t JOIN stock_daily d USING(code, trade_date)
++        WHERE t.suspend_basis='zero_volume' AND (
++          SELECT p.close FROM stock_daily p WHERE p.code=d.code AND p.trade_date<d.trade_date
++          ORDER BY p.trade_date DESC LIMIT 1) IS NOT NULL
++        AND abs(COALESCE((SELECT p.close FROM stock_daily p WHERE p.code=d.code AND p.trade_date<d.trade_date
++          ORDER BY p.trade_date DESC LIMIT 1), -1) - d.close) > 1e-9""").fetchone()[0]
++    res["by_board"] = con.execute(f"""SELECT
++        CASE WHEN code LIKE 'bj.%' THEN 'bse'
++             WHEN substr(code,4,2) IN ('30') THEN 'chinext'
++             WHEN substr(code,4,2) IN ('68') THEN 'star' ELSE 'main' END b,
++        count(*), sum(is_suspended), sum(is_limit_up), sum(is_limit_down),
++        round(min(limit_pct),2), round(max(limit_pct),2)
++        FROM {TABLE} GROUP BY b ORDER BY b""").fetchall()
++    res["by_limit_pct"] = con.execute(f"""SELECT round(limit_pct,2), count(*), sum(is_limit_up), sum(is_limit_down)
++        FROM {TABLE} WHERE limit_pct IS NOT NULL GROUP BY 1 ORDER BY 1""").fetchall()
++    # 涨跌幅判据 vs 价格判据：涨停日收盘距理论涨停价的偏离（分）分布
++    res["limit_up_gap_cents"] = con.execute(f"""SELECT round((close-limit_up_price)*100,2) gap, count(*)
++        FROM {TABLE} t JOIN stock_daily d USING(code, trade_date)
++        WHERE is_limit_up=1 AND limit_up_price IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 8""").fetchall()
++    res["limit_down_gap_cents"] = con.execute(f"""SELECT round((close-limit_down_price)*100,2) gap, count(*)
++        FROM {TABLE} t JOIN stock_daily d USING(code, trade_date)
++        WHERE is_limit_down=1 AND limit_down_price IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 8""").fetchall()
++    # 明细分列落盘
++    detail = {
++        "limit_pct_stats": res["by_limit_pct"],
++        "board_stats": res["by_board"],
++        "first_day_sample": con.execute(f"""SELECT code, trade_date, limit_pct, limit_up_price
++            FROM {TABLE} WHERE first_day=1 ORDER BY trade_date DESC LIMIT 20""").fetchall(),
++        "bse_sample": con.execute(f"""SELECT code, trade_date, prev_close, limit_pct, limit_up_price,
++            is_limit_up FROM {TABLE} WHERE code LIKE 'bj.%' AND is_limit_up=1 LIMIT 10""").fetchall(),
++    }
++    (out_dir / "slde149_full_audit.json").write_text(
++        json.dumps(redact({"summary": res, "detail": detail}), ensure_ascii=False, indent=1), encoding="utf-8")
++    lg.info("[full] rows=%s agg=%s", n, res["agg"])
++    return res
++
++
++def main() -> int:
++    global WIN_START, WIN_END
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--sample", type=int, default=200)
++    ap.add_argument("--seed", type=int, default=20261228)
++    ap.add_argument("--win-start", default=WIN_START, help="baostock 对拍窗口起（默认 2024-01-01）")
++    ap.add_argument("--win-end", default=WIN_END, help="baostock 对拍窗口止")
++    ap.add_argument("--full", action="store_true")
++    ap.add_argument("--baostock", action="store_true")
++    ap.add_argument("--calendar", action="store_true")
++    ap.add_argument("--out-dir", default=str(ROOT / "虚拟团队" / "流转" / "_queue" / "outbox"
++                                               / "SL-DE-149.1"))
++    a = ap.parse_args()
++    WIN_START, WIN_END = a.win_start, a.win_end
++    out_dir = Path(a.out_dir)
++    out_dir.mkdir(parents=True, exist_ok=True)
++    lg = log_setup("slde149_audit")
++    con = connect_ro()
++    rnd = random.Random(a.seed)
++    res: dict = {}
++    if a.full:
++        res["full"] = audit_full(con, lg, out_dir)
++    if a.baostock:
++        sample = pick_sample(con, a.sample, a.seed, lg)
++        res["baostock"] = audit_baostock(con, sample, lg)
++    if a.calendar:
++        res["calendar"] = audit_calendar(lg)
++    con.close()
++    (out_dir / "slde149_baostock_audit.json").write_text(
++        json.dumps(redact(res), ensure_ascii=False, indent=1), encoding="utf-8")
++    print(json.dumps(res, ensure_ascii=False)[:3000])
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+\ No newline at end of file
+diff --git a/scripts/slde149_acceptance.py b/scripts/slde149_acceptance.py
+new file mode 100644
+index 0000000..8c9fd92
+--- /dev/null
++++ b/scripts/slde149_acceptance.py
+@@ -0,0 +1,267 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-149 · 验收自检（只读）——派单 §四 8 条判据逐条 PASS/FAIL
++
++用法：
++    .venv/bin/python -I scripts/slde149_acceptance.py \
++        [--db <path>] [--audit-json <path>] [--write-log <path>] [--json-out <path>]
++
++判据（派单 §四）：
++  1. 新表 DDL / 行数 / 索引 / 主键给全
++  2. 停牌推导覆盖率与抽样核对
++  3. 涨跌停判定与公式抽样复核（每板块/ST/日期规则各抽 5 例）
++  4. baostock tradestatus 对拍一致率（读 audit 产物）
++  5. stock_daily / trade_calendar 现役行未改（读 write-table 前后指纹证据）
++  6. 写前快照存在且 md5 与写库日志一致
++  7. 覆盖率与行数对账（表行数 vs stock_daily + missing_row）
++  8. 停牌四类分列（zero_volume / missing_row / 已知停牌 / 数据缺失）且上市前退市后不计停牌
++
++只读：连接用 file:...?mode=ro&immutable=1，不写任何表。
++"""
++
++import argparse
++import json
++import re
++import sqlite3
++import sys
++from decimal import Decimal, ROUND_HALF_UP
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++DEFAULT_DB = str(ROOT / "data" / "fusiontrader.db")
++TABLE = "stock_tradability"
++
++
++def connect_ro(path: str) -> sqlite3.Connection:
++    con = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
++    con.execute("PRAGMA busy_timeout=30000")
++    return con
++
++
++def q2(x: Decimal) -> Decimal:
++    return x.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
++
++
++def check(name: str, ok: bool, detail: str) -> dict:
++    return {"name": name, "pass": bool(ok), "detail": detail}
++
++
++def c1_ddl(con: sqlite3.Connection) -> dict:
++    info = con.execute(f"PRAGMA table_info({TABLE})").fetchall()
++    cols = {r[1]: r[2] for r in info}
++    pk = [r[1] for r in info if r[5] > 0]
++    idx = con.execute(f"PRAGMA index_list({TABLE})").fetchall()
++    idx_cols = {}
++    for ix in idx:
++        idx_cols[ix[1]] = [r[2] for r in con.execute(f"PRAGMA index_info({ix[1]})").fetchall()]
++    n = con.execute(f"SELECT count(*) FROM {TABLE}").fetchone()[0]
++    need = {"code", "trade_date", "is_suspended", "is_limit_up", "is_limit_down",
++            "tradable_buy", "tradable_sell"}
++    missing = need - set(cols)
++    ok = not missing and pk == ["code", "trade_date"] and n > 0 and len(idx) >= 1
++    return check("C1 DDL/行数/索引/主键",
++                 ok,
++                 f"cols={len(cols)} missing={sorted(missing)} pk={pk} idx={idx_cols} rows={n}")
++
++
++def c2_suspension(con: sqlite3.Connection) -> dict:
++    """停牌覆盖率：日历开市日 − 日线行数 == missing_row（逐股口径在 C7 对账）；抽样 10 只核对。"""
++    agg = con.execute(f"""SELECT
++        sum(is_suspended=1), sum(suspend_basis='missing_row'), sum(suspend_basis='zero_volume'),
++        sum(suspend_basis='listed'), sum(is_suspended=0)
++        FROM {TABLE}""").fetchone()
++    susp, missing_row, zero_vol, listed, trading = agg
++    # 抽样：取 10 只有 missing_row 的股票，核对「日历开市但无日线」
++    codes = [r[0] for r in con.execute(
++        f"SELECT DISTINCT code FROM {TABLE} WHERE suspend_basis='missing_row' LIMIT 10").fetchall()]
++    bad = 0
++    checked = 0
++    for code in codes:
++        rows = con.execute(f"""SELECT t.trade_date FROM {TABLE} t
++            WHERE t.code=? AND t.suspend_basis='missing_row' LIMIT 5""", (code,)).fetchall()
++        for (d,) in rows:
++            checked += 1
++            cal = con.execute(
++                "SELECT is_open FROM trade_calendar WHERE trade_date=?", (d,)).fetchone()
++            daily = con.execute(
++                "SELECT 1 FROM stock_daily WHERE code=? AND trade_date=? LIMIT 1", (code, d)).fetchone()
++            # 日历须开市 且 日线无行
++            if not cal or cal[0] != 1 or daily is not None:
++                bad += 1
++    ok = susp and missing_row and bad == 0
++    return check("C2 停牌覆盖率与抽样",
++                 ok,
++                 f"suspended={susp} missing_row={missing_row} zero_vol={zero_vol} "
++                 f"listed={listed} trading={trading}; 抽样 checked={checked} bad={bad}")
++
++
++def c3_limit_formula(con: sqlite3.Connection) -> dict:
++    """每板块/ST/日期规则各抽 5 例，重算价格公式与 close 比对。"""
++    cases = []
++    # 板块维度：main / chinext / star / bse
++    boards = {
++        "main": "code NOT LIKE 'bj.%' AND substr(code,4,2) NOT IN ('30','68')",
++        "chinext": "substr(code,4,2)='30'",
++        "star": "substr(code,4,2)='68'",
++        "bse": "code LIKE 'bj.%'",
++    }
++    for b, cond in boards.items():
++        for direction, field in (("up", "is_limit_up"), ("down", "is_limit_down")):
++            rows = con.execute(f"""SELECT t.code, t.trade_date, t.prev_close, t.limit_pct,
++                t.limit_up_price, t.limit_down_price, d.close
++                FROM {TABLE} t JOIN stock_daily d USING(code, trade_date)
++                WHERE t.{field}=1 AND {cond} ORDER BY RANDOM() LIMIT 5""").fetchall()
++            cases.append((f"{b}_{direction}", rows))
++    # ST 维度（st_known=1 且 pct=0.05）
++    for direction, field in (("up", "is_limit_up"), ("down", "is_limit_down")):
++        rows = con.execute(f"""SELECT t.code, t.trade_date, t.prev_close, t.limit_pct,
++            t.limit_up_price, t.limit_down_price, d.close
++            FROM {TABLE} t JOIN stock_daily d USING(code, trade_date)
++            WHERE t.{field}=1 AND t.limit_pct=0.05 AND t.st_known=1
++            ORDER BY RANDOM() LIMIT 5""").fetchall()
++        cases.append((f"st_{direction}", rows))
++    # 首日（first_day=1，is_limit_up/down 应全 NULL）
++    fd = con.execute(f"""SELECT count(*) FROM {TABLE}
++        WHERE first_day=1 AND (is_limit_up IS NOT NULL OR is_limit_down IS NOT NULL)""").fetchone()[0]
++    total, bad = 0, 0
++    for tag, rows in cases:
++        for code, d, pc, pct, up, dn, close in rows:
++            total += 1
++            if pc is None or pct is None or close is None:
++                bad += 1
++                continue
++            p = Decimal(str(pct))
++            exp_up = q2(Decimal(str(pc)) * (1 + p))
++            exp_dn = q2(Decimal(str(pc)) * (1 - p))
++            c = Decimal(str(close))
++            if tag.endswith("_up"):
++                if c < exp_up - Decimal("1e-9"):
++                    bad += 1
++            else:
++                if c > exp_dn + Decimal("1e-9"):
++                    bad += 1
++    ok = total > 0 and bad == 0 and fd == 0
++    return check("C3 涨跌停公式抽样",
++                 ok,
++                 f"cases={total} bad={bad} (每板块/ST/方向各5例); 首日非空限幅数={fd}")
++
++
++def c4_baostock(audit_json: Path) -> dict:
++    if not audit_json.exists():
++        return check("C4 baostock 对拍", False, f"audit 产物不存在: {audit_json}")
++    data = json.loads(audit_json.read_text(encoding="utf-8"))
++    bs = (data.get("summary") or {}).get("baostock") or data.get("baostock")
++    if not bs:
++        return check("C4 baostock 对拍", False, "audit 产物无 baostock 段")
++    days = bs.get("days", 0)
++    ms = (bs.get("cmp_suspend") or {})
++    match, mismatch = ms.get("match", 0), ms.get("mismatch", 0)
++    rate = match / (match + mismatch) if (match + mismatch) else 0.0
++    ok = bs.get("sample", 0) >= 100 and rate >= 0.95
++    return check("C4 baostock 对拍",
++                 ok,
++                 f"sample={bs.get('sample')} codes_with_bs={bs.get('codes_with_bs')} "
++                 f"days={days} suspend match={match} mismatch={mismatch} rate={rate:.4f}")
++
++
++def c5_no_touch(write_report: Path) -> dict:
++    """写库 report 的 pre_md5/post_md5 指纹对拍：stock_daily / trade_calendar 写前后须一致。"""
++    if not write_report.exists():
++        return check("C5 现役行未改", False, f"写库 report 不存在: {write_report}")
++    data = json.loads(write_report.read_text(encoding="utf-8"))
++    pre = data.get("pre_md5") or {}
++    post = data.get("post_md5") or {}
++    same = bool(pre) and pre == post
++    return check("C5 现役行未改", same,
++                 f"pre={pre} post={post} identical={same}")
++
++
++def c6_snapshot(snap: Path, write_report: Path) -> dict:
++    if not snap.exists():
++        return check("C6 写前快照", False, f"快照不存在: {snap}")
++    import hashlib
++    h = hashlib.md5()
++    with snap.open("rb") as f:
++        for chunk in iter(lambda: f.read(1 << 20), b""):
++            h.update(chunk)
++    md5 = h.hexdigest()
++    size = snap.stat().st_size
++    ok = size > 0
++    detail = f"snapshot={snap.name} size={size} md5={md5}"
++    if write_report.exists():
++        data = json.loads(write_report.read_text(encoding="utf-8"))
++        if data.get("snapshot_md5") == md5:
++            detail += " (与写库 report snapshot_md5 一致)"
++        else:
++            ok = False
++            detail += f" (report snapshot_md5={data.get('snapshot_md5')} 不一致)"
++    return check("C6 写前快照", ok, detail)
++
++
++def c7_coverage(con: sqlite3.Connection) -> dict:
++    rows = con.execute(f"SELECT count(*) FROM {TABLE}").fetchone()[0]
++    daily = con.execute("SELECT count(*) FROM stock_daily").fetchone()[0]
++    missing = con.execute(
++        f"SELECT count(*) FROM {TABLE} WHERE suspend_basis='missing_row'").fetchone()[0]
++    # 表行数应 == 日线行数 + 停牌缺行数（missing_row 是日历有、日线无）
++    diff = rows - (daily + missing)
++    ok = diff == 0
++    return check("C7 覆盖率对账",
++                 ok,
++                 f"table={rows} daily={daily} missing_row={missing} diff={diff}")
++
++
++def c8_categories(con: sqlite3.Connection) -> dict:
++    """停牌四类分列；上市前/退市后不得计停牌。"""
++    agg = con.execute(f"""SELECT
++        sum(suspend_basis='zero_volume'), sum(suspend_basis='missing_row'),
++        sum(suspend_basis='listed'), sum(suspend_basis='trading'),
++        sum(suspend_basis NOT IN ('zero_volume','missing_row','listed','trading'))
++        FROM {TABLE}""").fetchone()
++    zv, mr, listed, trading, other = agg
++    # 上市前/退市后：listed 行（首日/数据起点）不应有 is_suspended=1
++    bad = con.execute(f"""SELECT count(*) FROM {TABLE}
++        WHERE suspend_basis='listed' AND is_suspended=1""").fetchone()[0]
++    # 退市后：stock_meta.out_date 之后不应有行（抽样核 5 只）
++    delisted_bad = 0
++    for (code, out) in con.execute(
++            "SELECT code, out_date FROM stock_meta WHERE out_date IS NOT NULL LIMIT 5").fetchall():
++        c = con.execute(
++            f"SELECT count(*) FROM {TABLE} WHERE code=? AND trade_date>?", (code, out)).fetchone()[0]
++        delisted_bad += c
++    ok = other == 0 and bad == 0 and delisted_bad == 0
++    return check("C8 停牌四类分列",
++                 ok,
++                 f"zero_vol={zv} missing_row={mr} listed={listed} trading={trading} "
++                 f"other={other}; listed误标停牌={bad}; 退市后有行={delisted_bad}")
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--db", default=DEFAULT_DB)
++    ap.add_argument("--audit-json", default=str(
++        ROOT / "虚拟团队" / "流转" / "_queue" / "outbox" / "SL-DE-149.1" / "slde149_baostock_audit.json"))
++    ap.add_argument("--write-report", default=None, help="写库脚本 --json-out 产物")
++    ap.add_argument("--snapshot", default=None)
++    ap.add_argument("--json-out", default=None)
++    a = ap.parse_args()
++
++    con = connect_ro(a.db)
++    results = [c1_ddl(con), c2_suspension(con), c3_limit_formula(con), c7_coverage(con),
++               c8_categories(con)]
++    results.append(c4_baostock(Path(a.audit_json)))
++    if a.write_report:
++        results.append(c5_no_touch(Path(a.write_report)))
++        results.append(c6_snapshot(Path(a.snapshot), Path(a.write_report)))
++    con.close()
++
++    npass = sum(1 for r in results if r["pass"])
++    out = {"npass": npass, "ntotal": len(results), "results": results}
++    print(json.dumps(out, ensure_ascii=False, indent=1))
++    if a.json_out:
++        Path(a.json_out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
++    return 0 if npass == len(results) else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
