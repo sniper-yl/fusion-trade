@@ -819,7 +819,12 @@ def cmd_sign(a) -> int:
         return code
 
     # 子步解析（缺省=当前应签步；显式须等于应签步——五步不可压缩）
-    ok, msg, step = sign_gate.resolve_step(state, task.get("pm_step"), a.step)
+    # DS-DEV-723：打回不属五步，跳过子步解析（test 态无子步，否则会被 resolve_step 误拒）
+    if a.back_to and a.back_to != "none":
+        step = None
+        ok, msg = True, ""
+    else:
+        ok, msg, step = sign_gate.resolve_step(state, task.get("pm_step"), a.step)
     if not ok:
         log_event(task=tid, event="sign_rejected", exit=2, detail=msg)
         print(msg)
@@ -830,10 +835,35 @@ def cmd_sign(a) -> int:
 
     # --back-to：状态机确退（history who/reason/back_to 全量入），离开闸门态
     if a.back_to and a.back_to != "none":
+        # DS-DEV-723：回边同批写回索引状态格「执行中」+ 流水尾部追加一行（纲领 01 §三 回边表必写词）
+        # 备注按迁出态 + 触发来源区分（回边表四行「备注必写词」列）：
+        #   pm-review → PM打回-回到执行中；test → QA打回-回到执行中；
+        #   test-review → 结案评审驳回（派单方判定回开发重做）/ R11 FAIL 打回（QA 判 FAIL）。
+        if state == "pm-review":
+            _note = "PM打回-回到执行中"
+        elif state == "test":
+            _note = "QA打回-回到执行中"
+        else:  # test-review
+            _note = "R11 FAIL 打回" if a.who in ("qa", "test") else "结案评审驳回"
+        idx_path = Path(task["index_override"]) if task.get("index_override") \
+            else three_read.AUTHORITY["index"]
+        flow_dir = Path(task["flow_override"]) if task.get("flow_override") \
+            else three_read.AUTHORITY["flow"]
+        # 先写回、再移卡：写回失败 → 卡片零移动（fail-closed，索引与卡片同批一致）
+        try:
+            writeback.writeback_state(tid, task["index_row"], "执行中",
+                                      note=_note, index_path=idx_path,
+                                      flow_path=flow_dir / writeback.FLOW_NAME,
+                                      round_label=_note, who=a.who)
+        except Exception as e:  # noqa: BLE001
+            log_event(task=tid, event="sign_back_to_writeback_failed", exit=1,
+                      detail=str(e))
+            print(f"  ⛔ {tid}: 打回写回失败：{e}（卡片未移动，索引未写）")
+            return 1
         move_task(tid, a.back_to, event="sign_back_to",
                   extra=hist_extra, set_fields={"pm_step": None})
         resolve_hold(tid)
-        print(f"🔁 {tid}: 由 {a.who} 打回至 {a.back_to}，history 已记 who/reason/back_to")
+        print(f"🔁 {tid}: 由 {a.who} 打回至 {a.back_to}（索引写回「执行中」/备注「{_note}」），history 已记 who/reason/back_to")
         return 0
 
     # ③ 受理检查（E5）：交付件齐全 + 首行类型分流（AR 段裁定件 / 交付件三必答）→ 不过打回 dev
@@ -1283,8 +1313,10 @@ def main() -> int:
                    choices=["accept", "review", "r11", "close"],
                    help="缺省=当前应签子步；显式须等于应签步（五步不可压缩）")
     s.add_argument("--reason", default="", help="判定说明；打回必填（C2）")
-    s.add_argument("--back-to", default=None, choices=["dev", "test", "check"],
-                   help="打回到指定节点（状态机确退，history who/reason/back_to 全量入）")
+    s.add_argument("--back-to", default=None,
+                   choices=["dev", "test", "check"],
+                   help="打回目标：仅 dev 合法（回边表四行迁入态全部为 dev）；"
+                        "test/check 为表外目标，闸门以 E001 拒绝（DS-DEV-723）")
     s.add_argument("--verdict", default=None, choices=["pass", "fail"],
                    help="粗评判定（step=review 时）")
     s.add_argument("--round", default=None,

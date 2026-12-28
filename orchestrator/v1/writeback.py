@@ -33,16 +33,19 @@ _SL_TID = re.compile(r"^SL-", re.IGNORECASE)
 # 受控六词（01 状态与流程定义），写回只允许落入此集合
 _STATE_WORDS = ("已派发", "执行中", "待复核", "复核通过", "结案", "暂缓")
 
-# 回边表四种打回备注必写词（#9 事件，只允许这三者之一）
-_NOTE_WORDS = ("PM打回-回到执行中", "QA打回-回到执行中", "R11 FAIL 打回")
+# 回边表四种打回备注必写词（#9 事件，只允许这四者之一）
+_NOTE_WORDS = ("PM打回-回到执行中", "QA打回-回到执行中", "R11 FAIL 打回", "结案评审驳回")
 
 # 事件号 → 状态词（#2/#6/#7/#8/#9 的归属标签）
 _EVENT_LABELS = {"已派发": 1, "执行中": 2, "待复核": 6, "复核通过": 7, "结案": 8, "暂缓": 9}
 
 
 def _event_label(new_word: str, note: str | None) -> int:
-    """#2 与 #9 皆落「执行中」，靠备注是否含「打回」区分事件号。"""
-    if new_word == "执行中" and note and "打回" in note:
+    """#2 与 #9 皆落「执行中」，靠备注是否属回边表必写词区分事件号。
+
+    DS-DEV-723：「结案评审驳回」不含「打回」字样，但同属 #9 打回事件。
+    """
+    if new_word == "执行中" and note and note in _NOTE_WORDS:
         return 9
     return _EVENT_LABELS.get(new_word, 0)
 
@@ -121,14 +124,19 @@ def _flow_row(tid: str, index_row: int, old_word: str, new_word: str, round_labe
             f"| {old_word} → {new_word} | {round_label} | {note} |")
 
 
-def _flow_has_row(ftext: str, tid: str, new_word: str) -> bool:
-    """流水已记该单本次状态变更 → 幂等跳过（不重复追加）。"""
+def _flow_has_row(ftext: str, tid: str, new_word: str, note: str | None = None) -> bool:
+    """流水已记该单本次状态变更 → 幂等跳过（不重复追加）。
+
+    幂等粒度 = 单号 + 新状态词 + 备注（DS-DEV-723）：只按「单号+状态词」判会
+    把同一单先后两次不同来源的打回（PM打回 / QA打回 / 结案评审驳回）误判为重复，
+    第二次打回就漏记流水。备注不同即视为新事件。
+    """
     for ln in reversed(ftext.splitlines()):
         s = ln.strip()
         if not s.startswith("|") or "---" in s:
             continue
         if tid in s and new_word in s:
-            return True
+            return note is None or note in s
         break
     return False
 
@@ -178,7 +186,7 @@ def writeback_state(tid: str, index_row: int, new_word: str, note: str | None = 
     # ---- 流水：尾部追加一行五列（幂等；目标文件缺失 = 样例夹具，跳过不报错） ----
     flow_row = None
     if flow_path.is_file() and not _flow_has_row(
-            flow_path.read_text(encoding="utf-8"), tid, new_word):
+            flow_path.read_text(encoding="utf-8"), tid, new_word, note):
         row = _flow_row(tid, index_row, old_word, new_word, label, note)
         new_ftext = flow_path.read_text(encoding="utf-8")
         new_ftext = new_ftext if new_ftext.endswith("\n") else new_ftext + "\n"

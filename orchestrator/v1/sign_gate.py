@@ -37,6 +37,15 @@ WHO_CHOICES = ("pm", "gk", "qa", "dev", "test")
 # 签者归属：派单方签字（PM=系统线 / 守门人=策略线）
 SIGN_ROLE = {"DS": "pm", "SL": "gk"}
 
+# DS-DEV-723：打回迁出态（纲领 01 §三 回边表四行，迁入态一律 dev）
+BACK_TO_STATES = ("pm-review", "test", "test-review")
+# 打回触发人权限（回边表「触发人权限」列）：test 段为测试/质量，其余为派单方
+BACK_TO_SIGNERS = {
+    "pm-review": ("pm", "gk"),
+    "test": ("qa", "test"),
+    "test-review": ("pm", "gk", "qa", "test"),
+}
+
 # 受理检查三必答标记（开发/数据工程交付件必答字段，缺一即不过）
 ACCEPT_REQUIRED_MARKERS = ("数据口径声明", "指标来源声明", "未成交")
 
@@ -81,18 +90,24 @@ def gate_three_rejects(*, state: str, line: str, who: str,
     # C2：打回（--back-to）必须带 reason
     if back_to and not (reason or "").strip():
         return 2, "⛔ 闸门三拒：打回无 reason（--reason 必填）——拒绝打回"
-    # DS-DEV-311：--back-to 白名单校验
-    if back_to and back_to not in ('dev', 'test', 'check'):
-        return 2, f"⛔ 闸门三拒：--back-to 非法值 {back_to}（仅允许 dev|test|check）——拒绝打回"
-    # C3：单不在闸门态
-    if state == "done":
+    # DS-DEV-723：--back-to 白名单仅 dev（纲领 01 §三 回边表四行迁入态全部为 dev）
+    if back_to and back_to not in ('dev',):
+        return 2, f"⛔ 闸门三拒：--back-to 非法值 {back_to}（仅允许 dev）E001——拒绝打回"
+    # DS-DEV-723：打回迁出态仅回边表三行（pm-review / test / test-review），
+    # 表外迁出态（check/inbox/dev/done…）一律 E001，卡片零移动。
+    if back_to and state not in BACK_TO_STATES:
+        return 2, (f"⛔ 闸门三拒：--back-to 迁出态非法（当前 {state}；回边表仅允许 "
+                   f"{'/'.join(BACK_TO_STATES)}）E001——拒绝打回")
+    # C3：单不在闸门态（打回走 BACK_TO_STATES 校验，见上）
+    if not back_to and state == "done":
         return 2, f"⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"
-    if state not in GATE_STATES:
+    if not back_to and state not in GATE_STATES:
         return 2, f"⛔ 闸门三拒：单不在闸门态（当前 {state}；闸门态=pm-review/test-review）"
-    # 签者归属（派单方）
-    exp = expected_signer(line)
-    if who != exp:
-        return 2, f"⛔ 闸门拒：{state} 须由派单方 {exp} 签字，收到 who={who}"
+    # 签者归属：打回按回边表「触发人权限」（test→QA/测试；其余→派单方）
+    exp = BACK_TO_SIGNERS.get(state, expected_signer(line)) if back_to \
+        else expected_signer(line)
+    if who not in ((exp,) if isinstance(exp, str) else exp):
+        return 2, f"⛔ 闸门拒：{state} 须由 {'/'.join(exp) if not isinstance(exp, str) else exp} 签字，收到 who={who}"
     return None
 
 
