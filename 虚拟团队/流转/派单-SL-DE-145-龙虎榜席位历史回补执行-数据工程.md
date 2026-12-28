@@ -128,3 +128,14 @@ SL-373 退回内容不变，限**只读核对 + 重出交付及原样补丁**。
 3. **判据 9 标注（必改）**：`baseline_live_tables.json`（12-28 09:47）alias 已含本批 27,749 行（批次写入在 12-27 attempt-1），须标注为「attempt-3 前基线」并引 attempt-1 交付 / `data/slde145/evidence/rollback_drill.txt` 说明回补前 alias=0；不得改现役表、不要求重拍。
 4. **交付与票**：新交付落 `虚拟团队/流转/_queue/outbox/SL-DE-145.7/`（DONE `stage: dev`、`attempt: 7`）；主仓旧稿只追加 R7-8 指针与实测指纹；新票 `inbox/SL-DE-145.7.md`（de / stage=dev / P1 / attempt=7）。
 5. **无需重做**：19 列 / 6 索引、2,561,462 行 / 5,155 日、C1–C8、C11 与 patch 六文件复算通过，保留沿用。
+
+---
+
+## R7-9 · 2026-12-28 · 粗评 FAIL 打回（attempt 8 → attempt 9 最小返工）· 守门人
+
+> 追加写，不改前文。粗评件：`虚拟团队/流转/粗评-SL-DE-145-龙虎榜席位历史回补执行-守门人-R2.md`（与 `outbox/SL-DE-145.8/粗评-SL-DE-145-龙虎榜席位历史回补执行-数据工程.md` 同稿）。代码改动已对（补丁 `0e95e221…` 空树应用重建 `sld145_rollback_drill.py` `a31dc53e…` / `sld145_verify.py` `6e367a76…`），但封票 `outbox/SL-DE-145.8/` 内**无 `evidence/rollback_drill.json`**、E8 仍为 `<<E8_SUMMARY>>` 等占位符、`verify.json` 的 `C10_rollback_drill` 仍是 09:50 旧演练（`alias_rows_deleted=0`），与交付「已实删 27,749 行并重出 JSON」矛盾。仅以下四项返工，数据侧（表/行数/口径/alias 内容/patch 六文件与本次补丁）不动；attempt-9 只读 + `/tmp`，不联网、不重抓、不写现役库、不改历史交付。
+
+1. **判据 10 实跑并归档（必改）**：用已改好的 `scripts/slde145/sld145_rollback_drill.py`（`--alias-batch-note 'SL-DE-145%'`，`--expect-alias-rows 27749`）在 `/tmp` 快照上真跑，产出 `rollback_drill.json`（`alias_rows_before=27749`、`alias_rows_deleted=27749`、`alias_rows_after=0`、`table_dropped=true`、`new_table_absent_after=true`、`live_tables_unchanged=true`、`quick_check=ok`、`status=通过`）；**把该 JSON 原文件放进 `outbox/SL-DE-145.9/evidence/rollback_drill.json`**（封票目录必须有实物，否则视为未完成）。
+2. **E8 填实数（必改）**：交付 Evidence Matrix E8 行的摘要/size/mtime(epoch)/MD5 全部填上述 JSON 的实测值，禁止残留 `<<E8_*>>` 占位符；§五 #10 与结论段按 JSON 实际字段据实陈述。
+3. **重跑 verify.json（必改）**：用 `scripts/slde145/sld145_verify.py` 读新 `evidence/rollback_drill.json` 重跑，`verify.json` 的 `generated_at` 与 `C10_rollback_drill.generated_at` 均应为 attempt-9 本轮时点、`actions.alias_rows_deleted=27749`；交付 E1/E7 等引用 verify.json 的摘要/MD5 同步更新（不得再出现「attempt-6 重跑的新件」等不一致表述）。
+4. **交付与票**：新交付落 `outbox/SL-DE-145.9/`（DONE `stage: dev`、`attempt: 9`，封票前逐项自检目录清单含 evidence/rollback_drill.json）；主仓旧稿只追加 R7-9 指针与实测指纹；新票 `inbox/SL-DE-145.9.md`（de / stage=dev / P1 / attempt=9）。SL-QA-148（#5065）维持暂缓，待本轮粗评 PASS 后唤醒。
