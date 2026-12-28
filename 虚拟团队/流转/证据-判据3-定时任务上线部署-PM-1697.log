@@ -1,0 +1,91 @@
+# SL-DE-147 判据 3「每周定时任务已上线」部署证据（PM-1697 · 用户授权 PM 部署 · 2026-12-29）
+## 1. cron 注册（宿主 crontab，已备份 /tmp/fusion_crontab_backup_20261229_010243.txt）
+13:0 9 * * 1 cd /home/super/workbuddy/fusion-trade && .venv/bin/python scripts/slde147_cron_run.py >> logs/slde147_weekly_snapshot.log 2>&1
+## 2. 下次触发（schedule_check next_fire）
+{
+  "config": "config/weekly_snapshot.yaml",
+  "cron": "0 9 * * 1",
+  "croniter_available": false,
+  "cron_parsed": {
+    "minute": [
+      0
+    ],
+    "hour": [
+      9
+    ],
+    "day": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "month": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dow": [
+      1
+    ]
+  },
+  "run_date": "2026-12-29",
+  "next_fire": "2027-01-04T09:00:00",
+  "anchor_policy": "last_trading_day",
+  "next_fire_date": "2027-01-04",
+  "anchor": "2026-12-31",
+  "anchor_basis": "下次触发日的上一交易日",
+  "run_date_anchor": "2026-12-28"
+}
+## 3. cron 运行器脚本（scripts/slde147_cron_run.py：写前快照→--write）
+-rw-rw-r-- 1 super super 3163 12月 29 00:36 scripts/slde147_cron_run.py
+## 4. 真实 --write 输出（writer exit=0 / history_md5_unchanged=true / 同锚点 2026-12-28 幂等跳过）
+      "2026-11-11",
+      "2026-12-02",
+      "2026-12-28"
+    ],
+    "stock_industry": [
+      "2026-11-11",
+      "2026-12-06",
+      "2026-12-28"
+    ]
+  }
+}
+writer exit=0
+## 5. 写前快照产物（R7 db_snapshot API，keep=2）
+-rw-r--r-- 1 super super 9365098496 12月 29 01:01 slde147_weekly_20261229_005922.db
