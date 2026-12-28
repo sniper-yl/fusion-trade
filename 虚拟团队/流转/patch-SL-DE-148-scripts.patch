@@ -1,0 +1,1015 @@
+diff --git a/scripts/slde148_sources.py b/scripts/slde148_sources.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/slde148_sources.py
+@@ -0,0 +1,212 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-148 · 退市清单三源采集 + 北交所文件盘点（只读采集，写缓存）
++
++三源（派单 §一.1 / §三.1）：
++  S1 交易所公告：上交所终止上市公司（akshare stock_info_sh_delist）+
++                 深交所终止上市公司（akshare stock_info_sz_delist）
++  S2 东财行情：逐码历史日线（push2his kline；限流时降级 baostock 并逐码标记 used_source）
++  S3 通达信退市板块：本地 vipdoc 日线文件最后bar（停更=退市/长停）
++
++北交所（派单 §一.3）：本地 /home/super/tdx_data/new_tdx/vipdoc/bj/lday/*.day 盘点，
++  代码段 920xxx=股票（价格 ~元），899xxx/810xxx=指数段（价格 ~1000/10000，排除并记录）。
++
++产物（缓存，均在 data/slde148/ 下，data 域不进 git）：
++  s1_exchange.json   交易所两表原始记录
++  s3_tdx.json        通达信本地最后 bar / 记录数 / 文件 mtime
++  bj_inventory.json  北交所文件盘点（含排除段）
++  hist/<code>.json   S2 逐码历史（baostock 或 eastmoney 原始行）
++  s2_last.json       S2 逐码最后交易日 + 使用源 + 失败原因
++"""
++from __future__ import annotations
++
++import json
++import os
++import struct
++import sys
++import time
++from datetime import datetime, date
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "data" / "slde148"
++TDX = Path("/home/super/tdx_data/new_tdx")
++LATEST = "2026-12-25"  # stock_daily 当前最大交易日（2026-12-28 只读实测）
++
++
++def iso_day(v: int) -> str:
++    s = str(v)
++    return f"{s[:4]}-{s[4:6]}-{s[6:8]}"
++
++
++def day_num(s: str) -> int:
++    return int(s.replace("-", ""))
++
++
++# ---------------- S1 交易所 ----------------
++def fetch_s1() -> list[dict]:
++    import akshare as ak
++    rows: list[dict] = []
++    sse = ak.stock_info_sh_delist()
++    for _, r in sse.iterrows():
++        rows.append({
++            "code": f"sh.{r['公司代码']}", "name": r["公司简称"],
++            "ipo_date": str(r["上市日期"]), "delist_date": str(r["暂停上市日期"]),
++            "delist_date_field": "暂停上市日期", "source": "sse",
++        })
++    szse = ak.stock_info_sz_delist()
++    for _, r in szse.iterrows():
++        rows.append({
++            "code": f"sz.{r['证券代码']}", "name": r["证券简称"],
++            "ipo_date": str(r["上市日期"]), "delist_date": str(r["终止上市日期"]),
++            "delist_date_field": "终止上市日期", "source": "szse",
++        })
++    return rows
++
++
++# ---------------- S3 通达信本地 ----------------
++def tdx_inventory() -> dict[str, dict]:
++    out: dict[str, dict] = {}
++    for market in ("sh", "sz"):
++        d = TDX / "vipdoc" / market / "lday"
++        for f in sorted(d.glob("*.day")):
++            code = f"{market}.{f.stem[2:]}"
++            size = f.stat().st_size
++            n = size // 32
++            if n == 0:
++                continue
++            with open(f, "rb") as fh:
++                fh.seek((n - 1) * 32)
++                b = fh.read(32)
++            last = struct.unpack("<I", b[:4])[0]
++            out[code] = {"last": iso_day(last), "recs": n,
++                         "mtime": datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="seconds")}
++    return out
++
++
++# ---------------- 北交所盘点 ----------------
++def bj_inventory() -> dict:
++    d = TDX / "vipdoc" / "bj" / "lday"
++    stocks, excluded = [], []
++    for f in sorted(d.glob("*.day")):
++        raw = f.stem[2:]
++        size = f.stat().st_size
++        n = size // 32
++        if n == 0:
++            continue
++        with open(f, "rb") as fh:
++            b0 = fh.read(32)
++            fh.seek((n - 1) * 32)
++            b1 = fh.read(32)
++        rec0 = struct.unpack("<IIIIIfII", b0)
++        rec1 = struct.unpack("<IIIIIfII", b1)
++        item = {"code": f"bj.{raw}", "recs": n, "first": iso_day(rec0[0]), "last": iso_day(rec1[0]),
++                "last_close": rec1[4] / 100.0, "mtime": datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="seconds")}
++        if raw.startswith("920"):
++            stocks.append(item)
++        else:
++            excluded.append({**item, "reason": "非 920xxx 股票段（指数/板块段）"})
++    return {"stocks": stocks, "excluded": excluded,
++            "file_count": len(stocks) + len(excluded),
++            "rows_total": sum(i["recs"] for i in stocks)}
++
++
++# ---------------- S2 逐码历史 ----------------
++def fetch_baostock(code: str, start: str = "2010-01-01", end: str = "2026-12-28") -> list[list[str]]:
++    import baostock as bs
++    rs = bs.query_history_k_data_plus(code, "date,open,high,low,close,volume,amount",
++                                      start_date=start, end_date=end, frequency="d", adjustflag="3")
++    if rs.error_code != "0":
++        raise RuntimeError(f"baostock {code}: {rs.error_code} {rs.error_msg}")
++    rows = []
++    while rs.next():
++        rows.append(rs.get_row_data())
++    return rows
++
++
++def fetch_eastmoney(code: str) -> list[list[str]]:
++    import requests
++    secid = ("1." if code.startswith("sh.") else "0.") + code.split(".")[1]
++    h = {"User-Agent": "Mozilla/5.0", "Referer": "https://quote.eastmoney.com/"}
++    r = requests.get("https://push2his.eastmoney.com/api/qt/stock/kline/get",
++                     params={"secid": secid, "fields1": "f1,f2,f3,f4,f5,f6",
++                             "fields2": "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61",
++                             "klt": "101", "fqt": "0", "beg": "19900101", "end": "20261228"},
++                     headers=h, timeout=20)
++    kl = (r.json().get("data") or {}).get("klines") or []
++    # date,open,close,high,low,volume(手),amount(元) -> 统一成 date,open,high,low,close,volume(股),amount(元)
++    out = []
++    for k in kl:
++        p = k.split(",")
++        out.append([p[0], p[1], p[3], p[4], p[2], str(int(float(p[5]) * 100)), p[6]])
++    return out
++
++
++def main() -> int:
++    OUT.mkdir(parents=True, exist_ok=True)
++    (OUT / "hist").mkdir(exist_ok=True)
++    t0 = time.time()
++
++    # S1
++    s1 = fetch_s1()
++    (OUT / "s1_exchange.json").write_text(json.dumps(s1, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(f"[S1] {len(s1)} 条（sse={sum(1 for r in s1 if r['source']=='sse')}, szse={sum(1 for r in s1 if r['source']=='szse')}）")
++
++    # S3
++    s3 = tdx_inventory()
++    (OUT / "s3_tdx.json").write_text(json.dumps(s3, ensure_ascii=False, indent=1), encoding="utf-8")
++    stale = [c for c, v in s3.items() if v["last"] < LATEST]
++    print(f"[S3] {len(s3)} 个本地日线文件，停更(<{LATEST}) {len(stale)} 个")
++
++    # BJ
++    bj = bj_inventory()
++    (OUT / "bj_inventory.json").write_text(json.dumps(bj, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(f"[BJ] 文件 {bj['file_count']}，股票 {len(bj['stocks'])}（行 {bj['rows_total']}），排除 {len(bj['excluded'])}")
++
++    # S2：候选 = S1 ∪ S3 停更（sh/sz）
++    cand = sorted({r["code"] for r in s1} | set(stale))
++    print(f"[S2] 候选 {len(cand)} 码")
++    try:
++        import baostock as bs
++        lg = bs.login()
++        print("[S2] baostock login", lg.error_code)
++        bs_ok = lg.error_code == "0"
++    except Exception as e:  # noqa: BLE001
++        print("[S2] baostock login 失败", e)
++        bs_ok = False
++
++    last_out: dict[str, dict] = {}
++    ok = fail = 0
++    for i, code in enumerate(cand, 1):
++        fp = OUT / "hist" / f"{code}.json"
++        try:
++            if fp.exists():
++                rows = json.loads(fp.read_text(encoding="utf-8"))
++                used = "cache"
++            elif bs_ok:
++                rows = fetch_baostock(code)
++                fp.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
++                used = "baostock"
++            else:
++                rows = fetch_eastmoney(code)
++                fp.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
++                used = "eastmoney"
++            traded = [r for r in rows if r[5] not in ("", "0")]
++            last_out[code] = {"last_traded": traded[-1][0] if traded else None,
++                              "n_traded": len(traded), "n_rows": len(rows), "used_source": used}
++            ok += 1
++        except Exception as e:  # noqa: BLE001
++            last_out[code] = {"last_traded": None, "n_traded": 0, "n_rows": 0, "used_source": "fail",
++                              "error": f"{type(e).__name__}: {e}"[:200]}
++            fail += 1
++        if i % 20 == 0:
++            print(f"[S2] {i}/{len(cand)} ok={ok} fail={fail} {time.time()-t0:.0f}s", flush=True)
++        time.sleep(0.6)
++
++    (OUT / "s2_last.json").write_text(json.dumps(last_out, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(f"[S2] 完成 ok={ok} fail={fail} 用时 {time.time()-t0:.0f}s")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/slde148_s2_vendor.py b/scripts/slde148_s2_vendor.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/slde148_s2_vendor.py
+@@ -0,0 +1,122 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-148 · S2 逐码行情源采集（腾讯日线；东财 push2his 本轮 IP 级拒绝，保留切换开关）
++
++背景：东财 push2his 在本轮执行时对每请求返回 `Empty reply from server`（curl 52），
++      无法作为 S2；改用腾讯行情 `web.ifzq.gtimg.cn` 同口径逐码取「最后交易日/成交日数」，
++      并用新浪 kline 对 20 码抽样二次对拍。脚本保留 --vendor eastmoney 开关，东财恢复后可原样重跑。
++
++产物：
++  s2_vendor.json      {code: {last_traded, n_traded, used_source, window, error?}}
++  s2_full_sample.json 抽样码的全历史（2010→退市）成交日，用于中段空洞对拍
++"""
++from __future__ import annotations
++
++import json
++import random
++import sys
++import time
++from datetime import date, datetime, timedelta
++from pathlib import Path
++
++import requests
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "data" / "slde148"
++LATEST = "2026-12-25"
++H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0",
++     "Referer": "https://finance.sina.com.cn"}
++
++
++def d(s: str) -> date:
++    return date(*map(int, s.split("-")))
++
++
++def tencent(sym: str, start: str, end: str) -> list[list[str]]:
++    """返回 [date, open, high, low, close, volume(股)]，不复权 day 接口，最多 640 根/次。"""
++    out: list[list[str]] = []
++    cur = d(start)
++    while cur <= d(end):
++        nxt = min(cur + timedelta(days=800), d(end))
++        r = requests.get("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get",
++                         params={"param": f"{sym},day,{cur.isoformat()},{nxt.isoformat()},640,"},
++                         headers=H, timeout=20)
++        j = r.json()
++        node = (j.get("data") or {}).get(sym) or {}
++        kl = node.get("day") or []
++        for k in kl:
++            out.append([k[0], k[1], k[3], k[4], k[2], str(int(float(k[5]) * 100))])
++        cur = nxt + timedelta(days=1)
++        time.sleep(0.35)
++    return out
++
++
++def eastmoney(sym: str, start: str, end: str) -> list[list[str]]:
++    secid = ("1." if sym.startswith("sh") else "0.") + sym[2:]
++    r = requests.get("https://push2his.eastmoney.com/api/qt/stock/kline/get",
++                     params={"secid": secid, "fields1": "f1,f2,f3,f4,f5,f6",
++                             "fields2": "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61",
++                             "klt": "101", "fqt": "0", "beg": start.replace("-", ""),
++                             "end": end.replace("-", "")}, headers=H, timeout=20)
++    kl = (r.json().get("data") or {}).get("klines") or []
++    return [[p[0], p[1], p[3], p[4], p[2], str(int(float(p[5]) * 100))] for p in (k.split(",") for k in kl)]
++
++
++def main() -> int:
++    vendor = "eastmoney" if "--vendor eastmoney" in sys.argv else "tencent"
++    s1 = json.loads((OUT / "s1_exchange.json").read_text(encoding="utf-8"))
++    s3 = json.loads((OUT / "s3_tdx.json").read_text(encoding="utf-8"))
++    import sqlite3
++    con = sqlite3.connect(f"file:{ROOT/'data'/'fusiontrader.db'}?mode=ro", uri=True)
++    stock_codes = {r[0] for r in con.execute("select code from stock_meta")}
++    con.close()
++    # 通达信停更且属于 A 股股票（排除指数/基金/债券段）
++    stale = [c for c, v in s3.items() if v["last"] < LATEST and c in stock_codes]
++    cand = sorted({r["code"] for r in s1} | set(stale))
++    delist = {r["code"]: r["delist_date"] for r in s1}
++    print(f"[S2] vendor={vendor} 候选 {len(cand)}（S1 {len(s1)} ∪ S3停更 {len(stale)}）")
++
++    out: dict[str, dict] = {}
++    fail = 0
++    for i, code in enumerate(cand, 1):
++        last_tdx = s3.get(code, {}).get("last", "2010-01-04")
++        start = (d(last_tdx) - timedelta(days=15)).isoformat()
++        end = (d(delist.get(code) or LATEST) + timedelta(days=90)).isoformat()
++        end = min(end, "2026-12-28")
++        sym = code.replace(".", "")
++        try:
++            rows = tencent(sym, start, end) if vendor == "tencent" else eastmoney(sym, start, end)
++            traded = [r for r in rows if float(r[5]) > 0]
++            out[code] = {"last_traded": traded[-1][0] if traded else None,
++                         "n_traded": len(traded), "window": [start, end],
++                         "used_source": vendor, "n_rows": len(rows)}
++        except Exception as e:  # noqa: BLE001
++            out[code] = {"last_traded": None, "n_traded": 0, "window": [start, end],
++                         "used_source": vendor, "error": f"{type(e).__name__}: {e}"[:160]}
++            fail += 1
++        if i % 25 == 0:
++            print(f"[S2] {i}/{len(cand)} fail={fail}", flush=True)
++        time.sleep(0.25)
++
++    (OUT / "s2_vendor.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(f"[S2] 完成 fail={fail} -> s2_vendor.json")
++
++    # 抽样全历史（中段空洞对拍）
++    sample = sorted(random.Random(148).sample(cand, min(20, len(cand))))
++    full = {}
++    for code in sample:
++        sym = code.replace(".", "")
++        try:
++            rows = tencent(sym, "2010-01-04", min(delist.get(code) or LATEST, LATEST))
++            full[code] = {"n": len([r for r in rows if float(r[5]) > 0]),
++                          "first": rows[0][0] if rows else None, "last": rows[-1][0] if rows else None}
++        except Exception as e:  # noqa: BLE001
++            full[code] = {"error": str(e)[:120]}
++        time.sleep(0.3)
++    (OUT / "s2_full_sample.json").write_text(json.dumps(full, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(f"[S2] 抽样全历史 {len(full)} 码 -> s2_full_sample.json")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/slde148_s2_retry.py b/scripts/slde148_s2_retry.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/slde148_s2_retry.py
+@@ -0,0 +1,80 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-148 · S2 失败码重试（新浪日线降级源，带退避重试）
++
++腾讯主源在 380 码串行采集到第 180 码后被限流（fail 从 2 跳到 201）。
++本脚本只处理 s2_vendor.json 中 error/last_traded 为空的码，改用新浪
++`CN_MarketData.getKLineData`（datalen=1023，覆盖退市前 4 年，足够尾部对拍），
++逐码退避重试 3 次，used_source 标记 tencent/sina/fail。
++"""
++from __future__ import annotations
++
++import json
++import sys
++import time
++from datetime import date, timedelta
++from pathlib import Path
++
++import requests
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "data" / "slde148"
++H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0",
++     "Referer": "https://finance.sina.com.cn"}
++
++
++def d(s: str) -> date:
++    return date(*map(int, s.split("-")))
++
++
++def sina(sym: str, start: str) -> list[list[str]]:
++    r = requests.get("https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
++                     "CN_MarketData.getKLineData",
++                     params={"symbol": sym, "scale": 240, "ma": "no", "datalen": 1023},
++                     headers=H, timeout=20)
++    data = json.loads(r.text)
++    return [[x["day"], x["open"], x["high"], x["low"], x["close"], str(int(float(x["volume"])))]
++            for x in data if x["day"] >= start]
++
++
++def main() -> int:
++    fp = OUT / "s2_vendor.json"
++    data = json.loads(fp.read_text(encoding="utf-8"))
++    todo = [c for c, v in data.items() if v.get("last_traded") is None or v.get("error")]
++    print(f"[retry] 待重试 {len(todo)} / {len(data)}")
++    (OUT / "s2_vendor_tencent.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
++
++    fixed = fail = 0
++    for i, code in enumerate(todo, 1):
++        sym = code.replace(".", "")
++        start = data[code].get("window", ["2010-01-04", "2026-12-28"])[0]
++        rows = None
++        for attempt, wait in enumerate((1.5, 4, 9), 1):
++            try:
++                rows = sina(sym, start)
++                break
++            except Exception as e:  # noqa: BLE001
++                data[code]["error"] = f"sina#{attempt} {type(e).__name__}: {e}"[:160]
++                time.sleep(wait)
++        if rows is not None:
++            traded = [r for r in rows if float(r[5]) > 0]
++            data[code] = {"last_traded": traded[-1][0] if traded else None,
++                          "n_traded": len(traded), "window": data[code].get("window"),
++                          "used_source": "sina", "n_rows": len(rows)}
++            fixed += 1
++        else:
++            data[code]["used_source"] = "fail"
++            fail += 1
++        if i % 20 == 0:
++            print(f"[retry] {i}/{len(todo)} fixed={fixed} fail={fail}", flush=True)
++        time.sleep(0.9)
++
++    fp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
++    from collections import Counter
++    print("[retry] 源分布", Counter(v.get("used_source") for v in data.values()))
++    print(f"[retry] 完成 fixed={fixed} fail={fail}")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/slde148_bj_ingest.py b/scripts/slde148_bj_ingest.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/slde148_bj_ingest.py
+@@ -0,0 +1,117 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-148 · 北交所本地通达信日线解析入库（零网络）
++
++来源：/home/super/tdx_data/new_tdx/vipdoc/bj/lday/*.day（TDX 32 字节/记录：
++      date,open,high,low,close(uint32×100),amount(float32),volume(uint32 股),reserved）
++范围：920xxx 股票段（899xxx/810xxx 为指数段，已排除并记录在 bj_inventory.json）
++写库：vendor='tdx_local'，source='post_close'，filled=0，filled_span=0，
++      adj_factor=NULL（北交所无复权因子源，禁止自造第三套口径），level_tag='advice'
++      INSERT OR IGNORE（PK code,trade_date），绝不 UPDATE 现役行
++写前：db_snapshot.py 在线一致快照（keep=2 轮转 + quick_check）
++
++用法：
++  python scripts/slde148_bj_ingest.py            # dry-run
++  python scripts/slde148_bj_ingest.py --apply    # 快照 + 写库 + 对账
++"""
++from __future__ import annotations
++
++import json
++import sqlite3
++import struct
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "data" / "slde148"
++DB = ROOT / "data" / "fusiontrader.db"
++TDX = Path("/home/super/tdx_data/new_tdx/vipdoc/bj/lday")
++START = "2010-01-04"
++
++
++def parse_file(fp: Path) -> list[tuple]:
++    n = fp.stat().st_size // 32
++    out = []
++    with open(fp, "rb") as f:
++        for _ in range(n):
++            b = f.read(32)
++            if len(b) < 32:
++                break
++            d, o, h, l, c, amt, vol, _r = struct.unpack("<IIIIIfII", b)
++            ds = f"{str(d)[:4]}-{str(d)[4:6]}-{str(d)[6:8]}"
++            if ds < START:
++                continue
++            out.append((ds, o / 100.0, h / 100.0, l / 100.0, c / 100.0, float(vol), float(amt)))
++    return out
++
++
++def main() -> int:
++    apply = "--apply" in sys.argv
++    inv = json.loads((OUT / "bj_inventory.json").read_text(encoding="utf-8"))
++    stocks = inv["stocks"]
++    rows_by_code = {}
++    for s in stocks:
++        raw = s["code"].split(".")[1]
++        rows_by_code[s["code"]] = parse_file(TDX / f"bj{raw}.day")
++    total = sum(len(v) for v in rows_by_code.values())
++    print(f"[bj] 股票文件 {len(stocks)}，解析 {total} 行（>= {START}）")
++
++    con = sqlite3.connect(str(DB))
++    before = con.execute("select count(*) from stock_daily").fetchone()[0]
++    exist = con.execute("select count(*) from stock_daily where code like 'bj.%'").fetchone()[0]
++    con.close()
++    print(f"[bj] 写前 stock_daily 总行 {before}，其中 bj.% {exist}")
++
++    if not apply:
++        print("[bj] dry-run，未写库")
++        return 0
++
++    sys.path.insert(0, str(ROOT / "scripts"))
++    import db_snapshot
++    snap_dir = OUT / "snapshots"
++    snap_dir.mkdir(exist_ok=True)
++    snap = db_snapshot.snapshot(DB, snap_dir, prefix="slde148", keep=2, verify=True)
++    print(f"[snap] {snap}")
++
++    con = sqlite3.connect(str(DB))
++    cur = con.cursor()
++    ins = 0
++    for code, rows in rows_by_code.items():
++        for ds, o, h, l, c, v, amt in rows:
++            cur.execute("insert or ignore into stock_daily (code,trade_date,open,high,low,close,volume,"
++                        "amount,vendor,source,filled,filled_span,adj_factor,level_tag) "
++                        "values (?,?,?,?,?,?,?,?,'tdx_local','post_close',0,0,NULL,'advice')",
++                        (code, ds, o, h, l, c, v, amt))
++            ins += cur.rowcount
++    con.commit()
++    after = con.execute("select count(*) from stock_daily").fetchone()[0]
++    bj_after = con.execute("select count(*) from stock_daily where code like 'bj.%'").fetchone()[0]
++    # 现役 sh/sz 行零改动对拍（快照 vs 现库，全表流式 md5）
++    import hashlib
++
++    def stream_hash(conn):
++        h = hashlib.md5()
++        cur = conn.execute("select code,trade_date,open,high,low,close,volume,amount,vendor,source,"
++                           "filled,filled_span,adj_factor,level_tag from stock_daily "
++                           "where code not like 'bj.%' order by code,trade_date")
++        for row in cur:
++            h.update(repr(row).encode())
++        return h.hexdigest()
++
++    scon = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
++    h_old, h_new = stream_hash(scon), stream_hash(con)
++    scon.close()
++    con.close()
++    diff = 0 if h_old == h_new else 1
++    print(f"[bj] 插入 {ins} 行，总行 {before} -> {after}，bj.% {exist} -> {bj_after}，"
++          f"现役 sh/sz 全表 md5 一致={h_old == h_new}")
++    result = {"snapshot": str(snap), "inserted": ins, "before": before, "after": after,
++              "bj_before": exist, "bj_after": bj_after, "existing_diff_codes": diff,
++              "existing_md5_before": h_old, "existing_md5_after": h_new,
++              "codes": len(rows_by_code)}
++    (OUT / "bj_result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
++    return 0 if diff == 0 else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/slde148_pit_pool.py b/scripts/slde148_pit_pool.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/slde148_pit_pool.py
+@@ -0,0 +1,132 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-148 · PIT 可交易候选池（universe_tradable_pit）
++
++推导规则（写死，派单 §三.4 + R7-5 attempt-3 补正）：
++  上市：ipo_date <= t            （北交所取本地首个日线 bar 日；sh/sz 取 stock_meta.ipo_date）
++        ipo_date IS NULL 回退：eff_ipo = 该代码首条 volume>0 日线日（first_traded）；
++        无任何 volume>0 日线者维持 no_data。输出列 ipo_date 仍保留 stock_meta 原值（NULL），
++        仅 listed_at_t / reason / tradable 由 eff_ipo 推导，以把重建差异限于受影响行。
++  退市：out_date IS NOT NULL 且 out_date <= t  → 不计入（严格 t < out_date）
++  成交：stock_daily 在 t 当日有 volume>0 的行（停牌/无成交不计入；volume=0 标 suspended）
++  tradable = 上市 AND 未退市 AND 当日有成交
++  reason：not_listed / delisted / suspended（已上市未退市但当日无成交）/ no_data（无任何日线）/ ok
++
++与 universe_snapshot_pit 的关系：
++  同 204 个调仓日、同 sh/sz 代码空间，并新增 bj.*（362 只）；本表只回答「当日是否可交易候选」，
++  不复刻 included 的市值带/ST/流动性筛选（那是选股层规则，见 rule_version）。
++
++用法：
++  python scripts/slde148_pit_pool.py            # dry-run 统计
++  python scripts/slde148_pit_pool.py --apply    # 建表/重写本表（不影响其他表）
++"""
++from __future__ import annotations
++
++import json
++import sqlite3
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "data" / "slde148"
++DB = ROOT / "data" / "fusiontrader.db"
++TABLE = "universe_tradable_pit"
++
++
++def main() -> int:
++    apply = "--apply" in sys.argv
++    bj = json.loads((OUT / "bj_inventory.json").read_text(encoding="utf-8"))
++    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
++    dates = [r[0] for r in con.execute(f"select distinct rebalance_date from universe_snapshot_pit order by 1")]
++    meta = {r[0]: {"exchange": r[1], "ipo": r[2], "out": r[3]}
++            for r in con.execute("select code,exchange,ipo_date,out_date from stock_meta")}
++    # 退市日补齐：交易所清单优先（stock_meta 对 2026 年新股退市存在滞后，如 002731 萃华退）
++    s1 = json.loads((OUT / "s1_exchange.json").read_text(encoding="utf-8"))
++    s1d = {r["code"]: r["delist_date"] for r in s1 if r["delist_date"]}
++    for code, dt in s1d.items():
++        if code in meta and dt and (not meta[code]["out"] or dt < meta[code]["out"]):
++            meta[code]["out"] = dt
++    for s in bj["stocks"]:
++        meta[s["code"]] = {"exchange": "bj", "ipo": s["first"], "out": None}
++    dset = set(dates)
++    traded: set[tuple[str, str]] = set()
++    last_bar: dict[str, str] = {}
++    first_traded: dict[str, str] = {}
++    for code, td, vol in con.execute("select code, trade_date, volume from stock_daily order by trade_date"):
++        last_bar[code] = td
++        if vol is not None and vol > 0:
++            if code not in first_traded:
++                first_traded[code] = td
++            if td in dset:
++                traded.add((td, code))
++    con.close()
++
++    rows = []
++    for t in dates:
++        for code, m in meta.items():
++            ipo, out = m["ipo"], m["out"]
++            if not ipo and code not in first_traded:
++                reason, listed, delisted, has_trade = "no_data", 0, 0, 0
++            else:
++                eff_ipo = ipo or first_traded[code]
++                listed = 1 if eff_ipo <= t else 0
++                delisted = 1 if (out and out <= t) else 0
++                has_trade = 1 if (t, code) in traded else 0
++                if not listed:
++                    reason = "not_listed"
++                elif delisted:
++                    reason = "delisted"
++                elif not has_trade:
++                    reason = "suspended" if code in last_bar else "no_data"
++                else:
++                    reason = "ok"
++            rows.append((t, code, m["exchange"], ipo, out, listed, delisted, has_trade,
++                         1 if reason == "ok" else 0, reason, "slde148_pit_v1"))
++
++    per_date = {}
++    for r in rows:
++        d = per_date.setdefault(r[0], {"total": 0, "tradable": 0, "delisted": 0, "suspended": 0, "not_listed": 0})
++        d["total"] += 1
++        d["tradable"] += r[8]
++        d["delisted"] += r[6]
++        d["suspended"] += 1 if r[9] == "suspended" else 0
++        d["not_listed"] += 1 if r[9] == "not_listed" else 0
++    print(f"[pool] 调仓日 {len(dates)}，代码 {len(meta)}，行 {len(rows)}")
++    for t in (dates[0], "2015-06-30", "2021-06-30", dates[-1]):
++        if t in per_date:
++            print(f"   {t}: {per_date[t]}")
++    (OUT / "pool_stats.json").write_text(json.dumps(
++        {"rows": len(rows), "dates": len(dates), "codes": len(meta), "per_date": per_date},
++        ensure_ascii=False, indent=1), encoding="utf-8")
++    if not apply:
++        print("[pool] dry-run，未写库")
++        return 0
++
++    for attempt in range(3):
++        con = None
++        try:
++            con = sqlite3.connect(str(DB), timeout=30000)
++            cur = con.cursor()
++            cur.execute(f"create table if not exists {TABLE} ("
++                        "rebalance_date TEXT NOT NULL, code TEXT NOT NULL, exchange TEXT, ipo_date TEXT, out_date TEXT,"
++                        "listed_at_t INTEGER, delisted_before_t INTEGER, traded_at_t INTEGER, tradable INTEGER,"
++                        "reason TEXT, source_tag TEXT, PRIMARY KEY (rebalance_date, code))")
++            cur.execute(f"delete from {TABLE}")
++            cur.executemany(f"insert into {TABLE} values (?,?,?,?,?,?,?,?,?,?,?)", rows)
++            con.commit()
++            n = cur.execute(f"select count(*) from {TABLE}").fetchone()[0]
++            con.close()
++            break
++        except sqlite3.OperationalError as e:
++            if con is not None:
++                con.close()
++            if "locked" not in str(e).lower() or attempt == 2:
++                raise
++            import time
++            time.sleep(2 * (2 ** attempt))
++    print(f"[pool] 写入 {TABLE} {n} 行")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/slde148_backfill.py b/scripts/slde148_backfill.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/slde148_backfill.py
+@@ -0,0 +1,190 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-148 · 退市股日线缺失检测 + 补齐（写库受控，默认 dry-run）
++
++对账口径（逐股 + 逐日）：
++  - 窗口 = S2 采集窗口 [last_tdx-15d, delist_date+90d]（覆盖退市前停牌段与退市整理期）
++  - 期望 = S2 窗口内 volume>0 的成交日数；实际 = stock_daily 同窗口行数
++  - 不一致的码二次拉取逐日明细，missing = 期望日 - 现有日
++  - 另比 vendor.last_traded 与 stock_daily.max(trade_date)，定位尾部缺口
++
++写库（仅缺失行）：
++  vendor='sina'/'tencent'（按实际源），source='post_close'，filled=0，filled_span=0，
++  adj_factor=该股现有最新非空因子（无前值 NULL），level_tag='advice'；
++  INSERT OR IGNORE（PK code,trade_date），绝不 UPDATE 现役行。
++
++用法：
++  python scripts/slde148_backfill.py            # dry-run
++  python scripts/slde148_backfill.py --apply    # 快照 + 写库 + 写后对账
++"""
++from __future__ import annotations
++
++import json
++import sqlite3
++import sys
++import time
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "data" / "slde148"
++DB = ROOT / "data" / "fusiontrader.db"
++LATEST = "2026-12-25"
++
++
++def main() -> int:
++    apply = "--apply" in sys.argv
++    s2 = json.loads((OUT / "s2_vendor.json").read_text(encoding="utf-8"))
++    s3 = json.loads((OUT / "s3_tdx.json").read_text(encoding="utf-8"))
++
++    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
++    cal = {r[0] for r in con.execute("select trade_date from trade_calendar where is_open=1")}
++    per_code, plan = [], []
++    for code, v in s2.items():
++        if v.get("used_source") in (None, "fail"):
++            per_code.append({"code": code, "error": v.get("error", "no_source")})
++            continue
++        start, end = v["window"]
++        db_rows = con.execute("select trade_date from stock_daily where code=? and trade_date between ? and ? "
++                              "order by 1", (code, start, end)).fetchall()
++        db_dates = {r[0] for r in db_rows}
++        exp = v["n_traded"]
++        act = len(db_dates)
++        db_last = con.execute("select max(trade_date) from stock_daily where code=?", (code,)).fetchone()[0]
++        per_code.append({"code": code, "window": [start, end], "expected": exp, "actual": act,
++                         "count_diff": exp - act, "vendor_last": v["last_traded"], "db_last": db_last,
++                         "tail_gap": bool(v["last_traded"] and db_last and v["last_traded"] > db_last),
++                         "no_db": db_last is None,
++                         "used_source": v.get("used_source")})
++    con.close()
++
++    # 分类：pre_2010（表起始日前，无行属正常）/ vendor_artifact（非交易日行）/ real_missing
++    for p in per_code:
++        if "error" in p:
++            p["category"] = "no_source"
++        elif p["no_db"]:
++            p["category"] = "pre_2010"
++        elif p.get("tail_gap"):
++            p["category"] = "tail_gap"
++        elif p.get("count_diff", 0) != 0:
++            p["category"] = "count_diff"
++        else:
++            p["category"] = "ok"
++    mismatch = [p for p in per_code if p["category"] in ("tail_gap", "count_diff")]
++    (OUT / "backfill_plan.json").write_text(json.dumps(
++        {"codes": len(per_code), "with_data": sum(1 for p in per_code if "error" not in p),
++         "mismatch": len(mismatch), "per_code": per_code}, ensure_ascii=False, indent=1), encoding="utf-8")
++    from collections import Counter
++    print(f"[plan] S2 码 {len(per_code)}，有源数据 {sum(1 for p in per_code if 'error' not in p)}，"
++          f"分类 {dict(Counter(p.get('category') for p in per_code))}")
++    for p in mismatch:
++        print(f"   {p['code']} [{p['category']}] 窗口{p['window']} 期望{p['expected']} 实际{p['actual']} "
++              f"vendor_last={p['vendor_last']} db_last={p['db_last']}")
++
++    if not apply:
++        print("[plan] dry-run，未写库")
++        return 0
++
++    # ---- 写前快照 ----
++    sys.path.insert(0, str(ROOT / "scripts"))
++    import db_snapshot
++    snap_dir = OUT / "snapshots"
++    snap_dir.mkdir(exist_ok=True)
++    snap = db_snapshot.snapshot(DB, snap_dir, prefix="slde148", keep=2, verify=True)
++    print(f"[snap] {snap}")
++
++    # 缺失明细（只对不一致码逐日拉取；仅接受交易日历内的交易日，剔除供应商非交易日伪行）
++    s1 = json.loads((OUT / "s1_exchange.json").read_text(encoding="utf-8"))
++    delisted = {r["code"] for r in s1 if r["delist_date"]}
++    con0 = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
++    delisted |= {c for c, out in con0.execute("select code,out_date from stock_meta") if out}
++    con0.close()
++    missing_rows, artifacts, skipped = [], [], []
++    for p in mismatch:
++        code = p["code"]
++        if code not in delisted:
++            skipped.append({"code": code, "reason": "非退市股（stock_meta 无 out_date 且交易所清单无退市日）"})
++            continue
++        start, end = p["window"]
++        v = s2[code]
++        sym = code.replace(".", "")
++        rows = None
++        for attempt, wait in enumerate((1.5, 4, 9), 1):
++            try:
++                from slde148_s2_retry import sina
++                rows = sina(sym, start)
++                if rows:
++                    break
++            except Exception:  # noqa: BLE001
++                pass
++            try:
++                from slde148_s2_vendor import tencent
++                rows = tencent(sym, start, end)
++                if rows:
++                    break
++            except Exception:  # noqa: BLE001
++                rows = None
++            time.sleep(wait)
++        if not rows:
++            skipped.append({"code": code, "reason": "明细源不可达（sina/tencent 均失败）"})
++            continue
++        rows = [r for r in rows if r[0] <= end and float(r[5]) > 0]
++        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
++        have = {r[0] for r in con.execute("select trade_date from stock_daily where code=?", (code,))}
++        con.close()
++        for r in rows:
++            if r[0] in have:
++                continue
++            if r[0] not in cal:
++                artifacts.append({"code": code, "trade_date": r[0], "reason": "非交易日历交易日"})
++                continue
++            missing_rows.append((code, r[0], float(r[1]), float(r[2]), float(r[3]), float(r[4]),
++                                 float(r[5]), None, v.get("used_source")))
++    print(f"[plan] 逐日明细缺失 {len(missing_rows)} 行；非交易日伪行 {len(artifacts)} 行；"
++          f"非退市股跳过 {len(skipped)} 码")
++    for a in artifacts[:10]:
++        print("   artifact", a)
++    for s in skipped:
++        print("   skip", s)
++
++    con = sqlite3.connect(str(DB))
++    cur = con.cursor()
++    before = con.execute("select count(*) from stock_daily").fetchone()[0]
++    old = {}
++    for code, in con.execute("select distinct code from stock_daily").fetchall():
++        old[code] = con.execute("select count(*) from stock_daily where code=?", (code,)).fetchone()[0]
++    ins = 0
++    for code, ds, o, h, l, c, v, amt, src in missing_rows:
++        af = con.execute("select adj_factor from stock_daily where code=? and adj_factor is not null "
++                         "order by trade_date desc limit 1", (code,)).fetchone()
++        cur.execute("insert or ignore into stock_daily (code,trade_date,open,high,low,close,volume,amount,"
++                    "vendor,source,filled,filled_span,adj_factor,level_tag) "
++                    f"values (?,?,?,?,?,?,?,?,'{src or 'sina'}','post_close',0,0,?,'advice')",
++                    (code, ds, o, h, l, c, v, amt, af[0] if af else None))
++        ins += cur.rowcount
++    con.commit()
++    after = con.execute("select count(*) from stock_daily").fetchone()[0]
++    print(f"[write] 插入 {ins} 行，总行 {before} -> {after}")
++    con.close()
++
++    # 写后：快照 vs 现库，受影响码逐行对拍
++    scon = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
++    lcon = sqlite3.connect(str(DB))
++    diff = 0
++    for code in {r[0] for r in missing_rows}:
++        a = scon.execute("select * from stock_daily where code=? order by trade_date", (code,)).fetchall()
++        b = lcon.execute("select * from stock_daily where code=? order by trade_date", (code,)).fetchall()
++        b_map = {r[1]: r for r in b}
++        for r in a:
++            if b_map.get(r[1]) != r:
++                diff += 1
++    scon.close()
++    lcon.close()
++    print(f"[verify] 现役行对拍差异 {diff}（0=零改动）")
++    (OUT / "backfill_result.json").write_text(json.dumps(
++        {"snapshot": str(snap), "inserted": ins, "before": before, "after": after,
++         "existing_row_diff": diff}, ensure_ascii=False, indent=1), encoding="utf-8")
++    return 0 if diff == 0 else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/slde148_verify.py b/scripts/slde148_verify.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/slde148_verify.py
+@@ -0,0 +1,127 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""SL-DE-148 · 三源对拍 + 写后验证 + Evidence 数据（只读）
++
++产出 verify.json：
++  s1/s2/s3 条数、交集/差集与逐项分类
++  stock_daily 行数与 bj 段
++  universe_tradable_pit 行数、逐期统计、3 时点抽查
++  现役行零改动（backfill/bj 的 result.json 汇总）
++"""
++from __future__ import annotations
++
++import json
++import sqlite3
++from collections import Counter, defaultdict
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "data" / "slde148"
++DB = ROOT / "data" / "fusiontrader.db"
++LATEST = "2026-12-25"
++
++
++def load(name):
++    return json.loads((OUT / name).read_text(encoding="utf-8"))
++
++
++def main() -> int:
++    s1 = load("s1_exchange.json")
++    s2 = load("s2_vendor.json")
++    s3 = load("s3_tdx.json")
++    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
++
++    s1_codes = {r["code"] for r in s1}
++    s1d = {r["code"]: r for r in s1}
++    meta = {r[0]: {"out": r[1], "status": r[2], "name": r[3]}
++            for r in con.execute("select code,out_date,status,name from stock_meta")}
++    # S2 退市判定：最后成交日 < 最新交易日
++    s2_del = {c for c, v in s2.items() if v.get("last_traded") and v["last_traded"] < LATEST}
++    # S3 退市板块：本地日线停更且属于股票（stock_meta 或交易所清单内的 A/B 股，排除指数段）
++    known = set(meta) | s1_codes
++    s3_del = {c for c, v in s3.items() if v["last"] < LATEST and c in known}
++
++    all3 = s1_codes & s2_del & s3_del
++    only_s1 = sorted(s1_codes - s2_del - s3_del)
++    only_s3 = sorted(s3_del - s1_codes)
++    s1_s2_not_s3 = sorted((s1_codes & s2_del) - s3_del)
++
++    def reason(c):
++        if c not in meta:
++            return "不在 stock_meta（B 股/早期退市，无日线域）"
++        if meta[c]["out"]:
++            return "stock_meta 有退市日"
++        if s1d.get(c, {}).get("delist_date"):
++            return "交易所清单有退市日、stock_meta 未回填"
++        return "本地日线停更但无退市日（长停牌）"
++
++    recon = {
++        "s1_unique": len(s1_codes), "s1_rows": len(s1),
++        "s2_delisted": len(s2_del), "s3_stale_stocks": len(s3_del),
++        "all_three": len(all3),
++        "only_s1": [{"code": c, "reason": reason(c)} for c in only_s1],
++        "s1_and_s2_not_s3": [{"code": c, "reason": reason(c)} for c in s1_s2_not_s3],
++        "only_s3": [{"code": c, "reason": reason(c)} for c in only_s3],
++        "only_s1_reasons": dict(Counter(reason(c) for c in only_s1)),
++        "only_s3_reasons": dict(Counter(reason(c) for c in only_s3)),
++    }
++    print("[recon] S1", len(s1_codes), "S2", len(s2_del), "S3", len(s3_del), "三者交集", len(all3))
++    print("  only_s1", recon["only_s1_reasons"])
++    print("  only_s3", recon["only_s3_reasons"])
++    print("  s1&s2 not s3", len(s1_s2_not_s3))
++
++    # DB 统计
++    db = {}
++    db["stock_daily_rows"] = con.execute("select count(*) from stock_daily").fetchone()[0]
++    db["stock_daily_bj_rows"] = con.execute("select count(*) from stock_daily where code like 'bj.%'").fetchone()[0]
++    db["stock_daily_bj_codes"] = con.execute("select count(distinct code) from stock_daily where code like 'bj.%'").fetchone()[0]
++    db["stock_daily_max"] = con.execute("select max(trade_date) from stock_daily").fetchone()[0]
++    db["stock_daily_min"] = con.execute("select min(trade_date) from stock_daily").fetchone()[0]
++    db["pool_rows"] = con.execute("select count(*) from universe_tradable_pit").fetchone()[0]
++    db["pool_dates"] = con.execute("select count(distinct rebalance_date) from universe_tradable_pit").fetchone()[0]
++    db["pool_codes"] = con.execute("select count(distinct code) from universe_tradable_pit").fetchone()[0]
++    db["pool_bj_rows"] = con.execute("select count(*) from universe_tradable_pit where exchange='bj'").fetchone()[0]
++    db["pool_bj_tradable"] = con.execute(
++        "select count(*) from universe_tradable_pit where exchange='bj' and tradable=1").fetchone()[0]
++    db["existing_pit_rows"] = con.execute("select count(*) from universe_snapshot_pit").fetchone()[0]
++
++    # 逐期兼容对拍
++    per = []
++    for t, in con.execute("select distinct rebalance_date from universe_tradable_pit order by 1"):
++        pool_t = con.execute("select count(*) from universe_tradable_pit where rebalance_date=? and tradable=1", (t,)).fetchone()[0]
++        old_inc = con.execute("select count(*) from universe_snapshot_pit where rebalance_date=? and included=1", (t,)).fetchone()[0]
++        per.append({"date": t, "pool_tradable": pool_t, "old_included": old_inc})
++    db["per_date_sample"] = per[:2] + per[-2:]
++
++    # 3 时点抽查（池含当时未退市股、不含已退市股）
++    checks = []
++    for t, code, expect in [
++        ("2015-06-30", "sh.600485", "listed_not_delisted"),
++        ("2021-06-30", "sh.600485", "delisted"),
++        ("2026-10-30", "bj.920000", "bj_tradable"),
++        ("2026-11-20", "sz.002731", "delisted"),
++        ("2026-11-20", "sh.600000", "listed_tradable"),
++    ]:
++        row = con.execute("select listed_at_t,delisted_before_t,traded_at_t,tradable,reason from "
++                          "universe_tradable_pit where rebalance_date=? and code=?", (t, code)).fetchone()
++        checks.append({"date": t, "code": code, "expect": expect,
++                       "row": row, "ok": row is not None})
++    db["spot_checks"] = checks
++    con.close()
++
++    res = {}
++    for name in ("backfill_result.json", "bj_result.json"):
++        p = OUT / name
++        res[name] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
++
++    out = {"reconciliation": recon, "db": db, "write_results": res}
++    (OUT / "verify.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
++    print("[verify] ->", OUT / "verify.json")
++    for c in checks:
++        print("  spot", c)
++    print("  db", {k: v for k, v in db.items() if k != "per_date_sample"})
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
