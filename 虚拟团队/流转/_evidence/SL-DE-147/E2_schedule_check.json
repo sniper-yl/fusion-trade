@@ -1,0 +1,140 @@
+{
+  "config": "/home/super/workbuddy/fusion-trade/config/weekly_snapshot.yaml",
+  "cron": "0 9 * * 1",
+  "croniter_available": true,
+  "cron_parsed": {
+    "minute": [
+      0
+    ],
+    "hour": [
+      9
+    ],
+    "day": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "month": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dow": [
+      1
+    ]
+  },
+  "run_date": "2026-12-28",
+  "next_fire": "2027-01-04T09:00:00",
+  "anchor_policy": "last_trading_day",
+  "croniter_next_fire": "2027-01-04T09:00:00",
+  "croniter_agrees": true,
+  "next_fire_date": "2027-01-04",
+  "anchor": "2026-12-31",
+  "anchor_basis": "下次触发日的上一交易日",
+  "run_date_anchor": "2026-12-25",
+  "dry_run": {
+    "exit": 0,
+    "stderr_tail": "",
+    "report": {
+      "snapshot_date": "2026-12-31",
+      "mode": "dry-run",
+      "src_dates": {
+        "concept": "2026-12-06",
+        "stock_to_hy": "2026-12-06"
+      },
+      "concept_rows": 46631,
+      "industry_rows": 5586,
+      "industry_l1": 5585,
+      "industry_l2": 5585,
+      "sw_forwardfill": 5228,
+      "prev": {
+        "concept_membership": "2026-12-28",
+        "stock_industry": "2026-12-28"
+      },
+      "baseline": {
+        "concept_membership": "2026-12-28",
+        "stock_industry": "2026-12-28"
+      },
+      "idempotent_skip": {
+        "concept_membership": false,
+        "stock_industry": false
+      },
+      "requests": 0,
+      "orphan_rows_at_anchor": 0,
+      "repair": false,
+      "before_md5": {
+        "concept_membership": {
+          "2026-11-11": [
+            "aa734644205109ddc85085b343bf6b77",
+            78813
+          ],
+          "2026-12-02": [
+            "79b3c3a6dca4e7d6971ca3f2eab3eb41",
+            46631
+          ],
+          "2026-12-28": [
+            "083b85f475acf87f360ad33189e308f0",
+            93262
+          ]
+        },
+        "stock_industry": {
+          "2026-11-11": [
+            "473acdfbc0f636a3b7811d6a8b424c10",
+            437
+          ],
+          "2026-12-06": [
+            "ac27b4501f231824904506fe9ebb5c03",
+            5230
+          ],
+          "2026-12-28": [
+            "674ee12108c3ff491c49808815f68336",
+            5588
+          ]
+        }
+      },
+      "writes_sql": [
+        "INSERT OR IGNORE INTO concept_membership",
+        "INSERT OR IGNORE INTO stock_industry",
+        "UPDATE stock_industry SET tdx_l1=?, tdx_l2=?, tdx_l3=?, sw_l1=?, sw_l2=?, sw_l3=?, source_tag=? WHERE code=? AND snapshot_date=? AND source_tag NOT LIKE 'tdx_local_PIT1_%' AND tdx_l1 IS NULL AND tdx_l2 IS NULL AND tdx_l3 IS NULL"
+      ],
+      "note": "dry-run：未写库"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "readonly_uri": true,
+  "requests": 0,
+  "ddl": {
+    "concept_membership": "CREATE TABLE concept_membership (\n        code TEXT NOT NULL, block_code TEXT NOT NULL, vendor TEXT, source_tag TEXT,\n        snapshot_date TEXT, PRIMARY KEY (code, block_code, source_tag))",
+    "stock_industry": "CREATE TABLE \"stock_industry\" (\n        code TEXT NOT NULL, tdx_industry_code TEXT, sw_industry_code TEXT,\n        tdx_l1 TEXT, tdx_l2 TEXT, tdx_l3 TEXT, sw_l1 TEXT, sw_l2 TEXT, sw_l3 TEXT,\n        source_tag TEXT DEFAULT 'tdx_local', snapshot_date TEXT,\n        PRIMARY KEY (code, snapshot_date))"
+  },
+  "concept_by_snapshot": [
+    {
+      "snapshot_date": "2026-11-11",
+      "rows": 78813,
+      "distinct_members": 78813,
+      "tags": "em"
+    },
+    {
+      "snapshot_date": "2026-12-02",
+      "rows": 46631,
+      "distinct_members": 46631,
+      "tags": "tdx_local"
+    },
+    {
+      "snapshot_date": "2026-12-28",
+      "rows": 93262,
+      "distinct_members": 46631,
+      "tags": "tdx_local_asof2026-10-08,tdx_local_PIT1_c20261206"
+    }
+  ],
+  "industry_by_snapshot": [
+    {
+      "snapshot_date": "2026-11-11",
+      "rows": 437,
+      "distinct_codes": 437,
+      "sw_l1_not_null": 357
+    },
+    {
+      "snapshot_date": "2026-12-06",
+      "rows": 5230,
+      "distinct_codes": 5230,
+      "sw_l1_not_null": 5228
+    },
+    {
+      "snapshot_date": "2026-12-28",
+      "rows": 5588,
+      "distinct_codes": 5588,
+      "sw_l1_not_null": 5230
+    }
+  ]
+}

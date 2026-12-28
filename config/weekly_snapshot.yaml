@@ -1,0 +1,30 @@
+# SL-DE-147 · 每周概念/行业 PIT 快照自建（G4 · DATA-4）
+# 只读配置样例：本文件不注册任何计划任务、不修改宿主全局配置。
+# 上线须守门人拍板后由 PM 在宿主 crontab 注册（见交付件「部署」节）。
+# 校验：.venv/bin/python scripts/slde147_schedule_check.py --config config/weekly_snapshot.yaml --json-out <out>
+weekly_snapshot:
+  cron: "0 9 * * 1"                 # 每周一 09:00（标准 5 字段；周 1=周一）
+  timezone: "Asia/Shanghai"
+  anchor_policy: "last_trading_day" # 锚点=上一交易日收盘数据（周一跑→上周五）
+  anchor_lookup: "SELECT MAX(trade_date) FROM trade_calendar WHERE is_open=1 AND trade_date < 运行日"
+  # 占位符：{anchor}=上一交易日；{snapshot_db}=scripts/db_snapshot.py 产物路径；{json_out}=dry-run 输出
+  command: ".venv/bin/python scripts/slde147_weekly_snapshot.py --write --snapshot-date {anchor} --snapshot-db {snapshot_db}"
+  dry_run_command: ".venv/bin/python scripts/slde147_weekly_snapshot.py --dry-run --snapshot-date {anchor} --json-out {json_out}"
+  source_files:
+    concept: "data/tdx_parsed/B4_blocks/tdx_blocks_concept.parquet"
+    stock_to_hy: "data/tdx_parsed/B4_blocks/tdx_blocks_stock_to_hy.parquet"
+  source_refresh:
+    owner: "数据工程（Windows 收盘下载 → 手动同步 → dsde155 入库 → B4 产物刷新）"
+    freshness_gate: "脚本硬拒：源件 mtime 晚于锚点 → exit 3（前视防护）"
+    parquet_refreshed_by: "dsde155_main.py（B4 产物由主链路生成）"
+  request_budget:
+    http_requests: 0
+    rationale: "全部读本地 parquet 与 sqlite，无网络调用（本机无 tdx 下载端）"
+  retry:
+    max: 2
+    backoff: "60s, 300s"
+  log_dir: "data/slde147"
+  idempotency: "同锚点重跑 INSERT OR IGNORE 只补缺失行"
+  deploy:
+    auto_register: false
+    blocker: "本机无 cron 注册权限、宿主全局配置不可改；须守门人确认后由 PM 在宿主 crontab 注册"

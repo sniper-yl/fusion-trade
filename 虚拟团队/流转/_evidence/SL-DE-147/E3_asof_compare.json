@@ -1,0 +1,44 @@
+{
+  "target": "2026-12-28",
+  "db": "/home/super/workbuddy/fusion-trade/data/fusiontrader.db",
+  "readonly_uri": true,
+  "requests": 0,
+  "concept": {
+    "available": true,
+    "total_rows": 93262,
+    "distinct_members": 46631,
+    "tags": [
+      "tdx_local_PIT1_c20261206",
+      "tdx_local_asof2026-10-08"
+    ],
+    "multi_tag_members": 46631,
+    "vendor_distribution": {
+      "None": 93262
+    },
+    "vendor_conflicts": 0
+  },
+  "industry": {
+    "available": true,
+    "rows": 5588,
+    "distinct_codes": 5588,
+    "sw_l1_not_null": 5230,
+    "tdx_industry_codes": 111
+  },
+  "join": {
+    "rows_dedup": 5445,
+    "rows_raw": 93262
+  },
+  "diff_concept_vs_base": {
+    "base": "2026-12-02",
+    "only_in_target": 0,
+    "only_in_base": 0
+  },
+  "industry_sw_lost_vs_base": 0,
+  "industry_new_stocks_vs_base": 358,
+  "industry_new_industry_codes_vs_base": 0,
+  "expect": {
+    "concept_members": 46631,
+    "industry_rows": 5588
+  },
+  "matches_expect": true
+}

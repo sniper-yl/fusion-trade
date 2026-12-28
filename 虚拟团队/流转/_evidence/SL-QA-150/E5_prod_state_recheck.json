@@ -1,0 +1,63 @@
+{
+ "_note": "SL-QA-150 复核方独立只读核对生产库（不复用交付方 E5）；URI mode=ro&immutable=1，0 网络，0 写入",
+ "readonly_uri": true,
+ "requests": 0,
+ "db_mtime": 1798467953.4047103,
+ "concept_membership": {
+  "2026-11-11": {
+   "rows": 78813,
+   "distinct_members": 78813,
+   "tags": "em",
+   "row_md5": "aa734644205109ddc85085b343bf6b77",
+   "md5_rows": 78813
+  },
+  "2026-12-02": {
+   "rows": 46631,
+   "distinct_members": 46631,
+   "tags": "tdx_local",
+   "row_md5": "79b3c3a6dca4e7d6971ca3f2eab3eb41",
+   "md5_rows": 46631
+  },
+  "2026-12-28": {
+   "rows": 93262,
+   "distinct_members": 46631,
+   "tags": "tdx_local_asof2026-10-08,tdx_local_PIT1_c20261206",
+   "row_md5": "083b85f475acf87f360ad33189e308f0",
+   "md5_rows": 93262
+  }
+ },
+ "stock_industry": {
+  "2026-11-11": {
+   "rows": 437,
+   "distinct_codes": 437,
+   "sw_l1_not_null": 357,
+   "tdx_l1_not_null": 358,
+   "tags": "tdx_local",
+   "row_md5": "473acdfbc0f636a3b7811d6a8b424c10",
+   "md5_rows": 437
+  },
+  "2026-12-06": {
+   "rows": 5230,
+   "distinct_codes": 5230,
+   "sw_l1_not_null": 5228,
+   "tdx_l1_not_null": 5229,
+   "tags": "tdx_local",
+   "row_md5": "ac27b4501f231824904506fe9ebb5c03",
+   "md5_rows": 5230
+  },
+  "2026-12-28": {
+   "rows": 5588,
+   "distinct_codes": 5588,
+   "sw_l1_not_null": 5230,
+   "tdx_l1_not_null": 5585,
+   "tags": "tdx_local_PIT1_i20261206|tdx_local_swff1_a20261206,tdx_local_PIT1_i20261206,baostock",
+   "row_md5": "674ee12108c3ff491c49808815f68336",
+   "md5_rows": 5588
+  }
+ },
+ "codes_multi_snapshot": {
+  "stock_industry": 5581,
+  "concept_membership": 5445
+ },
+ "dup_pairs_same_snapshot_2026-12-28": 46631
+}

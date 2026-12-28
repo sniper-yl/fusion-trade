@@ -1,0 +1,12 @@
+# E4 · patch 可还原验证
+
+命令：
+  D=$(mktemp -d); git archive HEAD | tar -x -C "$D"; cd "$D"
+  git apply --check 虚拟团队/流转/_evidence/SL-DE-147/patch-SL-DE-147-weekly_snapshot.patch
+  git apply       虚拟团队/流转/_evidence/SL-DE-147/patch-SL-DE-147-weekly_snapshot.patch
+
+结果：APPLY_CHECK_OK / APPLY_OK
+
+md5(apply 后) = f233d4033def0c31538278530757e4ef
+md5(工作区)  = f233d4033def0c31538278530757e4ef
+一致：是
