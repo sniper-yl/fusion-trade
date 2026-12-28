@@ -1,0 +1,64 @@
+{
+ "generated_at": "2026-12-29T00:51:44+08:00",
+ "rehearsal_snapshot": "/tmp/sld145_rollback_v7kpt7vc/rehearsal.db",
+ "new_table_rows_before": 2561462,
+ "new_table_indexes_before": 6,
+ "actions": {
+  "alias_batch_note": "SL-DE-145%",
+  "alias_rows_before": 27749,
+  "alias_rows_deleted": 27749,
+  "alias_rows_after": 0,
+  "table_dropped": true
+ },
+ "new_table_absent_after": true,
+ "live_scope": "production（只读 URI；回滚只作用于 /tmp 快照）",
+ "live_tables_unchanged": true,
+ "live_before": {
+  "stock_lhb_seat": {
+   "table": "stock_lhb_seat",
+   "cols": 17,
+   "rows": 9418,
+   "shape": 1705015,
+   "sample_md5": "f7e9cd0df387ecdfda3431e40e3e2532"
+  },
+  "stock_lhb_seat_alias": {
+   "table": "stock_lhb_seat_alias",
+   "cols": 10,
+   "rows": 27749,
+   "shape": 4113625,
+   "sample_md5": "282309998704c6c553c995df0db14854"
+  },
+  "stock_lhb_detail": {
+   "table": "stock_lhb_detail",
+   "cols": 20,
+   "rows": 259432,
+   "shape": 63625551,
+   "sample_md5": "b2961bb12abbbaa4ac3d187e4bab817c"
+  }
+ },
+ "live_after": {
+  "stock_lhb_seat": {
+   "table": "stock_lhb_seat",
+   "cols": 17,
+   "rows": 9418,
+   "shape": 1705015,
+   "sample_md5": "f7e9cd0df387ecdfda3431e40e3e2532"
+  },
+  "stock_lhb_seat_alias": {
+   "table": "stock_lhb_seat_alias",
+   "cols": 10,
+   "rows": 27749,
+   "shape": 4113625,
+   "sample_md5": "282309998704c6c553c995df0db14854"
+  },
+  "stock_lhb_detail": {
+   "table": "stock_lhb_detail",
+   "cols": 20,
+   "rows": 259432,
+   "shape": 63625551,
+   "sample_md5": "b2961bb12abbbaa4ac3d187e4bab817c"
+  }
+ },
+ "quick_check": "ok",
+ "status": "通过"
+}

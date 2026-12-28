@@ -1,0 +1,33 @@
+{
+ "year": 2024,
+ "rows_before": 186537,
+ "rows_after": 186537,
+ "canonical_md5_before": "1bba9231f197c7228d786be8c69b2548",
+ "canonical_md5_after": "1bba9231f197c7228d786be8c69b2548",
+ "columns_rendered": [
+  "code",
+  "trade_date",
+  "reason",
+  "direction",
+  "rank",
+  "seat_name",
+  "operate_dept_code",
+  "seat_uid",
+  "seat_type",
+  "buy_amt",
+  "sell_amt",
+  "net_amt",
+  "buy_ratio",
+  "sell_ratio",
+  "as_of",
+  "vendor",
+  "source",
+  "source_tag",
+  "level_tag"
+ ],
+ "row_count_unchanged": true,
+ "fingerprint_unchanged": true,
+ "amount_sample_size": 200,
+ "amount_sample_unchanged": true,
+ "status": "通过"
+}

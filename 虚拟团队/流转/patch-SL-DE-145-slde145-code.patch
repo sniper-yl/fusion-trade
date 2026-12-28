@@ -1,0 +1,904 @@
+diff --git a/scripts/slde145/sld145_common.py b/scripts/slde145/sld145_common.py
+new file mode 100644
+index 0000000..fcd1cfc
+--- /dev/null
++++ b/scripts/slde145/sld145_common.py
+@@ -0,0 +1,59 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""龙虎榜席位历史回补 · 公共口径与库连接（批次 C-1 单）。
++
++裁定唯一源：架构裁定件（§三 DDL / §四 规格）已在派单 §二、§三 逐条落成 CAVEAT；
++派单 §二 CAVEAT 落实清单为最高优先口径。本模块只承载「口径常量 + 只读/写连接 + DDL 读取」，
++不含取数逻辑（取数在 sld145_fetch.py）。
++
++纪律：
++  - 只写新表 seat_history（回补写入）与 alias 本批新增行；现役三表零写。
++  - 只读连接一律 `file:...?mode=ro&query_only=1`；写连接显式 BEGIN IMMEDIATE 单日事务（不与每日更新争锁）。
++  - 分钟线库不在本单范围，任何代码都不得触碰。
++"""
++from __future__ import annotations
++
++import sqlite3
++from pathlib import Path
++
++REPO_ROOT = Path("/home/super/workbuddy/fusion-trade")
++MAIN_DB = REPO_ROOT / "data" / "fusiontrader.db"
++WORK_DIR = REPO_ROOT / "data" / "sld145"          # 批次证据目录（JSONL / 报表 / 缺口清单）
++SEAT_HISTORY = "stock_lhb_seat_history"
++SEAT_TABLE = "stock_lhb_seat"
++ALIAS_TABLE = "stock_lhb_seat_alias"
++DETAIL_TABLE = "stock_lhb_detail"
++
++START_DATE = "2005-01-19"
++
++PSEUDO_CODES = {"10000128629", "99999"}  # 已知伪码集；新发现须登记缺口/异常清单后才可加入（禁静默丢行）
++INST_AGG_CODE = "0"                      # 机构专用聚合码 → S0 / institution / 行保留（CAVEAT-6）
++NORTHBOUND_NAMES = {"沪股通专用", "深股通专用", "沪股通", "深股通",
++                    "沪股通投资者", "深股通投资者"}
++
++
++def ro_conn(db: Path = MAIN_DB) -> sqlite3.Connection:
++    """只读连接（不做写锁，不产生 -wal/-shm）。"""
++    return sqlite3.connect(f"file:{db}?mode=ro&query_only=1", uri=True, timeout=30)
++
++
++def rw_conn(db: Path = MAIN_DB) -> sqlite3.Connection:
++    """写连接：WAL + busy_timeout，事务由调用方显式 BEGIN IMMEDIATE / COMMIT。"""
++    con = sqlite3.connect(str(db), timeout=120)
++    con.execute("PRAGMA busy_timeout=120000")
++    return con
++
++
++def table_columns(con: sqlite3.Connection, table: str) -> list[str]:
++    return [r[1] for r in con.execute(f"PRAGMA table_info({table})")]
++
++
++def readonly_fingerprint(con: sqlite3.Connection, table: str) -> dict:
++    """现役表零写对拍指纹：列数 + 行数 + 全列文本拼接聚合（只读聚合，不落盘、不改表）。"""
++    cols = table_columns(con, table)
++    expr = " || '|' || ".join(f"coalesce(cast({c} as text),'')" for c in cols)
++    row = con.execute(f"SELECT count(*), coalesce(sum(length({expr})), 0), "
++                      f"coalesce(max({expr}), '') FROM {table}").fetchone()
++    import hashlib
++    return {"table": table, "cols": len(cols), "rows": row[0],
++            "shape": row[1], "sample_md5": hashlib.md5(row[2].encode()).hexdigest()}
+\ No newline at end of file
+diff --git a/scripts/slde145/sld145_fetch.py b/scripts/slde145/sld145_fetch.py
+new file mode 100644
+index 0000000..d08398a
+--- /dev/null
++++ b/scripts/slde145/sld145_fetch.py
+@@ -0,0 +1,239 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""龙虎榜席位历史回补 · 取数 + 解析 + rank 定序（批次 C-1 单）。
++
++派单 §四 规格逐条：
++  1. 按日整市场取买/卖两榜全页；并发 ≤3、每 worker 逐请求间隔 ≥0.25s；遇限流（success=false 且
++     message 含 limit）立即转为串行并登记 throttled。
++  2. 静默空响应不得当合法：success=true 但 result 为空 → 有界重试（3 次退避）；
++     有界重试仍空 → 抛 FetchError，交上层登记缺口日，**禁止**写成 0 行「对账通过」。
++     （attempt-1 2026-01-05 即因此被判缺口：接口实际有数据却返回空页，0==0 被误判 reconcile_ok。）
++  3. 分组定 rank 按 (code, reason, direction) 分组，组内金额降序、NULL 沉底，取前 5；同组 >5 计 rank_overflow。
++  4. 伪码：码 0 为机构专用聚合 → S0/institution 保留；已知伪码集内码 → uid=NULL 但行保留；
++     新发现伪码由上层登记后处理，这里只上报、不丢行。
++"""
++from __future__ import annotations
++
++import json
++import re
++import threading
++import time
++from datetime import date, timedelta
++from pathlib import Path
++
++import requests
++
++from sld145_common import (INST_AGG_CODE, NORTHBOUND_NAMES, PSEUDO_CODES,
++                           SEAT_HISTORY)
++
++API_URL = "https://datacenter-web.eastmoney.com/api/data/v1/get"
++HEADERS = {
++    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
++                  "(KHTML, like Gecko) Chrome/126.0 Safari/537.36",
++    "Referer": "https://data.eastmoney.com/",
++    "Accept": "application/json, text/plain, */*",
++}
++REPORT = {
++    "buy": "RPT_BILLBOARD_DAILYDETAILSBUY",
++    "sell": "RPT_BILLBOARD_DAILYDETAILSSELL",
++}
++PAGE_SIZE = 500
++SPACING = 0.25            # 每请求最小间隔（秒）
++EMPTY_RETRIES = 3         # 静默空响应的有界重试次数
++BACKOFF = (5, 15, 45)     # 失败退避（派单 §四.4）
++
++CODE_RE = re.compile(r"^(sh\.(60\d{4}|68[89]\d{3})|sz\.(00\d{4}|30\d{4}))$")
++
++
++class FetchError(RuntimeError):
++    pass
++
++
++class Fetcher:
++    """带节流、限流降级、静默空响应有界重试的取数器。"""
++
++    def __init__(self):
++        self._lock = threading.Lock()
++        self._last = 0.0
++        self.requests = 0
++        self.throttled = 0
++        self.empty_retries = 0
++        self.serial = False       # 触发限流后转串行
++
++    def _throttle(self):
++        with self._lock:
++            wait = SPACING - (time.monotonic() - self._last)
++            if wait > 0:
++                time.sleep(wait)
++            self._last = time.monotonic()
++
++    def _get(self, params: dict) -> dict:
++        self._throttle()
++        r = requests.get(API_URL, params=params, headers=HEADERS, timeout=30)
++        with self._lock:
++            self.requests += 1
++        if r.status_code != 200:
++            raise FetchError(f"http{r.status_code}")
++        j = r.json()
++        if j.get("success") is False and "limit" in str(j.get("message", "")).lower():
++            with self._lock:
++                self.throttled += 1
++                self.serial = True
++            raise FetchError("rate_limited")
++        return j
++
++    def _get_with_retry(self, params: dict) -> dict:
++        last = None
++        for attempt in range(3):
++            try:
++                return self._get(params)
++            except FetchError as e:
++                last = e
++                if "rate_limited" in str(e):
++                    raise
++                time.sleep(1.0 * (attempt + 1))
++        raise FetchError(str(last))
++
++    def fetch_day(self, trade_date: str, direction: str) -> tuple[list[dict], dict]:
++        """取一方向全部页。返回 (原始记录列表, 本方向元数据)。
++
++        元数据记请求数/页数/接口自报 count，供批末与一手证据对拍。
++        """
++        out: list[dict] = []
++        pages_n = 0
++        api_count = None
++        page = 1
++        while True:
++            params = {"reportName": REPORT[direction], "columns": "ALL",
++                      "filter": f"(TRADE_DATE='{trade_date}')", "pageNumber": page,
++                      "pageSize": PAGE_SIZE, "source": "WEB", "client": "WEB"}
++            j = self._get_with_retry(params)
++            res = j.get("result") or {}
++            data = res.get("data") or []
++            pages_n = res.get("pages") or pages_n
++            api_count = res.get("count", api_count)
++            if not data and j.get("success") is not False:
++                # 静默空页：有界重试；仍空则失败（交缺口清单），不得当合法的 0 行
++                for k in range(EMPTY_RETRIES):
++                    time.sleep(BACKOFF[min(k, len(BACKOFF) - 1)])
++                    j = self._get_with_retry(params)
++                    res = j.get("result") or {}
++                    data = res.get("data") or []
++                    with self._lock:
++                        self.empty_retries += 1
++                    if data:
++                        break
++                if not data:
++                    raise FetchError(f"silent_empty {trade_date} {direction} p{page}")
++            out.extend(data)
++            if page >= (pages_n or 1):
++                break
++            page += 1
++        return out, {"requests_pages": page, "pages": pages_n, "api_count": api_count,
++                     "rows": len(out)}
++
++
++def em_code_to_std(secucode: str | None, code: str | None) -> str | None:
++    """东财 SECUCODE（如 600xxx.SH）/SECURITY_CODE → 标准码 sh.600xxx / sz.000xxx。"""
++    sc = (secucode or "").upper()
++    m = re.match(r"^(\d{6})\.(SH|SZ)$", sc)
++    if m:
++        std = ("sh." if m.group(2) == "SH" else "sz.") + m.group(1)
++        return std if CODE_RE.match(std) else None
++    c = str(code or "")
++    if re.match(r"^(60\d{4}|68[89]\d{3})$", c):
++        return "sh." + c
++    if re.match(r"^(00\d{4}|30\d{4})$", c):
++        return "sz." + c
++    return None
++
++
++def seat_uid_of(dept: str, pseudo: set[str] = PSEUDO_CODES) -> tuple[str | None, str]:
++    """CAVEAT-1 首段无后缀：S<code>，机构聚合码 0 → S0。返回 (uid, 分类)。"""
++    if dept == INST_AGG_CODE:
++        return "S0", "agg"
++    if not dept:
++        return None, "empty"
++    if dept in pseudo:
++        return None, "pseudo"
++    return "S" + dept, "normal"
++
++
++def seat_type_of(seat_name: str, dept: str, uid: str | None) -> str:
++    if uid == "S0":
++        return "institution"
++    if seat_name in NORTHBOUND_NAMES:
++        return "northbound"
++    if "证券" in seat_name and ("营业部" in seat_name or "分公司" in seat_name
++                                or seat_name.endswith("总部")):
++        return "brokerage"
++    return "other"
++
++
++def as_of_for(trade_date: str, calendar: list[str]) -> str:
++    """as_of = 次一交易日（纯日历推演，无未来行情值参与；最新日以日历 +1 天兜底）。"""
++    i = calendar.index(trade_date) if trade_date in calendar else -1
++    if i >= 0 and i + 1 < len(calendar):
++        return calendar[i + 1]
++    return (date.fromisoformat(trade_date) + timedelta(days=1)).isoformat()
++
++
++def build_rows(trade_date: str, as_of: str, raw_by_dir: dict[str, list[dict]],
++               counters: dict, unseen_pseudo: dict) -> list[tuple]:
++    """按 (code, reason, direction) 分组定 rank，产出 seat_history 行元组（列序对齐 COLS）。"""
++    rows: list[tuple] = []
++    for direction in ("buy", "sell"):
++        recs = raw_by_dir.get(direction, [])
++        counters["raw_" + direction] += len(recs)
++        groups: dict[tuple[str, str], list[dict]] = {}
++        for rec in recs:
++            std = em_code_to_std(rec.get("SECUCODE"), rec.get("SECURITY_CODE"))
++            if not std:
++                counters["out_domain"] += 1
++                continue
++            reason = (rec.get("EXPLANATION") or "").strip()
++            if not reason:
++                counters["no_reason"] += 1
++                continue
++            groups.setdefault((std, reason), []).append(rec)
++        amt_key = "BUY" if direction == "buy" else "SELL"
++        for (code, reason), members in groups.items():
++            members.sort(key=lambda r: (r.get(amt_key) is None, -(r.get(amt_key) or 0.0)))
++            for idx, rec in enumerate(members, 1):
++                if idx > 5:
++                    counters["rank_overflow"] += 1
++                    continue
++                seat_name = (rec.get("OPERATEDEPT_NAME") or "").strip()
++                if not seat_name:
++                    counters["empty_seat_name"] += 1
++                    continue
++                dept = str(rec.get("OPERATEDEPT_CODE") or "").strip()
++                uid, cls = seat_uid_of(dept)
++                counters["uid_" + cls] += 1
++                if cls == "pseudo":
++                    unseen_pseudo[dept] = unseen_pseudo.get(dept, 0) + 1
++                stype = seat_type_of(seat_name, dept, uid)
++                counters["type_" + stype] += 1
++                buy, sell = rec.get("BUY"), rec.get("SELL")
++                net = rec.get("NET")
++                if net is None:
++                    net = (buy or 0.0) - (sell or 0.0)
++                rows.append((code, trade_date, reason, direction, idx, seat_name,
++                             dept or None, uid, stype, buy, sell, net, None, None, as_of,
++                             "eastmoney", "post_close", "single_source_official", "advice"))
++    return rows
++
++
++def upsert_sql(cols: list[str]) -> str:
++    """幂等 upsert：逐列 SET col=excluded.col（CAVEAT-3，禁 excluded.* 简写）。"""
++    pk = ["code", "trade_date", "reason", "direction", "rank"]
++    set_clause = ", ".join(f"{c}=excluded.{c}" for c in cols if c not in pk)
++    return (f"INSERT INTO {SEAT_HISTORY} ({', '.join(cols)}) "
++            f"VALUES ({', '.join('?' * len(cols))}) "
++            f"ON CONFLICT(code, trade_date, reason, direction, rank) DO UPDATE SET {set_clause}")
++
++
++def dump_jsonl(path: Path, rec: dict) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    with path.open("a", encoding="utf-8") as f:
++        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+\ No newline at end of file
+diff --git a/scripts/slde145/sld145_gap_fix.py b/scripts/slde145/sld145_gap_fix.py
+new file mode 100644
+index 0000000..b4f000b
+--- /dev/null
++++ b/scripts/slde145/sld145_gap_fix.py
+@@ -0,0 +1,135 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""龙虎榜席位历史回补 · 缺口日补抓（批次 C-1 单）。
++
++复用 sld145_fetch 的取数/解析口径（与全量回补同一套），只做两件事：
++  1. 从 `stock_lhb_detail` 读某日应覆盖的票清单作为对账基准（C2 基准修正）：
++     detail 有票而新表 0 行 = 缺口；逐码对拍，不再拿新表自身的 0 行当基准。
++  2. 补抓该日买/卖两榜全页 → 落原始 JSONL 一手证据 → 单日单事务幂等 upsert 写入 seat_history
++     → 提交后回读逐码对账。
++
++用法：
++  .venv/bin/python -I scripts/slde145/sld145_gap_fix.py --date 2026-01-05 \
++      --out 虚拟团队/流转/_queue/outbox/<单号>.<次数>/evidence
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import sys
++import time
++from datetime import datetime
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from sld145_common import (DETAIL_TABLE, MAIN_DB, SEAT_HISTORY, ro_conn, rw_conn,  # noqa: E402
++                           table_columns)
++from sld145_fetch import Fetcher, as_of_for, build_rows, dump_jsonl, upsert_sql  # noqa: E402
++
++CAL_SQL = ("SELECT trade_date FROM trade_calendar UNION "
++           "SELECT DISTINCT trade_date FROM stock_lhb_detail")
++
++
++def day_recon(date_str: str) -> dict:
++    """以 detail 当日票清单为基准的逐码对账（只读）。"""
++    con = ro_conn()
++    try:
++        hist_codes = {r[0] for r in con.execute(
++            f"SELECT DISTINCT code FROM {SEAT_HISTORY} WHERE trade_date=?", (date_str,))}
++        det = list(con.execute(
++            f"SELECT code, count(*) FROM {DETAIL_TABLE} WHERE trade_date=? GROUP BY code",
++            (date_str,)))
++        hist_rows = con.execute(
++            f"SELECT count(*) FROM {SEAT_HISTORY} WHERE trade_date=?", (date_str,)).fetchone()[0]
++    finally:
++        con.close()
++    det_codes = {c for c, _ in det}
++    return {"date": date_str,
++            "detail_rows": sum(n for _, n in det),
++            "detail_codes": len(det_codes),
++            "history_rows": hist_rows,
++            "history_codes": len(hist_codes),
++            "missing_codes": sorted(det_codes - hist_codes),
++            "extra_codes": sorted(hist_codes - det_codes),
++            "ok": not (det_codes - hist_codes) and hist_rows > 0}
++
++
++def gap_days() -> dict:
++    """全表逐日对账：detail 有票而 seat_history 当日 0 行的交易日清单（只读，不扫明细表全表）。"""
++    con = ro_conn()
++    try:
++        det = dict(con.execute(f"SELECT trade_date, count(*) FROM {DETAIL_TABLE} GROUP BY 1"))
++        hist = dict(con.execute(f"SELECT trade_date, count(*) FROM {SEAT_HISTORY} GROUP BY 1"))
++    finally:
++        con.close()
++    missing = sorted(d for d in det if not hist.get(d))
++    return {"detail_days": len(det), "history_days": len(hist),
++            "gap_days": missing, "missing_rows_if_any": {d: det[d] for d in missing}}
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--date", required=True)
++    ap.add_argument("--out", required=True, help="证据目录（原始 JSONL + 补抓报表）")
++    ap.add_argument("--workers", type=int, default=1)
++    args = ap.parse_args()
++    if args.workers > 3:
++        return print("[fail] 派单 §四.1 禁并发 >3") or 2
++
++    out_dir = Path(args.out)
++    out_dir.mkdir(parents=True, exist_ok=True)
++    d = args.date
++
++    con = ro_conn()
++    cal = sorted({r[0] for r in con.execute(CAL_SQL)})
++    det_codes = {r[0] for r in con.execute(
++        f"SELECT DISTINCT code FROM {DETAIL_TABLE} WHERE trade_date=?", (d,))}
++    con.close()
++    if not det_codes:
++        print(f"[fail] {d} 在 {DETAIL_TABLE} 无记录，对账基准缺失，不补抓")
++        return 3
++
++    as_of = as_of_for(d, cal)
++    fetcher = Fetcher()
++    t0 = time.time()
++    raw, meta = {}, {}
++    for direction in ("buy", "sell"):
++        recs, m = fetcher.fetch_day(d, direction)
++        raw[direction] = recs
++        meta[direction] = m
++        dump_jsonl(out_dir / f"raw_{d}_{direction}.jsonl", {"date": d, "direction": direction,
++                                                            "pages": m, "rows": recs})
++
++    counters = {k: 0 for k in ("raw_buy", "raw_sell", "out_domain", "no_reason",
++                               "empty_seat_name", "rank_overflow", "uid_normal",
++                               "uid_pseudo", "uid_empty", "uid_agg",
++                               "type_institution", "type_northbound", "type_brokerage",
++                               "type_other")}
++    unseen: dict[str, int] = {}
++    rows = build_rows(d, as_of, raw, counters, unseen)
++
++    wcon = rw_conn(MAIN_DB)
++    cols = table_columns(wcon, SEAT_HISTORY)
++    with wcon:  # 单日单事务：BEGIN IMMEDIATE → UPSERT → COMMIT
++        wcon.execute("BEGIN IMMEDIATE")
++        wcon.executemany(upsert_sql(cols), rows)
++    wcon.close()
++
++    recon = day_recon(d)
++    rec = {"date": d, "as_of": as_of, "requests": fetcher.requests,
++           "throttled": fetcher.throttled, "serial": fetcher.serial,
++           "empty_retries": fetcher.empty_retries,
++           "pages": {k: v["pages"] for k, v in meta.items()},
++           "api_count": {k: v["api_count"] for k, v in meta.items()},
++           "api_rows": {k: v["rows"] for k, v in meta.items()},
++           "out_rows": len(rows), "counters": counters, "unseen_pseudo": unseen,
++           "elapsed_s": round(time.time() - t0, 3), "recon": recon,
++           "generated_at": datetime.now().astimezone().isoformat(timespec="seconds")}
++    dump_jsonl(out_dir / f"gapfix_{d}.jsonl", rec)
++    print(json.dumps(rec, ensure_ascii=False, indent=1))
++    return 0 if recon["ok"] else 4
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+\ No newline at end of file
+diff --git a/scripts/slde145/sld145_idempotent.py b/scripts/slde145/sld145_idempotent.py
+new file mode 100644
+index 0000000..0eb571e
+--- /dev/null
++++ b/scripts/slde145/sld145_idempotent.py
+@@ -0,0 +1,87 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""龙虎榜席位历史回补 · 幂等重跑复核（批次 C-1 单，派单 §五.11）。
++
++对指定年份窗口做 only-verify 回放：
++  1. 以 (code, trade_date, reason, direction, rank) 为键，对窗口内现有行做 canonical MD5（全列）；
++  2. 把窗口内现有行按主键重灌一次（幂等 upsert 同一 SQL，不取数），提交后再算 canonical MD5；
++  3. 两轮指纹应完全相同；再抽 200 行对拍金额字段（未变）。
++不得触碰窗口外行（WHERE trade_date 区间限定），不取数、不改口径。
++
++用法：
++  .venv/bin/python -I scripts/slde145/sld145_idempotent.py --year 2026 --out <证据目录>/idempotent_rerun.json
++"""
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import random
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from sld145_common import MAIN_DB, SEAT_HISTORY, rw_conn, table_columns  # noqa: E402
++from sld145_fetch import upsert_sql  # noqa: E402
++
++PK = ["code", "trade_date", "reason", "direction", "rank"]
++
++
++def canonical(con, cols: list[str], lo: str, hi: str) -> str:
++    h = hashlib.md5()
++    sql = (f"SELECT {', '.join(cols)} FROM {SEAT_HISTORY} WHERE trade_date>=? AND trade_date<=? "
++           f"ORDER BY {', '.join(PK)}")
++    for row in con.execute(sql, (lo, hi)):
++        h.update("|".join("" if v is None else str(v) for v in row).encode())
++        h.update(b"\n")
++    return h.hexdigest()
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--year", type=int, required=True)
++    ap.add_argument("--out", required=True)
++    args = ap.parse_args()
++    lo, hi = f"{args.year}-01-01", f"{args.year}-12-31"
++
++    con = rw_conn(MAIN_DB)
++    cols = table_columns(con, SEAT_HISTORY)
++    n0 = con.execute(f"SELECT count(*) FROM {SEAT_HISTORY} WHERE trade_date BETWEEN ? AND ?",
++                     (lo, hi)).fetchone()[0]
++    fp0 = canonical(con, cols, lo, hi)
++    rows = list(con.execute(
++        f"SELECT {', '.join(cols)} FROM {SEAT_HISTORY} WHERE trade_date BETWEEN ? AND ?", (lo, hi)))
++    renders = tuple(cols)
++    pre = {tuple(r[:5]): r for r in rows}
++    with con:
++        con.execute("BEGIN IMMEDIATE")
++        con.executemany(upsert_sql(cols), rows)   # 同键重灌：幂等 upsert 应产生零变化
++    n1 = con.execute(f"SELECT count(*) FROM {SEAT_HISTORY} WHERE trade_date BETWEEN ? AND ?",
++                     (lo, hi)).fetchone()[0]
++    fp1 = canonical(con, cols, lo, hi)
++    sample = con.execute(f"SELECT {', '.join(PK)}, buy_amt, sell_amt, net_amt FROM {SEAT_HISTORY} "
++                         f"WHERE trade_date BETWEEN ? AND ? ORDER BY random() LIMIT 200", (lo, hi)).fetchall()
++    amt_idx = [cols.index(c) for c in ("buy_amt", "sell_amt", "net_amt")]
++    amounts_ok = (len(sample) == 200 and all(
++        tuple(s[i + 5] for i in range(3)) == tuple(pre[tuple(s[:5])][i] for i in amt_idx)
++        for s in sample))
++    con.close()
++
++    rep = {"year": args.year, "rows_before": n0, "rows_after": n1,
++           "canonical_md5_before": fp0, "canonical_md5_after": fp1,
++           "columns_rendered": list(renders),
++           "row_count_unchanged": n0 == n1, "fingerprint_unchanged": fp0 == fp1,
++           "amount_sample_size": len(sample), "amount_sample_unchanged": amounts_ok}
++    rep["status"] = "通过" if (rep["row_count_unchanged"] and rep["fingerprint_unchanged"]
++                               and amounts_ok) else "失败"
++    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
++    Path(args.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(json.dumps({k: rep[k] for k in ("year", "rows_before", "rows_after", "status",
++                                          "fingerprint_unchanged", "canonical_md5_before",
++                                          "canonical_md5_after")}, ensure_ascii=False))
++    return 0 if rep["status"] == "通过" else 4
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+\ No newline at end of file
+diff --git a/scripts/slde145/sld145_rollback_drill.py b/scripts/slde145/sld145_rollback_drill.py
+new file mode 100644
+index 0000000..f0ad31d
+--- /dev/null
++++ b/scripts/slde145/sld145_rollback_drill.py
+@@ -0,0 +1,116 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""龙虎榜席位历史回补 · 回滚演练（批次 C-1 单）。
++
++派单 §四.8 要求：先在 /tmp 副本上演练「DROP 新表 + 删 alias 本批新增行」，**不得在生产库执行**。
++做法：用 sqlite3 backup API 从生产库拉一份一致快照进本次新建的 /tmp 目录（不在 /tmp 里裸 copy 活库），
++在快照上执行回滚，再对拍现役三表指纹与快照前后是否一致；演练结束保留报告并删除快照目录。
++
++用法：
++  .venv/bin/python -I scripts/slde145/sld145_rollback_drill.py --out <证据目录>/rollback_drill.json
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import shutil
++import sqlite3
++import sys
++import tempfile
++from datetime import datetime
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from sld145_common import (ALIAS_TABLE, DETAIL_TABLE, MAIN_DB, SEAT_HISTORY,  # noqa: E402
++                           SEAT_TABLE, readonly_fingerprint)
++
++LIVE = (SEAT_TABLE, ALIAS_TABLE, DETAIL_TABLE)
++NEW = SEAT_HISTORY
++
++
++def rollback(con: sqlite3.Connection, alias_batch_note: str | None) -> dict:
++    """回滚：按批次标记删 alias 本批新增行（若给出标记）+ DROP 新表。只影响传入连接所在的副本。
++
++    批次标记删除（R7-8）：`DELETE ... WHERE note LIKE ?`，标记缺省 `SL-DE-145%`。
++    不再按 rowid 倒序取 N 行——那会把人工确认行误删，且无法证明删的是本批行。
++    """
++    done = {"alias_batch_note": alias_batch_note,
++            "alias_rows_before": 0, "alias_rows_deleted": 0, "alias_rows_after": 0,
++            "table_dropped": False}
++    if alias_batch_note is not None:
++        before = con.execute(f"SELECT count(*) FROM {ALIAS_TABLE}").fetchone()[0]
++        con.execute(f"DELETE FROM {ALIAS_TABLE} WHERE note LIKE ?", (alias_batch_note,))
++        con.commit()
++        after = con.execute(f"SELECT count(*) FROM {ALIAS_TABLE}").fetchone()[0]
++        done["alias_rows_before"] = before
++        done["alias_rows_deleted"] = before - after
++        done["alias_rows_after"] = after
++    if con.execute("SELECT 1 FROM sqlite_master WHERE name=?", (NEW,)).fetchone():
++        con.execute(f"DROP TABLE {NEW}")
++        con.commit()
++        done["table_dropped"] = True
++    return done
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--out", required=True)
++    ap.add_argument("--alias-batch-note", default="SL-DE-145%",
++                    help="本批 alias 行的批次标记（默认 SL-DE-145%%）")
++    ap.add_argument("--expect-alias-rows", type=int, default=27749,
++                    help="期望实删的本批 alias 行数（默认 27,749，R7-8 判据）")
++    args = ap.parse_args()
++
++    work = Path(tempfile.mkdtemp(prefix="sld145_rollback_", dir="/tmp"))
++    snap = work / "rehearsal.db"
++    try:
++        # 现役表指纹：从生产库只读 URI 取「演练前」，证明回滚只作用于 /tmp 快照
++        prod = sqlite3.connect(f"file:{MAIN_DB}?mode=ro&query_only=1", uri=True)
++        live_before = {t: readonly_fingerprint(prod, t) for t in LIVE}
++        prod.close()
++
++        src = sqlite3.connect(f"file:{MAIN_DB}?mode=ro&query_only=1", uri=True)
++        dst = sqlite3.connect(str(snap))
++        src.backup(dst)          # 在线一致快照（sqlite backup API）
++        src.close()
++
++        new_rows_before = dst.execute(f"SELECT count(*) FROM {NEW}").fetchone()[0]
++        idx_before = dst.execute("SELECT count(*) FROM sqlite_master WHERE type='index' "
++                                 f"AND tbl_name='{NEW}'").fetchone()[0]
++        # R7-8：批次标记实删（WHERE note LIKE ?），非按 rowid 取 N 行
++        done = rollback(dst, alias_batch_note=args.alias_batch_note)
++        still = dst.execute("SELECT 1 FROM sqlite_master WHERE name=?", (NEW,)).fetchone()
++        qa = dst.execute("PRAGMA quick_check").fetchone()[0]
++        dst.close()
++
++        # 现役表指纹：演练后再取一次，对拍生产库零写
++        prod = sqlite3.connect(f"file:{MAIN_DB}?mode=ro&query_only=1", uri=True)
++        live_after = {t: readonly_fingerprint(prod, t) for t in LIVE}
++        prod.close()
++
++        rep = {"generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
++               "rehearsal_snapshot": str(snap),
++               "new_table_rows_before": new_rows_before,
++               "new_table_indexes_before": idx_before,
++               "actions": done,
++               "new_table_absent_after": still is None,
++               "live_scope": "production（只读 URI；回滚只作用于 /tmp 快照）",
++               "live_tables_unchanged": all(live_before[t] == live_after[t] for t in LIVE),
++               "live_before": live_before, "live_after": live_after,
++               "quick_check": qa}
++        rep["status"] = ("通过" if rep["new_table_absent_after"] and rep["live_tables_unchanged"]
++                         and qa == "ok"
++                         and done["alias_rows_deleted"] == args.expect_alias_rows
++                         and done["alias_rows_after"] == 0 else "失败")
++        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
++        Path(args.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
++        print(json.dumps({k: rep[k] for k in ("status", "actions", "new_table_absent_after",
++                                              "live_tables_unchanged", "quick_check")},
++                         ensure_ascii=False))
++        return 0 if rep["status"] == "通过" else 4
++    finally:
++        shutil.rmtree(work, ignore_errors=True)
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/slde145/sld145_verify.py b/scripts/slde145/sld145_verify.py
+new file mode 100644
+index 0000000..cefa0d0
+--- /dev/null
++++ b/scripts/slde145/sld145_verify.py
+@@ -0,0 +1,227 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""龙虎榜席位历史回补 · 只读自检与 C2 对账（批次 C-1 单）。
++
++对账基准（C2 修正，按 R7 加严项 2）：
++  1. `stock_lhb_detail` 当日票清单为业务基准 —— detail 有票而 seat_history 0 行即缺口；
++  2. 一手页证：东财「两融逐日」抓取任务元数据 `de043/margin_em_full_daily_jobs_meta.jsonl`
++     逐日 ok 页数与 seat_history 空日做零交集核验（同一工作日的页级抓取证据，静默空响应在此暴露）；
++  3. 空日还须落在交易日历内（避免把节假日算成缺口）。
++
++输出 JSON 证据到 --out 指定路径；不修改生产库（只读 URI）。
++用法：
++  .venv/bin/python -I scripts/slde145/sld145_verify.py --out <证据目录>/verify.json
++"""
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import random
++import sqlite3
++import sys
++from collections import Counter, defaultdict
++from datetime import datetime
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from sld145_common import (ALIAS_TABLE, DETAIL_TABLE, MAIN_DB, REPO_ROOT,  # noqa: E402
++                           SEAT_HISTORY, SEAT_TABLE, table_columns)
++
++META_JSONL = REPO_ROOT / "data" / "de043" / "margin_em_full_daily_jobs_meta.jsonl"
++HM_MAP = "stock_lhb_hm_map"
++BASE_KEYS = ("rows", "cols", "shape", "sample_md5")
++
++
++def table_fp(con: sqlite3.Connection, table: str) -> dict:
++    cols = table_columns(con, table)
++    expr = " || '|' || ".join(f"coalesce(cast({c} as text),'')" for c in cols)
++    rows, shape, head = con.execute(
++        f"SELECT count(*), coalesce(sum(length({expr})),0), coalesce(max({expr}),'') FROM {table}"
++    ).fetchone()
++    return {"rows": rows, "cols": len(cols), "shape": shape,
++            "sample_md5": hashlib.md5(head.encode()).hexdigest()}
++
++
++def recon_all(con: sqlite3.Connection) -> dict:
++    det = dict(con.execute(f"SELECT trade_date, count(*) FROM {DETAIL_TABLE} GROUP BY 1"))
++    hist = dict(con.execute(
++        f"SELECT trade_date, count(*) FROM {SEAT_HISTORY} WHERE level_tag='advice' GROUP BY 1"))
++    gap = sorted(d for d in det if not hist.get(d))
++    extra = sorted(d for d in hist if d not in det and hist[d] == 0)
++    return {"detail_days": len(det), "history_days": len(hist), "gap_days": gap,
++            "gap_detail_rows": {d: det[d] for d in gap}, "zero_row_history_days": extra}
++
++
++def canonical_fields_fp(con: sqlite3.Connection, table: str, key: str, keep: list[str]) -> str:
++    h = hashlib.md5()
++    for row in con.execute(f"SELECT {', '.join(keep)} FROM {table} ORDER BY {key}"):
++        h.update("|".join("" if v is None else str(v) for v in row).encode())
++        h.update(b"\n")
++    return h.hexdigest()
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--out", required=True)
++    ap.add_argument("--baseline", help="基线全量指纹 JSON（含现役三表 rows/cols/shape/sample_md5）")
++    args = ap.parse_args()
++
++    con = sqlite3.connect(f"file:{MAIN_DB}?mode=ro&query_only=1", uri=True)
++    rnd = random.Random(145)
++    res: dict = {"generated_at": datetime.now().astimezone().isoformat(timespec="seconds")}
++
++    # C1 DDL：19 列 / 五要素主键 / 5 索引 / 不分区
++    ddl = con.execute(f"SELECT sql FROM sqlite_master WHERE name='{SEAT_HISTORY}'").fetchone()[0]
++    cols = table_columns(con, SEAT_HISTORY)
++    idx = sorted(r[0] for r in con.execute(
++        f"SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='{SEAT_HISTORY}'"))
++    res["C1_ddl"] = {"cols": len(cols), "column_names": cols, "indexes": idx,
++                     "partitioned": "PARTITION" in ddl.upper(),
++                     "pk_expanded": con.execute(f"PRAGMA table_info('{SEAT_HISTORY}')").fetchall()
++                     and [r[1] for r in con.execute(f"PRAGMA table_info('{SEAT_HISTORY}')") if r[5]]}
++
++    # C2 逐日对账（detail 基准 + 页级一手证据）
++    res["C2_recon"] = recon_all(con)
++    meta_ok: dict[str, bool] = {}
++    if META_JSONL.exists():
++        by_day: dict[str, dict] = defaultdict(dict)
++        for line in META_JSONL.open(encoding="utf-8"):
++            j = json.loads(line)
++            by_day[j["date"]][j["page"]] = j
++        for d, pages in by_day.items():
++            meta_ok[d] = all(p.get("ok") for p in pages.values())
++        hist_days = {r[0] for r in con.execute(
++            f"SELECT DISTINCT trade_date FROM {SEAT_HISTORY}")}
++        zero_days = {d for d in by_day if d not in hist_days}
++        res["C2_meta"] = {"meta_days": len(by_day), "meta_all_pages_fail_days":
++                          sorted(d for d, ok in meta_ok.items() if not ok),
++                          "history_zero_days": sorted(zero_days),
++                          "intersection": sorted(zero_days & {d for d, ok in meta_ok.items() if ok})}
++
++    # C3 总量与区间
++    total = con.execute(f"SELECT count(*), count(DISTINCT trade_date), min(trade_date), "
++                        f"max(trade_date) FROM {SEAT_HISTORY}").fetchone()
++    res["C3_total"] = {"rows": total[0], "days": total[1], "min": total[2], "max": total[3],
++                       "per_year": {str(y): n for y, n in con.execute(
++                           f"SELECT substr(trade_date,1,4), count(*) FROM {SEAT_HISTORY} GROUP BY 1")}}
++
++    # C4 seat_uid / 伪码（CAVEAT-6：码 0 → S0 / institution / 行保留）
++    n_pseudo = con.execute(
++        f"SELECT count(*) FROM {SEAT_HISTORY} WHERE operate_dept_code IN "
++        f"('10000128629','99999') AND seat_uid IS NULL").fetchone()[0]
++    s0 = con.execute(f"SELECT count(*) FROM {SEAT_HISTORY} WHERE seat_uid='S0' "
++                     f"AND seat_type='institution'").fetchone()[0]
++    suffix = con.execute(f"SELECT count(*) FROM {SEAT_HISTORY} WHERE seat_uid LIKE '%-%'").fetchone()[0]
++    res["C4_uid"] = {"rows": total[0], "pseudo_null_uid_rows": n_pseudo,
++                     "pseudo_ratio": round(n_pseudo / total[0], 6) if total[0] else None,
++                     "s0_institution_rows": s0, "suffix_uid_rows": suffix,
++                     "unknown_code_null_other": con.execute(
++                         f"SELECT count(*) FROM {SEAT_HISTORY} WHERE seat_uid IS NULL AND "
++                         f"seat_type='other' AND operate_dept_code NOT IN ('10000128629','99999')"
++                     ).fetchone()[0]}
++
++    # C5 as_of：> trade_date 且 = 次一交易日；抽样 100 行
++    cal = sorted({r[0] for r in con.execute("SELECT trade_date FROM trade_calendar")} |
++                 {r[0] for r in con.execute(f"SELECT DISTINCT trade_date FROM {DETAIL_TABLE}")})
++    nxt = {cal[i]: cal[i + 1] for i in range(len(cal) - 1)}
++    bad_asof = con.execute(f"SELECT count(*) FROM {SEAT_HISTORY} WHERE as_of <= trade_date").fetchone()[0]
++    sample = con.execute(f"SELECT code, trade_date, as_of FROM {SEAT_HISTORY} "
++                         f"ORDER BY random() LIMIT 300").fetchall()
++    sample = sample[:100]
++    sample_bad = [(c, d, a) for c, d, a in sample if nxt.get(d) != a]
++    res["C5_asof"] = {"bad_as_of_count": bad_asof, "sample_size": len(sample),
++                      "sample_bad": sample_bad, "calendar_size": len(cal)}
++
++    # C6 组内 rank ≤5 / 组数与接口 A 股组数对拍（缺陷一不复现）
++    grp = con.execute(f"SELECT max(n) FROM (SELECT count(*) n FROM {SEAT_HISTORY} "
++                      f"GROUP BY code, reason, direction)").fetchone()[0]
++    over = con.execute(f"SELECT count(*), coalesce(sum(n),0) FROM (SELECT count(*) n FROM "
++                       f"{SEAT_HISTORY} GROUP BY code, trade_date, reason, direction HAVING n>5)"
++                       ).fetchone()
++    days = [r[0] for r in con.execute(
++        f"SELECT DISTINCT trade_date FROM {SEAT_HISTORY} ORDER BY trade_date DESC LIMIT 40")]
++    pick = sorted(rnd.sample(days, 3))
++    detail_groups: dict[str, set] = {}
++    hist_groups: dict[str, set] = {}
++    for d in pick:
++        detail_groups[d] = {(r[0], r[1]) for r in con.execute(
++            f"SELECT DISTINCT code, reason FROM {DETAIL_TABLE} WHERE trade_date=?", (d,))}
++        hist_groups[d] = {(r[0], r[1]) for r in con.execute(
++            f"SELECT DISTINCT code, reason FROM {SEAT_HISTORY} WHERE trade_date=? AND direction='buy'",
++            (d,))}
++    grp_n = {d: con.execute(f"SELECT count(*), max(n) FROM (SELECT code, reason, count(*) n "
++                            f"FROM {SEAT_HISTORY} WHERE trade_date=? AND direction='buy' "
++                            f"GROUP BY code, reason)", (d,)).fetchall()[0] for d in pick}
++    res["C6_groups"] = {"max_group_size_incl_cross_day": grp,
++                        "groups_over_5_by_day_scope": {"groups": over[0], "rows": over[1]},
++                        "sample_days": pick,
++                        "history_buy_groups": {d: grp_n[d][0] for d in pick},
++                        "history_buy_max_group": {d: grp_n[d][1] for d in pick},
++                        "detail_groups": {d: len(detail_groups[d]) for d in pick},
++                        "group_missing_in_history": {d: sorted(detail_groups[d] - hist_groups[d]) for d in pick},
++                        "group_extra_in_history": {d: sorted(hist_groups[d] - detail_groups[d]) for d in pick}}
++    # 跨日超出：同码同日同方向多「异常期间」原因并存，组键按派单含 reason 故合规；给出结构画像便于复核
++    res["C6_crossday_profile"] = [{"code": r[0], "trade_date": r[1], "reason": r[2],
++                                   "direction": r[3], "rows": r[4], "reasons_per_day": r[5]}
++                                  for r in con.execute(
++                                      f"SELECT code, trade_date, reason, direction, count(*) n, "
++                                      f"(SELECT count(DISTINCT reason) FROM {SEAT_HISTORY} x "
++                                      f"WHERE x.code=s.code AND x.trade_date=s.trade_date "
++                                      f"AND x.direction=s.direction) FROM {SEAT_HISTORY} s "
++                                      f"GROUP BY code, trade_date, reason, direction "
++                                      f"HAVING n>5 ORDER BY n DESC LIMIT 5")]
++
++    # C7 未归一占比（seat_uid IS NULL 且非伪码行）
++    res["C7_unresolved"] = res["C4_uid"]
++
++    # C8 alias：机器行齐全 / merger-rename 挂证据
++    alias = con.execute(f"SELECT alias_type, confidence, count(*) FROM {ALIAS_TABLE} GROUP BY 1,2").fetchall()
++    human_types = ("merger", "rename", "relocate")
++    res["C8_alias"] = {"rows": sum(r[2] for r in alias),
++                       "by_alias_type_confidence": [list(r) for r in alias],
++                       "machine_rows_without_uid": con.execute(
++                           f"SELECT count(*) FROM {ALIAS_TABLE} WHERE seat_uid IS NULL").fetchone()[0],
++                       "human_rows_without_evidence": con.execute(
++                           f"SELECT count(*) FROM {ALIAS_TABLE} WHERE alias_type IN "
++                           f"({','.join('?' * len(human_types))}) AND (evidence IS NULL OR evidence='')",
++                           human_types).fetchone()[0],
++                       "high_without_evidence": con.execute(
++                           f"SELECT count(*) FROM {ALIAS_TABLE} WHERE confidence='high' AND "
++                           f"(evidence IS NULL OR evidence='')").fetchone()[0]}
++
++    # C9 现役三表零写对拍
++    live = {t: table_fp(con, t) for t in (SEAT_TABLE, ALIAS_TABLE, DETAIL_TABLE)}
++    res["C9_live"] = live
++    if args.baseline and Path(args.baseline).exists():
++        base = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
++        res["C9_vs_baseline"] = {t: all(live[t][k] == base[t][k] for k in BASE_KEYS)
++                                 for t in live if t in base}
++
++    # C10 回滚演练由 sld145_rollback.py 在 /tmp 副本上完成（本文件只如实回显其报告）
++    drill = Path(args.out).parent / "rollback_drill.json"
++    res["C10_rollback_drill"] = (json.loads(drill.read_text(encoding="utf-8"))
++                                 if drill.exists() else {"status": "未跑"})
++
++    # C11 幂等：重跑任一年后 canonical 指纹不变（由 gap_fix/回放脚本产出的复核文件回显）
++    idem = Path(args.out).parent / "idempotent_rerun.json"
++    res["C11_idempotent"] = (json.loads(idem.read_text(encoding="utf-8"))
++                             if idem.exists() else {"status": "未跑"})
++
++    # hm 归一匹配回填（报告口径：seat_history ↔ stock_lhb_hm_map 精确匹配，不写 hm_map）
++    res["hm_match"] = {"rows": con.execute(
++        f"SELECT count(*) FROM {SEAT_HISTORY} s JOIN {HM_MAP} h ON h.seat_name=s.seat_name "
++        f"WHERE h.level_tag='advice'").fetchone()[0],
++        "hm_map_rows": con.execute(f"SELECT count(*) FROM {HM_MAP}").fetchone()[0]}
++
++    con.close()
++    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
++    Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(json.dumps({k: res[k] for k in ("C1_ddl", "C2_recon", "C3_total", "C4_uid")},
++                     ensure_ascii=False, indent=1))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+\ No newline at end of file

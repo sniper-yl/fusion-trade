@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-12-29T02:25:00+08:00",
+  "task": "SL-DE-145 attempt-11 口径答复（只读实测）",
+  "db_access": "file:data/fusiontrader.db?mode=ro&immutable=1 + PRAGMA query_only=ON；零写库、零改行",
+  "q1_alias_completeness": {
+    "question": "same_code_multi_uid=1 组（sh.600370 / 2006-08-07 / 华泰证券江阴虹桥北路，uid S10021784、S10134905）来源、是否属 O-3 迁址双写/别名登记缺口、是否需补 1 行 alias",
+    "group_rows": [
+      ["sz.000584", "2006-08-07", "日涨幅偏离值达到7%的前三只证券", "sell", 2, "华泰证券有限责任公司江阴虹桥北路证券营业部", "10021784", "S10021784", "brokerage", "post_close"],
+      ["sh.600370", "2006-08-07", "无价格涨跌幅限制的证券", "buy", 5, "华泰证券有限责任公司江阴虹桥北路证券营业部", "10021784", "S10021784", "brokerage", "post_close"],
+      ["sh.600370", "2006-08-07", "无价格涨跌幅限制的证券", "sell", 3, "华泰证券有限责任公司江阴虹桥北路证券营业部", "10134905", "S10134905", "brokerage", "post_close"]
+    ],
+    "uid_10021784_names": [
+      ["华泰证券有限责任公司江阴虹桥北路证券营业部", 336, "2005-09-29", "2008-02-01"],
+      ["华泰证券股份有限公司江阴虹桥北路证券营业部", 244, "2008-01-09", "2009-07-22"],
+      ["华泰证券股份有限公司江阴长泾镇虹桥北路证券营业部", 3, "2023-07-27", "2024-09-30"]
+    ],
+    "uid_10134905_names": [
+      ["华泰证券有限责任公司江阴虹桥北路证券营业部", 3, "2006-07-17", "2006-08-07"],
+      ["华泰证券股份有限公司江阴福泰路证券营业部", 2269, "2009-07-07", "2026-12-25"],
+      ["华泰证券股份有限公司江阴分公司", 1156, "2014-08-27", "2020-03-23"]
+    ],
+    "overlap_days_both_codes": [
+      ["2006-08-07", 2],
+      ["2009-07-17", 2],
+      ["2009-07-22", 2],
+      ["2024-09-30", 2]
+    ],
+    "same_name_multi_code_groups_total": 82,
+    "is_among_82_registered": true,
+    "alias_rows_for_two_uids": [
+      ["S10021784", "华泰证券有限责任公司江阴虹桥北路证券营业部", "identity", "high", "2005-09-29"],
+      ["S10021784", "华泰证券股份有限公司江阴虹桥北路证券营业部", "identity", "high", "2008-01-09"],
+      ["S10021784", "华泰证券股份有限公司江阴长泾镇虹桥北路证券营业部", "identity", "high", "2023-07-27"],
+      ["S10134905", "华泰证券有限责任公司江阴虹桥北路证券营业部", "identity", "high", "2006-07-17"],
+      ["S10134905", "华泰证券股份有限公司江阴福泰路证券营业部", "identity", "high", "2009-07-07"],
+      ["S10134905", "华泰证券股份有限公司江阴分公司", "identity", "high", "2014-08-27"]
+    ],
+    "alias_coverage_missing_uids": 0,
+    "alias_coverage_missing_rows": 0,
+    "o3_rule_verbatim": "同码异址不拆 uid、走 alias relocate/manual；同名多码以码为准拆 uid 并登记异常清单交守门人",
+    "conclusion": "该组属『同名多码』（同一营业部名出现在两个不同 operate_dept_code 上），不是『同码异址』。按 O-3，同名多码要求『以码为准拆 uid 并登记异常清单』：两码已各自成 uid（S10021784/S10134905），且该组已逐项登记在 82 组同名多码异常清单内；两码各自的全部历史名称变体也已 100% 登记为 identity/high alias 行（缺失 0）。故 O-3 该条已满足，不存在强制补 alias 行的登记缺口。两个码在 2006-08-07、2009-07-17、2009-07-22、2024-09-30 存在重叠（迁址/双写过渡期特征）。若守门人认为需要表达『两码为同一天然营业部实体』的实体级关联，可另案派单补 1 行 alias_type=relocate 行；本单只读结论，不写库。"
+  },
+  "q2_same_code_multi_name_caliber": {
+    "question": "attempt-6 登记 7,530 组 vs QA 实测 5,490 组，差异归因",
+    "attempt6_sql": "SELECT COUNT(*) FROM (SELECT operate_dept_code FROM stock_lhb_seat_history WHERE seat_uid IS NOT NULL AND seat_uid<>'' GROUP BY 1 HAVING COUNT(DISTINCT seat_name)>1)",
+    "attempt6_result": 7530,
+    "qa_sql": "SELECT COUNT(*) FROM (SELECT code FROM stock_lhb_seat_history WHERE seat_uid IS NOT NULL AND seat_uid<>'' GROUP BY 1 HAVING COUNT(DISTINCT seat_name)>1)",
+    "qa_result": 5490,
+    "attribution": "统计口径不同：分组键不同。attempt-6/attempt-1/attempt-3 的『同码异名』按 operate_dept_code（席位代码）分组，语义是『同一营业部多个历史名称』；QA 的 5,490 按 code（股票代码）分组，语义是『同一只股票当日/历史出现过多个不同营业部名』。两者日期范围相同（全表 2005-01-19~2026-12-25）、伪码口径相同（均排除 seat_uid 为 NULL 的伪码行）。差异 7,530 − 5,490 = 2,040 组，来自分组键不同，不是漏登记。",
+    "other_calibers_for_reference": {
+      "by_operate_dept_code_nonpseudo": 7530,
+      "by_operate_dept_code_incl_pseudo": 7532,
+      "by_code_nonpseudo": 5490,
+      "by_operate_dept_code_name_normalized_corp_type": 6984,
+      "by_operate_dept_code_only_corp_type_diff": 546,
+      "same_day_operate_dept_code_multi_name": 6844,
+      "cross_day_pair_operate_dept_code_multi_name": 24197,
+      "same_name_multi_code_nonpseudo": 82
+    },
+    "same_dept_multi_uid": 0,
+    "conclusion": "attempt-6 的 7,530 可精确复现（按 operate_dept_code 分组、非伪码、全表跨日）；QA 的 5,490 亦可精确复现（按 code 分组）。两者是不同口径下的两个数，均正确；『同码异名』的实体语义（营业部更名/迁址/写法变体）对应 7,530，应作为席位身份登记口径。"
+  }
+}
