@@ -1,0 +1,118 @@
+{
+  "task_id": "SL-DE-145",
+  "index_row": 5064,
+  "role": "DE",
+  "line": "SL",
+  "title": "SL-DE-145 龙虎榜席位历史回补执行（新建 stock_lhb_seat_history + 2005~2026 全量回补）",
+  "state": "done",
+  "created_at": "2026-12-27T10:28:24Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-27T10:28:24Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-27T11:40:02Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-27T23:50:02Z"
+    },
+    {
+      "event": "revert_stage_done[check]: attempt-2 假交付回执作废（SL-363/SL-365）",
+      "from": "pm-review",
+      "to": "check",
+      "at": "2026-12-27T23:54:43Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-28T02:00:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "check",
+      "at": "2026-12-28T03:42:29Z",
+      "who": "gk",
+      "reason": "承接 SL-373 受理退回：第3轮首行/正文占位、矩阵标题非字面、patch 不符，第4轮 off_state 作废。按派单末尾 R7 仅重出真实交付与原样 patch；禁止改数据或重抓。",
+      "back_to": "check"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-28T04:14:59Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-28T09:30:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-28T12:53:42Z",
+      "who": "gk",
+      "reason": "SL-392 粗评前置：attempt-6 受理检查 9/9 通过",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-28T12:53:46Z",
+      "who": "gk",
+      "reason": "SL-392 粗评 FAIL：判据10 rollback drill 未删 alias 27,749 行（actions alias_rows_deleted=0）、E8/#10 与 JSON 矛盾、判据9 baseline 错标；R7-8 已追加，仅返工回滚演练+表述+baseline 标签，不重做数据侧",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-28T14:35:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-28T17:53:47Z",
+      "who": "gk",
+      "reason": "SL-408 受理检查：attempt-10 交付-SL-DE-145（130194ac…）9/9 通过，R7-9 四项已核销",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-28T17:53:51Z",
+      "who": "gk",
+      "reason": "SL-408 粗评 PASS_WITH_CAVEAT（R3）：R7-9 四项核销；P-1 越权复核件不采信 / P-2 非文件行复用指纹留痕",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-28T17:53:55Z",
+      "who": "gk",
+      "reason": "SL-408 已派 SL-QA-148（inbox SL-QA-148.1.md）独立复核 SL-DE-145 attempt-10，QA 在手（租约 03:17:17）",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-28T18:30:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-28T23:46:12Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798429502.5722926,
+    "dev": 1798462502.7835648,
+    "test": 1798480435.775389
+  },
+  "pm_step": null
+}
