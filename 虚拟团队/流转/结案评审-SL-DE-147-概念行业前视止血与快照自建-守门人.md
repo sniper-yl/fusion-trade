@@ -72,3 +72,21 @@ CAVEAT 继承与去向：
 ## 六、留痕
 
 - 台账：SL-406；流水 2 行（#5072、#5068）；索引只改 #5068/#5072 两行。
+
+## PM-1697 · 判据 3 上线前置收口（2026-12-29，用户授权 PM 部署）
+
+> 本段**仅追加部署闭环**，不改写上方既有「PASS_WITH_CAVEAT（判据 3 实测未部署）」的评审结论与理由，保留留痕。
+
+- **部署动作**：用户点名授权 PM 进行定时任务部署。已在宿主 crontab 注册 `0 9 * * 1`（每周一 09:00），命令 `cd /home/super/workbuddy/fusion-trade && .venv/bin/python scripts/slde147_cron_run.py >> logs/slde147_weekly_snapshot.log 2>&1`（备份 `/tmp/fusion_crontab_backup_20261229_010243.txt`）。
+- **运行器**：`scripts/slde147_cron_run.py` 编排 R7 写前快照（`scripts/db_snapshot.py` `snapshot()` 在线一致快照 + keep=2 轮转 + quick_check）→ `slde147_weekly_snapshot.py --write`。用 `.venv/bin/python`（实测 `/usr/bin/python3` 无 pyarrow，不可用）。
+- **真实 `--write` 验证**：`writer exit=0`、`history_md5_unchanged=true`、历史快照行未动；同锚点 `2026-12-28` 幂等跳过；白名单写语句自检通过（仅 `concept_membership` / `stock_industry`）。
+- **配置核验 / dry-run**：`slde147_schedule_check.py` 配置解析 rc=0、`--dry-run-verify` rc=0。
+- **证据**：`虚拟团队/流转/证据-判据3-定时任务上线部署-PM-1697.log`（含 cron 行、下次触发、写前快照产物、writer 输出）。
+- **结案前置结论**：判据 3「每周定时任务已上线」**部署前置已闭环**，结案评审可据此由 `PASS_WITH_CAVEAT` 推进为正式结案，无需再补部署。
+
+## 七、补记 · 判据 3 部署核实（2026-12-29 01:06，SL-407）
+
+- 用户告知「判据 3 已实际部署」后守门人复测：`crontab -l` 共 13 行，**第 13 行** = `0 9 * * 1 cd /home/super/workbuddy/fusion-trade && .venv/bin/python scripts/slde147_cron_run.py >> logs/slde147_weekly_snapshot.log 2>&1`。
+- 佐证：时区 Asia/Shanghai（CST +0800）；`systemctl is-active cron` = active；下一次触发 **2027-01-04 09:00**（周一）；`logs/slde147_weekly_snapshot.log` 01:02 干跑 `writer exit=0`（`history_md5_unchanged: true`）。
+- **结论**：判据 3 达成，D-4 部署前置关闭（不再列为未达成项；结案结论仍为 PASS_WITH_CAVEAT，D-1/D-2/D-3/L-2 去向不变）。
+- 待办：`scripts/slde147_cron_run.py`（3,163 B / `7410335221d31358dd4b9f4d6889da62`）当前仍为未跟踪（PM 侧尚未入库），cron 指向未跟踪脚本有丢失风险，已提示 PM 按系统线/归属入库。
