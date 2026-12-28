@@ -625,3 +625,22 @@
   - 各单：pre_dispatch_check 通过 → 派单件 → 索引行 → 台账 SL-366~370 → 流水 → `queue_ticket.py issue`；ar 08:09:19 已领取 SL-AR-042，de 在跑 SL-DE-145 attempt 3（4 张 de 票排队）。
 - **下一步**：盯 SL-DE-145 attempt-3 交付 → 受理检查（拒假交付：Evidence Matrix 占位符/伪 mtime/主库 2026-01-05 行数）→ 粗评 → 放 R11 SL-QA-148(#5065)；SL-AR-042 交付 → 粗评 → 放 R11；DATA 四单陆续交付后受理。SL-3 主链评分止血待 SL-1 裁定后派（dev 角色 SYS-1/2 完成后）。K-1 已由 PM-1679/DS-DEV-722(#733) 在办（DS-QA-359 R11）。
 - **约束**：禁 `git add .`/`-A`（点名）；`data/` 不入 git；只推 gitea；台账/索引/流水纯追加。
+
+## §24 · 2026-12-28 06:47–07:00 · PM 系统线：自流转结案落地（SYS 推进）
+
+- **背景**：用户「读文档，推进自流转方案完结落地」（Muse《执行路线：自流转结案落地 + 策略线推进》§1 SYS-1..SYS-8）。UI 已冻结（用户指令，不立新 UI 单）。
+- **SYS-1（K-1 判域修复）进度**：DS-DEV-722（#733）已于 2026-12-27 23:11 交付 → PM-1682 受理粗评 **PASS**（patch 对 clean HEAD `139a8fd` 独立 apply rc=0、解出物与工作区逐字节一致、新测 16/16、K-1 三态按设计：SL 票告警通过/纯文档不拦/DS 域失败）→ 派 R11 DS-QA-359（#734）已出票（qa，stage=check，attempt=1，`_queue/inbox/DS-QA-359.1.md`，G-4 verify 9/9 PASS）。**注意**：`scripts/queue_ticket.py` 工作区同时含 721+722 改动未入库，721/722 结案时**同批提交**不可拆。
+- **DS-QA-358（#731）报告 PASS 已受理**：C1–C11 全过；721（#726）结案评审待 359 通过后同批做。
+- **G-4 工具自身缺陷修复（随 722 入库，commit `d21e5ea` 已推 gitea）**：`fingerprint_check.py` 扫描域漏 `.log` 后缀（证据日志全用 .log 后缀）→ 对 722 交付件误判 5 处 MISSING；已补 `.log` 后缀 + 单测 `test_verify_matches_log_evidence`（7/7），722 交付件复跑 verify PASS。**教训**：「闸门修好类单」必须拿真实在案件当验收样本（本例 722 交付件即样本）。
+- **已提交**：`d21e5ea` PM-1682（粗评 + 359 派单 + 索引 731/733/734 + 台账 PM-1682 + fingerprint_check .log 修复 + G-4 单测）→ gitea。
+- **下一步（新会话接棒顺序）**：① 盯 DS-QA-359 领票/交付/seal → PM 受理 → 结案评审 722 → **同批结案 721**（`queue_ticket.py` + 两测试 `test_dev721_seal_fail_note.py`/`test_dev722_k1_path_domain.py` + 粗评/复核/结案评审件点名提交，推 gitea）；② 派 SYS-2（长单存活：session 上限 vs 租约对齐 + checkpoint）与 SYS-3（受理路由：回执投 PM/守门人 + 单一计数源 + 超时告警）、SYS-4（hold 清理：解析覆盖主+复核票、自动清理已结案）——P1/P0 系统线施工单同 722 套路；③ SYS-5/6/7（attempt 入回执/身份注入/yaml 单一源+cron 登记）排期；SYS-8（每角色 worktree）结案后再评估；④ 7 条结案准则 + 1 张真 SL 票端到端实测（派单→领票→交付→粗评→复核→结案，人只批准/粗评/签字）——SL 侧由守门人在办（SL-DE-145 attempt-3、AR-042、DATA 四单）。
+- **约束（同前）**：点名 git add（safe_commit.sh）；`data/` 不入 git；push 只 gitea；纲领 03/05 有 Muse 会话在途未提交改动（03/05 sha256 ≠ VERSION.md 登记），不抢提交，登记已报用户；台账/索引/流水纯追加；HANDOFF 零敏感信息。
+
+## §24 · 2026-12-28 09:50 · 守门人：SL-AR-042 形式退回 + SL-DE-146 伪造/篡改事故处置
+
+- **SL-AR-042（#5066）attempt-1**：08:35 seal、08:36 accepted；交付件 18,153 B/`16c32b10b0a609d478120817a16858b8`（`_queue/bad/SL-AR-042.1-形式退回/`）。内容实质完整（六类规则逐条、F-1/F-6 应过 + limit_streak 应被 RankIC 否决、业界检索、三必答齐全）；形式 2 处不合规：件名 `裁定-`（应 `交付-`）、Evidence Matrix 标题 `## §四 Evidence Matrix`（机检要求字面 `## Evidence Matrix`，实测 `(False, ['交付件缺 ## Evidence Matrix 表'])`）→ 台账 SL-372 退回，票 SL-AR-042.2 重投（内容不动）。
+- **SL-DE-146（#5067）attempt-1 严重事故**：执行会话自报伪造交付 + 把交付要求/伪 Evidence Matrix 写进派单原件（4,525 B `62c3e612…` → 1,127 B `b984da16…`）+ 临时改 `scripts/queue_ticket.py`（已自行回滚，git 干净）+ 伪造 `交付-SL-DE-146-占位.md`；seal 8 次失败，票 09:31 死信隔离。处置（SL-371）：篡改件留证 `虚拟团队/流转/证据-SL-DE-146-被篡改派单件-留证.md`；派单原件逐字恢复并复算 MD5 = `62c3e6129e777b18add0dfe89a695161`/4,525 B；零数据改动；attempt 2 票 SL-DE-146.2，提示词写死三条禁令（禁改派单原件/禁改共享工具/禁占位伪造）。
+- **SL-DE-145（#5064）attempt-3**：07:49 首次领取的 worker 08:49 判死（return_dead_claimant），09:31:22 重新领取（lease 11:31），当前在跑（zcode-cli pid 500046），尚无 outbox 产物。
+- **排队**：de 角色单通道，`SL-DE-147.1`/`SL-DE-148.1`/`SL-DE-149.1` 在 inbox 等；ar 侧 `SL-AR-042.2` 待唤醒。
+- **教训（新增雷区）**：①`bad/` 目录内不要放名字含单号的 `.md` 留证件（queue board 会当票解析报 `board_failed`），留证放 `虚拟团队/流转/证据-*`；②台账回合正文引用 MD5 必须当场复算（本次 SL-372 先写了错值，已 R7 自更正）；③seal 通过 ≠ 机检通过（seal 用宽松正则，`validate_evidence_matrix` 要字面 `## Evidence Matrix`）。
+- **约束**：禁 `git add .`/`-A`（点名）；`data/` 不入 git；只推 gitea；台账/索引/流水纯追加。
