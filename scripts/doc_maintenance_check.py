@@ -22,14 +22,19 @@
 
 用法：
     python scripts/doc_maintenance_check.py            # 人话报告
-    python scripts/doc_maintenance_check.py --with-remote  # 追加 ssh 核对 Ubuntu HEAD（需连通）
+    python scripts/doc_maintenance_check.py --with-remote  # 追加远端核对（本机识别后直接本地核对）+ Gitea 镜像只读状态
 """
 import argparse
 import hashlib
+import json
 import os
 import re
+import socket
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import date, datetime
 from pathlib import Path
 
@@ -51,6 +56,10 @@ LEDGER_FRESH_DAYS = 3      # 台账：建议 3 天内有回合
 BACKUP_FRESH_DAYS = 7      # 备份：建议 7 天内有过备份动作
 REMOTE_HOST = "super@172.18.56.80"
 REMOTE_DIR = "/home/super/workbuddy/fusion-trade"
+# DS-DEV-315：Gitea 镜像只读状态（凭据只从环境变量或用户单独提供的凭据文件读取，绝不打印）
+GITEA_API = os.environ.get("FT_GITEA_API", "http://172.18.56.210:3000").rstrip("/")
+GITEA_REPO = os.environ.get("FT_GITEA_REPO", "admin/fusion-trade")
+GITEA_TOKEN_FILE = Path.home() / ".config" / "fusiontrade" / "gitea.env"
 
 OK, WARN, INFO, FAIL = "OK", "WARN", "INFO", "FAIL"
 ICON = {OK: "✅", WARN: "⚠️ ", INFO: "ℹ️ ", FAIL: "❌"}
@@ -337,6 +346,78 @@ def _brief(paths, n=8):
     return "（%s%s）" % (shown, more)
 
 
+def _is_local_remote():
+    """识别当前主机即 --with-remote 指向的 Ubuntu 目标（DS-DEV-315）。
+
+    FT_DOC_LOCAL=1/0 可显式覆盖；否则比对 REMOTE_DIR 与 ROOT 是否同一目录，
+    并比对本机名/IP 与 REMOTE_HOST 的主机部分。任一确定性匹配即判本机。
+    """
+    forced = os.environ.get("FT_DOC_LOCAL", "").strip().lower()
+    if forced in ("1", "true", "yes"):
+        return True
+    if forced in ("0", "false", "no"):
+        return False
+    try:
+        if Path(REMOTE_DIR).resolve() == ROOT.resolve():
+            return True
+    except OSError:
+        pass
+    host = REMOTE_HOST.split("@", 1)[-1]
+    try:
+        local_ip = socket.gethostbyname(socket.gethostname())
+        return local_ip == socket.gethostbyname(host)
+    except OSError:
+        return socket.gethostname() == host
+
+
+def _read_gitea_token():
+    """只读取 Gitea token，返回 None 表示无凭据；token 绝不进入日志/输出。"""
+    env = os.environ.get("GITEA_TOKEN", "").strip()
+    if env:
+        return env
+    try:
+        text = GITEA_TOKEN_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if "=" in line and not line.startswith("-----"):
+            line = line.split("=", 1)[1].strip()
+        if line:
+            return line
+    return None
+
+
+def _gitea_mirror_status():
+    """只读查 Gitea 镜像状态；无凭据或不可达一律返回「未核对」，不升级检查状态。"""
+    token = _read_gitea_token()
+    if not token:
+        return "Gitea 镜像状态：未核对（无只读凭据）"
+    try:
+        base = "%s/api/v1/repos/%s" % (GITEA_API, GITEA_REPO)
+        req = urllib.request.Request(base, headers={"Authorization": "token " + token})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read(65536).decode("utf-8", "replace"))
+        branch = (data.get("default_branch") or "master").strip()
+        note = "Gitea 镜像状态：分支 %s" % branch
+        try:
+            creq = urllib.request.Request(
+                "%s/branches/%s" % (base, urllib.parse.quote(branch, safe="")),
+                headers={"Authorization": "token " + token})
+            with urllib.request.urlopen(creq, timeout=8) as resp:
+                br = json.loads(resp.read(65536).decode("utf-8", "replace"))
+            sha = (br.get("commit") or {}).get("id") or ""
+            if sha:
+                note += " / HEAD %s" % sha[:7]
+        except Exception:  # noqa: BLE001 —— 分支 HEAD 不可读时仍保留仓库可读结论
+            pass
+        return note
+    except Exception:  # noqa: BLE001 —— 只读辅助项失败仅标「未核对」，不泄露凭据/URL 细节
+        return "Gitea 镜像状态：未核对（API 不可达或凭据无效）"
+
+
 def check_backup_and_git(with_remote):
     notes = []
     status = OK
@@ -403,23 +484,35 @@ def check_backup_and_git(with_remote):
         notes.append("与 Gitee 有差异：%s" % sb.splitlines()[0])
         if status == OK:
             status = WARN
-    # 可选：ssh 核对 Ubuntu
+    # 远端核对（DS-DEV-315）：本机识别后直接本地核对，不再 ssh 自连恒失败
     if with_remote:
-        try:
-            r = subprocess.run(
-                ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", REMOTE_HOST,
-                 "cd %s && git rev-parse --short HEAD && git status --porcelain | head -3" % REMOTE_DIR],
-                capture_output=True, text=True, timeout=20)
-            out = (r.stdout or "").strip()
-            if r.returncode == 0 and out:
-                notes.append("Ubuntu HEAD/状态：%s" % out.replace("\n", " / "))
-            else:
-                notes.append("Ubuntu 核对失败（ssh 不通或目录异常）：%s" %
-                             (r.stderr or "").strip()[:80])
-                if status == OK:
-                    status = INFO
-        except Exception as e:  # noqa: BLE001
-            notes.append("Ubuntu 核对异常：%s" % e)
+        if _is_local_remote():
+            try:
+                out = subprocess.run(
+                    ["bash", "-lc", "cd %s && git rev-parse --short HEAD && git status --porcelain | head -3"
+                     % REMOTE_DIR],
+                    capture_output=True, text=True, timeout=20)
+                txt = (out.stdout or "").strip()
+                notes.append("本机识别（%s == 远端目标 %s）→ 直接本地核对 HEAD/状态：%s"
+                             % (socket.gethostname(), REMOTE_DIR, txt.replace("\n", " / ") or "无未提交改动"))
+            except Exception as e:  # noqa: BLE001
+                notes.append("本机核对异常（未核对）：%s" % e)
+        else:
+            try:
+                r = subprocess.run(
+                    ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", REMOTE_HOST,
+                     "cd %s && git rev-parse --short HEAD && git status --porcelain | head -3" % REMOTE_DIR],
+                    capture_output=True, text=True, timeout=20)
+                out = (r.stdout or "").strip()
+                if r.returncode == 0 and out:
+                    notes.append("Ubuntu HEAD/状态：%s" % out.replace("\n", " / "))
+                else:
+                    notes.append("Ubuntu 未核对（ssh 不通或目录异常）：%s" %
+                                 (r.stderr or "").strip()[:80])
+            except Exception as e:  # noqa: BLE001
+                notes.append("Ubuntu 未核对（ssh 异常）：%s" % e)
+    # Gitea 镜像只读状态：无凭据/不可达仅标「未核对」，不升 WARN/FAIL
+    notes.append(_gitea_mirror_status())
     action = ""
     if status != OK:
         action = "写库前/里程碑后做一致性快照（sqlite backup API，勿复制 3.8G 整库到仓库）；" \

@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -481,7 +482,10 @@ def _check_matrix(text: str) -> tuple[bool, str]:
         return False, f"矩阵缺行：{miss_rows}"
 
     # T16-C：逐行 E1–E5 列值机检（占位符 / size / MD5 / mtime）
+    # PM-1691 加固（用户「723 证据全 TBD 退回补实算指纹，不许 R11 无证据取件」）：
+    # 前 3 列同样禁 TBD/待填/占位骨架值；size/mtime 须 > 0，MD5 不得全零。
     placeholder_re = re.compile(r"[（(]|见下|见\s*log|tbd|xx:xx", re.I)
+    prose_placeholder_re = re.compile(r"\bTBD\b|待填|占位|见下|见\s*log|xx:xx|^[-—]+$", re.I)
     for ln in body_lines:
         cols = [c.strip() for c in ln.strip().strip("|").split("|")]
         if len(cols) != 7:
@@ -491,17 +495,26 @@ def _check_matrix(text: str) -> tuple[bool, str]:
         if not m:
             continue  # 表头 / 分隔行
         idx = int(m.group(1))
-        _, _, _, _, mtime_str, size_str, md5_str = cols
+        cmd_str, summary_str, path_str, mtime_str, size_str, md5_str = cols[1:]
 
+        for name, val in (("命令", cmd_str), ("输出摘要", summary_str), ("产物路径", path_str)):
+            if prose_placeholder_re.search(val):
+                return False, f"E{idx} {name} 骨架占位：{val!r}（须实算指纹，禁无证据取件）"
         for name, val in (("mtime", mtime_str), ("size", size_str), ("MD5", md5_str)):
             if placeholder_re.search(val):
                 return False, f"E{idx} {name} 占位符：{val!r}"
         if not re.fullmatch(r"\d+", size_str):
             return False, f"E{idx} size 非整数：{size_str!r}"
+        if int(size_str) <= 0:
+            return False, f"E{idx} size 为 0：{size_str!r}（须实算值）"
         if not re.fullmatch(r"[0-9a-f]{32}", md5_str):
             return False, f"E{idx} MD5 非 32 位 hex：{md5_str!r}"
+        if md5_str == "0" * 32:
+            return False, f"E{idx} MD5 全零：{md5_str!r}（须实算指纹）"
         if not re.fullmatch(r"\d+", mtime_str):
             return False, f"E{idx} mtime 非 timestamp：{mtime_str!r}"
+        if int(mtime_str) <= 0:
+            return False, f"E{idx} mtime 为 0：{mtime_str!r}（须实算值）"
 
     return True, "七列 + E1–E5 在位 + 值校验通过"
 
@@ -566,39 +579,178 @@ def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool) -> tup
     return True, f"stage={stage} / status=done", fm
 
 
-def _forbidden_domain_refs(paths: list[Path]) -> list[str]:
-    """K-1（DS-DEV-359 M4）：禁改路径 grep——交付/补丁正文出现禁改域引用即列命中。
+# --------------------------------------------------------------------------- #
+# K-1 禁改路径判域（DS-DEV-359 M4 起；DS-DEV-722 T22-1..T22-3 改为「只判 patch 目标路径」）
+# --------------------------------------------------------------------------- #
+# 线别常量：与 orchestrator/v1/state_map.py `line_section` 同口径。本脚本是独立
+# sidecar（sys.path 只有 scripts/），不 import orchestrator 包；改线别口径时两处须同步。
+TICKET_LINE_PREFIX = {"DS": "DS", "SL": "SL"}
 
-    命中判据（逐文件全文 grep，仅「文本出现」，不判断是否实际改动；fail-safe 宽口）：
-      1) `data/` ——任何写/删/拷贝 data 域的路径引用（`data/fusiontrader.db` 等）；
-      2) `SL-*` 策略线单号 token（SL-AR-032 / SL-DEV-061 形）；
-      3) 纲领正文路径（`虚拟团队/纲领/` 下 *.md，即 00–08 各份）。
-    返回命中描述列表（每项 `文件: 原因`），空列表 = 通过。
-    说明：本项是「机械 grep」而非「diff 判归属」——归属裁决（⑥-A）另归 PM，
-    此处只拦「交付件/patch 正文里带着禁改域」这一可机械复现的事实。
+# 红线域（所有线）：data/** 与 config/*_connector.json
+RED_LINE_DOMAINS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^data(?:/|$)"), "data/ 数据域"),
+    (re.compile(r"^config/[^/]*_connector\.json$"), "config/*_connector.json"),
+)
+
+# 跨线域：本线代码域（SL 不得改 DS 代码域；DS 不得改策略线因子代码域）
+CROSS_LINE_DOMAINS: dict[str, tuple[str, ...]] = {
+    "SL": ("scripts/", "orchestrator/"),
+    "DS": ("src/factors/",),
+}
+
+# 正文文字提及（仅告警，不判失败；DS-DEV-722 T22-2）
+TEXT_DOMAIN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"data/[\w.*-]+"), "data/ 路径引用"),
+    (re.compile(r"\bSL-[A-Z]{1,4}-\d+\b"), "SL-* 策略线单号"),
+    (re.compile(r"虚拟团队/纲领/[\w.\-]+\.md"), "纲领正文路径"),
+)
+
+
+def ticket_line(tid: str) -> str:
+    """线别常量判定：DS-*→DS（系统线），SL-*→SL（策略线）；其余 UNKNOWN。"""
+    m = re.match(r"^(DS|SL)-", str(tid).strip().upper())
+    return TICKET_LINE_PREFIX.get(m.group(1), "UNKNOWN") if m else "UNKNOWN"
+
+
+def _split_git_diff_paths(rest: str) -> list[str]:
+    """拆 `diff --git a/<p> b/<p>` 的两个路径 token（允许 C 引号包裹）。"""
+    try:
+        return shlex.split(rest)
+    except ValueError:
+        return rest.split()
+
+
+def _unquote_git_path(tok: str) -> str:
+    """反转义 git C 引号路径（八进制字节不还原；域判据只看 ASCII 前缀）。"""
+    if len(tok) >= 2 and tok.startswith('"') and tok.endswith('"'):
+        tok = tok[1:-1]
+        tok = re.sub(r'\\([\\"tn])', lambda m: {"\\": "\\", '"': '"', "t": "\t", "n": "\n"}[m.group(1)], tok)
+    return tok
+
+
+def _patch_target_paths(text: str) -> list[str]:
+    """解析 patch 文本，返回全部被改动的目标路径（去 a/ b/ 前缀，去重排序）。
+
+    覆盖 `diff --git` 头、`---`/`+++` 行、rename/copy 行；`/dev/null` 跳过。
     """
-    import re
-    pats = (
-        re.compile(r"data/[\w.*-]+"),          # data/ 任意路径引用
-        re.compile(r"\bSL-[A-Z]{1,4}-\d+\b"),  # 策略线单号 token
-        re.compile(r"虚拟团队/纲领/[\w.\-]+\.md"),
-    )
-    hits: list[str] = []
+    paths: set[str] = set()
+
+    def add(raw: str) -> None:
+        tok = _unquote_git_path(raw.strip().split("\t", 1)[0].strip())
+        if not tok or tok == "/dev/null":
+            return
+        if tok.startswith(("a/", "b/")):
+            tok = tok[2:]
+        if tok:
+            paths.add(tok)
+
+    for ln in text.splitlines():
+        if ln.startswith("diff --git "):
+            for tok in _split_git_diff_paths(ln[len("diff --git "):]):
+                add(tok)
+        elif ln.startswith(("+++ ", "--- ")):
+            add(ln[4:])
+        elif ln.startswith(("rename from ", "rename to ", "copy from ", "copy to ")):
+            add(ln.split(" ", 2)[2])
+    return sorted(paths)
+
+
+def _patch_target_paths_via_git(patch_file: Path, repo: Path | None = None) -> list[str]:
+    """用 `git apply --numstat -z` 取 patch 实际目标路径（Git 2.43，DS-DEV-722 R7 适配）。
+
+    R7 要求以 git 解析出的实际目标路径为准，不能按正文或 hunk 内容猜路径。
+    numstat 对 rename/copy 只输出新路径（git 语义）；路径字段为 NUL 分隔。
+    解析失败（rc≠0）抛 RuntimeError，由 K-1 判失败（fail-closed）。
+    """
+    cmd = ["git"]
+    if repo is not None:
+        cmd += ["-C", str(repo)]
+    # --allow-empty：空/仅头部桩补丁（dev716 等既有测试）由 git 解析为空路径集，
+    # K-1 不据此判失败；格式闸门仍由 K-2 `git apply --check` 负责（不放松）。
+    cmd += ["apply", "--numstat", "-z", "--allow-empty", "--", str(patch_file)]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"git apply --numstat rc={proc.returncode}: {proc.stderr.strip()[:200]}"
+        )
+    paths: list[str] = []
+    for rec in proc.stdout.split("\0"):
+        if not rec:
+            continue
+        parts = rec.split("\t", 2)
+        if len(parts) == 3 and parts[2] and parts[2] != "/dev/null":
+            paths.append(parts[2])
+    return sorted(set(paths))
+
+
+# ⑥-A 规则 6：`scripts/slde*.py`、`scripts/sld*.py` 是策略线数据工程脚本，
+# 按脚本名定线、不限层级（用户 2026-12-28 裁定 (a)，PM-1691 更正）。
+# SL 票的 scripts/ 跨线域豁免覆盖直属文件与本线命名子目录 `scripts/slde*/`、
+# `scripts/sld*/` 下的 .py 脚本（任意层级）；不放开任意子目录（如 scripts/sub/）、
+# 不放开非 .py 文件，不按单号整票豁免、不把未定路径类推为本线；
+# K-1 过不等于授权改文件。
+SL_OWN_SCRIPT_RE = re.compile(r"^scripts/(?:slde|sld)[^/]*(?:/[^/]+)*\.py$")
+
+
+def _is_sl_own_script(path: str) -> bool:
+    return bool(SL_OWN_SCRIPT_RE.match(path))
+
+
+def _forbidden_path_hits(tid: str, patch_files: list[Path],
+                         repo: Path | None = None) -> list[tuple[str, str]]:
+    """K-1 路径判域：patch 实际目标路径命中红线域/本线跨线域即列命中。
+
+    返回 [(目标路径, 命中原因)]；空列表 = 通过。目标路径取自
+    `_patch_target_paths_via_git`（git apply --numstat -z），不判正文文字
+    （正文提及走 `_text_domain_refs` → warning，T22-2）。
+    """
+    line = ticket_line(tid)
+    cross = CROSS_LINE_DOMAINS.get(line, ())
+    hits: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for patch_file in patch_files:
+        for path in _patch_target_paths_via_git(patch_file, repo):
+            if path in seen:
+                continue
+            seen.add(path)
+            reason = next((why for rx, why in RED_LINE_DOMAINS if rx.match(path)), "")
+            if not reason and cross:
+                for d in cross:
+                    if path == d.rstrip("/") or path.startswith(d):
+                        if line == "SL" and d == "scripts/" and _is_sl_own_script(path):
+                            continue  # 本线数据工程脚本豁免（⑥-A 规则 6）
+                        reason = f"{d} 跨线代码域"
+                        break
+            if reason:
+                hits.append((path, f"[{line}] {reason}"))
+    return hits
+
+
+def _text_domain_refs(paths: list[Path]) -> list[tuple[str, str, str]]:
+    """正文文字提及禁改域（逐文件每模式首个命中）：[(文件名, token, 原因)]。
+
+    仅用于 K-1 warning（T22-2），不参与失败判定。
+    """
+    refs: list[tuple[str, str, str]] = []
     for p in paths:
         try:
             text = p.read_text(encoding="utf-8")
         except Exception:
             continue
-        for i, pat in enumerate(pats):
+        for pat, reason in TEXT_DOMAIN_PATTERNS:
             m = pat.search(text)
             if m:
-                reason = (
-                    "data/ 路径引用" if i == 0
-                    else "SL-* 策略线单号" if i == 1
-                    else "纲领正文路径"
-                )
-                hits.append(f"{p.name}: {reason} @ {m.group(0)!r}")
-    return hits
+                refs.append((p.name, m.group(0), reason))
+    return refs
+
+
+def _forbidden_domain_refs(paths: list[Path]) -> list[str]:
+    """K-1 历史接口（DS-DEV-359 M4）：正文禁改域 grep，返回 `文件: 原因 @ token`。
+
+    保留原签名/返回风格供既有调用方（test_dev360_fixes M4）读取；自 DS-DEV-722
+    起 seal 不再用其判失败，只由 `_text_domain_refs` 转 warning。
+    """
+    return [f"{fname}: {reason} @ {tok!r}" for fname, tok, reason in _text_domain_refs(paths)]
 
 
 def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: str,
@@ -652,13 +804,38 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
     ok_r, det_r, _ = _check_receipt(outbox_dir, tid, stage, require_receipt)
     add("回执 stage/status", ok_r, det_r)
 
-    # 7 K-1 禁改路径 grep（DS-DEV-359 M4）：交付件/补丁正文不得含
-    #    data/ 路径、SL-* 策略线单号、纲领正文路径——命中即该项 fail。
-    #    对既有单（基线已含此类引用）由 PM 在归属裁决时另判，不在此处静默放行：
-    #    此处只对**本次 outbox 交付件目录**内文件 grep（outbox_dir 全量）。
-    forbid_hits = _forbidden_domain_refs(list(outbox_dir.iterdir()) if outbox_dir.is_dir() else [])
-    add("禁改路径 grep（K-1）", not forbid_hits,
-        "零命中" if not forbid_hits else "命中：" + "；".join(forbid_hits[:5]))
+    # 7 K-1 禁改路径判域（DS-DEV-359 M4；DS-DEV-722 T22-1..T22-4 改为只判 patch 目标路径）
+    #    失败判据：patch 目标路径命中红线域（data/**、config/*_connector.json）
+    #              或本线跨线域（SL→scripts/ orchestrator/；DS→src/factors/）。
+    #    正文文字提及 → warning（T22-2）；无 patch → N/A 判过（T22-3）。
+    #    只对**本次 outbox 交付件目录**内 patch 判域（outbox_dir 全量），不做 diff 归属裁决。
+    outbox_files = list(outbox_dir.iterdir()) if outbox_dir.is_dir() else []
+    patch_files = sorted(outbox_dir.glob("patch-*.patch")) if outbox_dir.is_dir() else []
+    if role not in PATCH_ROLES:
+        path_hits: list[tuple[str, str]] = []
+        k1_detail = f"N/A（{role} 无 patch 要求，纯文档单按 T22-3 判过）"
+    elif not patch_files:
+        path_hits = []
+        k1_detail = "无 patch 可判（缺 patch 由 K-2 判）"
+    else:
+        try:
+            path_hits = _forbidden_path_hits(tid, patch_files, repo_root)
+            k1_detail = ("；".join(f"{p} → {reason}" for p, reason in path_hits)
+                         if path_hits else f"patch 目标路径未命中禁改域（已判 {len(patch_files)} 个补丁）")
+        except Exception as e:  # noqa: BLE001
+            path_hits = [("<patch>", f"目标路径解析失败：{e}")]
+            k1_detail = f"目标路径解析失败（fail-closed）：{e}"
+    fail_paths = {p for p, _ in path_hits}
+    warn_msgs: list[str] = []
+    seen_warn: set[tuple[str, str]] = set()
+    for fname, tok, reason in _text_domain_refs(outbox_files):
+        if tok in fail_paths or (fname, tok) in seen_warn:
+            continue
+        seen_warn.add((fname, tok))
+        warn_msgs.append(f"{fname}: 正文提及 {tok!r}（{reason}）→ 仅告警，不计失败")
+    add("禁改路径判域（K-1）", not path_hits, k1_detail)
+    if warn_msgs:
+        results[-1]["warnings"] = warn_msgs
 
     # A：check_delivery 全部通过时，原子写 outbox/.accepted_manifest.json。
     # 收录范围严格限定为「交付件 + patch」，不含清单自身、回执与无关文件；
@@ -906,6 +1083,8 @@ def cmd_seal(args) -> int:
     for r in results:
         mark = "✅" if r["ok"] else "❌"
         print(f"  {mark} {r['item']}：{r['detail']}")
+        for warn in r.get("warnings", []):
+            print(f"  ⚠️  [warn] {warn}")
         if not r["ok"]:
             all_ok = False
     if not all_ok:
