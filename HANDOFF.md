@@ -602,3 +602,26 @@
 
 ### 22.4 约束
 禁 `git add .`/`-A`（点名）；`data/` 不入 git；禁复制生产库；分钟库只读 URI；push 走 **gitea**；HANDOFF 零敏感信息。
+
+## §18 · 2026-12-27 21:10 · 轮次14 监督结论核读 + SL-DE-145 交付落盘
+
+- 已读监督结论 `虚拟团队/流转/监督结论-20261227-轮次14-外部监督者.md`，输出整改计划 `虚拟团队/流转/整改计划-策略线-监督轮次14-守门人.md`（已推 gitea，`eb52d52`）。
+- 已核对 G-5/G-6/G-7/F-2/F-3/F-7/H-2/H-4 策略线项；输出计划含「累计试验数纳入 α（建议接受，待用户拍板）」「SL-DE-145 后受理检查→粗评→放 R11 SL-QA-148」。
+- SL-DE-145（#5064）执行完成：新表 `stock_lhb_seat_history` 2,560,793 行 / 5,154 日（2005-01-19~2026-12-25），`stock_lhb_seat_alias` 27,749 行；证据 `虚拟团队/流转/证据-SL-DE-145-验收自检.json`、`证据-SL-DE-145-同名多码异常清单.md`；交付件已回填（9,303 B，11 判据逐条 PASS）；Evidence Matrix `validate_evidence_matrix=(True,[])`。DONE 未落 → 合规未受理。
+- 发现两处登记差异（待复核时核实）：2026-01-05 主库 LHB 67 行但回补 evidence 显示 0 行（progress 有该日，days.jsonl 显示 api_rows=0, reconcile_ok=true，需确认口径是否「A 股域」或源缺；另有 3 个 progress 日期（12-28~12-31）无 LHB 数据，属源无数据日）。
+- 下一步：DE 会话 DONE 落盘 → 受理检查（索引 #5064 → 待复核）→ 粗评 → 放 R11 SL-QA-148（#5065）；F-3/H-4 建议接受拍板；G-3 证据链归集移交 PM。
+
+## §23 · 2026-12-28 08:15 · 守门人：SL-DE-145 attempt-2 判废重投 + 策略线 5 单派发
+
+- **SL-DE-145（#5064）attempt-2 占位假交付判废**（SL-363/SL-365）：交付件 2,286 B/`7106a9a465a49715be7a448dbf51bd81`（伪 MD5 `a1b2c3d4…`、mtime 2025-01-01、patch 非 git diff、主库 `2026-01-05` 仍 0 行）；整批移入 `_queue/bad/SL-DE-145.2-假交付判废/`；派单件 R7 追加 attempt-3 加严 6 条（MD5 `6bf5a93bd74ca57f880071241ed77327`）；票 `SL-DE-145.3` 已发并被 de 领取（07:49:49）。
+- **SL-AR-041（#5062）结案评审归属更正**（SL-364）：SL-357 标题 `+` 切分致读②只到 3 级 → 补正回合使台账证据级=5；读③ 报告按 QA 单号命名属系统线工具缺陷（移交 PM）；卡 `sync_from_index[结案]` → `tasks/done/`，stale drift hold 已解。
+- **卡/回执回滚**：cron 07:50 消费 attempt-2 stale DONE 回执把 SL-DE-145 卡推到 pm-review → 已回 check、假回执移 bad、await_sign hold 移 `_resolved/`。
+- **策略线后续 5 单已派发**（用户「读文档，派策略线后续任务单」；Muse《执行路线》§2）：
+  - SL-AR-042 #5066 检验管线口径裁定（SL-1，P0，ar）
+  - SL-DE-146 #5067 复权抽样对拍（G3·DATA-3，P0，de）
+  - SL-DE-147 #5068 概念行业前视止血+每周快照（G4·DATA-4，P0，de）
+  - SL-DE-148 #5069 幸存者偏差+北交所+PIT 池（G1·DATA-1，P0，de）
+  - SL-DE-149 #5070 停牌/涨跌停可交易性推导表（G2·DATA-2，P0，de）
+  - 各单：pre_dispatch_check 通过 → 派单件 → 索引行 → 台账 SL-366~370 → 流水 → `queue_ticket.py issue`；ar 08:09:19 已领取 SL-AR-042，de 在跑 SL-DE-145 attempt 3（4 张 de 票排队）。
+- **下一步**：盯 SL-DE-145 attempt-3 交付 → 受理检查（拒假交付：Evidence Matrix 占位符/伪 mtime/主库 2026-01-05 行数）→ 粗评 → 放 R11 SL-QA-148(#5065)；SL-AR-042 交付 → 粗评 → 放 R11；DATA 四单陆续交付后受理。SL-3 主链评分止血待 SL-1 裁定后派（dev 角色 SYS-1/2 完成后）。K-1 已由 PM-1679/DS-DEV-722(#733) 在办（DS-QA-359 R11）。
+- **约束**：禁 `git add .`/`-A`（点名）；`data/` 不入 git；只推 gitea；台账/索引/流水纯追加。
