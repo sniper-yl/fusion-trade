@@ -20,7 +20,7 @@
 
 | 文件 | 改了哪几条 |
 |---|---|
-| `VERSION.md` | **指纹对照补登（03/05 工作区分歧对账）**：`03-开发规范.md` 现行 sha（`d4ab9d60…`）已写入清单；`05-公共条款.md` 现行 sha（`8fd3ea1a…`）已写入清单；03/05 两份纲领工作区存在未提交改动，其历史指纹记录仍指向旧值，现已与现行工作区分歧对账关闭；登记日期→2026-12-28、版本标记→`v2026-12-28.1`；合计指纹重算 → `b4c6c93b…` |
+| `VERSION.md` | **指纹对照补登**：`03-开发规范.md` 现行 sha（`d4ab9d60…`）、`05-公共条款.md` 现行 sha（`8fd3ea1a…`）已逐条写入指纹清单表与本次变更表；合计指纹重算 → `b4c6c93b…` |
 | `06-协议格式.md` §4 | **只补「执行方回执 front-matter 示例」+13 行（DS-DEV-357 D2）**：给出 `task_id / stage: <当前阶段实值> / role / status: done` 四行示例，并注明「`stage` 禁写 `done`（`done` 是 `status` 的取值），写错会被 `v1bridge` 判 `stage_mismatch` 拒收」。**属示例补全、非规则变更**（规则正文见 `01` §二 与 `05` §一，一字未动；交付件同段自带该声明）。**指纹变化：06 → `33312e9e2f861747b4397254d6e9aef9b2a486cfdc0f398c34487cea975d8f6c`**（原 `57d27d6d…`）。 |
 
 合计指纹 | `b4c6c93b6e6a9c0024ada8b1f322bc6bd200c8ba75edc93c8d612dca28a699b3` |
@@ -131,9 +131,9 @@
 ab562d3ebe386bdeef0f03b35f7aa3b4c128e566d68c760f10f96bdc965d61d7  00-术语表.md
 16a11a14d883d0054af286372a5de7fc614dbbb1fc6a4bca435790bdb2dc2257  01-状态与流程定义.md
 26fef515004ae254aa070d2629b2d7c18d07c2e32ee68faa0853defaf91ef246  02-产品定义.md
-32d6fdfa931311ba98daa7f358af1888a0184e31a86bcba420a629ea35731a5b  03-开发规范.md
+d4ab9d60235d561924f01f653dc620ae9d27c1588ebec9811ce55299edf51bc5  03-开发规范.md
 6656538a7cbfe9cf5f6f6fa768fdb89d829cba2f2742defe927ca125df74ddb9  04-红线与约束.md
-cc1e6cde8b9d2d9da39de293b3ce10efc1f4370cf0b637a4b35359dc852cf9c5  05-公共条款.md
+8fd3ea1ad1aac0602ae8b26b8407395ccf0bfd423ae71afc2c739c3ef613ccd9  05-公共条款.md
 33312e9e2f861747b4397254d6e9aef9b2a486cfdc0f398c34487cea975d8f6c  06-协议格式.md
 08c7493fa4747373be5f96a7db3ceeef6150f1aff85327abb8ae833f5e2b169d  07-数据字典.md
 d236ba567924ece065dd5969a901d8cb75b3fc758d81992dbf761c290bbfa778  08-文档维护机制.md
