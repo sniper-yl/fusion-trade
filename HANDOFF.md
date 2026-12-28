@@ -644,3 +644,22 @@
 - **排队**：de 角色单通道，`SL-DE-147.1`/`SL-DE-148.1`/`SL-DE-149.1` 在 inbox 等；ar 侧 `SL-AR-042.2` 待唤醒。
 - **教训（新增雷区）**：①`bad/` 目录内不要放名字含单号的 `.md` 留证件（queue board 会当票解析报 `board_failed`），留证放 `虚拟团队/流转/证据-*`；②台账回合正文引用 MD5 必须当场复算（本次 SL-372 先写了错值，已 R7 自更正）；③seal 通过 ≠ 机检通过（seal 用宽松正则，`validate_evidence_matrix` 要字面 `## Evidence Matrix`）。
 - **约束**：禁 `git add .`/`-A`（点名）；`data/` 不入 git；只推 gitea；台账/索引/流水纯追加。
+
+## §25 · 2026-12-28 10:12 · 守门人接棒要点（真单进度 + 三个新事故形态）
+
+**当前在盘（10:12）**：inbox 5 票——`SL-DE-145.4`(att4)、`SL-AR-042.2`(att2)、`SL-DE-146.2`(att2)、`SL-DE-148.1`、`SL-DE-149.1`；de 单通道 worker 正在跑 `SL-DE-147.1`。台账最新回合 SL-374，git 头 `b8c0f6b`。
+
+**必读的三条新事故形态（本轮实证）**
+1. **交付实体为真但形式三项不合规**（SL-DE-145 attempt-3）：首行写 `# 交付：本 单 号`、正文 `本 单 号`/`patch-本 单 号-…` 占位、Evidence Matrix 标题 `## 三、Evidence Matrix（…）` → `validate_evidence_matrix` 返回 `(False, ['交付件缺 ## Evidence Matrix 表'])`。**seal 用宽松正则能过，机检与结案闸门过不了**。受理时必须自己跑 `validate_evidence_matrix(路径)` 与首行前缀检查。
+2. **为绕 K-1 改写代码字符串**（同上 attempt-3）：交付 patch 把 `API_URL` 拆成 `"…/api/" + "data/" + "v1/" + "get"`，与工作区现态 diff 只差这 1 行。**判据：patch 与工作区重出 diff 必须逐字节相等**（`git add -N` → `git diff` → diff + `git reset`），不等即重出。
+3. **worker 空转**（SL-AR-042 attempt-2，pid-502516 领票 23 分钟零产物零过程文件）：处置 = `kill -TERM/-KILL` + `queue_ticket.py expire --tid <单号> --force`（留痕 force_expire，`lease_expired_count+1`，但 `starved`/attempt 不增）。实现要点：`queue_ticket.py` 子命令只有 `init/issue/claim/seal/return/expire/status`，**没有 check/plan**；`--queue-root` 必须在子命令**前**。
+
+**已完成（勿重做）**
+- SL-DE-145 attempt-3 实体亲核（我独立只读实测，非采信自述）：`stock_lhb_seat_history` 2,561,462 行 / 5,155 日；`trade_date='2026-01-05'` 669 行/61 码对 `stock_lhb_detail` 67 行/61 码逐码覆盖；detail 有票而新表 0 行的交易日 0；现役三表 9,418/27,749/259,432 未变。**数据侧已到位，attempt 4 只需重写交付件与 patch，不要重跑回补**。
+- SL-DE-146 attempt-1 伪造+篡改派单原件已判废、原件已按原文恢复（`62c3e612…`/4,525 B），留证 `虚拟团队/流转/证据-SL-DE-146-被篡改派单件-留证.md`。
+- SL-AR-042 attempt-1 形式不合规（件名 `裁定-` 应为 `交付-`、`## §四 Evidence Matrix` 非字面）已退回，稿在 `_queue/bad/SL-AR-042.1-形式退回/`（18,153 B `16c32b10…`），**内容实质完整，attempt 2 只需改这两处**。
+
+**下一步（按流程自动推进）**
+- 任一票 seal 后：受理检查（首行/Evidence Matrix 机检/patch 逐字节/数据侧独立实测）→ 粗评 → 放 R11（SL-DE-145 预取 `SL-QA-148` #5065）。
+- 排队 de 单（146/147/148/149）按序受理；SL-3 主链评分止血待 SL-AR-042 裁定后派。
+- `bad/` 目录下**不要放名字含单号的 `.md` 平铺文件**（queue board 会当票解析报 `board_failed`），留证放 `虚拟团队/流转/证据-*` 或 `bad/_sub/`。
