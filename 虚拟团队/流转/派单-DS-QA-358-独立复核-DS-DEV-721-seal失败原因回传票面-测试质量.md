@@ -41,3 +41,13 @@
 - 会话正文回报一行（结论 + clean 树计数 + C6/C7 判定）。
 
 *PM · 2026-12-27 · PM-1677 · 派单 DS-QA-358（R11）*
+
+## R2 · PM-1695 attempt 3 重派取件指纹（PM-1685 补证；优先于 §一 attempt 1 与 R7 旧指纹）
+
+> PM-1685 打回首轮（形式与双树缺口），非 R11 技术 FAIL；#726 attempt 3 已补齐 E4 双树六件套与 E6 正式矩阵机检，seal 9/9 + queue accepted，粗评 PASS。本轮重点复核 **首屏产出会话声明、E4 双树六件套差分、E6 `validate_evidence_matrix=(True,[])`、C9 全组双树**；其余 C1–C8/C10/C11 可沿用技术结论但须复算指纹。
+
+- 交付：`_queue/outbox/DS-DEV-721.3/交付-DS-DEV-721-seal失败原因回传票面-开发.md`（**3430 B / `f267b0d183865688a490b1a97dc14f9c`**）
+- patch：`patch-DS-DEV-721-seal失败原因回传票面-开发.patch`（**8803 B / `b9d06718509bbe536d5534780c1eef8e`**，仅 1 文件新测 `orchestrator/v1/tests/test_dev721_seal_fail_note.py` 210+/0−；生产增量已随 `fe7ccbb` 入库）
+- 回执：`DONE_DS-DEV-721.md`（**251 B / `2a23d3e95dd3677c5f37b4464aa2736a`**，stage=dev / attempt=3）
+- 证据 6 件：E1 `ae69ae32308270ec77c899b3e1a0a91c`、E2 `e006acb102e160469b04b28ef7fade18`、E3 `b0668a43570bb46c09279dda5c99f270`、E4 `c93ee4eced486148db556c243279c114`（双树六件套 33P/3S → 38P/3S，FAILED/ERROR 集合差空）、E5 `6c7bde4f3a452bfb88ed5db9ee9cf8d6`、E6 `b1a3e7c031e52c6a15fa8e2015dfbdf7`（`_check_matrix=True`、`validate_evidence_matrix=(True,[])`）。
+- 报告落点：`_queue/outbox/DS-QA-358.2/复核报告-DS-QA-358-R11独立复核-DS-DEV-721-seal失败原因回传票面-测试质量.md`；票 `_queue/inbox/DS-QA-358.2.md`。
