@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-28T17:55:02Z",
+  "task": "SL-DE-145",
+  "stage": "test",
+  "verdict": "receipt_rejected",
+  "reasons": [
+    "角色自证不符：投于 sessions/de/，本阶段期望 qa/",
+    "署名角色段不符：fm.role='de' ≠ 期望 'qa'",
+    "stage_mismatch: fm.stage='pm-review' ≠ 期望 'test'（DS-DEV-354 D-4）",
+    "mtime 早于 PENDING 投递时刻（时序倒挂）→ 拒收"
+  ],
+  "archived": "tasks/rejected/DONE_SL-DE-145.md",
+  "meta": {
+    "task_id": "SL-DE-145",
+    "stage": "test",
+    "role_dir": "de",
+    "fm_role": "de",
+    "fm": {
+      "task_id": "SL-DE-145",
+      "role": "de",
+      "stage": "pm-review",
+      "status": "done",
+      "created_at": "2026-12-29T01:01:09+08:00",
+      "done_at": "2026-12-29T01:01:09+08:00"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-28T17:01:09Z"
+  }
+}

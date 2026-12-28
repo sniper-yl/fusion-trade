@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-DE-152",
+  "index_row": 5079,
+  "role": "DE",
+  "line": "SL",
+  "title": "SL-DE-152 SL-DE-149 遗留：stock_st_history sz.000078 ST 段缺口修补 + stock_tradability 受影响行重算",
+  "state": "check",
+  "created_at": "2026-12-28T23:09:09Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-28T23:09:09Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-28T23:09:24Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-28T23:45:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798499364.152807
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-DE-151",
+  "index_row": 5078,
+  "role": "DE",
+  "line": "SL",
+  "title": "SL-DE-151 SL-DE-146 遗留：复权因子异常跳变与沪深空值根因只读核查",
+  "state": "check",
+  "created_at": "2026-12-28T23:09:08Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-28T23:09:08Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-28T23:09:23Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-28T23:45:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798499363.2123659
+  }
+}

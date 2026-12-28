@@ -1,0 +1,67 @@
+{
+  "task_id": "SL-DE-145",
+  "index_row": 5064,
+  "role": "DE",
+  "line": "SL",
+  "title": "SL-DE-145 龙虎榜席位历史回补执行（新建 stock_lhb_seat_history + 2005~2026 全量回补）",
+  "state": "pm-review",
+  "created_at": "2026-12-27T10:28:24Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-27T10:28:24Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-27T11:40:02Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-27T23:50:02Z"
+    },
+    {
+      "event": "revert_stage_done[check]: attempt-2 假交付回执作废（SL-363/SL-365）",
+      "from": "pm-review",
+      "to": "check",
+      "at": "2026-12-27T23:54:43Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-28T02:00:02Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "check",
+      "at": "2026-12-28T03:42:29Z",
+      "who": "gk",
+      "reason": "承接 SL-373 受理退回：第3轮首行/正文占位、矩阵标题非字面、patch 不符，第4轮 off_state 作废。按派单末尾 R7 仅重出真实交付与原样 patch；禁止改数据或重抓。",
+      "back_to": "check"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-28T04:14:59Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-28T09:30:02Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-28T12:50:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798429502.5722926,
+    "dev": 1798431299.0910757
+  },
+  "pm_step": "accept"
+}
