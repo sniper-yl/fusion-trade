@@ -223,6 +223,26 @@ class TestBackToWhitelist(BackToSandbox):
         self.assertEqual(rc, 2, out)
         self.assertEqual(self.card_state(), "pm-review")
 
+    def test_t9_no_cross_line_back_to(self):
+        """T23-1：派单方打回按线别取人——DS 单不许 gk、SL 单不许 pm。"""
+        self.make_card(state="pm-review")
+        rc, out = self.sign(who="gk")
+        self.assertEqual(rc, 2, out)
+        self.assertEqual(self.card_state(), "pm-review", "DS 单被 gk 打回不得移动")
+
+        self.reset_cards()
+        self.make_card(tid=TID_SL, state="pm-review")
+        rc, out = self.sign(tid=TID_SL, who="pm")
+        self.assertEqual(rc, 2, out)
+        self.assertEqual(self.card_state(TID_SL), "pm-review", "SL 单被 pm 打回不得移动")
+
+    def test_t10_test_state_only_qa(self):
+        """T23-1：test→dev 触发人限测试/质量，派单方 pm 不得直接打回。"""
+        self.make_card(state="test", pm_step=None)
+        rc, out = self.sign(who="pm")
+        self.assertEqual(rc, 2, out)
+        self.assertEqual(self.card_state(), "test")
+
 
 if __name__ == "__main__":
     unittest.main()

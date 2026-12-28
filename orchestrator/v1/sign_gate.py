@@ -39,12 +39,6 @@ SIGN_ROLE = {"DS": "pm", "SL": "gk"}
 
 # DS-DEV-723：打回迁出态（纲领 01 §三 回边表四行，迁入态一律 dev）
 BACK_TO_STATES = ("pm-review", "test", "test-review")
-# 打回触发人权限（回边表「触发人权限」列）：test 段为测试/质量，其余为派单方
-BACK_TO_SIGNERS = {
-    "pm-review": ("pm", "gk"),
-    "test": ("qa", "test"),
-    "test-review": ("pm", "gk", "qa", "test"),
-}
 
 # 受理检查三必答标记（开发/数据工程交付件必答字段，缺一即不过）
 ACCEPT_REQUIRED_MARKERS = ("数据口径声明", "指标来源声明", "未成交")
@@ -103,11 +97,19 @@ def gate_three_rejects(*, state: str, line: str, who: str,
         return 2, f"⛔ 闸门三拒：单不在闸门态——已结案不可重复 sign"
     if not back_to and state not in GATE_STATES:
         return 2, f"⛔ 闸门三拒：单不在闸门态（当前 {state}；闸门态=pm-review/test-review）"
-    # 签者归属：打回按回边表「触发人权限」（test→QA/测试；其余→派单方）
-    exp = BACK_TO_SIGNERS.get(state, expected_signer(line)) if back_to \
-        else expected_signer(line)
-    if who not in ((exp,) if isinstance(exp, str) else exp):
-        return 2, f"⛔ 闸门拒：{state} 须由 {'/'.join(exp) if not isinstance(exp, str) else exp} 签字，收到 who={who}"
+    # 签者归属：打回按回边表「触发人权限」——派单方打回 / 测试质量打回；
+    # 派单方按线别取（DS→pm、SL→gk），不得跨线越权（DS 单不许 gk 打回）。
+    if back_to:
+        allowed = (expected_signer(line),) if state != "test" \
+            else ("qa", "test")
+        if state == "test-review":
+            allowed = (expected_signer(line), "qa", "test")
+    else:
+        allowed = (expected_signer(line),)
+    if who not in allowed:
+        action = "打回须由" if back_to else "须由"
+        return 2, (f"⛔ 闸门拒：{state} {action} {'/'.join(allowed)} 触发，"
+                   f"收到 who={who}（线别 {line}）")
     return None
 
 
