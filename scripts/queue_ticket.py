@@ -903,6 +903,27 @@ def cmd_init(args) -> int:
     return 0
 
 
+def _fingerprint_gate(q: "Queue", tid: str) -> tuple[bool, str]:
+    """G-4 接线：发票前机核派单「取件指纹」表行（路径/size/MD5）。
+
+    - 派单文件不存在（新单未定稿/沙箱）→ 放行（SKIP），不造单不阻断；
+    - 存在且表行不一致 → 拒绝发票（fail-closed），提示以 dump 输出重写；
+    - 校验器缺失 → 放行但记 WARN（不因工具缺位卡死流转）。
+    """
+    flow = q.root.parent
+    script = Path(__file__).resolve().parent / "fingerprint_check.py"
+    if not script.is_file():
+        return True, "校验器缺失（scripts/fingerprint_check.py），跳过 G-4 机核"
+    proc = subprocess.run(
+        [sys.executable, str(script), "verify-dispatch",
+         "--tid", tid, "--flow", str(flow)],
+        capture_output=True, text=True,
+    )
+    detail = (proc.stdout or "").strip().splitlines()
+    tail = detail[-1] if detail else (proc.stderr or "").strip()[:200]
+    return proc.returncode == 0, tail
+
+
 def cmd_issue(args) -> int:
     q = Queue(Path(args.queue_root))
     try:
@@ -926,15 +947,25 @@ def cmd_issue(args) -> int:
     if dst.exists():
         print(f"[issue] 失败：票已存在 {dst}（不覆盖）", file=sys.stderr)
         return 2
+    fp_ok, fp_detail = (True, "SKIP：--skip-fingerprint 豁免") if args.skip_fingerprint \
+        else _fingerprint_gate(q, args.tid)
+    if not fp_ok:
+        print(f"[issue] 失败：G-4 取件指纹机核不通过 —— {fp_detail}", file=sys.stderr)
+        print("[issue] 处置：python3 scripts/fingerprint_check.py dump --tid "
+              f"{args.tid} 重出指纹后重试；确属刻意豁免用 --skip-fingerprint 并写理由",
+              file=sys.stderr)
+        return 2
     q.inbox.mkdir(parents=True, exist_ok=True)
     fm = make_ticket_fm(args.tid, role, stage, priority, attempt, args.pointer, args.by)
     body = make_ticket_body(args.tid, role, attempt, args.pointer, args.title)
     if not atomic_create_ticket(dst, fm, body):
         print(f"[issue] 失败：票已存在 {dst}（不覆盖）", file=sys.stderr)
         return 2
-    log_line(q, "issue", tid=args.tid, role=role, attempt=attempt, priority=priority, path=str(dst))
+    log_line(q, "issue", tid=args.tid, role=role, attempt=attempt, priority=priority,
+             path=str(dst), fingerprint=fp_detail[:120])
     print(f"[issue] 发票 {dst}")
     print(f"[issue] role={role} stage={stage} priority={priority} attempt={attempt}")
+    print(f"[issue] G-4 取件指纹：{fp_detail}")
     return 0
 
 
@@ -1350,6 +1381,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--attempt", default="1")
     sp.add_argument("--by", default="PM")
     sp.add_argument("--title", default=None)
+    sp.add_argument("--skip-fingerprint", action="store_true",
+                    help="跳过 G-4 取件指纹机核（须在派单文件写明理由，orchestrator 记为豁免）")
     sp.set_defaults(func=cmd_issue)
 
     sp = sub.add_parser("claim", help="角色领活（移动 + 租约）")

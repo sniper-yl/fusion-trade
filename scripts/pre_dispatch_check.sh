@@ -101,6 +101,19 @@ echo ""
 echo "【核】三源一致性判定：需人工判断"
 echo "  索引状态 vs 台账记录 vs 交付件/生产库状态 → 需人工核对三源一致"
 
+# G-4：派单定稿后的取件指纹机核（存在派单文件才校验；表行不一致即禁派）
+echo ""
+echo "【G-4】取件指纹机核（派单文件已存在时）..."
+set +e
+FP_OUT=$(python3 "$PROJECT_ROOT/scripts/fingerprint_check.py" verify-dispatch --tid "$TASK_ID" 2>&1)
+FP_RC=$?
+set -e
+echo "$FP_OUT" | sed 's/^/  /'
+if [ "$FP_RC" -ne 0 ]; then
+    echo "❌ G-4 取件指纹与实物不符，禁止派单（以 dump 输出重写后重试）" >&2
+    exit 1
+fi
+
 # 白名单任务强制提醒
 if [ "$IS_WHITELIST" = true ]; then
     echo ""

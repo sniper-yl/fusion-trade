@@ -34,6 +34,12 @@ OUTBOX = FLOW / "_queue" / "outbox"
 HEX32 = re.compile(r"\b([0-9a-f]{32})\b")
 SIZE_MD5 = re.compile(r"([\d,]{3,})\s*(?:B|字节)\s*[/／|]?\s*`?([0-9a-f]{32})`?")
 
+# 取件指纹表行：`| `path` | size(B) | [mtime |] `md5` |`（mtime 列可选）
+ROW_PATH = re.compile(r"^\|\s*`([^`]+)`\s*\|(.+)$")
+ROW_SIZE = re.compile(r"(?<![\w.])([\d,]+)")
+ROW_MD5 = re.compile(r"`([0-9a-f]{32})`")
+SECTION = re.compile(r"取件指纹")
+
 
 def md5_of(p: Path) -> str:
     h = hashlib.md5()
@@ -113,6 +119,84 @@ def cmd_verify(path: Path) -> int:
     return 0
 
 
+def _parse_rows(text: str) -> list[tuple[str, int, str]]:
+    """抽取取件指纹表行：(repo 相对路径, 声明 size, 声明 MD5)。
+
+    兼容 3 列（path/size/md5）与 4 列（path/size/mtime/md5）；无表头的普通表格行
+    （如「件 | size(B) | MD5」表头本身）不匹配，天然跳过。
+    """
+    rows: list[tuple[str, int, str]] = []
+    for line in text.splitlines():
+        m = ROW_PATH.match(line)
+        if not m:
+            continue
+        rest = m.group(2)
+        md5m = ROW_MD5.search(rest)
+        if not md5m:
+            continue
+        tail = rest[: md5m.start()]
+        sizem = ROW_SIZE.search(tail)
+        if not sizem:
+            continue
+        rows.append((m.group(1).strip(), int(sizem.group(1).replace(",", "")),
+                     md5m.group(1)))
+    return rows
+
+
+def verify_rows(path: Path, base: Path | None = None) -> int:
+    """按「取件指纹」表行核验：路径必须存在、size 与 md5 必须一致。
+
+    与 verify（全域 MD5 反查）的差别：只认表里显式登记了路径的行，不把正文引用的
+    他处 MD5（data/ 证据、纲领文件等）当 MISSING，避免误拒。无表行 → SKIP（exit 0）。
+    """
+    text = path.read_text(encoding="utf-8", errors="replace")
+    rows = _parse_rows(text)
+    if not rows:
+        print(f"[verify-dispatch] SKIP：{path.name} 无取件指纹表行（未登记=不校验）")
+        return 0
+    root = base or REPO
+    bad = 0
+    for rel, decl_size, md5_s in rows:
+        f = Path(rel) if Path(rel).is_absolute() else root / rel
+        if not f.is_file():
+            print(f"  ✗ MISSING       {rel}")
+            bad += 1
+            continue
+        real, real_size = md5_of(f), f.stat().st_size
+        if real != md5_s:
+            print(f"  ✗ MD5_MISMATCH  {rel}  声明 {md5_s} / 实物 {real}")
+            bad += 1
+        elif real_size != decl_size:
+            print(f"  ✗ SIZE_MISMATCH {rel}  声明 {decl_size}B / 实物 {real_size}B")
+            bad += 1
+        else:
+            print(f"  ✓ {rel}  {real_size}B / {md5_s}")
+    if bad:
+        print(
+            f"[verify-dispatch] FAIL：{bad}/{len(rows)} 行不符"
+            "（禁派单，须以 dump 输出重写）",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"[verify-dispatch] PASS：{len(rows)} 行全部一致")
+    return 0
+
+
+def cmd_verify_dispatch(tid: str, flow: Path | None = None) -> int:
+    """对某单的派单文件做表行指纹机核；找不到派单文件 = SKIP（不造单不阻断）。"""
+    flow_dir = flow or FLOW
+    files = sorted(flow_dir.glob(f"派单-{tid}-*.md"))
+    if not files:
+        print(f"[verify-dispatch] SKIP：{flow_dir} 下无 派单-{tid}-*.md")
+        return 0
+    base = flow_dir.parent.parent
+    rc = 0
+    for f in files:
+        print(f"[verify-dispatch] {f.name}")
+        rc = max(rc, verify_rows(f, base))
+    return rc
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="派单/粗评取件指纹登记前置校验")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -123,9 +207,15 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("verify", help="核验文中所登记 MD5 是否与实物一致")
     v.add_argument("path", type=Path)
 
+    vd = sub.add_parser("verify-dispatch", help="按表行核验某单派单文件（路径/size/MD5）")
+    vd.add_argument("--tid", required=True)
+    vd.add_argument("--flow", type=Path, default=None, help="流转目录（缺省=仓库内）")
+
     args = ap.parse_args(argv)
     if args.cmd == "dump":
         return cmd_dump(args.tid)
+    if args.cmd == "verify-dispatch":
+        return cmd_verify_dispatch(args.tid, args.flow)
     return cmd_verify(args.path)
 
 
