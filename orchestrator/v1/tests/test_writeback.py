@@ -295,6 +295,29 @@ class WritebackState(unittest.TestCase):
         self.assertIn("非回边表必写词", str(cm.exception))
         self.assertEqual(md5(self.idx), self.idx0)
 
+    def test_e18_escaped_pipe_in_desc_not_split(self):
+        """DS-DEV-723：描述列含转义竖线（`dev\\|test\\|check`）不得把状态写错列。"""
+        escaped = ("| **{row}** | **{tid}**（样例：白名单 dev\\|test\\|check） | "
+                   "**已派发** | 备注 |\n").format(row=ROW, tid=TID)
+        lines = self.idx.read_text(encoding="utf-8").splitlines()
+        lines[3] = escaped.rstrip("\n")
+        self.idx.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        r = writeback.writeback_state(TID, ROW, "待复核",
+                                      index_path=self.idx, flow_path=self.flow)
+        body = self.idx.read_text(encoding="utf-8")
+        self.assertIn("dev\\|test\\|check", body, "描述列转义竖线须原样保留")
+        self.assertEqual(writeback._cell(body.splitlines()[3], 2), "待复核")
+        self.assertIn("已派发 → 待复核", r["flow_row"], "旧词须从状态格取，不得取到描述残片")
+
+    def test_e17_note_free_text_for_non_back_edge(self):
+        """DS-DEV-723：非打回事件（待复核/结案）备注为自由文本，不受回边表四词约束。"""
+        r = writeback.writeback_state(TID, ROW, "待复核",
+                                      note="交付：bab6212 三修 + 新测 8 例",
+                                      index_path=self.idx, flow_path=self.flow)
+        self.assertIn("交付：bab6212", r["flow_row"])
+        self.assertNotIn("骨架写回（DS-DEV-345 §一.1 #9）", r["flow_row"],
+                         "非打回事件不得标 #9 事件号")
+
     def test_e15_sl_row_allowed(self):
         # 第 15 场景：SL 行打通后成功写回（单号行区与索引行区一致）
         r = writeback.writeback_state(TID, ROW, "待复核",

@@ -108,9 +108,45 @@ def _locate_row(lines: list[str], index_row: int, tid: str) -> tuple[int, str]:
     return -1, ""
 
 
+def _unshouldered_pipes(line: str) -> list[int]:
+    """取该行**未转义**的列分隔竖线位置。
+
+    表格单元格内的字面竖线写作 `\\|`（如 `dev\\|test\\|check`），只是普通字符，
+    不能当分列符。按 `\\|` 跳过转义位，否则状态格会写进描述列（DS-DEV-723 实证）。
+    """
+    out: list[int] = []
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch == "\\" and i + 1 < len(line) and line[i + 1] == "|":
+            i += 2
+            continue
+        if ch == "|":
+            out.append(i)
+        i += 1
+    return out
+
+
+def _cell(line: str, idx: int) -> str:
+    """取该行第 idx 格（0 基，跳过行首空段）去空白与 `**`；按未转义竖线分列。"""
+    s = line.strip()
+    parts = []
+    prev = 0
+    for p in _unshouldered_pipes(s):
+        parts.append(s[prev:p])
+        prev = p + 1
+    parts.append(s[prev:])
+    # 行首 `|` 产出首空段，去掉后即第 1 格为 parts[0]
+    if parts and not parts[0].strip():
+        parts = parts[1:]
+    if idx >= len(parts):
+        raise WriteBackError(f"索引行格数不足（第 {idx} 格缺失）：{s[:60]!r}")
+    return parts[idx].strip().strip("*").strip()
+
+
 def _splice_status(line: str, new_word: str) -> str:
     """只替换该行第 3 格（状态格）内容，其余字节不动；已是该词则原样返回。"""
-    pipes = [i for i, c in enumerate(line) if c == "|"]
+    pipes = _unshouldered_pipes(line)
     if len(pipes) < 4:
         raise WriteBackError(f"索引行管道数异常（<4），拒绝改写：{line[:60]!r}")
     new = line[:pipes[2] + 1] + f" **{new_word}** " + line[pipes[3]:]
@@ -152,7 +188,9 @@ def writeback_state(tid: str, index_row: int, new_word: str, note: str | None = 
     """
     if new_word not in _STATE_WORDS:
         raise WriteBackError(f"状态词非受控六词（{new_word!r}），拒绝写回 {tid}")
-    if note is not None and note not in _NOTE_WORDS:
+    # 备注必写词只约束 #9 打回事件（落「执行中」的回边表四种）；
+    # 其余状态（已派发/待复核/复核通过/结案/暂缓）备注为自由文本。
+    if new_word == "执行中" and note is not None and note not in _NOTE_WORDS:
         raise WriteBackError(f"备注非回边表必写词（{note!r}），拒绝写回 {tid}")
 
     index_path, flow_path = Path(index_path), Path(flow_path)
@@ -173,7 +211,7 @@ def writeback_state(tid: str, index_row: int, new_word: str, note: str | None = 
     tid_cls = "SL" if _SL_TID.match(tid) else "DS"
     if section != tid_cls:
         raise WriteBackError(f"跨线冲突：单号{tid_cls}行与索引行区块{section}不一致，拒绝写回（{tid}）")
-    old_word = lines[row_i].strip().strip("|").split("|")[2].strip().strip("*").strip()
+    old_word = _cell(lines[row_i], 2)
     index_changed = False
     if old_word != new_word:
         new_line = _splice_status(lines[row_i], new_word)
