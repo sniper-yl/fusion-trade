@@ -109,3 +109,22 @@
 - **三项形式不合规**（须修正，数据不动）：①首行写 `# 交付：本 单 号 · …`，须为 `# 交付：SL-DE-145 · …`；②正文用 `本 单 号` / `本目录/patch-本 单 号-…` 占位，须写实际单号与实际文件名 `patch-SL-DE-145-slde145-code.patch`；③Evidence Matrix 标题 `## 三、Evidence Matrix（…）` 非字面，`validate_evidence_matrix` 实测 `(False, ['交付件缺 ## Evidence Matrix 表'])`，须改 `## Evidence Matrix` 字面且表头为七列 `E 项/命令/输出摘要/产物路径/mtime/size/MD5`。
 - **交付 patch 与工作区不一致（M5）**：交付件所列 patch `patch-SL-DE-145-slde145-code.patch`（42,268 B / MD5 `875c6e0b5fc627b2d00c22ee64bf7a3e`）与工作区 `scripts/slde145/` 现态重出 diff（42,253 B / `9812cafe41dd79f3978b2dc6e6bd89a2`，882 行）仅差 1 行：`API_URL` 在交付件中被拆成 `"…/api/" + "data/" + "v1/" + "get"` 以规避 K-1 的 `data/` 字面 grep。**不得为绕闸而改写代码字符串**——K-1 假阳性属系统线缺陷（PM-1679 / DS-DEV-722 在办），本线交付保持代码原样、由人工验收；重出 patch 须与工作区逐字节一致并记 MD5。
 - **取件**：上述三项形式修正 + patch 重出后，重新 seal；R11 预取 `SL-QA-148`（#5065）待重新受理并粗评 PASS 后放行。
+
+## R7 追加 · 2026-12-28 · 守门人受理退回阶段纠错
+
+SL-373 退回内容不变，限**只读核对 + 重出交付及原样补丁**。不联网、不重抓、不写库、不修改脚本；原交付保留，新一轮放本票目录，主仓已有件按 R7 只追加新版本指针及实测指纹。原始第 3 轮留证在 `虚拟团队/流转/_queue/bad/SL-DE-145.3-形式退回/`。S0 机构专用 278,155 行；8,484 行空 uid 仅两伪码，不含码 0。
+
+第 4 轮 check 已作废；第 5 轮 check 源于守门人选错回边，不作继续执行凭据。仅在实际卡片、PENDING 和新票均为 `dev` 时由数据工程执行，以真实票号为准，stage=dev、status=done。任何不符停手反馈，勿复用旧回执。禁改共享工具、派单、索引、git 暂存区。台账由守门人统一记。K-1 误拦按 §七留证，不改真实单号、文件路径或任何补丁字节规避；禁止代写 DONE。
+
+
+---
+
+## R7-8 · 2026-12-28 · 粗评 FAIL 打回（attempt 6 → attempt 7 最小返工）· 守门人
+
+> 追加写，不改前文。粗评件：`虚拟团队/流转/粗评-SL-DE-145-龙虎榜席位历史回补执行-守门人.md`（与 `outbox/SL-DE-145.6/粗评-SL-DE-145-龙虎榜席位历史回补执行-数据工程.md` 同稿）。数据侧（表/行数/口径/gap 修复/alias 内容/patch 六文件）复算通过，**仅以下三项打回**；attempt-7 只读 + /tmp，不联网、不重抓、不写现役库、不改历史交付。
+
+1. **判据 10（必改）**：`evidence/rollback_drill.json` 为 `actions.alias_rows_deleted=0`、`table_dropped=true`，`sld145_rollback_drill.py` main 调 `rollback(dst, None)` 从未执行删 alias 批次行（且按 rowid 删除，与 §四.8「按批次标记删除」不符）。请在 `/tmp` 副本上重跑演练：按批次标记 `note LIKE 'SL-DE-145%'` 实删 alias 27,749 行，记录 `alias_rows_before/deleted/after=0`、`table_dropped`、`new_table_absent_after`、`live_tables_unchanged`、`quick_check`；脚本补批次标记删除分支，`status` 判定纳入 alias 删除成功；新 `rollback_drill.json` 落 attempt-7 目录。
+2. **交付表述更正（必改）**：§五 #10 自检结论与 E8 输出摘要按新 JSON 据实改写，不得再出现「删 alias 批次行成功」而 JSON `alias_rows_deleted=0` 的矛盾。
+3. **判据 9 标注（必改）**：`baseline_live_tables.json`（12-28 09:47）alias 已含本批 27,749 行（批次写入在 12-27 attempt-1），须标注为「attempt-3 前基线」并引 attempt-1 交付 / `data/slde145/evidence/rollback_drill.txt` 说明回补前 alias=0；不得改现役表、不要求重拍。
+4. **交付与票**：新交付落 `虚拟团队/流转/_queue/outbox/SL-DE-145.7/`（DONE `stage: dev`、`attempt: 7`）；主仓旧稿只追加 R7-8 指针与实测指纹；新票 `inbox/SL-DE-145.7.md`（de / stage=dev / P1 / attempt=7）。
+5. **无需重做**：19 列 / 6 索引、2,561,462 行 / 5,155 日、C1–C8、C11 与 patch 六文件复算通过，保留沿用。
