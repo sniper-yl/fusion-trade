@@ -1,0 +1,743 @@
+{
+  "meta": {
+    "code": "sz.000078",
+    "start": "2026-05-06",
+    "end": "2026-10-30",
+    "db": "/home/super/workbuddy/fusion-trade/data/fusiontrader.db",
+    "generated_at": "2026-12-29T12:36:59",
+    "rows": 121,
+    "diff_rows": 0,
+    "baostock_isst_1_days": 121,
+    "db_is_st_1_days": 121,
+    "exact5_days": 31
+  },
+  "diff": [],
+  "rows": [
+    {
+      "trade_date": "2026-05-06",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-05-07",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-08",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-11",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-12",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-13",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-14",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-15",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-18",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-19",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-20",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-21",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-22",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-25",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-05-26",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-05-27",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-05-28",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-05-29",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-06-01",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-06-02",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-06-03",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-04",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-06-05",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-06-08",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-06-09",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-10",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-06-11",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-06-12",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-15",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-16",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-17",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-18",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-06-22",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-23",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-24",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-25",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-06-26",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-29",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-06-30",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-01",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-07-02",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-07-03",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-07-06",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-07",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-08",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-09",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-10",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-13",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-14",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-15",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-16",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-17",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-20",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-21",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-22",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-23",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-24",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-27",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-28",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-07-29",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-30",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-07-31",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-03",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-04",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-05",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-06",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-07",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-08-10",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-11",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-12",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-13",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-14",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-17",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-18",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-19",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "down"
+    },
+    {
+      "trade_date": "2026-08-20",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-21",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-24",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-25",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-26",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-27",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-28",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-08-31",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-01",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-02",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-03",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-04",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-07",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-08",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-09",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-10",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-11",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-14",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-15",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-16",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-17",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-18",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-21",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-22",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-23",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-24",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-28",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-29",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-09-30",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-08",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-09",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-12",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-13",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-14",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-15",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-16",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-19",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-20",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": "up"
+    },
+    {
+      "trade_date": "2026-10-21",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-22",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-23",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-26",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-27",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-28",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-29",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    },
+    {
+      "trade_date": "2026-10-30",
+      "db_is_st": 1,
+      "baostock_isst": 1,
+      "price_exact5": null
+    }
+  ]
+}

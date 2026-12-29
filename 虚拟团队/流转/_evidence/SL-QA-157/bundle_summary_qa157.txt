@@ -1,0 +1,14 @@
+SL-QA-157 取件与一致性机检（QA 会话，2026-12-29T12:53:43+0800）
+1) 派单 §一 登记 MD5 复算:
+caae80052de2074ca83d0dcac72e1097  虚拟团队/流转/交付-SL-DE-152-ST历史缺口与可交易性重算-数据工程.md
+5faf57db4637de645e358ead1f2395a5  虚拟团队/流转/patch-SL-DE-152-scripts.patch
+73cb30574146b2ef98cdae33ce43c58d  虚拟团队/流转/派单-SL-DE-152-ST历史缺口与可交易性重算-数据工程.md
+bc13b654d2275f47f32056b18ea38dd1  虚拟团队/流转/粗评-SL-DE-152-ST历史缺口与可交易性重算-守门人.md
+bc13b654d2275f47f32056b18ea38dd1  虚拟团队/流转/_queue/outbox/SL-DE-152.2/粗评-SL-DE-152-ST历史缺口与可交易性重算-数据工程.md
+登记值: 交付=caae80052de2074ca83d0dcac72e1097 patch=5faf57db4637de645e358ead1f2395a5 派单原文=73cb30574146b2ef98cdae33ce43c58d 粗评=bc13b654d2275f47f32056b18ea38dd1 → 全部一致
+2) 交付件 size/mtime: 17032 B / 1798514116（stat 实测一致）
+3) patch==HEAD: 提取 patch 新增全文 25,619 字符 == git show HEAD:scripts/slde152_st_gap_fix.py（len 相等、diff 空）; git diff e3cd5866..HEAD -- scripts/slde152_st_gap_fix.py 空; patch 空树 apply --check 见执行 evidence/patch_apply_check.txt exit 0（该基线 bfa37576 无此文件，成立）
+4) git status --porcelain scripts/: slde152_st_gap_fix.py / slde149_tradability.py / db_snapshot.py 零改动；在改文件（commit_release.py/model_health.py/sldev064_*）属并行会话、与本单无关
+5) 快照: stat 9372573696 B mtime=1798507750(09:27:11) < etl rowid31 09:29:45; quick_check ok; md5 3c3e704d135d31968ab1afb26676c942 == 执行日志自述
+6) 纲领指纹: sha256 与 VERSION.md 指纹清单一致（03/05/06 抽核匹配）
+7) WAL 现场: main 文件 mtime 1798508360(09:39:20)、-wal 76294192 B mtime 1798511788(10:36:28) 未 checkpoint；immutable=1 读=09:39 旧态（含瞬态 12-28 行、无 rowid33），mode=ro 读=当前态与交付一致

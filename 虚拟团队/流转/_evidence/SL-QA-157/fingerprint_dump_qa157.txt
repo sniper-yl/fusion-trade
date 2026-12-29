@@ -1,0 +1,8 @@
+# SL-DE-152 取件指纹（机出，禁止手抄；共 1 个 attempt 目录）
+
+| 件 | size(B) | mtime | MD5 |
+|---|---|---|---|
+| `虚拟团队/流转/_queue/outbox/SL-DE-152.2/DONE_SL-DE-152.md` | 251 | 1798514159 | `1c661b1aaf22091c975bf7a906f608c3` |
+| `虚拟团队/流转/_queue/outbox/SL-DE-152.2/patch-SL-DE-152-scripts.patch` | 29048 | 1798513963 | `5faf57db4637de645e358ead1f2395a5` |
+| `虚拟团队/流转/_queue/outbox/SL-DE-152.2/交付-SL-DE-152-ST历史缺口与可交易性重算-数据工程.md` | 17032 | 1798514116 | `caae80052de2074ca83d0dcac72e1097` |
+| `虚拟团队/流转/_queue/outbox/SL-DE-152.2/粗评-SL-DE-152-ST历史缺口与可交易性重算-数据工程.md` | 4555 | 1798518612 | `bc13b654d2275f47f32056b18ea38dd1` |

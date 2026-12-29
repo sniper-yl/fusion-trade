@@ -1,0 +1,62 @@
+[
+  {
+    "qid": "Q1",
+    "query": "Chinese stock market short-term reversal",
+    "http": 200,
+    "total_results": 1635437,
+    "returned": 20,
+    "file": "crossref-Q1.json",
+    "size": 11362,
+    "md5": "e1094d9f6293e9415f033d3a623d194e"
+  },
+  {
+    "qid": "Q2",
+    "query": "China A-share overnight return",
+    "http": 200,
+    "total_results": 1008049,
+    "returned": 20,
+    "file": "crossref-Q2.json",
+    "size": 11432,
+    "md5": "f4c6b35c48f054bcd00b001aec66ddf1"
+  },
+  {
+    "qid": "Q3",
+    "query": "Chinese stock price limit predictability",
+    "http": 200,
+    "total_results": 898318,
+    "returned": 20,
+    "file": "crossref-Q3.json",
+    "size": 10307,
+    "md5": "552adff5eb168f863b5e9f56f1e02b33"
+  },
+  {
+    "qid": "Q4",
+    "query": "China limit-up stock return",
+    "http": 200,
+    "total_results": 1444900,
+    "returned": 20,
+    "file": "crossref-Q4.json",
+    "size": 10494,
+    "md5": "d1f37b801a82d192baa734c544845bed"
+  },
+  {
+    "qid": "Q5",
+    "query": "Chinese small-cap stock returns",
+    "http": 200,
+    "total_results": 1286683,
+    "returned": 20,
+    "file": "crossref-Q5.json",
+    "size": 10438,
+    "md5": "d5c25c95ebab41fdc4930743daa39c32"
+  },
+  {
+    "qid": "Q6",
+    "query": "A-share intraday overnight return reversal",
+    "http": 200,
+    "total_results": 130008,
+    "returned": 20,
+    "file": "crossref-Q6.json",
+    "size": 12496,
+    "md5": "11597d42471741af1c02cd917145e8ae"
+  }
+]

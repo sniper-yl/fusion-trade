@@ -1,0 +1,532 @@
+[
+ {
+  "doi": "10.5220/0006018200110014",
+  "year": 2015,
+  "type": "proceedings-article",
+  "title": "Daily Equity Returns and Price Limit in China's Stock Market",
+  "queries": "CR:Q3",
+  "direction_window": "日频收益与涨跌停（价格限制）关系，中国",
+  "relation_2to5d": "日频；直接相关",
+  "tag": "会议论文"
+ },
+ {
+  "doi": "10.1016/j.physa.2016.08.048",
+  "year": 2016,
+  "type": "article",
+  "title": "Post-hit dynamics of price limit hits in the Chinese stock markets",
+  "queries": "OA:Q4",
+  "direction_window": "涨跌停触板后收益/成交动态，中国",
+  "relation_2to5d": "触板后 1–数日；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.2991/febm-16.2016.36",
+  "year": 2016,
+  "type": "conference-paper",
+  "title": "The Study of the Momentum Effect and the Reversal Effect On the Chinese Stock Market--Based on the Data of Chinese A-Share Market",
+  "queries": "OA:Q1",
+  "direction_window": "A 股动量与反转效应",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "会议论文"
+ },
+ {
+  "doi": "10.31203/aepa.2016.13.3.004",
+  "year": 2016,
+  "type": "article",
+  "title": "An Empirical Study on the Performance of Contrarian Strategy in Chinese Stock Market",
+  "queries": "OA:Q1",
+  "direction_window": "中国股市逆向（反转）策略",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.econmod.2017.09.003",
+  "year": 2017,
+  "type": "article",
+  "title": "Profitability of reversal strategies: A modified version of the Carhart model in China",
+  "queries": "OA:Q1",
+  "direction_window": "反转策略盈利性（修正 Carhart，中国）",
+  "relation_2to5d": "周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.frl.2017.07.009",
+  "year": 2017,
+  "type": "article",
+  "title": "Idiosyncratic tail risk and expected stock returns: Evidence from the Chinese stock markets",
+  "queries": "OA:Q1",
+  "direction_window": "特质尾部风险与预期收益（中国横截面）",
+  "relation_2to5d": "日/月频；部分相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.pacfin.2017.10.003",
+  "year": 2017,
+  "type": "article",
+  "title": "The high-volume return premium: Does it exist in the Chinese stock market?",
+  "queries": "OA:Q5",
+  "direction_window": "高成交量收益溢价（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1108/cfri-12-2016-0130",
+  "year": 2017,
+  "type": "journal-article",
+  "title": "Does a unique “T+1 trading rule” in China incur return difference between daytime and overnight periods?",
+  "queries": "CR:Q2",
+  "direction_window": "T+1 下日间/隔夜收益差（中国）",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.2139/ssrn.2919772",
+  "year": 2017,
+  "type": "posted-content",
+  "title": "Preventing Crashes: Enhanced Reversal Strategy in Chinese Stock Market",
+  "queries": "CR:Q1",
+  "direction_window": "增强反转策略（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.3109548",
+  "year": 2018,
+  "type": "posted-content",
+  "title": "Trend Factor and Cross Sectional Stock Return: Evidence from China",
+  "queries": "CR:Q4",
+  "direction_window": "趋势因子横截面收益（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.1016/j.irfa.2019.101394",
+  "year": 2019,
+  "type": "article",
+  "title": "Overnight momentum, informational shocks, and late informed trading in China",
+  "queries": "OA:Q2",
+  "direction_window": "隔夜动量、信息冲击与知情交易（中国）",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1108/mf-04-2018-0140",
+  "year": 2019,
+  "type": "article",
+  "title": "Return reversal effect in Shanghai A share market",
+  "queries": "OA:Q1",
+  "direction_window": "上海 A 股收益反转效应",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.2139/ssrn.3468275",
+  "year": 2019,
+  "type": "posted-content",
+  "title": "Two-side CVaRs and Cross-sectional Expected Stock Returns: Evidence from the Chinese Stock Market",
+  "queries": "CR:Q5",
+  "direction_window": "双侧 CVaR 与横截面预期收益（中国）",
+  "relation_2to5d": "月频；部分相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.3724761",
+  "year": 2020,
+  "type": "journal-article",
+  "title": "Stock Return Asymmetry in China",
+  "queries": "CR:Q4",
+  "direction_window": "收益不对称性（中国横截面）",
+  "relation_2to5d": "日/月频；部分相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.1016/j.finmar.2020.100534",
+  "year": 2020,
+  "type": "article",
+  "title": "The overnight return puzzle and the “T+1” trading rule in Chinese stock markets",
+  "queries": "OA:Q2",
+  "direction_window": "隔夜收益之谜与 T+1 交易规则（中国）",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1145/3481127.3481132",
+  "year": 2021,
+  "type": "conference-paper",
+  "title": "An Aumann-Serrano Index Explanation of Short-Term Reversal: Evidence from China",
+  "queries": "OA:Q1",
+  "direction_window": "Aumann-Serrano 指数解释短期反转（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "会议论文"
+ },
+ {
+  "doi": "10.1016/j.frl.2022.103220",
+  "year": 2022,
+  "type": "article",
+  "title": "Is short-term reversal driven by liquidity provision in emerging markets? Evidence from China",
+  "queries": "OA:Q1",
+  "direction_window": "流动性供给驱动的短期反转（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.irfa.2022.102147",
+  "year": 2022,
+  "type": "article",
+  "title": "The five-factor asset pricing model, short-term reversal, and ownership structure – the case of China",
+  "queries": "OA:Q1",
+  "direction_window": "五因子模型、短期反转与股权结构（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.pacfin.2022.101920",
+  "year": 2022,
+  "type": "article",
+  "title": "Does short-term momentum exist in China?",
+  "queries": "OA:Q1",
+  "direction_window": "中国是否存在短期动量",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1080/00036846.2022.2103080",
+  "year": 2022,
+  "type": "article",
+  "title": "Does a firm’s geographic feature matter for stock returns? Evidence from the Chinese A-share market",
+  "queries": "OA:Q3",
+  "direction_window": "上市公司地理特征与股票收益（中国 A 股）",
+  "relation_2to5d": "月频；部分相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1080/13504851.2022.2115445",
+  "year": 2022,
+  "type": "journal-article",
+  "title": "Identifying inconsistency in short-term reversal: evidence from the Chinese stock market",
+  "queries": "CR:Q1,OA:Q1",
+  "direction_window": "短期反转的不一致性（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "原引 3 篇之一"
+ },
+ {
+  "doi": "10.2139/ssrn.4019883",
+  "year": 2022,
+  "type": "posted-content",
+  "title": "Price Limit and Stock Market Quality: Evidence from a Quasi-Natural Experiment in the Chinese Stock Market",
+  "queries": "CR:Q3",
+  "direction_window": "涨跌停制度与市场质量：准自然实验（中国）",
+  "relation_2to5d": "事件窗口数日；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2991/aebmr.k.220603.070",
+  "year": 2022,
+  "type": "conference-paper",
+  "title": "Research on Long-lasting Momentum Factor in Weekly Returns of the Chinese Stock Market",
+  "queries": "OA:Q1",
+  "direction_window": "周频收益的长期动量因子（中国）",
+  "relation_2to5d": "周频；直接相关",
+  "tag": "会议论文"
+ },
+ {
+  "doi": "10.3389/fenrg.2021.807881",
+  "year": 2022,
+  "type": "article",
+  "title": "Overnight-Intraday Mispricing of Chinese Energy Stocks: A View from Financial Anomalies",
+  "queries": "OA:Q2,OA:Q6",
+  "direction_window": "中国能源股隔夜-日内错价",
+  "relation_2to5d": "日频隔夜；行业限定",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.3390/jrfm15110534",
+  "year": 2022,
+  "type": "article",
+  "title": "The Asymmetric Overnight Return Anomaly in the Chinese Stock Market",
+  "queries": "OA:Q2",
+  "direction_window": "中国股市隔夜收益非对称异象",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.54691/bcpbm.v21i.1175",
+  "year": 2022,
+  "type": "journal-article",
+  "title": "Gossip on Stock Return: Evidence from China",
+  "queries": "CR:Q4",
+  "direction_window": "传闻/八卦与股票收益（中国）",
+  "relation_2to5d": "日频；部分相关",
+  "tag": "会议论文"
+ },
+ {
+  "doi": "10.1016/j.jempfin.2023.01.001",
+  "year": 2023,
+  "type": "article",
+  "title": "Coreversal: The booms and busts of arbitrage activities in China",
+  "queries": "OA:Q4",
+  "direction_window": "Coreversal：中国套利活动的共反转",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.pacfin.2023.102026",
+  "year": 2023,
+  "type": "article",
+  "title": "Can convertible bond trading predict stock returns? Evidence from China",
+  "queries": "OA:Q3",
+  "direction_window": "可转债交易能否预测股票收益（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.2139/ssrn.4617071",
+  "year": 2023,
+  "type": "posted-content",
+  "title": "Stock Return Direction Forecasting Based on Good and Bad Information Spillover Networks: Evidence from China",
+  "queries": "CR:Q4",
+  "direction_window": "基于好坏信息溢出网络的收益方向预测（中国）",
+  "relation_2to5d": "日频方向预测；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.4657204",
+  "year": 2023,
+  "type": "posted-content",
+  "title": "Do Short Sales Reduce Post-Shock Anomalies in Stock Price? Evidence from the Chinese Stock Market",
+  "queries": "CR:Q1",
+  "direction_window": "卖空是否削弱冲击后异象（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.47260/jafb/1365",
+  "year": 2023,
+  "type": "journal-article",
+  "title": "Research on Small-Cap Value Rotation Investment Strategy Based on \"Size Effect\" - Evidence from the Chinese Stock Market",
+  "queries": "CR:Q5,OA:Q5",
+  "direction_window": "小盘价值轮动投资策略（规模效应，中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1002/for.3197",
+  "year": 2024,
+  "type": "journal-article",
+  "title": "Stock Price Limit and Its Predictability in the Chinese Stock Market",
+  "queries": "CR:Q3,OA:Q3,OA:Q4",
+  "direction_window": "涨跌停触板概率预测（中国）",
+  "relation_2to5d": "触板概率，非收益方向",
+  "tag": "原引 3 篇之一"
+ },
+ {
+  "doi": "10.1002/ise3.86",
+  "year": 2024,
+  "type": "article",
+  "title": "Factor timing in the Chinese stock market",
+  "queries": "OA:Q1",
+  "direction_window": "中国股市因子择时",
+  "relation_2to5d": "因子择时；相邻",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.iref.2024.103653",
+  "year": 2024,
+  "type": "article",
+  "title": "Only strong short-term contrarian effect exists in Chinese stock market: The role of the T+1 trading mechanism",
+  "queries": "OA:Q1,OA:Q2",
+  "direction_window": "中国仅存在强短期反转：T+1 机制作用",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.jedc.2024.104997",
+  "year": 2024,
+  "type": "article",
+  "title": "The nexus of overnight trend and asset prices in China",
+  "queries": "OA:Q2",
+  "direction_window": "隔夜趋势与资产价格（中国）",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.pacfin.2023.102219",
+  "year": 2024,
+  "type": "journal-article",
+  "title": "The asymmetric effect of information shock on overnight and intraday expected returns: Evidence from Chinese A-share stock market",
+  "queries": "CR:Q6,OA:Q2",
+  "direction_window": "信息冲击对隔夜/日内预期收益的非对称影响（中国 A 股）",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1016/j.pacfin.2024.102391",
+  "year": 2024,
+  "type": "article",
+  "title": "Return seasonalities in the Chinese stock market",
+  "queries": "OA:Q4",
+  "direction_window": "中国股市收益季节性",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1080/00036846.2024.2387365",
+  "year": 2024,
+  "type": "journal-article",
+  "title": "Overnight return reversal in the Chinese stock market",
+  "queries": "CR:Q6",
+  "direction_window": "中国股市隔夜收益反转",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "原引 3 篇之一"
+ },
+ {
+  "doi": "10.1111/acfi.13354",
+  "year": 2024,
+  "type": "article",
+  "title": "Dissecting the lottery‐like anomaly: Evidence from China",
+  "queries": "OA:Q2",
+  "direction_window": "中国彩票型股票异象",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.2139/ssrn.5076567",
+  "year": 2024,
+  "type": "posted-content",
+  "title": "Prospect Theory and Return Predictability: Evidence from the Chinese Stock Market",
+  "queries": "CR:Q3",
+  "direction_window": "前景理论与收益可预测性（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.5067839",
+  "year": 2025,
+  "type": "posted-content",
+  "title": "Price Limit Expansion and Stock Price Divergence: Evidence from Growth Enterprise Market of Shenzhen Stock Exchange",
+  "queries": "CR:Q3",
+  "direction_window": "涨跌幅扩板与股价分化（创业板）",
+  "relation_2to5d": "事件窗口数日；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.5098817",
+  "year": 2025,
+  "type": "posted-content",
+  "title": "Short-Term Anchoring Effects on Stock Returns: Empirical Evidence from the China Market",
+  "queries": "CR:Q1",
+  "direction_window": "短期锚定效应与股票收益（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.5116084",
+  "year": 2025,
+  "type": "posted-content",
+  "title": "Price Limit Expansion and Stock Market Quality: Evidence from Growth Enterprise Market of Shenzhen Stock Exchange",
+  "queries": "CR:Q3",
+  "direction_window": "涨跌幅扩板与市场质量（创业板）",
+  "relation_2to5d": "事件窗口数日；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.5417347",
+  "year": 2025,
+  "type": "posted-content",
+  "title": "On Cross-Stock Predictability of Peer Return Gaps in China",
+  "queries": "CR:Q4",
+  "direction_window": "同业收益缺口的跨股票可预测性（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.54254/2754-1169/2025.23263",
+  "year": 2025,
+  "type": "article",
+  "title": "Behavioral Finance Perspective on the Size Effect in China's Stock Market",
+  "queries": "OA:Q5",
+  "direction_window": "行为金融视角下的规模效应（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.54254/2754-1169/2025.bj24836",
+  "year": 2025,
+  "type": "article",
+  "title": "The Comparison on the Momentum Effect and Reversal Effect in China’s Stock Market—An Empirical Research Based on Whether the Industry Is Cyclical",
+  "queries": "OA:Q1",
+  "direction_window": "中国股市动量与反转效应比较",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1080/13504851.2026.2613078",
+  "year": 2026,
+  "type": "journal-article",
+  "title": "Upper price limit, lottery preference, and cross-section of stock returns: evidence from the Chinese stock market",
+  "queries": "CR:Q3",
+  "direction_window": "涨停、彩票偏好与收益横截面（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.1080/1540496x.2026.2777597",
+  "year": 2026,
+  "type": "article",
+  "title": "Left-Tail Risk and Individual Stock Expected Cross-Sectional Returns: Evidence from China",
+  "queries": "OA:Q3",
+  "direction_window": "左尾风险与个股横截面预期收益（中国）",
+  "relation_2to5d": "月频；部分相关",
+  "tag": "期刊"
+ },
+ {
+  "doi": "10.2139/ssrn.6199399",
+  "year": 2026,
+  "type": "posted-content",
+  "title": "Overnight Returns, Trading Constraints, and Future Stock Returns: Evidence from the Chinese A-Share Market",
+  "queries": "CR:Q2,CR:Q5",
+  "direction_window": "隔夜收益、交易约束与未来股票收益（中国 A 股）",
+  "relation_2to5d": "日频隔夜；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.6872158",
+  "year": 2026,
+  "type": "posted-content",
+  "title": "Short-term Reversal in Chinese A-Shares: Statistical Predictability, Economic Tradability, and Multiple Testing",
+  "queries": "CR:Q1",
+  "direction_window": "中国 A 股短期反转：统计可预测性、经济可交易性与多重检验",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.6924639",
+  "year": 2026,
+  "type": "posted-content",
+  "title": "When Manager-Revealed Anchors Break: Deep Price Breaches of Completed Repurchase Prices and the Returns of Chinese Small-Cap Stocks",
+  "queries": "CR:Q5",
+  "direction_window": "回购价深度跌破与中小盘收益（中国）",
+  "relation_2to5d": "日/周频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.2139/ssrn.7439067",
+  "year": 2026,
+  "type": "preprint",
+  "title": "Queueing for a lottery: limit-up gaming, retail coordination, and the registration-based listing reform in China",
+  "queries": "OA:Q4",
+  "direction_window": "排队打板：涨停博弈与散户协同（中国）",
+  "relation_2to5d": "日频；直接相关",
+  "tag": "预印本"
+ },
+ {
+  "doi": "10.71113/jmss.v3i1.596",
+  "year": 2026,
+  "type": "article",
+  "title": "Market Effects of Price Limits in the Chinese Stock Market: Evidence from the Shanghai, Shenzhen, and Beijing Stock Exchanges",
+  "queries": "OA:Q3",
+  "direction_window": "涨跌停制度市场效应（沪/深/北交所）",
+  "relation_2to5d": "事件窗口数日；直接相关",
+  "tag": "期刊"
+ }
+]

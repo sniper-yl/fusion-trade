@@ -1,0 +1,62 @@
+[
+  {
+    "qid": "Q1",
+    "query": "Chinese stock market short-term reversal",
+    "http": 200,
+    "count": 25624,
+    "returned": 20,
+    "file": "openalex-Q1.json",
+    "size": 334645,
+    "md5": "f9887ce58d91340aebf33f2fea6de9d5"
+  },
+  {
+    "qid": "Q2",
+    "query": "China A-share overnight return",
+    "http": 200,
+    "count": 51858,
+    "returned": 20,
+    "file": "openalex-Q2.json",
+    "size": 367587,
+    "md5": "693cf12288ad969ce6380f2f20663cf2"
+  },
+  {
+    "qid": "Q3",
+    "query": "Chinese stock price limit predictability",
+    "http": 200,
+    "count": 39472,
+    "returned": 20,
+    "file": "openalex-Q3.json",
+    "size": 366789,
+    "md5": "cf188491e442cd55acb65b4f9a096caf"
+  },
+  {
+    "qid": "Q4",
+    "query": "China limit-up stock return",
+    "http": 200,
+    "count": 168674,
+    "returned": 20,
+    "file": "openalex-Q4.json",
+    "size": 367270,
+    "md5": "e57e7842d6ee500cb6fd76e769398a6c"
+  },
+  {
+    "qid": "Q5",
+    "query": "Chinese small-cap stock returns",
+    "http": 200,
+    "count": 30748,
+    "returned": 20,
+    "file": "openalex-Q5.json",
+    "size": 332522,
+    "md5": "8470060cc586948766da05276ee9bd0e"
+  },
+  {
+    "qid": "Q6",
+    "query": "A-share intraday overnight return reversal",
+    "http": 200,
+    "count": 814,
+    "returned": 20,
+    "file": "openalex-Q6.json",
+    "size": 370334,
+    "md5": "d28c96a0c50b037205a9349c57326116"
+  }
+]

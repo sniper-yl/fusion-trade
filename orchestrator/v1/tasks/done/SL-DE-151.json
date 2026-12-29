@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "SL",
   "title": "SL-DE-151 SL-DE-146 遗留：复权因子异常跳变与沪深空值根因只读核查",
-  "state": "test",
+  "state": "done",
   "created_at": "2026-12-28T23:09:08Z",
   "history": [
     {
@@ -21,14 +21,19 @@
       "event": "sync_from_index[待复核]",
       "to": "test",
       "at": "2026-12-29T02:54:23Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-29T07:55:15Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-29T04:05:05Z",
+    "at": "2026-12-29T07:55:15Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "待复核"
+    "index_word": "结案"
   },
   "pending_at": {
     "check": 1798499363.2123659,

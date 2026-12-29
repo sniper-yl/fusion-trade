@@ -1,0 +1,1371 @@
+{
+ "10.1080/13504851.2022.2115445": {
+  "title": "Identifying inconsistency in short-term reversal: evidence from the Chinese stock market",
+  "type": "journal-article",
+  "issued": 2022,
+  "container": "Applied Economics Letters",
+  "abstract": "",
+  "authors": [
+   "Lu Jiang",
+   "Lanjun Lao"
+  ],
+  "md5": "c21e5596f9c6b86bb3703e1e2d0c518d"
+ },
+ "10.1080/13504851.2026.2740181": {
+  "title": "Short-term reversal effect: evidence from the Korean stock market",
+  "type": "journal-article",
+  "issued": 2026,
+  "container": "Applied Economics Letters",
+  "abstract": "",
+  "authors": [
+   "Saejoon Kim",
+   "Chansoo Jeon",
+   "Hyuksoo Kim"
+  ],
+  "md5": "9a2a95ca25117abc992d9b77321e5a52"
+ },
+ "10.5220/0011186200003440": {
+  "title": "Stock Market Analysis and Stock Prices Prediction with Long Short-term Model",
+  "type": "proceedings-article",
+  "issued": 2022,
+  "container": "Proceedings of the International Conference on Big Data Economy and Digital Management",
+  "abstract": "",
+  "authors": [
+   "Hang Yu"
+  ],
+  "md5": "a8bb7222371a5bc41f460acdb882de0f"
+ },
+ "10.2139/ssrn.2919772": {
+  "title": "Preventing Crashes: Enhanced Reversal Strategy in Chinese Stock Market",
+  "type": "posted-content",
+  "issued": 2017,
+  "container": "",
+  "abstract": "<jats:p>In this paper, we find the stock returns of Chinese market exhibit reversal instead of momentum behavior from short to long horizons. While the traditional reversal strategies can generate economically large average returns in the Chinese market, they bear infrequently extreme downside risks. We hence propose enhanced reversal strategies by adding a stop-loss line to limit crash risk and constructing a composite reversal strategy to better select stocks. Our enhanced reversal strategy consistently provides stronger evidence of return reversal than does the traditional reversal strategy by doubling the Sharpe ratio, generating a vast monthly return of 1.75% and reducing the largest downside loss from -28.82% to -8.34%. The abnormal returns cannot be explained by the standard risk factor and are stronger among stocks with larger limits to arbitrage.</jats:p>",
+  "authors": [
+   "Fuwei Jiang",
+   "Geng Wang",
+   "Shuyu Xue"
+  ],
+  "md5": "27448c7db77d09f74b45e271b1c677bb"
+ },
+ "10.1093/oso/9780192847096.003.0008": {
+  "title": "The Risk-free Short-term Rate of Interest",
+  "type": "book-chapter",
+  "issued": 2022,
+  "container": "The Economics of the Stock Market",
+  "abstract": "<p>Short-term interest rates have not historically been risk-free as banks defaulted and depositors were not insured. The apparent long-term fall in real short-term interest rates does not therefore necessarily indicate that this has been the trend for risk-free rates. As they are affected independently by exogenous changes in the fiscal balance and demographics, neither short- nor long-term interest rates, nor the yield curve are mean reverting. While volatile over short periods, short- and long-term rates have varied within quite narrow limits over longer time spans, as has the shape of the yield curve and the steepness of its slope. The average risk-free short-term real rate of return has been under 1 per cent and the long-term rate below 2.5 per cent.</p>",
+  "authors": [
+   "Andrew Smithers"
+  ],
+  "md5": "7a9052b7b21b244409686ac41c67525d"
+ },
+ "10.2139/ssrn.4954641": {
+  "title": "Short-term Market Performance of Congressional Stock Trades",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "<jats:p>We examine the short-term market performance of stocks traded by US Congressmen. Prior academic and anecdotal evidence indicates that members of Congress could outperform the market. We focus on short-term performance to assess members' stock-picking ability. We find stocks purchased by Congressmen significantly underperform over the following two months. Dependents and Republican Congressmen exhibit superior stock-picking ability. We find limited evidence that large purchases by representatives outperform smaller trades. Republican Congressmen exhibit superior timing ability around the COVID-19 lockdowns and the start of Russia's invasion of Ukraine. Our results indicate that outperformance by members of Congress is selective at best.</jats:p>",
+  "authors": [
+   "Kynon Sell",
+   "Reza Houston"
+  ],
+  "md5": "4d9a4a9e43f5559fdbfd392fee51f3b8"
+ },
+ "10.2139/ssrn.4657204": {
+  "title": "Do Short Sales Reduce Post-Shock Anomalies in Stock Price? Evidence from the Chinese Stock Market",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Haojun Chen"
+  ],
+  "md5": "4451c48a4e211136def993820c6efa01"
+ },
+ "10.2139/ssrn.4915243": {
+  "title": "Short-Term Effect of Trading Volatility in Chinese Stock Markets",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "YUEGANG ZHOU"
+  ],
+  "md5": "1f9fe46a214da11ce4776a3ce3430ffe"
+ },
+ "10.2139/ssrn.3770184": {
+  "title": "Long Short-Term Memory (LSTM) Algorithm Based Prediction of Stock Market Exchange",
+  "type": "posted-content",
+  "issued": 2021,
+  "container": "",
+  "abstract": "<jats:p>The speciality of determining stock prices has been a troublesome task for many researchers and examiners. Indeed, financial specialists are profoundly intrigued by the examination region of stock value prediction. For decent and useful speculation, numerous speculators are sharp in knowing the stock market's future circumstance. Tremendous and powerful prediction frameworks for stock market help dealers, speculators, and experts give vital data like the stock market's future heading. This work presents a recurrent neural network (RNN) and Long Short-Term Memory (LSTM) way to deal with anticipated stock market files.</jats:p>",
+  "authors": [
+   "Karunakar Pothuganti"
+  ],
+  "md5": "1fce756c47e1bebc30f7376424d1a186"
+ },
+ "10.2139/ssrn.4896733": {
+  "title": "Short Selling and Stock Price Crash Sensitivity: Evidence from the Chinese Stock Market",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Ningning Pan",
+   "Haibo Le",
+   "Qiuhua XU"
+  ],
+  "md5": "da4e387ee7808e1db3928a6207acea89"
+ },
+ "10.2139/ssrn.5098817": {
+  "title": "Short-Term Anchoring Effects on Stock Returns: Empirical Evidence from the China Market",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Wenlan Xie"
+  ],
+  "md5": "ee6a69dde7b99d6fb2cf365ab2b01de5"
+ },
+ "10.2139/ssrn.2730304": {
+  "title": "Market Closure and Short-Term Reversal",
+  "type": "journal-article",
+  "issued": 2015,
+  "container": "SSRN Electronic Journal",
+  "abstract": "",
+  "authors": [
+   "Pasquale Della Corte",
+   "Robert Kosowski",
+   "Tianyu Wang"
+  ],
+  "md5": "8fe5a4bcfca82dfd9fd3ae69805bdabc"
+ },
+ "10.2139/ssrn.4701751": {
+  "title": "Application of evolutionary computation techniques in formulating short term tradings decisions in stock market",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "<jats:p>The current study reviews various literatures available from Mendeley from the period 2005 to 2023 on application of evolutionary computation techniques for the short term stock trading. Over the period of time application of EC techniques increased and most of the studies are on prediction of values followed by framing trading rules or trading strategies.  The study shows predominance of application of  genetic algorithms where it has been used to optimise parameter of various statistical or machine learning models. It can also be observed that application of swarm intelligence is also becoming popular.</jats:p>",
+  "authors": [
+   "Subhajit Chattopadhyay"
+  ],
+  "md5": "56dd7e64fd5a93dddaae64efb18febfb"
+ },
+ "10.2139/ssrn.6872158": {
+  "title": "Short-term Reversal in Chinese A-Shares: Statistical Predictability, Economic Tradability, and Multiple Testing",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>We study short-term reversal in Chinese A-shares on a fully traceable, point-in-time, delisting-inclusive database, using a monthly signal based on the past three months of returns that skips the most recent trading week. Over 2014:05-2026:02 (142 months), an equal-weighted loser-minus-winner long-short portfolio earns 1.72% per month (Newey-West 𝑡 = 3.64) and rises nearly monotonically across signal deciles (8 of 9 adjacent steps increasing). The effect is not absorbed by standard controls: a CH-3-style factor model leaves an alpha of 1.46% per month (𝑡 = 3.33), and Fama-MacBeth regressions controlling for size, earnings-to-price, Amihud illiquidity, and industry retain a significant reversal coefficient (𝑡 = 3.51). These risk-adjustment results survive multiple testing: under a Romano-Wolf step-down across the factor-model and Fama-MacBeth specification families, the featured specifications retain familywise-adjusted 𝑝-values of 0.0024 and 0.007, every one of the sixteen Fama-MacBeth specifications survives at adjusted 𝑝 ≤ 0.014, and all five factor-model specifications at 𝑝 ≤ 0.0032; the orthogonality also holds against the official Liu-Stambaugh-Yuan factors (alpha 1.88% per month, 𝑡 = 2.81, over the 2014-2021 overlap). Reversal is also not merely the volatility/lottery/turnover complex in disguise: when idiosyncratic volatility, the MAX lottery measure, turnover, beta, and momentum are measured over a window that does not overlap the signal-formation window, they leave the reversal coefficient intact (Fama-MacBeth 𝑡 = 4.3; three-factor alpha 1.32% per month, 𝑡 = 3.1). Such controls appear to absorb reversal only when measured over the same window as the signal-a mechanical artifact that vanishes monotonically as the control window is separated from it (§6.6). The tradable claim is weaker on every margin we examine. The long-only loser portfolio's excess over an equal-weighted universe is 0.25% per month (net-versus-net), loses single-test significance beyond 10-30 bps of proportional cost, and-measured against an investable cap-weighted index, the relevant opportunity cost-is economically large (about 1% per month) but statistically insignificant (𝑡 ≈ 1.5). After a max-𝑡 correction across 72 strategy-selection candidates the zero-cost excess is not significant (adjusted 𝑝 = 0.288), whether the long side is the loser half or the extreme loser decile. Returns concentrate in less-liquid small-and mid-cap stocks, and the long-short is materially lower in later subsamples (no formally identified trend). We read A-share short-term reversal as a genuine cross-sectional regularity-robust to standard factors and to a stock's pre-existing volatility/lottery/turnover character-that is nonetheless economically constrained as a trade: predictability and tradability diverge once multiplicity and frictions are treated explicitly.</jats:p>",
+  "authors": [
+   "Meng Fang",
+   "Shunjie Wang"
+  ],
+  "md5": "31fc3e1c7b06b28816b79225d73e7c5b"
+ },
+ "10.21203/rs.3.rs-4677812/v1": {
+  "title": "The Transient Effect of Dividend Announcements on Stock Prices: A Short-Term Market Reaction Study of Indian Stock Market",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "<title>Abstract</title>\n        <p>India's burgeoning stock market has attracted global investors and companies, surpassing the Hong Kong equity market in 2024. This study seeks to examine how dividend announcements affect the stock prices of companies that are listed on the National Stock Exchange (NSE). Employing event study method, the research seeks to understand the implications of these announcements. The companies selected for analysis represent diverse sectors, market capitalizations, and performance levels. Specifically, this paper focuses on analyzing the cash dividend declarations of NIFTY 50 index stocks in the year 2023. A total of 87 companies were examined, encompassing large, medium, and small capitalization firms. Abnormal returns on the dividend announcement day were calculated using event methodology market model. Furthermore, the analysis categorizes companies based on their market capitalization size and the percentage of dividend declared. The findings indicate that the influence of dividend announcements on stock prices is perceptible solely on the event day. However, subsequent to the announcement, there is no strong correlation between the dividend announcement date and stock prices, as measured by market capitalization. The analyses also revealed that average abnormal returns vary significantly across stocks with different levels of dividend declaration.\n<bold>JEL: G12:</bold> Asset Pricing; Trading Volume; Bond Interest Rates <bold>G15:</bold> International Financial Markets <bold>G23:</bold> Non-bank Financial Institutions; Financial Instruments; Institutional Investors <bold>G14:</bold> Information and Market Efficiency; Event Studies <bold>G35:</bold> Payout Policy</p>",
+  "authors": [
+   "Sunil Kadyan",
+   "Monika Tushir",
+   "Sumita Kukreja",
+   "Anupama Sharma",
+   "Prateek Vinayak"
+  ],
+  "md5": "1556b9e2f6de1a83b1f904aaac5cdbc5"
+ },
+ "10.5220/0006749901020108": {
+  "title": "Stock Market Prediction based on Deep Long Short Term Memory Neural Network",
+  "type": "proceedings-article",
+  "issued": 2018,
+  "container": "Proceedings of the 3rd International Conference on Complexity, Future Information Systems and Risk",
+  "abstract": "",
+  "authors": [
+   "Xiongwen Pang",
+   "Yanqiang Zhou",
+   "Pan Wang",
+   "Weiwei Lin",
+   "Victor Chang"
+  ],
+  "md5": "2c3afce9586ae0325462989b7271b244"
+ },
+ "10.2139/ssrn.4761250": {
+  "title": "Decoding the Stock Market Dynamics in the Banking Sector: Short Versus Long-Term Insights",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Barbara Rasiova",
+   "Peter Arendas"
+  ],
+  "md5": "b0e63785bc79c284ae0a2bc7c5354902"
+ },
+ "10.2139/ssrn.5651930": {
+  "title": "Fundamental Grouping for Short-Horizon Stock Direction Prediction: A Quarterly Rolling Comparison of Transformer and LSTM in Chinese Stock Market",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "<jats:p>This study examines whether fundamentals-based grouping improves short-horizon stock direction prediction in China’s A-share market and whether it changes the relative performance of LSTM and Transformer models. Using quarterly and daily data from 2014Q1 to 2024Q3, we first sort firms into quintiles based on a composite fundamental score and then predict five-day price direction from 60-day technical sequences. To identify the role of grouping, we compare a pooled specification with a grouped specification under a strict quarterly rolling design.The results show that model performance depends on how the prediction domain is defined. In the pooled setting, LSTM performs slightly better and more steadily. After fundamentals-based grouping, however, both models improve, and the Transformer gains more markedly, matching or outperforming LSTM in many quarters. These findings suggest that reducing cross-sectional heterogeneity helps short-horizon signals emerge more clearly and can materially affect model comparison. Overall, the paper highlights the importance of domain construction in financial prediction and provides a practical framework for combining quarterly fundamentals with daily technical signals.</jats:p>",
+  "authors": [
+   "Xiao Wei",
+   "Rui Dai"
+  ],
+  "md5": "9902372927e841925453403ec82a9e81"
+ },
+ "10.2139/ssrn.4611291": {
+  "title": "Does Business News Sentiment Matter in the Energy Stock Market? Adopting Sentiment Analysis with Lstm-Based Models for Short-Term Stock Market Prediction in the Energy Industry",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Chi-Yuan Lee",
+   "Eva Anderl"
+  ],
+  "md5": "43827b9e60510bce001ef505eab255ef"
+ },
+ "10.1515/9781438455693-015": {
+  "title": "Long-Term Changes in Prices and the Money Stock",
+  "type": "book-chapter",
+  "issued": 2015,
+  "container": "The Chinese Market Economy, 1000–1500",
+  "abstract": "",
+  "authors": [],
+  "md5": "c46548166da4dcc411d0f60168e10289"
+ },
+ "10.2139/ssrn.3259614": {
+  "title": "Overnight Return, the Invisible Hand Behind The Intraday Return? A Retrospective",
+  "type": "posted-content",
+  "issued": 2018,
+  "container": "",
+  "abstract": "<jats:p>In an effort to extend our study on the relationship between overnight and intraday returns, we expand the study horizon to include more recent, relatively “calm” market years. We find that the autocorrelation between overnight and intraday returns persisted among smaller stocks, but not for the S&amp;amp;P500. Such a relationship is monotonic in nature – the stronger the overnight return, the further the opposite direction of the intraday return tends to be. We also find evidence that the market has indeed become less volatile in recent years, and the market factor plays a more significant role in stock returns.</jats:p>",
+  "authors": [
+   "Ben S. Branch",
+   "Aixin Ma"
+  ],
+  "md5": "800dccaced4971409f4d6e43a92965ec"
+ },
+ "10.1108/cfri-12-2016-0130": {
+  "title": "Does a unique “T+1 trading rule” in China incur return difference between daytime and overnight periods?",
+  "type": "journal-article",
+  "issued": 2017,
+  "container": "China Finance Review International",
+  "abstract": "<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Purpose</jats:title>\n<jats:p>The purpose of this paper is to examine the difference between the daytime (open-to-close) and overnight (close-to-open) returns of CSI 300 index and its derivative futures.</jats:p>\n</jats:sec>\n<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Design/methodology/approach</jats:title>\n<jats:p>The paper explores the difference between the daytime and overnight time returns by using nonparametric techniques. Moreover, investigation on some factors such as short selling, trading rules, risks are made to seek the sources of the day and night effects based on a large number of empirical analysis. In the end, further analyses on daytime and overnight returns are given by the use of high-frequency data and linear regression technique.</jats:p>\n</jats:sec>\n<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Findings</jats:title>\n<jats:p>The authors show that the daytime returns of CSI 300 index are no less than its overnight returns, while the daytime returns of CSI 300 index futures are no more than its overnight returns, even after removing the heteroscedasticity of the researched time series. Specifically, the PM returns (13:05 to close) play a quite important role in the intra-day time. The findings also suggest that the unique “T+1 trading rule” in China may be a reason that incurs the lower opening price in the morning and the higher closing price in the afternoon, resulting in the statistically significant differences between the daytime and overnight returns.</jats:p>\n</jats:sec>\n<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Practical implications</jats:title>\n<jats:p>The findings are of great importance for investors to decide when to buy and sell stock and futures portfolios in Chinese financial markets.</jats:p>\n</jats:sec>\n<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Originality/value</jats:title>\n<jats:p>This study empirically analyzes why there the higher daytime returns and the lower overnight returns exist in the Chinese stock markets from different aspects and contributes the existing literature on day and night effects because of periodic market closures.</jats:p>\n</jats:sec>",
+  "authors": [
+   "Xundi Diao",
+   "Hongyang Qiu",
+   "Bin Tong"
+  ],
+  "md5": "4688253f2b830a5699ec516f50e33e5c"
+ },
+ "10.2139/ssrn.5004991": {
+  "title": "Overnight Return Momentum and the Timing of Trading Volume",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Thomas Perreten",
+   "Martin Wallmeier"
+  ],
+  "md5": "7e863b3c6c89af25af60aa09f9d50dae"
+ },
+ "10.2139/ssrn.4908198": {
+  "title": "A STUDY ON EFFECT OF LEVEL OF SHARE PRICE ONRISK AND RETURN OF SHARE",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "<jats:p>There are n number of factors which affect the share price movement and subsequently thereturn of share. In this research paper, researcher has tried to measure the effect of share price on theirreturn and risk. For achieving the objectives researcher have divided all NIFTY 50, SMALL CAP, MIDCAP companies stock into high price, Mid price and Low price and select 5 stock from each bracket andanalyze the 45 companies stock price of last two years with respect to return and risk and also found thatthat share price put significant impact on return and risk and investor should also consider this factorwhile investing in stock.</jats:p>",
+  "authors": [
+   "Sanjay Bhayani"
+  ],
+  "md5": "f19906feb766e1c0bc55f9ea01b25b66"
+ },
+ "10.3389/fenvs.2022.927420": {
+  "title": "The Pricing of ESG: Evidence From Overnight Return and Intraday Return",
+  "type": "journal-article",
+  "issued": 2022,
+  "container": "Frontiers in Environmental Science",
+  "abstract": "<jats:p>By featuring the link of investor heterogeneity to the persistence of the overnight and intraday components of returns, we examine the ESG–overnight (intraday) alpha relation in the Chinese stock market. The empirical results show that ESG score has a significantly negative effect on the expected stock overnight returns in Fama–MacBeth regression. Consistently, given the biggest market capitalization and the least illiquidity subsamples, the trading strategies by going long (short) the top (bottom) ESG quintile would yield negative profits. In addition, we conduct the implication of the ESG pricing by dividing the full sample into green stock subsample and sin stock subsample, and the empirical results present that the ESG pricing is pervasive of the green-type stocks. These conclusions verify the pricing of ESG and support the conjecture that green stocks have lower expected returns because ESG investors value sustainability.</jats:p>",
+  "authors": [
+   "Xiaoqun Liu",
+   "Changrong Yang",
+   "Youcong Chao"
+  ],
+  "md5": "608e7f7157e5147e0f80bd0a8aeda752"
+ },
+ "10.31227/osf.io/w43bd": {
+  "title": "PENGARUH RETURN ON ASSETS, NET PROFIT MARGIN, EARNINGS PER SHARE TERHADAP RETURN SAHAM",
+  "type": "posted-content",
+  "issued": 2020,
+  "container": "",
+  "abstract": "<p>This research is motivated by the fluctuation of stock returns in textile and garment companies on BEI in 2013-2017 periode. Stock return is one of factor that motivates investor for investments by considering various risks borne by the investment. The analyzing and predicting stock returns, ratios that are often used return on assets, net profit margin and earnings per share. The study aim is to aanalyze the effect of return on asstes, net profit margin and earnings per share on stock returns.Aplicated theori used are return on assets, net profit margin, earnings per share  and stock returns as well as the influence betwen  each independent variabel on the dependent variable.Type this reseacrs is quantitative with used secondar data resulting from company through www.idx.co.id. With used purposive sampling, then was obtained the sample in research is 8 companies with observation periode 5 years. Method analysis that used analysis regression linear multiple with help eviews application 9.This research was found the results that in a partial return on assets and earning per share take effect positive and significant to stock returns, while net profit margin no effect significant to stock returns. Simultaneously return on assets, net profit margin and earnings per share take effect to stock returns of 14,53 %.</p>",
+  "authors": [
+   "Budi Gautama Siregar"
+  ],
+  "md5": "3125952b1fc4a15e93a1c021ba077dc9"
+ },
+ "10.2139/ssrn.6840249": {
+  "title": "Overnight Returns, Trading Constraints, and Future Stock Returns: Evidence from the Chinese A-Share Market ​",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>This paper investigates the differential predictive power of medium-term overnight and intraday returns in China’s A‑share market. We find that medium-term overnight returns exhibit a significantly positive and robust relation with future stock returns, whereas intraday returns display no comparable predictive effect. Mechanism analysis indicates that this predictability is primarily driven by the T+1 trading rule, which distorts the informational content of overnight returns and leads to an underreaction to negative information. Further analyses show that overnight returns embed information about future earnings, suggesting that they capture the delayed incorporation of fundamental news resulting from institutional trading frictions. Our findings offer new insights into the price discovery process in emerging equity markets.</jats:p>",
+  "authors": [
+   "Rong Chen",
+   "Zhen Hu",
+   "Hai Lin"
+  ],
+  "md5": "ad4a63837d07d36c75803204f188804c"
+ },
+ "10.2139/ssrn.6199399": {
+  "title": "Overnight Returns, Trading Constraints, and Future Stock Returns: Evidence from the Chinese A-Share Market",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>This paper investigates the differential predictive power of overnight and intraday returns in China's A-share market. We find that overnight returns exhibit a significantly positive and robust relation with future stock returns at intermediate horizons, whereas intraday returns display no comparable predictive effect. Mechanism analysis indicates that this predictability is primarily driven by the T+1 trading rule, which restricts timely selling and leads to an underreaction to negative information. Further analyses show that overnight returns embed information about future earnings, suggesting that they capture the delayed incorporation of fundamental news resulting from institutional trading frictions. Our findings differ from patterns documented in developed markets and offer new insights into the price discovery process in emerging equity markets.</jats:p>",
+  "authors": [
+   "Rong Chen",
+   "Zhen Hu",
+   "Hai Lin"
+  ],
+  "md5": "6298af201f9561cfae722c2878dc1fc9"
+ },
+ "10.2139/ssrn.4335622": {
+  "title": "Dark Side of the Day: Overnight Price Jumps and Short-Term Return Predictability",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "<jats:p>&lt;p&gt;Using 9,283 stocks listed on the NYSE, AMEX, and NASDAQ, we document return reversals and show that overnight jump returns negatively predict short-term returns in both positive and negative episodes. This relationship remains robust across subperiods, including times of market distress, and across quintile portfolios formed on firm-specific factors. Although a frictionless long-short strategy following jump days generates 1.05% positive abnormal returns with the magnitude declining as the holding period expands, the same strategy based on extreme deciles of lagged overnight jump returns yields a 0.6% risk-adjusted loss over a one-month horizon, implying that the overreaction is transient. Overall, the findings suggest that price discovery is contingent on an active trading environment as well, and reversal patterns following overnight jumps are consistent with temporary mispricing that tends to diminish once continuous trading resumes.&lt;/p&gt;\n&lt;div&gt;\n &lt;br&gt;\n&lt;/div&gt;</jats:p>",
+  "authors": [
+   "Hulusi Bahcivan",
+   "Lammertjan Dam",
+   "Halit Gonenc"
+  ],
+  "md5": "c4497dd6438362472c6efef07c42d1a1"
+ },
+ "10.2139/ssrn.5599654": {
+  "title": "News Sentiment and Overnight Return Prediction: Aid or Redundancy? Evidence from a Large Language Model",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Junhui Huang",
+   "Jianbin Wu"
+  ],
+  "md5": "8873a761972ac2a28c73ffdd98ea7102"
+ },
+ "10.1016/j.econmod.2019.10.013": {
+  "title": "T+1 trading mechanism causes negative overnight return",
+  "type": "journal-article",
+  "issued": 2020,
+  "container": "Economic Modelling",
+  "abstract": "",
+  "authors": [
+   "Bing Zhang"
+  ],
+  "md5": "1b29ec0f09d71278e8bb7ebc12308f0d"
+ },
+ "10.21070/ups.5138": {
+  "title": "The Return On Assets (ROA), Return On Investment (ROI), Earning Per Share (EPS) Against Share Prices (Case Study of Automotive Subsector Companies and Components Listed on the Indonesian Stock Exchange in 2020-2023).",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "<jats:p>The aim of this research is to evaluate the impact of Return On Assets, Return On Investment , and Earning Per Share on stock prices, with case studies on automotive and component subsector companies listed on the Indonesia Stock Exchange during the period 2020-2023. This research is a quantitative research that uses descriptive statistical analysis and multiple linear regression analysis using SPSS 25 software. The research sample consists of 17 automotive and component companies selected using the purposive sampling method, with a total of 68 company units as samples. The research results show that the Return On Assets and Earning Per Share variables have a positive impact on stock prices, while the Return On Investment variable has a negative impact on stock prices. Therefore, companies are advised to prioritize performance in Return On Assets and Earning Per Share in order to increase their share prices.</jats:p>",
+  "authors": [
+   "Ade Rifky Yoga Pratama",
+   "Detak Prapanca"
+  ],
+  "md5": "76b3419b208756fcf4ddee62303a8cdb"
+ },
+ "10.2139/ssrn.5779362": {
+  "title": "Dark Side of the Day: Overnight Price Jumps and Short-Term Return Predictability",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Hulusi Bahcivan",
+   "Lammertjan Dam",
+   "Halit Gonenc"
+  ],
+  "md5": "2054bf807411367accfde8aafb9ae3af"
+ },
+ "10.2139/ssrn.5648748": {
+  "title": "Dark Side of the Day: Overnight Price Jumps and Short-Term Return Predictability",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Hulusi Bahcivan",
+   "Lammertjan Dam",
+   "Halit Gonenc"
+  ],
+  "md5": "46f3454ac42d6a1a7945351ace883158"
+ },
+ "10.2139/ssrn.2697209": {
+  "title": "Why There Is No Inherent Equity Premium: The Total Market Return vs. the Per Share Return",
+  "type": "posted-content",
+  "issued": 2015,
+  "container": "",
+  "abstract": "<jats:p>The Equity (return) Premium is shown to emerge fully, specifically and episodically from just three transient factors: EPS growth above long term GDP/capita growth; after tax long bond yield below GDP/capita growth, and change in P/E (valuation) - without a risk premium. The earnings/price (E/P) ratio is shown to lack an embedded premium and appears anchored to GDP per capita growth. An aggregate stock market after-tax return model is proposed that balances return with GDP growth; which existing models do not. Long term investors (IRA, 401k, endowments, buy and hold strategies and pension plans) have no historical negative return risk over their investment-divestment horizon, enjoy the lowest effective tax rate, are the largest equity holder block with common economic attributes, and may therefore determine valuation by being the highest sustainable bidders.</jats:p>",
+  "authors": [
+   "Julian Van Erlach"
+  ],
+  "md5": "1396507c0d4eed1b89799bdb6c161d95"
+ },
+ "10.34308/eqien.v11i04.1286": {
+  "title": "PENGARUH RETURN ON ASSET, RETURN ON EQUITY, NET PROFIT MARGIN, DAN EARNING PER SHARE  TERHADAP HARGA SAHAM",
+  "type": "journal-article",
+  "issued": 2022,
+  "container": "Eqien - Jurnal Ekonomi dan Bisnis",
+  "abstract": "<jats:p>The capital market is one of the sources of external funding for a company. Investors who want to invest in the capital market will analyze the financial ratios owned by a company to determine the financial performance of the company. Food and beverage companies are one of the sectors that are quite attractive to investors to invest. The purpose of this study was to determine the effect of Return On Assets (ROA), Return On Equity (ROE), Net Profit Margin (NPM), and Earning Per Share (EPS) on Stock Prices in Food and Beverage Companies Listed on the Indonesia Stock Exchange Period 2017 – 2021. The data used is secondary data in the form of financial statements of food and beverage companies listed on the Indonesia Stock Exchange for the period 2017-2021. The sampling technique used in this study is purposive sampling. The sample used in this study were 10 companies. The data analysis techniques used are normality test, multicollinearity test, heteroscedasticity test, autocorrelation test, multiple linear regression analysis, coefficient of determination (R2), t test and F test. The test tool used is SPSS Version 25. The results of this study indicate that partially Return On Assets (ROA), Return On Equity (ROE), Net Profit Margin (NPM), and Earning Per Share (EPS) affect the stock prices of food and beverage companies listed on the Indonesia Stock Exchange in the period 2017 – 2021. Simultaneously Return On Assets (ROA), Return On Equity (ROE), Net Profit Margin (NPM), and Earning Per Share (EPS) affect the stock prices of food and beverage companies listed on the Indonesia Stock Exchange for the 2017 period – 2021.</jats:p>",
+  "authors": [
+   "Rini Tesniwati",
+   "Sriyanto Sriyanto",
+   "Ira Windarti",
+   "Fadia Rakhmita"
+  ],
+  "md5": "193dbe4ce370bec7bdbb88e647d7ea6f"
+ },
+ "10.2139/ssrn.4752520": {
+  "title": "Retail Ebb and Flow and the Overnight–Intraday Return Gap",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "<jats:p>&lt;div&gt;\n In most stock markets, average overnight returns substantially exceed average intraday returns.&amp;nbsp;&lt;span&gt;Using accurate and exhaustive investor-type-level flow data from Korea, we show that retail trading&amp;nbsp;&lt;/span&gt;&lt;span&gt;intensity drives this overnight–intraday return gap. We establish causality by instrumenting for&amp;nbsp;&lt;/span&gt;&lt;span&gt;retail trading proportion (RTP) with nominal share prices, which affect retail trading through&amp;nbsp;&lt;/span&gt;&lt;span&gt;accessibility constraints but carry no fundamental information. We attribute this relationship to&amp;nbsp;&lt;/span&gt;&lt;span&gt;the recurrent \"retail ebb and flow\": driven by sensation-seeking and illusion of control, retail&amp;nbsp;&lt;/span&gt;&lt;span&gt;investors seek daytime exposure by systematically net buying at the open and net selling at the&amp;nbsp;&lt;/span&gt;&lt;span&gt;close. Consistent with this mechanism, day trading concentrates among young, male investors&amp;nbsp;&lt;/span&gt;&lt;span&gt;using mobile and desktop platforms and intensifies following high volatility.&lt;/span&gt;\n&lt;/div&gt;</jats:p>",
+  "authors": [
+   "Yongkil Ahn",
+   "Alfred Qi Fan",
+   "Dongwoo Noh",
+   "Stella Yeayeun Park"
+  ],
+  "md5": "f44487a14f0b9fec2432b0f337165815"
+ },
+ "10.2991/ssmi-18.2019.52": {
+  "title": "Impacts of “Stock Split” on Rate of Stock Return in China A-share Market",
+  "type": "proceedings-article",
+  "issued": 2019,
+  "container": "Proceedings of the 2018 International Symposium on Social Science and Management Innovation (SSMI 2018)",
+  "abstract": "",
+  "authors": [
+   "Dongxing Gao",
+   "Zhiyu An"
+  ],
+  "md5": "90b8520fb9f874750448ce5db9c80111"
+ },
+ "10.37476/akmen.v17i2.891": {
+  "title": "FENOMENA MONDAY EFFECT PADA OVERNIGHT RETURN DAN INTRADAY RETURN SAHAM YANG TERGABUNG DALAM INDEKS LQ45 PERIODE 2018",
+  "type": "journal-article",
+  "issued": 2020,
+  "container": "AkMen JURNAL ILMIAH",
+  "abstract": "<jats:p>Sebagai Trader haruslah memiliki strategi trading yang menghasilkan capital gain/loss dari actual return. Overnight return dan intraday return merupakan bagian dari actual return. Namun actual return tersebut ternyata dipengaruhi oleh faktor lain. Faktor yang mempengaruhinya adalah fenomena anomaly Monday effect. Teori yang mendasari dari terbentuknya penelitian ini adalah Random Walk, Efficient Market Hypothesis, Anomalies. Random Walk  menjelaskan mengenai pergerakan harga saham yang secara acak dan tidak adapat diprediksi sehinga return yang dihasilkan acak dan tidak dapat diprediksi. Efficient Market Hypothesis menjelaskan mengenai bagaimana informasi suatu sekuritas atau saham diguakan untuk memprediksi harga sekuritas atau saham di masa depan sehinga return yang dihasilkan dapat diprediksi. Anomalies menjelaskan mengenai fenomena yang menyimpang dari teori Efficient Market Hypothesis.&#x0D;\nPenelitian ini dilakukan pada perusahaan yang yang terdapat dalam Indeks LQ 45 yang terdaftar pada Bursa Efek Indonesia periode Januari 2018 – Desember 2018. Dengan menggunakan metode judgment sampling didapatkan sampel sebanyak 34 perusahaan dengan bantuan program SPSS 25. Teknik analisis data yang digunakan adalah uji beda dua rata-rata paired sample t-test. Hasil penelitian menunjukkan uji beda dua rata-rata paired sample t-test yang digunakan sudah memenuhi uji normalitas. Hasil uji normalitas menunjukkan semua data berdistribusi normal. Nilai signifikansi perbedaan antara rata-rata return hari Senin dengan rata-rata return hari non Senin pada overnight return adalah sebesar 0,119 dengan mean sebesar -0,041 dan Nilai signifikansi perbedaan antara rata-rata return hari Senin dengan rata-rata return hari non Senin pada intraday return adalah sebesar 0,069 dengan mean sebesar 0,1.&#x0D;\nHasil penelitian menunjukkan bahwa (1) Tidak ada perbedaan antara perbedaan antara return hari Senin dengan return hari non Senin pada overnight return dan (2) Ada perbedaan antara perbedaan antara return hari Senin dengan return hari non Senin pada intraday return.</jats:p>",
+  "authors": [
+   "Martha Ayerza Esra",
+   "Pebiano Subagja"
+  ],
+  "md5": "ac339e1ce40ee7f626a332806400b2cc"
+ },
+ "10.26549/jfr.v4i1.3482": {
+  "title": "Investor Sentiment and Cross-Sectional Return after Share Issuance: Evidence from Seasonal Equity Offering in China Market",
+  "type": "journal-article",
+  "issued": 2020,
+  "container": "Journal of Finance Research",
+  "abstract": "<jats:p>Our research on private placement of equity on China capital market reveals that firms prefer to equity financing when their stock price is overvalued and investor sentiment is high, following the market timing hypothesis. However, after private issuance, we document a significant positive abnormal return within three years. We believe firms choose to polish their financial statement before the exit of institutional investors and controlling shareholders. Through manipulation of discretional accruals, firms improve the profitability and market valuation, and help institutional investors and controlling shareholders obtain the abnormal return after private placement of equity. Nevertheless, such manipulation cannot be sustained and will do harm to other investors in the long-term.</jats:p>",
+  "authors": [
+   "Di Liu"
+  ],
+  "md5": "921b9b935d92adfde925442b1e838d6f"
+ },
+ "10.1002/for.3197": {
+  "title": "Stock Price Limit and Its Predictability in the Chinese Stock Market",
+  "type": "journal-article",
+  "issued": 2024,
+  "container": "Journal of Forecasting",
+  "abstract": "<jats:title>ABSTRACT</jats:title><jats:p>We study the short‐term predictability of price limit hits. This limit on the trading price is a policy measure imposed with the intention of stabilizing the markets and has been in place for several decades in the Chinese stock markets. We employ feature engineering on past return data and train machine learning models for each individual stock. The results show that a mildly complex model based on ensembling and downsampling the historical information of the majority class (“non‐hit” samples) can substantially improve the forecast performance of a naive guess of 50<jats:italic>%</jats:italic> to about 66<jats:italic>%</jats:italic> in terms of balanced classification accuracy between true positives and true negatives. We also find that price limit hits of older stocks and of stocks belonging to the tertiary sector are more predictable. We interpret this result with the argument that certain stocks with a longer history are more susceptible to speculative behavior, thus increasing the probability and predictability of such price limit hits.</jats:p>",
+  "authors": [
+   "Haohui Liang",
+   "Yujia Hu"
+  ],
+  "md5": "ad541a0bb69d65762eb68237ff5a374b"
+ },
+ "10.2139/ssrn.4019883": {
+  "title": "Price Limit and Stock Market Quality: Evidence from a Quasi-Natural Experiment in the Chinese Stock Market",
+  "type": "posted-content",
+  "issued": 2022,
+  "container": "",
+  "abstract": "<jats:p>The daily price limit changed from 10% to 20% in the ChiNext market in 2020. This event can be considered a quasi-natural experiment of change in market trading mechanisms. We employ the difference-in-difference (DID) approach to test the effect of this price limit change on firm-level market quality indicator. We find that the implementation of the new price limit range significantly improves market liquidity, increases market volatility and the probability of informed trading. Our findings remain robust to a parallel trends test, a placebo test, alternative matching, and a regression-discontinuity design.</jats:p>",
+  "authors": [
+   "xiaotao zhang",
+   "Ziqiao Wang",
+   "Feng He"
+  ],
+  "md5": "413ae2ffa8e00946585686c5b93408ce"
+ },
+ "10.2139/ssrn.7594241": {
+  "title": "Reliability of Technical Stock Price Pattern Predictability",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>&lt;p&gt;Academic research has shown throughout the years the ability of technical indicators to convey predictive value, informational content, and practical use. The popularity of such studies goes in and out over the years and today is being recognized widely by behavioral economists. Automated technical analysis is said to detect geometric and nonlinear shapes in prices which ordinary time series methods would be unable to detect. Previous papers use smoothing estimators to detect such patterns. Our paper uses local polynomial regressions, digital image processing, and state of the art machine learning tools to detect the patterns. Our results show that they are nonrandom, convey informational value, and have some predictive ability. We validate our results with prior works using stocks from the Dow Jones Industrial Average for a sample period from 1925-2019 using daily price observations.&amp;nbsp;&lt;/p&gt;</jats:p>",
+  "authors": [
+   "Matthew Lutey"
+  ],
+  "md5": "726fd80b803cf2e8fe53e1b19ad02099"
+ },
+ "10.1057/9781137454638_8": {
+  "title": "The Stock Return Predictability and Stock Price Decomposition in the Chinese Equity Market",
+  "type": "book-chapter",
+  "issued": 2015,
+  "container": "Experiences and Challenges in the Development of the Chinese Capital Market",
+  "abstract": "",
+  "authors": [
+   "Jun Ma",
+   "Zhenhua Su",
+   "Mark E. Wohar"
+  ],
+  "md5": "c74133f434ede52c45aa42bdc341f10c"
+ },
+ "10.2139/ssrn.4607183": {
+  "title": "Stock Return Predictability: Evidence from Price-Dividend Components",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "<jats:p>Stock return predictability remains a key empirical research question, in part because evidence is mixed. Predictability is expected based on the dividend discount model, a prominent asset pricing model and can be used to provide evidence that distinguishes between the risk and cash flow channels for asset price movement. We argue that predictability arising from the price-dividend ratio is masked by components, one relating to breaks that coincide with inflationary regimes and another relating to a trend and cycle decomposition that, in turn, are related to fundamental and transitory factors respectively. Using a US and separate G7 data set, limited evidence of stock return predictability is found using the raw log price-dividend ratio, while results for a break adjusted ratio are only marginally improved. However, using the cyclical component of a both break and trend/cycle adjusted ratio, we undercover strong evidence of predictability not only for stock returns but also dividend growth. This lends weight to the cash flow channel for asset price movement as well as the risk channel. An empirical exercise to consider consumption growth predictability, also supports the cash flow channel and for which it is the trend component that dominates. Alternative specifications continue to support the results. Overall, we argue that the nature of predictability is revealed once account for different components is made.</jats:p>",
+  "authors": [
+   "David G. McMillan"
+  ],
+  "md5": "a14973177eed17593a2e9ceed855243b"
+ },
+ "10.1016/j.bdr.2023.100414": {
+  "title": "The Predictability of Stock Price: Empirical Study on Tick Data in Chinese Stock Market",
+  "type": "journal-article",
+  "issued": 2024,
+  "container": "Big Data Research",
+  "abstract": "",
+  "authors": [
+   "Yueshan Chen",
+   "Xingyu Xu",
+   "Tian Lan",
+   "Sihai Zhang"
+  ],
+  "md5": "9a1d8c4dcc5802c52a464a6184aa16e3"
+ },
+ "10.2139/ssrn.5314842": {
+  "title": "Understanding Dividend-Price Ratio Shifts and Stock Return Predictability",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "David G. McMillan"
+  ],
+  "md5": "b995ff212281a4e1c67713175d2e6612"
+ },
+ "10.1080/13504851.2026.2613078": {
+  "title": "Upper price limit, lottery preference, and cross-section of stock returns: evidence from the Chinese stock market",
+  "type": "journal-article",
+  "issued": 2026,
+  "container": "Applied Economics Letters",
+  "abstract": "",
+  "authors": [
+   "Chunlong Hu"
+  ],
+  "md5": "e6ef2d326dfba7712ec51d44be5ffc9f"
+ },
+ "10.2139/ssrn.3178714": {
+  "title": "Stock Return Predictability: Using the Cyclical Component of the Price Ratio",
+  "type": "posted-content",
+  "issued": 2018,
+  "container": "",
+  "abstract": "<jats:p>This paper considers whether the cyclical component of the log dividend-price and price-earnings ratios contain forecast power for stock returns. While the levels of these series contain slow moving information for predicting long horizon returns, for short-horizon returns it is the relative movement between prices and fundamental that matters for investors, and whether prices are accelerating away or converging with fundamentals. We use three approaches to extract the cyclical component of these ratios and conduct a range of in-sample and out-of-sample tests. In addition to the cyclical components, we include further predictive variables that account for economic growth and the relation between stocks and bonds. In-sample estimation using the ratio levels reveals results that do not accord with economic intuition. In contrast, using the cyclical component leads to economically sensible values, as well as improved in-sample fit. Out of-sample forecasting reveals that in comparison to a historical mean model, the performance of our predictive models is generally better, although that depends on metrics used to evaluate the forecasts. Moreover, the cyclical component models outperform the levels based models. Notably, the historical mean model is preferred using standard mean absolute and squared errors measures but the predictive models perform better using Mincer-Zarnowitz and related encompassing regressions. Notably, when using economic based forecast evaluation, the predictive models are clearly preferred, with a stronger ability to predict the future direction of return movements and in obtaining higher trading returns. A further examination of the results reveals that this greater performance largely arises from a superior ability to predict future negative returns.</jats:p>",
+  "authors": [
+   "David G. McMillan"
+  ],
+  "md5": "9174e5b0dc2ac1e81565fa610024468b"
+ },
+ "10.2139/ssrn.3683475": {
+  "title": "Chinese Markets, Information Diffusion, and Global Stock Return Predictability",
+  "type": "posted-content",
+  "issued": 2020,
+  "container": "",
+  "abstract": "<jats:p>Lagged Chinese returns are found to significantly predict returns of numerous stock markets around the world, but not vice versa. More importantly, the lagged Chinese returns subsumed the predictive power of lagged U.S. returns in the monthly return prediction. Further investigations revealed that the lagged U.S. returns can better predict international weekly returns but the predictability decays over horizons. Lastly, the lagged Chinese returns during the low-investor-attention regime can better predict other markets’ returns. This is in line with the investor’s limited attention theory that limited attention causes slow information diffusion across markets, thus leading to the cross-market return predictability.</jats:p>",
+  "authors": [
+   "Yulong Sun"
+  ],
+  "md5": "c74af7c4e1e45a0f934bd7c2e7f4033f"
+ },
+ "10.5220/0006018200110014": {
+  "title": "Daily Equity Returns and Price Limit in China's Stock Market",
+  "type": "proceedings-article",
+  "issued": 2015,
+  "container": "Proceedings of the Information Science and Management Engineering III",
+  "abstract": "",
+  "authors": [
+   "Yuan Yirui"
+  ],
+  "md5": "45676510190ab26d4ce46c0646ac7483"
+ },
+ "10.2139/ssrn.6021797": {
+  "title": "Stock Return Predictability: Evidence from Local, Regional and Global Dividend-Price Ratio Information",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "David G. McMillan"
+  ],
+  "md5": "665f50acae16d44dae21db3b8a146c04"
+ },
+ "10.2139/ssrn.5076567": {
+  "title": "Prospect Theory and Return Predictability: Evidence from the Chinese Stock Market",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Chunlong Hu"
+  ],
+  "md5": "f0b6fcf2e716c07007bd8fe83fd31a59"
+ },
+ "10.1057/978-1-349-95189-5_2276": {
+  "title": "Stock Price Predictability",
+  "type": "book-chapter",
+  "issued": 2018,
+  "container": "The New Palgrave Dictionary of Economics",
+  "abstract": "",
+  "authors": [
+   "Wayne E. Ferson"
+  ],
+  "md5": "4e1de5297781395ad5a2a44438cc371f"
+ },
+ "10.2139/ssrn.5067839": {
+  "title": "Price Limit Expansion and Stock Price Divergence: Evidence from Growth Enterprise Market of Shenzhen Stock Exchange",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Wei Feng",
+   "Wee-Yeap Lau",
+   "Lim Thye Goh"
+  ],
+  "md5": "6a1fcab64646efe5a7637d090b7365a7"
+ },
+ "10.2139/ssrn.4412788": {
+  "title": "Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "<jats:p>&lt;div&gt;\n We document the capability of large language models (LLMs) like ChatGPT to predict stock market reactions from news headlines without direct financial training. Using post-knowledge-cutoff headlines, GPT-4 captures initial market responses, achieving approximately 90% portfolio-day hit rates for the non-tradable initial reaction. GPT-4 scores also significantly predict the subsequent drift, especially for small stocks and negative news. Forecasting ability generally increases with model size, suggesting that financial reasoning is an emerging capacity of complex LLMs. Strategy returns decline as LLM adoption rises, consistent with improved price efficiency. To rationalize these findings, we develop a theoretical model that incorporates LLM technology, information-processing capacity constraints, underreaction, and limits to arbitrage.&amp;nbsp;\n&lt;/div&gt;\n&lt;div&gt;\n &lt;br&gt;\n&lt;/div&gt;</jats:p>",
+  "authors": [
+   "Alejandro Lopez-Lira",
+   "Yuehua Tang"
+  ],
+  "md5": "5ee1253814f27c6e78cf6b1bb2d66a50"
+ },
+ "10.2139/ssrn.4703458": {
+  "title": "Stock Price Predictability and the Business Cycle Via Machine Learning",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Li Rong Wang",
+   "Hsuan Fu",
+   "Xiuyi Fan"
+  ],
+  "md5": "6386b61aaaff2ac224ef48d1e20b5daa"
+ },
+ "10.2139/ssrn.5116084": {
+  "title": "Price Limit Expansion and Stock Market Quality: Evidence from Growth Enterprise Market of Shenzhen Stock Exchange",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Wei Feng"
+  ],
+  "md5": "66263cab49e51fb07955f003483d6314"
+ },
+ "10.2139/ssrn.4410755": {
+  "title": "Stock Price Predictability and the Business Cycle Via Machine Learning",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Li Rong Wang",
+   "Hsuan Fu",
+   "Xiuyi Fan"
+  ],
+  "md5": "c05e905b4bc06f1fb40907a3e49d4409"
+ },
+ "10.2139/ssrn.2818200": {
+  "title": "Dividend Growth Predictability and Stock Price Movement",
+  "type": "journal-article",
+  "issued": 2015,
+  "container": "SSRN Electronic Journal",
+  "abstract": "",
+  "authors": [
+   "Min Zhu",
+   "Rui Chen"
+  ],
+  "md5": "9fd77a3b38202341076c1396f3b28321"
+ },
+ "10.1142/9789819826780_0002": {
+  "title": "Statistical Laws and Central Limit Theorem Application: Stock Return Distributions",
+  "type": "book-chapter",
+  "issued": 2026,
+  "container": "Financial Valuation and Econometrics",
+  "abstract": "",
+  "authors": [],
+  "md5": "8199bf646e508fcda36edaff4ee574eb"
+ },
+ "10.1142/9789814644020_0002": {
+  "title": "STATISTICAL LAWS AND CENTRAL LIMIT THEOREM APPLICATION: STOCK RETURN DISTRIBUTIONS",
+  "type": "book-chapter",
+  "issued": 2015,
+  "container": "Financial Valuation and Econometrics",
+  "abstract": "",
+  "authors": [],
+  "md5": "b057d1c9e3b9896bcea3e844d39166ef"
+ },
+ "10.2139/ssrn.2971468": {
+  "title": "Does Price Limit Hit's Patterns Follow Stock Return Patterns?",
+  "type": "journal-article",
+  "issued": 2017,
+  "container": "SSRN Electronic Journal",
+  "abstract": "",
+  "authors": [
+   "Haitham Nobanee",
+   "Maryam Al Hajjar"
+  ],
+  "md5": "e251c2950852e26df8f7797a239902bd"
+ },
+ "10.37200/ijpr/v24i3/pr2020314": {
+  "title": "Dividend Price Ratio and Stock Return: Evidence from Pakistan, India and China",
+  "type": "journal-article",
+  "issued": 2020,
+  "container": "International Journal of Psychosocial Rehabilitation",
+  "abstract": "",
+  "authors": [
+   "Shazia Baloch"
+  ],
+  "md5": "398d1526cf21e30a2eb99687be9c0078"
+ },
+ "10.2139/ssrn.4288811": {
+  "title": "The Effectiveness of Single Stock Circuit Breaker Designs: The Special Quote and Limit Up-Limit Down Rules",
+  "type": "posted-content",
+  "issued": 2022,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Shawn McFarland",
+   "Pankaj K. Jain",
+   "Thomas McInish"
+  ],
+  "md5": "e17e04bfb8409eabc68f9b54948889f5"
+ },
+ "10.2139/ssrn.3109548": {
+  "title": "Trend Factor and Cross Sectional Stock Return: Evidence from China",
+  "type": "posted-content",
+  "issued": 2018,
+  "container": "",
+  "abstract": "<jats:p>In this paper, we examine trend factor (Han, Zhou and Zhu, 2016) in Chinese domestic stock market. Our research shows that the trend factor outperforms substantially other  factors, including market, size, value, momentum and reversal factors. Based on stocks traded in Shanghai and Shenzhen Stock Exchanges between October 2005 and March 2017, trend factor produces average monthly return of 2.06%, higher than that generated by size factor, which is 1.63% per month. Trend factor also generates the highest monthly Sharp ratio of 0.45, comparing with  size factor of 0.34, and market factor of 0.16. The superior performance of trend factor is robust to various firm and market characteristics and to different constructions. From an asset pricing perspective, trend factor does a good job in explaining the cross-section stock returns.</jats:p>",
+  "authors": [
+   "Yangyang Liu",
+   "Yingzi Zhu"
+  ],
+  "md5": "7a1be3d25ac1cef60838b00562e2399d"
+ },
+ "10.2139/ssrn.5417347": {
+  "title": "On Cross-Stock Predictability of Peer Return Gaps in China",
+  "type": "posted-content",
+  "issued": 2025,
+  "container": "",
+  "abstract": "<jats:p>While many studies document cross-stock predictability where returns of some stocks predict returns of other similar stocks, most evidence comes from US markets. Following Chen et al. (2019), we identify peer firms based on historical return similarity and construct a Peer Return Gap (PRG) measure, defined as the difference between a stock’s lagged return and its peers’ returns. Our empirical evidence from Chinese markets shows that past-return-linked peers strongly predict focal firm returns. A long-short portfolio sorted on PRG generates an equal-weighted monthly return of 1.26% (t = 3.81) and a Fama-French five-factor alpha of 1.10% (t = 2.86). These abnormal returns remain unexplained by several alternative factor models.</jats:p>",
+  "authors": [
+   "Zheqi Fan",
+   "Yilin Chen"
+  ],
+  "md5": "756ca4dae4cfc31594e8c2bb8a9c3f78"
+ },
+ "10.2139/ssrn.3724761": {
+  "title": "Stock Return Asymmetry in China",
+  "type": "journal-article",
+  "issued": 2020,
+  "container": "SSRN Electronic Journal",
+  "abstract": "",
+  "authors": [
+   "Ke Wu",
+   "Yifeng Zhu",
+   "Dongxu Chen"
+  ],
+  "md5": "736bb6e8d1fc2a4040093ac9a9a30c05"
+ },
+ "10.2139/ssrn.4368957": {
+  "title": "High-Speed Rail and Stock Return Comovement in China",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "<jats:p>This paper explores the impact of China’s high-speed rail network on reducing local bias and fostering capital market integration. Our research reveals that the implementation of high-speed rail in a city decreases the return comovement of its local stocks, but increases its return comovement with the national stock market. Our results are robust and consistent for various model specifications. After examining the underlying economic mechanism, we find that the impact of high-speed rail on stock return comovement is stronger for small firms, non-SOEs (non-state-owned enterprises), firms with poor corporate governance, firms’ headquarters located in more segmented and less developed regions. This effect does not alter after controlling for other information dissemination channels or regional economic development. Overall, geographical proximity contributes to the information exchange and market efficiency.</jats:p>",
+  "authors": [
+   "Zunxin Zheng",
+   "Zhongjie Qiu",
+   "Wenjie Ding",
+   "Mengjia Li"
+  ],
+  "md5": "798c96e5d30e48d2642aad24f58a0777"
+ },
+ "10.1016/j.frl.2023.104302": {
+  "title": "Does price limit reduce stock price volatility on the limit up and down day?",
+  "type": "journal-article",
+  "issued": 2023,
+  "container": "Finance Research Letters",
+  "abstract": "",
+  "authors": [
+   "Shaorong Jin",
+   "Chaobo Zhou",
+   "Huan Peng"
+  ],
+  "md5": "1ee6973afccb5fc7061d10fca0935ce8"
+ },
+ "10.54097/fbem.v2i1.28": {
+  "title": "Research on Stock Return Rate",
+  "type": "journal-article",
+  "issued": 2021,
+  "container": "Frontiers in Business, Economics and Management",
+  "abstract": "<jats:p>There is a certain relationship among stock return rate, market return rate and risk-free interest rate, which is worth discussing, and it is helpful for us to analyze stocks and evaluate their prices. I have found that the market return rate and risk-free rate have correlation through multiple regression, and other stock's return rate can affect the target stock to some extent. The stock return rate is positively related to the market interest rate and inversely related to the risk-free interest rate.</jats:p>",
+  "authors": [
+   "Han Yu"
+  ],
+  "md5": "f0a96da22c4926c7bbc7af91778685f6"
+ },
+ "10.2139/ssrn.6617132": {
+  "title": "The Non-linear Relationship between Investor Attention and Stock Index Return and Trading Strategies",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>This study investigates the nonlinear relationship between investor attention and stock index returns, which is an important factor affecting stock price volatility. Using the time-varying Copula model and the non-linear Granger causality test, the study analyzes empirical data and proposes a trading strategy based on the findings. The main results are as follows. First, there is an asymmetric tail dependence between investor attention and stock index returns, with upper tail dependence and lower tail independence. Second, investor attention and stock index returns have a non-linear Granger causal relationship. Third, the trading strategy based on the findings can achieve an excess return of 7.04%.</jats:p>",
+  "authors": [
+   "suzhenxing china",
+   "yuanting xia"
+  ],
+  "md5": "433d9801830df088c29d48760ac81cd7"
+ },
+ "10.54691/bcpbm.v21i.1175": {
+  "title": "Gossip on Stock Return: Evidence from China",
+  "type": "journal-article",
+  "issued": 2022,
+  "container": "BCP Business &amp; Management",
+  "abstract": "<jats:p>Based on the investor attention theory, non-fundamental related information could lead to influences on the stock market as well. This study is aiming to detect the possible effect from gossip on stock return. By focusing on the specific information’s impact on the company’s stock return, it takes a Chinese company JD as the research objective and the gossip news about the company’s CEO as the information source. The investor attention is measured by Google searching volume index. The results from the empirical tests show that the gossip does have significant effects on stock return during a short period. For the longer period, the effects are likely to become insignificant and eliminated themselves. The reason for the stock price drift is related to the increased investor attention by link the Google searching index and the price fluctuation together. Based on the situation from the year of 2015 to 2016 of JD Company, the empirical research shows robust support for the argument.</jats:p>",
+  "authors": [
+   "Chang Yu"
+  ],
+  "md5": "f1ffe860816b22987b4be43ad19dafc0"
+ },
+ "10.2139/ssrn.4617071": {
+  "title": "Stock Return Direction Forecasting Based on Good and Bad Information Spillover Networks: Evidence from China",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Youtao Xiang",
+   "Sumuya Borjigin"
+  ],
+  "md5": "064b42fdacd0eb2473f5b9094ed09775"
+ },
+ "10.2139/ssrn.4270043": {
+  "title": "Role of Stock Market Return and Natural Resources Utilization on Green Economic Development: Empirical Evidence from China",
+  "type": "posted-content",
+  "issued": 2022,
+  "container": "",
+  "abstract": "<jats:p>Improving environmental impact efficiency has become crucial for resolving environmental challenges as concerns about global warming and economic recovery. This study examines the impact of economic growth (GDP), stock market return (SMR), and natural resource rent (NRR) on financial development (FDP) in China from 1990 to 2020. The findings show how reliance on natural resources has a positive impact on the effectiveness of carbon emission reduction. After changing the key variable indicators, the evaluation method, and the disruptions brought on by specific samples and the green economic development, this conclusion is still valid. According to the mechanism analysis, natural resource depletion can stifle the development of green technologies and limit the investment of stock market return, all of which can slow down the increase in carbon emission efficiency and the development of green economic growth. Additionally, the heterogeneity analysis demonstrates that resource-based cities generally suffer from the carbon emission efficiency curse. Environmental policies are helpful for seeking to avoid the carbon emission efficiency curse, as the adverse effect of natural resource dependence on greenhouse gas emission efficiency is not substantial in the Two Control Zone cities and major locations for air prevention and mitigation. This study offers a fresh viewpoint on China&amp;apos;s and other developing nations&amp;apos; efforts to reduce their carbon emissions and transition to a low-carbon economy.</jats:p>",
+  "authors": [
+   "Yu Xia"
+  ],
+  "md5": "73e27ab37f922efd02e962a5647d3945"
+ },
+ "10.47260/amae/1152": {
+  "title": "Innovation Continuity as Indicator for Observing Stock Return Rate in China Stock Market",
+  "type": "journal-article",
+  "issued": 2021,
+  "container": "Advances in Management and Applied Economics",
+  "abstract": "<jats:p>Abstract\n\nBased on the patent data and stock return rates of thousands of China listed companies (A-shares), the effect of the innovation continuity which representing by the patent publication frequency, on the stock return rate were analyzed via ANOVA. The innovation continuity was good for observing the stock return rate in the whole market, Shanghai main board and small-medium board. The A-shares with the stronger innovation continuity showed the higher stock return rate. The utility model grant’s innovation continuity was an indicator of the highest applicability. It could be applied for the whole market and any stock board. The design grant’s strongest innovation continuity group had the highest stock return rate mean among all patent species’ strongest innovation continuity groups 5 though the design grant was usually regarded as the most valueless patent species in China. The invention grant was always regarded as the most valuable patent species around the world, yet the stock return rate variance between the strongest innovation continuity groups of the invention grant and the invention publication was not significantly different. The invention publication’s innovation continuity was more recommended rather than the invention grant’s innovation continuity.\n\nJEL classification numbers: C12, G11.\nKeywords: Patent, China A-share, Innovation Continuity, ANOVA, Stock Price, Return Rate.</jats:p>",
+  "authors": [
+   "Hong-Wen Tsai",
+   "Hui-Chung Che",
+   "Bo Bai"
+  ],
+  "md5": "563f7428b7e68a6e394d3359d2d677ff"
+ },
+ "10.17265/1537-1506/2021.05.003": {
+  "title": "Exploring Patent Effects on Higher Stock Price and Stock Return Rate—A Study in China Stock Market",
+  "type": "journal-article",
+  "issued": 2021,
+  "container": "Chinese Business Review",
+  "abstract": "",
+  "authors": [
+   "Hong-Wen Tsai",
+   "Hui-Chung Che",
+   "Bo Bai"
+  ],
+  "md5": "5a012a63e5fcd18da1db9f118326b084"
+ },
+ "10.2139/ssrn.4966907": {
+  "title": "Does enterprise digital transformation reduce idiosyncratic stock return volatility? Evidence from China",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Fan Yang",
+   "Yuchen Liu",
+   "Yunhao Wang",
+   "Siyao Chen"
+  ],
+  "md5": "f745d47be89db9af679fe9a2d4166140"
+ },
+ "10.22236/agregat_vol6/is2pp174-186": {
+  "title": "The Influence Of Price Limit And Stock Return On Investment Contingency In Ipo Corporate For The 2020 Period On Indonesia Stock Exchange",
+  "type": "journal-article",
+  "issued": 2022,
+  "container": "Agregat: Jurnal Ekonomi dan Bisnis",
+  "abstract": "<jats:p>The objective of this study is to investigate the influence of Price Limit and Stock Return toward Trading Volume, Stock Return Volatility upon Corporate Initial Public Offerings for the 2020 period. In this investigation, the variables reviewed include Price Limit (X1) and Stock Return (X2) on Trading Volume (Y1), Stock Return Volatility (Y2). The research instruments were obtained through a loaded sampling of the corporate population carrying out initial public offerings in 2020. Multiple linear regression analysis was utilised as a data analysis technique and this investigation was performed by operating Eviews 10 software. The findings of this study indicate that Price Limit is positively associated with Trading Volume when the pre-change sessions. In stark contrast, in post-change sessions, the Price Limit is negatively correlated to Trading Volume. Both before and after the transformation of trading time, Stock Return significantly affects Trading Volume. Similarly, Price Limit and Stock Return simultaneously and significantly influence Trading Volume. Furthermore, Stock Return Volatility is affected by the Price Limit. Stock Return has a significant effect on Stock Return Volatility. Price Limit and Stock Return significantly influence the Stock Return Volatility.</jats:p>",
+  "authors": [
+   "Hartanto Dewantoro",
+   "Nendi Juhandi",
+   "Yadi Nurhayadi"
+  ],
+  "md5": "b71f65408345f434eeacf217792cd0c6"
+ },
+ "10.18559/ebr.2024.3.1604": {
+  "title": "Price limit bands, risk-return trade-offand asymmetric volatility: Evidence fromTunisian Stock Exchange sectors",
+  "type": "journal-article",
+  "issued": 2024,
+  "container": "Economics and Business Review",
+  "abstract": "<jats:p>This paper explores the impact of imposing various price limit bands on risk-return trade-off and asymmetric volatility on the Tunisian Stock Exchange (TSE). The study applies the EGARCH-M approach during the period spanning from 2 January 2019 to 31 January 2024, covering the periods before, during, and after the COVID-19 era. During the COVID-19 period, the TSE reduced the per-session price limit to protect investors from severe price fluctuations. Despite this protective measure, the results show that higher volatility is compensated by lower returns on all sectors’ returns. After the crisis, as a first step, the TSE widened the price limits, but subsequently, it narrowed them. The results show that the shift from the wider price limit regime to the narrow price limits regime structurally modifies volatility for small and large cap sectors.</jats:p>",
+  "authors": [
+   "Othman Mnari",
+   "Bassma Faouel"
+  ],
+  "md5": "4b1c0331cb35cd9b4beb353df6f78d4a"
+ },
+ "10.17010/ijf/2025/v19i10/174258": {
+  "title": "Relationship of Corporate Performance with Stock Returns Across Large-Cap, Mid-Cap, and Small-Cap Firms : Fresh Insights from India",
+  "type": "journal-article",
+  "issued": 2025,
+  "container": "Indian Journal of Finance",
+  "abstract": "<jats:p>Purpose : This study investigated how company-specific factors such as net sales, net profit, and earnings per share (EPS) correlate with stock returns across large, mid, and small-cap (LMS) companies.\nDesign/Methodology/Approach : We employed panel cointegration and panel causality models for quarterly data between June 2010 and March 2022.\nFindings : We found no evidence of long-term cointegration between company-specific factors and stock returns among LMS firms. Additionally, fluctuations in net sales and net profit were found to affect stock returns for large-cap and mid-cap companies, whereas EPS did not influence stock returns for LMS firms. Overall, the results of our cointegration and causality tests were consistent across LMS stocks.\nPractical Implications : The findings have practical implications for various stakeholders. Investors can use insights from our research to make more informed decisions regarding stock investments across LMS stocks. Understanding the long-term relationship between firm performance metrics and stock returns could help in portfolio management and risk assessment.\nOriginality/Value : Based on our current information, this paper is the first to cover the association between firm performance and the stock returns of the mid-cap and small-cap firms, along with large-cap firms, for better investment diversification.</jats:p>",
+  "authors": [
+   "Muhammadriyaj Faniband",
+   "Pravin Jadhav"
+  ],
+  "md5": "f956d9913ff9a1bc4e71733946deb900"
+ },
+ "10.46281/ijfb.v13i1.1969": {
+  "title": "IMPACT OF FIRM PERFORMANCE ON STOCK RETURNS: EVIDENCE FROM LARGE-CAP, MID-CAP AND SMALL-CAP STOCKS",
+  "type": "journal-article",
+  "issued": 2023,
+  "container": "Indian Journal of Finance and Banking",
+  "abstract": "<jats:p>In this article, we analyse the impact of firm specific factors, namely, total income, net profit, and earnings per share (EPS) on stock returns of companies from the large cap, mid-cap and small- cap (LMS) categories using the panel quantile regression. We also use the ordinary least square method to compare our panel regression results. We select companies from NSE Large Cap100, NSE Mid Cap 100 and NSE Small Cap 100 Indices and each index is composed of 100 companies. These indices reflect the overall state of the Indian stock market. Our empirical analysis based on quarterly data from June 2010 to March 2022 shows some important findings. First, net sales significantly and negatively affect stock returns across the large, mid, and small cap stocks. Second, net profit and EPS have a substantial and positive impact on companies from all the categories. However, the coefficients are not significant across all quantiles. In short, the impact of firm specific factors on stock returns is not homogeneous across the LMS stocks implying that these factors do not influence stocks in a uniform way. The plausible reason may be that large, mid, and small cap companies share differences in terms of market capitalisation, growth potential and volatility. \r\nJEL Classification Codes: C31, G11, G12, G32, L25.</jats:p>",
+  "authors": [
+   "Muhammadriyaj Faniband",
+   "Pravin Jadhav",
+   "Kedar Marulkar"
+  ],
+  "md5": "e6c3ff575dbfcd8fbc3025f64a510a4e"
+ },
+ "10.1504/ijfmd.2023.10058566": {
+  "title": "Impact of Economic Policy Uncertainty on Indian Stock Market Returns: Evidence from Large -Cap, Mid-Cap and Small-Cap Stocks",
+  "type": "journal-article",
+  "issued": 2023,
+  "container": "International Journal of Financial Markets and Derivatives",
+  "abstract": "",
+  "authors": [
+   "Pravin Jadhav",
+   "Muhammadriyaj Faniband"
+  ],
+  "md5": "d1dc62ca3ab9640f02c78f4472390da0"
+ },
+ "10.1504/ijfmd.2023.139117": {
+  "title": "Impact of economic policy uncertainty on Indian stock market returns: evidence from large-cap, mid-cap and small-cap stocks",
+  "type": "journal-article",
+  "issued": 2023,
+  "container": "International Journal of Financial Markets and Derivatives",
+  "abstract": "",
+  "authors": [
+   "Muhammadriyaj Faniband",
+   "Pravin Jadhav"
+  ],
+  "md5": "042b1edeb425d5e3f054467675e5c1eb"
+ },
+ "10.2139/ssrn.6924639": {
+  "title": "When Manager-Revealed Anchors Break: Deep Price Breaches of Completed Repurchase Prices and the Returns of Chinese Small-Cap Stocks",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>A completed share repurchase reveals the average price that managers actually paid with corporate cash-a manager-revealed valuation anchor. This paper introduces a new conditioning event: the market's deep breach of that anchor, with prices falling below 70-80% of the completed average repurchase price. Using 885 such events among Chinese small-cap stocks over 2016-2025, I document that an achievable gain of 30% within twelve months occurs after 61% of events, that mean twelve-month buy-and-hold abnormal returns against the CNI 2000 are a significant +5% to +7% (skewness-adjusted bootstrap) while the median event underperforms-a lottery-like right skewand that outcomes are dominated by market regime: cohort success rates range from 20% (2023) to above 75% (2024). A hierarchical Bayesian logistic model separates the regime layer from firm characteristics and finds that deeper breaches and greater repurchase intensity predict recovery, consistent with anchor-based signaling, while the calendar-year variance component exceeds the industry component. Firm-level signals survive leave-one-year-out validation, raising out-of-sample hit rates by 13 percentage points between score terciles. A capital-cycling simulation with transaction costs shows that mechanical implementation earns roughly the small-cap index, whereas modelfiltered selection roughly doubles implementable alpha and reduces drawdown-trigger clustering, not the absence of mispricing, is the binding constraint. Matched-control identification against nonrepurchasing decliners is in progress.</jats:p>",
+  "authors": [
+   "Zaiqi Liu"
+  ],
+  "md5": "f6a5dd9b8adc28f8828afb7b6845c9a6"
+ },
+ "10.21275/sr26516093055": {
+  "title": "A Comparative Study of Small Cap vs Large Cap of Indian Stock Market",
+  "type": "journal-article",
+  "issued": 2026,
+  "container": "International Journal of Science and Research (IJSR)",
+  "abstract": "",
+  "authors": [
+   "Vivek V Sanghvi"
+  ],
+  "md5": "691d8078846bb6f45b6ff972f9226299"
+ },
+ "10.1016/j.iref.2015.02.020": {
+  "title": "The small-cap effect in the predictability of individual stock returns",
+  "type": "journal-article",
+  "issued": 2015,
+  "container": "International Review of Economics &amp; Finance",
+  "abstract": "",
+  "authors": [
+   "Andrei Semenov"
+  ],
+  "md5": "a48677165f07b071016a1377ed6e71af"
+ },
+ "10.2139/ssrn.4699230": {
+  "title": "Equilibrium Expected Returns of Small Cap and Emerging Markets Stocks",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "<jats:p>In this short note we demonstrate a reproducible, simple, direct, and mostly practical application of (the first step of) the Black-Litterman model. We derive equilibrium expected returns for small cap and emerging markets stocks, given long-term expected returns for developed markets large and mid cap stocks.&lt;br&gt;&lt;br&gt;Our result – small cap and emerging markets stocks have higher equilibrium expected returns – won’t raise eyebrows. However, with this note we provide one plausible reason for why commercial (long-term) capital markets assumptions often look similar in this respect.</jats:p>",
+  "authors": [
+   "Bob Galesloot"
+  ],
+  "md5": "b10251cefc9d6c97af770908455e23cb"
+ },
+ "10.2139/ssrn.6985238": {
+  "title": "Do ESG Scores Predict Stock Returns: Evidence from Indian Large-Cap Companies (2020-2025)",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>The relationship between corporate ESG (Environmental, Social and Governance) performance and financial returns has emerged as one of the most actively contested questions in sustainable finance. While European equity markets have documented a meaningful ESG premium structurally reinforced by the EU Sustainable Finance Disclosure Regulation (SFDR) and the EU Taxonomy, which collectively channel approximately EUR 3.9 trillion in assets toward sustainability-classified funds [3][4] evidence for emerging markets such as India remains considerably sparser and more mixed [1][12]. This paper investigates whether ESG scores predict stock returns for 100 NIFTY large-cap companies over 2020-2025. Splitting the sample at the median ESG score of 63, High-ESG companies (n=51, mean score 68.3) outperformed Low-ESG companies (n=49, mean score 56.3) across all four holding periods examined, with the widest gap at the three-year horizon (+3.24 percentage points). However, the Pearson correlation between ESG score and five-year CAGR is weak and not statistically significant at the five percent level (r = 0.179, p = 0.075, R² = 0.032), indicating that ESG scores alone explain very little of the variation in individual company returns. Sector effects are substantial: Low-ESG companies lead in four of eleven comparable sectors, including Pharmaceuticals and IT. The findings are broadly consistent with emerging-market literature [1][12][13] and contrast with stronger premia documented in Europe where regulatory capital flows mechanically reprice high-ESG securities [3][4][5]. The ESG premium in India appears nascent, and this paper provides a quantitative baseline for tracking its evolution as the SEBI BRSR framework matures [15].</jats:p>",
+  "authors": [
+   "Akarsh Kumar Pandey"
+  ],
+  "md5": "b3648205329a7f7786cd937d28e00398"
+ },
+ "10.1504/ijttc.2020.109395": {
+  "title": "Analysing impact of S&amp;P mid cap and small cap returns on BSE Sensex returns",
+  "type": "journal-article",
+  "issued": 2020,
+  "container": "International Journal of Technology Transfer and Commercialisation",
+  "abstract": "",
+  "authors": [
+   "Timcy Sachdeva"
+  ],
+  "md5": "13327fc2a662d6e5d050ef316fb2f173"
+ },
+ "10.1504/ijttc.2020.10031755": {
+  "title": "Analysing impact of S&amp;P mid cap and small cap returns on BSE Sensex returns",
+  "type": "journal-article",
+  "issued": 2020,
+  "container": "International Journal of Technology Transfer and Commercialisation",
+  "abstract": "",
+  "authors": [
+   "Timcy Sachdeva"
+  ],
+  "md5": "c940b6a55879287fdf25cf81c8c56345"
+ },
+ "10.47260/jafb/1365": {
+  "title": "Research on Small-Cap Value Rotation Investment Strategy Based on \"Size Effect\" - Evidence from the Chinese Stock Market",
+  "type": "journal-article",
+  "issued": 2023,
+  "container": "Journal of Applied Finance &amp; Banking",
+  "abstract": "<jats:p>Abstract\n\nThis paper investigates the small-cap value rotation investment strategy. This paper analyzes the rationality and applicability of small-market rotation strategy from two aspects: theoretical analysis and practical test. This paper first sorts out and expounds the theoretical basis of small-cap rotation investment strategy. Subsequently, the details of the strategy are introduced in additional with some notice that the investor should pay attention to. Besides, its returns and applicability are examined, which is based on the real data from Chinese stock market. The results indicate that the small-cap value rotation investment strategy remains viable in today's Chinese stock market, but its applicability exhibits certain cyclical variations. Therefore, when adopting such an investment strategy, careful consideration of its specific applicability is necessary.\n\nJEL classification numbers: G11, G14, G24.\nKeywords: Size Effect, Small-Cap, Investment Strategy.</jats:p>",
+  "authors": [
+   "Ziang Zhou"
+  ],
+  "md5": "ebdb795a1d903e9d9d8ef102d6e4d8c6"
+ },
+ "10.2139/ssrn.2545814": {
+  "title": "Relationship between Individual Investor Sentiment with Its Volatility and Returns of Small-Cap Stocks",
+  "type": "posted-content",
+  "issued": 2015,
+  "container": "",
+  "abstract": "<jats:p>Due to the irrational behavior of individual investors have a significant impact on the stock market, and Chinese stock market with inexperienced individual investors as the main body, our individual investor sentiment may play a more important role than in Western countries in the stock trading process. Therefore, this paper use ARMA-GARCH model to examine the relationship between the investor sentiment along its volatility and the small-cap stocks, which are individually described by newly opened stock trading accounts and the CSI 500. The results show that: The individual investor behavior exhibits a short-term ARCH effects and small-cap stocks exhibit short-term gain inertia; the high number of newly opened stock trading accounts responses to high small-cap stocks yields and display a \"spillover effect\" to market return; using newly opened stock trading accounts as individual investor sentiment index has great explanatory power to small-cap stocks in China.</jats:p>",
+  "authors": [
+   "Qin Yong"
+  ],
+  "md5": "1387f27aa4b42495233f3e0cc29bd4ec"
+ },
+ "10.2139/ssrn.3296695": {
+  "title": "Do Macroeconomics Matter to Chinese Stock Returns?",
+  "type": "posted-content",
+  "issued": 2018,
+  "container": "",
+  "abstract": "<jats:p>We investigate whether macroeconomic factors price Chinese stock returns. We find that GDP growth and momentum factors demand negative pricing premiums after controlling for market, value and size factors. The negative pricing of GDP growth is robust after controlling for the momentum factor, the negative effects of stocks’ size and volatility and the cheap pricing of their fundamentals. The negative pricing of the momentum factor is robust after competing with stocks’ characteristics, GDP growth and RMB appreciation. We also find that a stock’s size, value, earnings yield, cash-flow yield, return reversal and idiosyncratic volatility predict stock returns after controlling for these factors.</jats:p>",
+  "authors": [
+   "Kalok Chan",
+   "Samuel Xin Liang"
+  ],
+  "md5": "5ff85dcfe825b00447e1d0f3e9587f18"
+ },
+ "10.2139/ssrn.3468275": {
+  "title": "Two-side CVaRs and Cross-sectional Expected Stock Returns: Evidence from the Chinese Stock Market",
+  "type": "posted-content",
+  "issued": 2019,
+  "container": "",
+  "abstract": "<jats:p>Recently, tail risks have attracted much attention in the literature for their role in predicting the cross-sectional expected returns of stocks. Using a modified conditional value at risk (CVaR), the extreme loss and gain of stocks can be measured using the left-tail CVaR- and the right-tail CVaR+, respectively. The left and right tail CVaRs are unified as two-side CVaRs that correspond to the two-side tails of returns. We empirically examine the relationship between two-side CVaRs and the cross-sectional expected returns of stocks, obtain the findings with significantly negative relations, and both economically and statistically. The empirical results are robust even after controlling for firm size, idiosyncratic volatility, liquidity risk, downside beta, and the maximum daily return in the previous month (MAX). The pricing powers of two-side CVaRs are strongly significant and cannot be explained by the Fama-French three- and five-factor models.</jats:p>",
+  "authors": [
+   "Aifan Ling",
+   "Zizi Cao"
+  ],
+  "md5": "be4c026536070f75c695e18d4cd38a80"
+ },
+ "10.3905/pa.2024.pa625": {
+  "title": "Practical Applications of Examining the Underexamined: Mid-Cap Stock Returns",
+  "type": "journal-article",
+  "issued": 2024,
+  "container": "Practical Applications",
+  "abstract": "",
+  "authors": [
+   "Margarita Kaprielyan",
+   "Benjamin Jansen"
+  ],
+  "md5": "f42e2885e09bba2c97d3ec60886c3ec2"
+ },
+ "10.2139/ssrn.3223429": {
+  "title": "Do Small-Cap Fund Managers are Really Familiar with Small Stock? The Explanation from Coskewness Timing Ability",
+  "type": "posted-content",
+  "issued": 2018,
+  "container": "",
+  "abstract": "<jats:p>In this study, we investigate the mutual fund managers’ ability to time market coskewness. Analyzing nine investment styles of US equity fund, we find strong evidence to support that between 1973 and 2018, mutual fund managers investing in Small-Blend and Small-Growth schemes demonstrate the ability to time the market coskewness. On average fund managers of the Small-Blend and Small-Growth fund increase their portfolio beta by about 2.79%, and 1.34% based on their expectation of market coskewnewss, respectively.</jats:p>",
+  "authors": [
+   "Woraphon Wattanatorn"
+  ],
+  "md5": "7559de735ee07902f47c9d8371ea2502"
+ },
+ "10.2139/ssrn.3018940": {
+  "title": "GARCH Model, Heavy Tails and the Chinese Stock Market Returns",
+  "type": "posted-content",
+  "issued": 2017,
+  "container": "",
+  "abstract": "<jats:p>The Chinese stock market is unique in which it is moved more by individual retail investors than institutional investors. Therefore, for economic and political stability it is more important to efficiently manage the risk of the Chinese stock market. We investigate its volatility dynamics through the GARCH model with three types of heavy-tailed distributions, the Student’s t, the NIG and the NRIG distributions. Our results show that estimated parameters for all the three types of distributions are statistical significant and the NIG distribution has the best empirical performance in fitting the Chinese stock market index returns.</jats:p>",
+  "authors": [
+   "Michael Day",
+   "Mark Diamond"
+  ],
+  "md5": "46bcb42a31bd7ad384fac9b4d2273953"
+ },
+ "10.2139/ssrn.4605208": {
+  "title": "Overnight-Intraday Reversal Everywhere",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Robert Kosowski",
+   "Chun Liu",
+   "Yang Liu",
+   "Tianyu Wang"
+  ],
+  "md5": "a4d39c55fd3948ababfa7f82d83686eb"
+ },
+ "10.2139/ssrn.7808202": {
+  "title": "Overnight Drift and Intraday Reversal in Indian Equities: Post-2020 Persistence, Volatility Regimes, and Global Spillover (2007-2026)",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>In stock markets worldwide, most long-term gains happen overnight while markets are closed, whereas daytime trading often loses money. Indian stock indices show one of the widest gaps of this kind. This paper tests whether this pattern still holds in India and what drives it, using daily price data for the NIFTY 50, BSE SENSEX, NIFTY Bank, and NIFTY IT from September 2007 to December 2026 (N = 4, 715 trading days). Splitting the data at September 2020 adds six fresh years covering India's post-pandemic retail trading boom. On the NIFTY 50, yearly overnight gains barely changed after 2020 (+23.26% vs. +23.70% before 2020), while daytime returns stayed negative (-8.41%; t = 5.29, p &amp;lt; 0.0001). Overnight returns were positive on 63.78% of all days, and trimming extreme days confirms that rare shocks do not cause the gap, though Banking and IT behaved differently after 2020. Grouping days by the previous day's India VIX shows the gap is strongest in calm markets (t = 8.35) and disappears during high market stress (VIX ≥ 25, t = 1.11), which challenges the idea that overnight gains simply pay investors for taking crash risk. Finally, prior-day U.S. stock returns (S&amp;amp;P 500, NASDAQ) and USD/INR changes explain 25.8% of post-2020 overnight swings, yet still leave +20.25% in yearly overnight gains unexplained (p &amp;lt; 0.0001).</jats:p>",
+  "authors": [
+   "Dhanesh Yadav"
+  ],
+  "md5": "61160b502cdfaff164f537efce4a19f3"
+ },
+ "10.2139/ssrn.7443340": {
+  "title": "Heterogeneity in Overnight-versus-Intraday Stock-Return Behavior with Asymmetric Information and 52-week Price Anchoring",
+  "type": "posted-content",
+  "issued": 2026,
+  "container": "",
+  "abstract": "<jats:p>We document substantial cross-sectional heterogeneity in the overnight-intraday return anomaly along two distinct dimensions. First, a stock's asymmetric-information environment, summarized by our composite information-asymmetry metric (INFO-Z), predicts how last month's overnight return is propagated into this month's overnight and intraday returns. Higher INFO-Z stocks exhibit stronger overnight momentum and a stronger intraday cross-reversal. Second, a stock's price relative to its 52-week history, summarized by a composite price-to-52-week-anchor metric (PTA), predicts how last month's intraday return is propagated forward. High PTA stocks exhibit weaker intraday momentum and a weaker overnight cross-reversal. Stocks that were past relative winners are more important in establishing these conditional patterns. Our findings are robust across portfolio sorts, Fama-MacBeth regressions, and control variables motivated by recent explanations, and are stronger with higher investor sentiment. Our INFO-Z results complement the overnight-versus-intraday literature that emphasizes differentially informed agents. Our PTA results introduce the empirical importance of price anchoring in this setting and are consistent with an extrapolative-belief role. Finally, higher INFO-Z stocks earn higher average overnight returns and lower average intraday returns, highlighting the time-of-day dimension of information asymmetry.</jats:p>",
+  "authors": [
+   "Chen Chen",
+   "Chris T. Stivers",
+   "Licheng Sun"
+  ],
+  "md5": "3c7ed5689b20cf5bbbde4f485d6fe37b"
+ },
+ "10.2139/ssrn.4080253": {
+  "title": "Intraday Return Predictability in the Cryptocurrency Markets: Momentum, Reversal, or Both",
+  "type": "posted-content",
+  "issued": 2022,
+  "container": "",
+  "abstract": "<jats:p>This paper reports evidence of intraday return predictability, consisting of both intraday momentum and reversal, in the cryptocurrency market. Using high-frequency price data on Bitcoin from March 3, 2013, to May 31, 2020, it shows that the patterns of intraday return predictability change in the presence of large intraday price jumps, FOMC announcement release, liquidity levels, and the outbreak of the COVID-19. Intraday return predictability is also found in other actively traded cryptocurrencies such as Ethereum, Litecoin, and Ripple. Further analysis shows that the timing strategy based on the intraday predictors produces higher economic value than the benchmark strategy such as the always-long or the buy-and-hold. Evidence of intraday momentum can be explained in light of the theory of late-informed investors, whereas evidence of intraday reversal, which is unique to the cryptocurrency market, can be related to investors’ overreaction to non-fundamental information and overconfidence bias.</jats:p>",
+  "authors": [
+   "Zhuzhu Wen",
+   "Elie Bouri",
+   "Yahua Xu",
+   "Yang Zhao"
+  ],
+  "md5": "744761cb72003dc40c2e9b71e386dade"
+ },
+ "10.2139/ssrn.4435622": {
+  "title": "The Asymmetric Effect of Information Shock on Overnight and Intraday Expected Returns: Evidence from Chinese A-Share Stock Market",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Xiaoqun Liu",
+   "Chenji Hou",
+   "Shinan Zhu",
+   "Haiqiang Chen"
+  ],
+  "md5": "616387c19cbf5d6533dd021af0592dfc"
+ },
+ "10.1016/j.frl.2025.108638": {
+  "title": "Intraday and overnight return anomalies: Evidence from 11.6 million price observations",
+  "type": "journal-article",
+  "issued": 2025,
+  "container": "Finance Research Letters",
+  "abstract": "",
+  "authors": [
+   "Jan Zirk-Sadowski",
+   "Aneta Hryckiewicz"
+  ],
+  "md5": "4b77d3823f06f0c048625f3b8874510c"
+ },
+ "10.1016/j.finmar.2023.100838": {
+  "title": "Newspapers tone and the overnight-intraday stock return anomaly",
+  "type": "journal-article",
+  "issued": 2023,
+  "container": "Journal of Financial Markets",
+  "abstract": "",
+  "authors": [
+   "Yossi Saadon",
+   "Ben Z. Schreiber"
+  ],
+  "md5": "a7ba4ff3ec7be9381533ab1acfe15198"
+ },
+ "10.2139/ssrn.4946188": {
+  "title": "Threshold Overnight Comovement Analysis of Intraday and Overnight Returns",
+  "type": "posted-content",
+  "issued": 2024,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Jiwon Jung",
+   "Kiseop Lee",
+   "Tim Leung"
+  ],
+  "md5": "4f06003027d010d3dda1c45607486b41"
+ },
+ "10.2139/ssrn.2869624": {
+  "title": "The Cross-Section of Intraday and Overnight Returns",
+  "type": "posted-content",
+  "issued": 2016,
+  "container": "",
+  "abstract": "<jats:p>I investigate cross-sectional variation in stock returns over the trading day and overnight to shed light on what drives asset pricing anomalies. Margin requirements are higher overnight, and lending fees are typically charged only on positions held overnight. Such institutional constraints and overnight risk incentivize arbitrageurs who trade on mispricing to reduce their positions before the end of the day. Consistent with this intuition, a mispricing factor earns positive returns throughout the day but performs poorly at the end of the day. This pattern strengthens in the second half of the sample and is shared by several well-known anomalies.</jats:p>",
+  "authors": [
+   "Vincent Bogousslavsky"
+  ],
+  "md5": "da9c2d9d254f887f9154896151254f3a"
+ },
+ "10.1108/sef-12-2020-0482": {
+  "title": "The long-term effects of section transfers on return volatility: Intraday and overnight periods",
+  "type": "journal-article",
+  "issued": 2021,
+  "container": "Studies in Economics and Finance",
+  "abstract": "<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Purpose</jats:title>\n<jats:p>Studies on transfers to a more regulated section show an increase in information disclosure and stocks’ liquidity levels. Classical theories suggest that volatility should also be reduced. This study aims to analyse the long-term effects of a section transfer to a more regulated section (TSE 1/TSE 2) on stock return volatility.</jats:p>\n</jats:sec>\n<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Design/methodology/approach</jats:title>\n<jats:p>This study uses an empirical framework relying on two-sample <jats:italic>t</jats:italic>-tests and panel regressions. These use robust standard errors and control for fixed effects, day effects and macroeconomic factors. The return variance of comparable stocks’ benchmark sample, instead of market variance, is used as a control variable. Comparable stocks operate within the same industry and do not transfer during the sample period. The authors test our results’ robustness using generalized autoregressive conditional heteroskedasticity estimates.</jats:p>\n</jats:sec>\n<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Findings</jats:title>\n<jats:p>The study’s main findings show that pre-transferred stocks are more volatile than the stocks’ benchmark sample. The transfer to a more regulated section leads to a gradual decrease in the total daily stock return volatility, intraday return volatility and overnight return volatility.</jats:p>\n</jats:sec>\n<jats:sec>\n<jats:title content-type=\"abstract-subheading\">Originality/value</jats:title>\n<jats:p>To the best of my knowledge, this study is the first to empirically address the volatility change caused by the stocks’ transfer to a more regulated section. This study highlights the benefits of choosing section transfers to reduce volatility.</jats:p>\n</jats:sec>",
+  "authors": [
+   "Rodrigue Majoie Abo"
+  ],
+  "md5": "b58936cea9bebc74fc9aa190298557c6"
+ },
+ "10.1080/1540496x.2023.2210719": {
+  "title": "The Time Secret of Chinese A-Share Systematic Risk: Overnight and Intraday",
+  "type": "journal-article",
+  "issued": 2023,
+  "container": "Emerging Markets Finance and Trade",
+  "abstract": "",
+  "authors": [
+   "Weiqi Liu",
+   "Zuojun Wen"
+  ],
+  "md5": "e6fc949a1b1fa6773dc8b6e94016a64d"
+ },
+ "10.54254/2754-1169/2026.40012": {
+  "title": "Overnight Returns and Subsequent Stock Price Crash Risk in China's A-Share Market: A Comparison with Intraday Returns",
+  "type": "journal-article",
+  "issued": 2026,
+  "container": "Advances in Economics, Management and Political Sciences",
+  "abstract": "<jats:p>Changes in investor expectations and the accumulation of negative information may contribute to stock price crash risk, with overnight and intraday price movements potentially reflecting these processes differently. This study uses 2010–2024 data for listed nonfinancial firms in China's A-share market to compare the associations between overnight and intraday returns and crash risk one year later. The estimates indicate positive, statistically significant associations for both return measures, although intraday returns exhibit a stronger marginal association. The findings also hold under robustness checks and are supported by instrumental variable estimates. Larger firms and firms with lower information transparency exhibit a stronger association involving overnight returns; the same pattern holds for firms with greater changes in share turnover. Results from the mediation analysis are consistent with partial mediation through investor sentiment. These findings provide evidence on how returns across trading periods relate to subsequent stock price crash risk.</jats:p>",
+  "authors": [
+   "Mingyan Lee"
+  ],
+  "md5": "10679d6356d8745365efb6ca0e52f6a3"
+ },
+ "10.1920/wp.cem.2017.0517": {
+  "title": "A coupled component GARCH model for intraday and overnight volatility",
+  "type": "report",
+  "issued": 2017,
+  "container": "",
+  "abstract": "",
+  "authors": [
+   "Jianbin Wu",
+   "Oliver Linton"
+  ],
+  "md5": "43609f6edd4b2863d17447408a3a3663"
+ },
+ "10.1080/00036846.2024.2387365": {
+  "title": "Overnight return reversal in the Chinese stock market",
+  "type": "journal-article",
+  "issued": 2024,
+  "container": "Applied Economics",
+  "abstract": "",
+  "authors": [
+   "Bing Zhang",
+   "Ruiqi Zhang",
+   "Bing Xue"
+  ],
+  "md5": "6a9376a02d9279c0ef99bbe8b596184c"
+ },
+ "10.2139/ssrn.4501822": {
+  "title": "Earnings Announcements in China: Overnight-Intraday Disparity",
+  "type": "posted-content",
+  "issued": 2023,
+  "container": "",
+  "abstract": "<jats:p>Based on a unique arrangement of trading and disclosure times around earnings announcements in the Chinese stock market, we provide evidence of a striking overnight-intraday disparity in terms of the reaction to earnings news. Specifically, we find that the overnight period exhibits a strong and consistent reaction to earnings announcements, whereas the intraday period trades against both the earnings news and the prior market reaction during the overnight period. In addition, we show that abnormal overnight returns on earnings announcement days exhibit strong predictability for future stock returns, consistent with the overnight returns containing value-relevant signals. In contrast, we observe no return predictability for abnormal intraday returns on earnings announcement days, which as a result, also undermines the return predictability of abnormal daily returns. We propose possible explanations for the overnight-intraday disparity. We conclude that the differences in trading mechanisms between the two periods as well as in investor composition likely drive the phenomenon.</jats:p>",
+  "authors": [
+   "Junhao Liu",
+   "Ole-Kristian Hope",
+   "Danqi Hu"
+  ],
+  "md5": "9fa2b96c0be3892d01f7b764e8e384c3"
+ },
+ "10.1016/j.pacfin.2023.102219": {
+  "title": "The asymmetric effect of information shock on overnight and intraday expected returns: Evidence from Chinese A-share stock market",
+  "type": "journal-article",
+  "issued": 2024,
+  "container": "Pacific-Basin Finance Journal",
+  "abstract": "",
+  "authors": [
+   "Xiaoqun Liu",
+   "Chenji Hou",
+   "Shinan Zhu",
+   "Haiqiang Chen"
+  ],
+  "md5": "5a47d7d1e82a3758472154c8904525f1"
+ }
+}

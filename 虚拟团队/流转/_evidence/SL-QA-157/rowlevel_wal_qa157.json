@@ -1,0 +1,143 @@
+{
+ "tr_outside_sz000078": {
+  "main": 4003,
+  "snap": 4003,
+  "identical": true,
+  "ndiff": 0,
+  "diff_sample": []
+ },
+ "tr_window_sh600000": {
+  "main": 121,
+  "snap": 121,
+  "identical": true,
+  "ndiff": 0,
+  "diff_sample": []
+ },
+ "tr_window_sz000078": {
+  "main": 121,
+  "snap": 121,
+  "identical": false,
+  "ndiff": 121,
+  "diff_sample": [
+   [
+    "2026-05-06",
+    0,
+    "trading",
+    3.18,
+    0.05,
+    3.34,
+    3.02,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    "tradability_v1.1",
+    "derived_local"
+   ],
+   [
+    "2026-05-07",
+    0,
+    "trading",
+    3.02,
+    0.05,
+    3.17,
+    2.87,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    "tradability_v1.1",
+    "derived_local"
+   ],
+   [
+    "2026-05-08",
+    0,
+    "trading",
+    2.87,
+    0.05,
+    3.01,
+    2.73,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    "tradability_v1.1",
+    "derived_local"
+   ]
+  ],
+  "diff_fields": [
+   "is_limit_down",
+   "is_limit_up",
+   "limit_down_price",
+   "limit_pct",
+   "limit_up_price",
+   "tradable_buy",
+   "tradable_sell"
+  ]
+ },
+ "st_full_code_523": {
+  "main": 523,
+  "snap": 523,
+  "diff_n": 121,
+  "diff_all_in_window_and_to_corrected": true,
+  "diff_dates_min_max": [
+   "2026-05-06",
+   "2026-10-30"
+  ]
+ },
+ "tr_121_decimal_recalc_mismatch": [],
+ "corrected_global": [
+  121,
+  1,
+  "2026-05-06",
+  "2026-10-30"
+ ],
+ "etl_31_33": [
+  [
+   31,
+   "2026-12-29T09:29:45",
+   "correct",
+   "stock_st_history",
+   121,
+   "SL-DE-152 sz.000078 2026-05-06~2026-10-30 双证(baostock isST=1 + 价格行为) 修正 is_st 0→1 rows=121 snapshot=backup_sz_000078_sld"
+  ],
+  [
+   32,
+   "2026-12-29T09:36:10",
+   "delete",
+   "stock_tradability",
+   1,
+   "SL-DE-152 回收重算副作用：删除 sz.000078@2026-12-28 单行（原表构建时点止于 2026-12-25，该行超出本单授权范围，恢复写前行集）"
+  ],
+  [
+   33,
+   "2026-12-29T10:36:28",
+   "delete",
+   "stock_tradability",
+   1,
+   "SL-DE-152 attempt2 收尾：幂等重跑(slde149 生成器)再次补出越界行 sz.000078@2026-12-28，删除恢复写前行集（原表构建止于 2026-12-25）"
+  ]
+ ],
+ "main_state": {
+  "sz_tr_total": [
+   4124,
+   "2010-01-04",
+   "2026-12-25"
+  ],
+  "sz_tr_ge1226": [
+   0
+  ],
+  "tr_whole": [
+   15075959
+  ],
+  "wal_size": 76294192,
+  "wal_mtime": 1798511788,
+  "main_mtime": 1798508360
+ }
+}

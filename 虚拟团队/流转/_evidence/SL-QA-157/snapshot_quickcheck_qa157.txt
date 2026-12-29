@@ -1,0 +1,2 @@
+quick_check: ok elapsed_s: 827.7
+3c3e704d135d31968ab1afb26676c942  data/backup_sz_000078_slde152_20261229_092711.db（QA 独立复算，与执行日志自述一致）

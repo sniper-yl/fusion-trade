@@ -1,0 +1,209 @@
+﻿doi,year,type,title,queries,decision,reason_code,note
+10.1080/13504851.2022.2115445,2022,journal-article,Identifying inconsistency in short-term reversal: evidence from the Chinese stock market,"CR:Q1,OA:Q1",纳入,IN,原引 3 篇之一
+10.1080/13504851.2026.2740181,2026,journal-article,Short-term reversal effect: evidence from the Korean stock market,CR:Q1,排除,X1,非中国 A 股市场（题录级初筛）
+10.5220/0011186200003440,2022,proceedings-article,Stock Market Analysis and Stock Prices Prediction with Long Short-term Model,CR:Q1,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.2919772,2017,posted-content,Preventing Crashes: Enhanced Reversal Strategy in Chinese Stock Market,CR:Q1,纳入,IN,预印本
+10.1093/oso/9780192847096.003.0008,2022,book-chapter,The Risk-free Short-term Rate of Interest,CR:Q1,排除,X5,非论文类型（书章/报告）
+10.2139/ssrn.4954641,2024,posted-content,Short-term Market Performance of Congressional Stock Trades,CR:Q1,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4657204,2023,posted-content,Do Short Sales Reduce Post-Shock Anomalies in Stock Price? Evidence from the Chinese Stock Market,CR:Q1,纳入,IN,预印本
+10.2139/ssrn.4915243,2024,posted-content,Short-Term Effect of Trading Volatility in Chinese Stock Markets,CR:Q1,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.2139/ssrn.3770184,2021,posted-content,Long Short-Term Memory (LSTM) Algorithm Based Prediction of Stock Market Exchange,CR:Q1,排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.4896733,2024,posted-content,Short Selling and Stock Price Crash Sensitivity: Evidence from the Chinese Stock Market,CR:Q1,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.2139/ssrn.5098817,2025,posted-content,Short-Term Anchoring Effects on Stock Returns: Empirical Evidence from the China Market,CR:Q1,纳入,IN,预印本
+10.2139/ssrn.2730304,2015,journal-article,Market Closure and Short-Term Reversal,CR:Q1,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4701751,2024,posted-content,Application of evolutionary computation techniques in formulating short term tradings decisions in stock market,CR:Q1,排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.6872158,2026,posted-content,"Short-term Reversal in Chinese A-Shares: Statistical Predictability, Economic Tradability, and Multiple Testing",CR:Q1,纳入,IN,预印本
+10.21203/rs.3.rs-4677812/v1,2024,posted-content,The Transient Effect of Dividend Announcements on Stock Prices: A Short-Term Market Reaction Study of Indian Stock Market,CR:Q1,排除,X1,非中国 A 股市场（题录级初筛）
+10.5220/0006749901020108,2018,proceedings-article,Stock Market Prediction based on Deep Long Short Term Memory Neural Network,CR:Q1,排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.4761250,2024,posted-content,Decoding the Stock Market Dynamics in the Banking Sector: Short Versus Long-Term Insights,CR:Q1,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.5651930,2025,posted-content,Fundamental Grouping for Short-Horizon Stock Direction Prediction: A Quarterly Rolling Comparison of Transformer and LSTM in Chinese Stock Market,CR:Q1,排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.4611291,2023,posted-content,Does Business News Sentiment Matter in the Energy Stock Market? Adopting Sentiment Analysis with Lstm-Based Models for Short-Term Stock Market Prediction in the Energy Industry,CR:Q1,排除,X3,高频/逐笔/算法方法论
+10.1515/9781438455693-015,2015,book-chapter,Long-Term Changes in Prices and the Money Stock,CR:Q1,排除,X5,非论文类型（书章/报告）
+10.2139/ssrn.3259614,2018,posted-content,"Overnight Return, the Invisible Hand Behind The Intraday Return? A Retrospective","CR:Q2,CR:Q6",排除,X1,非中国 A 股市场（题录级初筛）
+10.1108/cfri-12-2016-0130,2017,journal-article,Does a unique “T+1 trading rule” in China incur return difference between daytime and overnight periods?,CR:Q2,纳入,IN,期刊
+10.2139/ssrn.5004991,2024,posted-content,Overnight Return Momentum and the Timing of Trading Volume,CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4908198,2024,posted-content,A STUDY ON EFFECT OF LEVEL OF SHARE PRICE ONRISK AND RETURN OF SHARE,CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.3389/fenvs.2022.927420,2022,journal-article,The Pricing of ESG: Evidence From Overnight Return and Intraday Return,"CR:Q2,CR:Q6,OA:Q2,OA:Q6",排除,X1,非中国 A 股市场（题录级初筛）
+10.31227/osf.io/w43bd,2020,posted-content,"PENGARUH RETURN ON ASSETS, NET PROFIT MARGIN, EARNINGS PER SHARE TERHADAP RETURN SAHAM",CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.6840249,2026,posted-content,"Overnight Returns, Trading Constraints, and Future Stock Returns: Evidence from the Chinese A-Share Market ​","CR:Q2,CR:Q5",排除,X4,重复版本（同文另一版本 10.2139/ssrn.6199399）
+10.2139/ssrn.6199399,2026,posted-content,"Overnight Returns, Trading Constraints, and Future Stock Returns: Evidence from the Chinese A-Share Market","CR:Q2,CR:Q5",纳入,IN,预印本
+10.2139/ssrn.4335622,2023,posted-content,Dark Side of the Day: Overnight Price Jumps and Short-Term Return Predictability,CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.5599654,2025,posted-content,News Sentiment and Overnight Return Prediction: Aid or Redundancy? Evidence from a Large Language Model,CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.econmod.2019.10.013,2020,journal-article,T+1 trading mechanism causes negative overnight return,CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.21070/ups.5138,2024,posted-content,"The Return On Assets (ROA), Return On Investment (ROI), Earning Per Share (EPS) Against Share Prices (Case Study of Automotive Subsector Companies and Components Listed on the Indonesian Stock Exchange in 2020-2023).",CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.5779362,2025,posted-content,Dark Side of the Day: Overnight Price Jumps and Short-Term Return Predictability,CR:Q2,排除,X4,重复版本（同文另一版本 10.2139/ssrn.5648748）
+10.2139/ssrn.5648748,2025,posted-content,Dark Side of the Day: Overnight Price Jumps and Short-Term Return Predictability,CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.2697209,2015,posted-content,Why There Is No Inherent Equity Premium: The Total Market Return vs. the Per Share Return,CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.34308/eqien.v11i04.1286,2022,journal-article,"PENGARUH RETURN ON ASSET, RETURN ON EQUITY, NET PROFIT MARGIN, DAN EARNING PER SHARE  TERHADAP HARGA SAHAM",CR:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4752520,2024,posted-content,Retail Ebb and Flow and the Overnight–Intraday Return Gap,"CR:Q2,CR:Q6",排除,X1,非中国 A 股市场（题录级初筛）
+10.2991/ssmi-18.2019.52,2019,proceedings-article,Impacts of “Stock Split” on Rate of Stock Return in China A-share Market,CR:Q2,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.37476/akmen.v17i2.891,2020,journal-article,FENOMENA MONDAY EFFECT PADA OVERNIGHT RETURN DAN INTRADAY RETURN SAHAM YANG TERGABUNG DALAM INDEKS LQ45 PERIODE 2018,"CR:Q2,CR:Q6",排除,X1,非中国 A 股市场（题录级初筛）
+10.26549/jfr.v4i1.3482,2020,journal-article,Investor Sentiment and Cross-Sectional Return after Share Issuance: Evidence from Seasonal Equity Offering in China Market,CR:Q2,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1002/for.3197,2024,journal-article,Stock Price Limit and Its Predictability in the Chinese Stock Market,"CR:Q3,OA:Q3,OA:Q4",纳入,IN,原引 3 篇之一
+10.2139/ssrn.4019883,2022,posted-content,Price Limit and Stock Market Quality: Evidence from a Quasi-Natural Experiment in the Chinese Stock Market,CR:Q3,纳入,IN,预印本
+10.2139/ssrn.7594241,2026,posted-content,Reliability of Technical Stock Price Pattern Predictability,CR:Q3,排除,X3,高频/逐笔/算法方法论
+10.1057/9781137454638_8,2015,book-chapter,The Stock Return Predictability and Stock Price Decomposition in the Chinese Equity Market,CR:Q3,排除,X5,非论文类型（书章/报告）
+10.2139/ssrn.4607183,2023,posted-content,Stock Return Predictability: Evidence from Price-Dividend Components,CR:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.bdr.2023.100414,2024,journal-article,The Predictability of Stock Price: Empirical Study on Tick Data in Chinese Stock Market,"CR:Q3,OA:Q3",排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.5314842,2025,posted-content,Understanding Dividend-Price Ratio Shifts and Stock Return Predictability,CR:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.1080/13504851.2026.2613078,2026,journal-article,"Upper price limit, lottery preference, and cross-section of stock returns: evidence from the Chinese stock market",CR:Q3,纳入,IN,期刊
+10.2139/ssrn.3178714,2018,posted-content,Stock Return Predictability: Using the Cyclical Component of the Price Ratio,CR:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.3683475,2020,posted-content,"Chinese Markets, Information Diffusion, and Global Stock Return Predictability",CR:Q3,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.5220/0006018200110014,2015,proceedings-article,Daily Equity Returns and Price Limit in China's Stock Market,CR:Q3,纳入,IN,会议论文
+10.2139/ssrn.6021797,2026,posted-content,"Stock Return Predictability: Evidence from Local, Regional and Global Dividend-Price Ratio Information",CR:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.5076567,2024,posted-content,Prospect Theory and Return Predictability: Evidence from the Chinese Stock Market,CR:Q3,纳入,IN,预印本
+10.1057/978-1-349-95189-5_2276,2018,book-chapter,Stock Price Predictability,CR:Q3,排除,X5,非论文类型（书章/报告）
+10.2139/ssrn.5067839,2025,posted-content,Price Limit Expansion and Stock Price Divergence: Evidence from Growth Enterprise Market of Shenzhen Stock Exchange,CR:Q3,纳入,IN,预印本
+10.2139/ssrn.4412788,2023,posted-content,Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models,CR:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4703458,2024,posted-content,Stock Price Predictability and the Business Cycle Via Machine Learning,CR:Q3,排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.5116084,2025,posted-content,Price Limit Expansion and Stock Market Quality: Evidence from Growth Enterprise Market of Shenzhen Stock Exchange,CR:Q3,纳入,IN,预印本
+10.2139/ssrn.4410755,2023,posted-content,Stock Price Predictability and the Business Cycle Via Machine Learning,CR:Q3,排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.2818200,2015,journal-article,Dividend Growth Predictability and Stock Price Movement,CR:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.1142/9789819826780_0002,2026,book-chapter,Statistical Laws and Central Limit Theorem Application: Stock Return Distributions,CR:Q4,排除,X5,非论文类型（书章/报告）
+10.1142/9789814644020_0002,2015,book-chapter,STATISTICAL LAWS AND CENTRAL LIMIT THEOREM APPLICATION: STOCK RETURN DISTRIBUTIONS,CR:Q4,排除,X5,非论文类型（书章/报告）
+10.2139/ssrn.2971468,2017,journal-article,Does Price Limit Hit's Patterns Follow Stock Return Patterns?,CR:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.37200/ijpr/v24i3/pr2020314,2020,journal-article,"Dividend Price Ratio and Stock Return: Evidence from Pakistan, India and China",CR:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.2139/ssrn.4288811,2022,posted-content,The Effectiveness of Single Stock Circuit Breaker Designs: The Special Quote and Limit Up-Limit Down Rules,CR:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.3109548,2018,posted-content,Trend Factor and Cross Sectional Stock Return: Evidence from China,CR:Q4,纳入,IN,预印本
+10.2139/ssrn.5417347,2025,posted-content,On Cross-Stock Predictability of Peer Return Gaps in China,CR:Q4,纳入,IN,预印本
+10.2139/ssrn.3724761,2020,journal-article,Stock Return Asymmetry in China,CR:Q4,纳入,IN,预印本
+10.2139/ssrn.4368957,2023,posted-content,High-Speed Rail and Stock Return Comovement in China,CR:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.frl.2023.104302,2023,journal-article,Does price limit reduce stock price volatility on the limit up and down day?,CR:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.54097/fbem.v2i1.28,2021,journal-article,Research on Stock Return Rate,CR:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.6617132,2026,posted-content,The Non-linear Relationship between Investor Attention and Stock Index Return and Trading Strategies,CR:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.54691/bcpbm.v21i.1175,2022,journal-article,Gossip on Stock Return: Evidence from China,CR:Q4,纳入,IN,会议论文
+10.2139/ssrn.4617071,2023,posted-content,Stock Return Direction Forecasting Based on Good and Bad Information Spillover Networks: Evidence from China,CR:Q4,纳入,IN,预印本
+10.2139/ssrn.4270043,2022,posted-content,Role of Stock Market Return and Natural Resources Utilization on Green Economic Development: Empirical Evidence from China,CR:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.47260/amae/1152,2021,journal-article,Innovation Continuity as Indicator for Observing Stock Return Rate in China Stock Market,CR:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.17265/1537-1506/2021.05.003,2021,journal-article,Exploring Patent Effects on Higher Stock Price and Stock Return Rate—A Study in China Stock Market,CR:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.2139/ssrn.4966907,2024,posted-content,Does enterprise digital transformation reduce idiosyncratic stock return volatility? Evidence from China,CR:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.22236/agregat_vol6/is2pp174-186,2022,journal-article,The Influence Of Price Limit And Stock Return On Investment Contingency In Ipo Corporate For The 2020 Period On Indonesia Stock Exchange,"CR:Q4,OA:Q4",排除,X1,非中国 A 股市场（题录级初筛）
+10.18559/ebr.2024.3.1604,2024,journal-article,"Price limit bands, risk-return trade-offand asymmetric volatility: Evidence fromTunisian Stock Exchange sectors",CR:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.17010/ijf/2025/v19i10/174258,2025,journal-article,"Relationship of Corporate Performance with Stock Returns Across Large-Cap, Mid-Cap, and Small-Cap Firms : Fresh Insights from India",CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.46281/ijfb.v13i1.1969,2023,journal-article,"IMPACT OF FIRM PERFORMANCE ON STOCK RETURNS: EVIDENCE FROM LARGE-CAP, MID-CAP AND SMALL-CAP STOCKS","CR:Q5,OA:Q5",排除,X1,非中国 A 股市场（题录级初筛）
+10.1504/ijfmd.2023.10058566,2023,journal-article,"Impact of Economic Policy Uncertainty on Indian Stock Market Returns: Evidence from Large -Cap, Mid-Cap and Small-Cap Stocks",CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.1504/ijfmd.2023.139117,2023,journal-article,"Impact of economic policy uncertainty on Indian stock market returns: evidence from large-cap, mid-cap and small-cap stocks","CR:Q5,OA:Q5",排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.6924639,2026,posted-content,When Manager-Revealed Anchors Break: Deep Price Breaches of Completed Repurchase Prices and the Returns of Chinese Small-Cap Stocks,CR:Q5,纳入,IN,预印本
+10.21275/sr26516093055,2026,journal-article,A Comparative Study of Small Cap vs Large Cap of Indian Stock Market,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.iref.2015.02.020,2015,journal-article,The small-cap effect in the predictability of individual stock returns,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4699230,2024,posted-content,Equilibrium Expected Returns of Small Cap and Emerging Markets Stocks,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.6985238,2026,posted-content,Do ESG Scores Predict Stock Returns: Evidence from Indian Large-Cap Companies (2020-2025),CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.1504/ijttc.2020.109395,2020,journal-article,Analysing impact of S&amp;P mid cap and small cap returns on BSE Sensex returns,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.1504/ijttc.2020.10031755,2020,journal-article,Analysing impact of S&amp;P mid cap and small cap returns on BSE Sensex returns,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.47260/jafb/1365,2023,journal-article,"Research on Small-Cap Value Rotation Investment Strategy Based on ""Size Effect"" - Evidence from the Chinese Stock Market","CR:Q5,OA:Q5",纳入,IN,期刊
+10.2139/ssrn.2545814,2015,posted-content,Relationship between Individual Investor Sentiment with Its Volatility and Returns of Small-Cap Stocks,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.3296695,2018,posted-content,Do Macroeconomics Matter to Chinese Stock Returns?,CR:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.2139/ssrn.3468275,2019,posted-content,Two-side CVaRs and Cross-sectional Expected Stock Returns: Evidence from the Chinese Stock Market,CR:Q5,纳入,IN,预印本
+10.3905/pa.2024.pa625,2024,journal-article,Practical Applications of Examining the Underexamined: Mid-Cap Stock Returns,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.3223429,2018,posted-content,Do Small-Cap Fund Managers are Really Familiar with Small Stock? The Explanation from Coskewness Timing Ability,CR:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.3018940,2017,posted-content,"GARCH Model, Heavy Tails and the Chinese Stock Market Returns",CR:Q5,排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.4605208,2023,posted-content,Overnight-Intraday Reversal Everywhere,CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.7808202,2026,posted-content,"Overnight Drift and Intraday Reversal in Indian Equities: Post-2020 Persistence, Volatility Regimes, and Global Spillover (2007-2026)",CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.7443340,2026,posted-content,Heterogeneity in Overnight-versus-Intraday Stock-Return Behavior with Asymmetric Information and 52-week Price Anchoring,CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4080253,2022,posted-content,"Intraday Return Predictability in the Cryptocurrency Markets: Momentum, Reversal, or Both",CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4435622,2023,posted-content,The Asymmetric Effect of Information Shock on Overnight and Intraday Expected Returns: Evidence from Chinese A-Share Stock Market,CR:Q6,排除,X4,重复版本（同文另一版本 10.1016/j.pacfin.2023.102219）
+10.1016/j.frl.2025.108638,2025,journal-article,Intraday and overnight return anomalies: Evidence from 11.6 million price observations,CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.finmar.2023.100838,2023,journal-article,Newspapers tone and the overnight-intraday stock return anomaly,CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.4946188,2024,posted-content,Threshold Overnight Comovement Analysis of Intraday and Overnight Returns,CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.2869624,2016,posted-content,The Cross-Section of Intraday and Overnight Returns,CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1108/sef-12-2020-0482,2021,journal-article,The long-term effects of section transfers on return volatility: Intraday and overnight periods,CR:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1080/1540496x.2023.2210719,2023,journal-article,The Time Secret of Chinese A-Share Systematic Risk: Overnight and Intraday,"CR:Q6,OA:Q2",排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.54254/2754-1169/2026.40012,2026,journal-article,Overnight Returns and Subsequent Stock Price Crash Risk in China's A-Share Market: A Comparison with Intraday Returns,"CR:Q6,OA:Q2",排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1920/wp.cem.2017.0517,2017,report,A coupled component GARCH model for intraday and overnight volatility,"CR:Q6,OA:Q6",排除,X5,非论文类型（书章/报告）
+10.1080/00036846.2024.2387365,2024,journal-article,Overnight return reversal in the Chinese stock market,CR:Q6,纳入,IN,原引 3 篇之一
+10.2139/ssrn.4501822,2023,posted-content,Earnings Announcements in China: Overnight-Intraday Disparity,CR:Q6,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.pacfin.2023.102219,2024,journal-article,The asymmetric effect of information shock on overnight and intraday expected returns: Evidence from Chinese A-share stock market,"CR:Q6,OA:Q2",纳入,IN,期刊
+10.1016/j.pacfin.2022.101920,2022,article,Does short-term momentum exist in China?,OA:Q1,纳入,IN,期刊
+10.1016/j.frl.2022.103220,2022,article,Is short-term reversal driven by liquidity provision in emerging markets? Evidence from China,OA:Q1,纳入,IN,期刊
+10.2991/febm-16.2016.36,2016,conference-paper,The Study of the Momentum Effect and the Reversal Effect On the Chinese Stock Market--Based on the Data of Chinese A-Share Market,OA:Q1,纳入,IN,会议论文
+10.1016/j.irfa.2022.102147,2022,article,"The five-factor asset pricing model, short-term reversal, and ownership structure – the case of China",OA:Q1,纳入,IN,期刊
+10.1016/j.econmod.2017.09.003,2017,article,Profitability of reversal strategies: A modified version of the Carhart model in China,OA:Q1,纳入,IN,期刊
+10.1002/ise3.86,2024,article,Factor timing in the Chinese stock market,OA:Q1,纳入,IN,期刊
+10.1016/j.frl.2017.07.009,2017,article,Idiosyncratic tail risk and expected stock returns: Evidence from the Chinese stock markets,OA:Q1,纳入,IN,期刊
+10.1016/j.econmod.2015.07.007,2015,article,Investor sentiment and its nonlinear effect on stock returns—New evidence from the Chinese stock market based on panel quantile regression model,OA:Q1,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.2991/aebmr.k.220603.070,2022,conference-paper,Research on Long-lasting Momentum Factor in Weekly Returns of the Chinese Stock Market,OA:Q1,纳入,IN,会议论文
+10.1145/3481127.3481132,2021,conference-paper,An Aumann-Serrano Index Explanation of Short-Term Reversal: Evidence from China,OA:Q1,纳入,IN,会议论文
+10.1093/rof/rfac010,2022,article,"Momentum, Reversals, and Investor Clientele",OA:Q1,排除,X1,非中国 A 股市场（题录级初筛）
+10.54254/2754-1169/2025.bj24836,2025,article,The Comparison on the Momentum Effect and Reversal Effect in China’s Stock Market—An Empirical Research Based on Whether the Industry Is Cyclical,OA:Q1,纳入,IN,期刊
+10.2139/ssrn.5144971,2025,preprint,Piotroski's F-Score in the Chinese Stock Market,OA:Q1,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1108/mf-04-2018-0140,2019,article,Return reversal effect in Shanghai A share market,OA:Q1,纳入,IN,期刊
+10.31203/aepa.2016.13.3.004,2016,article,An Empirical Study on the Performance of Contrarian Strategy in Chinese Stock Market,OA:Q1,纳入,IN,期刊
+10.11648/j.ijdsa.20210706.13,2021,article,A Machine Learning Approach for the Short-term Reversal Strategy,OA:Q1,排除,X3,高频/逐笔/算法方法论
+10.1016/j.iref.2024.103653,2024,article,Only strong short-term contrarian effect exists in Chinese stock market: The role of the T+1 trading mechanism,"OA:Q1,OA:Q2",纳入,IN,期刊
+10.1016/j.chaos.2019.109559,2019,article,A new LSTM based reversal point prediction method using upward/downward reversal point feature sets,OA:Q1,排除,X3,高频/逐笔/算法方法论
+10.1016/j.frl.2024.106076,2024,article,The time-varying interaction of northbound capital flows and stock market performance in China,OA:Q1,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1111/acfi.13354,2024,article,Dissecting the lottery‐like anomaly: Evidence from China,OA:Q2,纳入,IN,期刊
+10.1016/j.finmar.2020.100534,2020,article,The overnight return puzzle and the “T+1” trading rule in Chinese stock markets,OA:Q2,纳入,IN,期刊
+10.1016/j.jcorpfin.2023.102471,2023,article,Earnings announcements in China: Overnight-intraday disparity,"OA:Q2,OA:Q6",排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.3390/jrfm15110534,2022,article,The Asymmetric Overnight Return Anomaly in the Chinese Stock Market,OA:Q2,纳入,IN,期刊
+10.1016/j.jedc.2024.104997,2024,article,The nexus of overnight trend and asset prices in China,OA:Q2,纳入,IN,期刊
+10.2139/ssrn.5336382,2025,preprint,Does Overnight News Explain Overnight Returns?,OA:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.irfa.2019.101394,2019,article,"Overnight momentum, informational shocks, and late informed trading in China",OA:Q2,纳入,IN,期刊
+10.1016/j.dsef.2026.100131,2026,article,ESG and return timing in Chinese stocks: When unconditional patterns meet conditional reality,OA:Q2,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.21315/aamjaf2023.19.2.4,2023,article,Dividend and Excess Return in China,OA:Q2,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.bir.2026.100871,2026,article,When “overnight” is not simultaneous: Turning cross index overnight returns into feasible forecasts of morning gaps,OA:Q2,排除,X1,非中国 A 股市场（题录级初筛）
+10.1002/joom.1253,2023,article,The institutionalization of sharing economy platforms in China,OA:Q2,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.3389/fenrg.2021.807881,2022,article,Overnight-Intraday Mispricing of Chinese Energy Stocks: A View from Financial Anomalies,"OA:Q2,OA:Q6",纳入,IN,期刊
+10.1080/09645292.2021.1900791,2021,article,Return to schooling in China: a large meta-analysis,OA:Q2,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.jeconom.2019.12.013,2019,article,Incorporating overnight and intraday returns into multivariate GARCH volatility models,OA:Q2,排除,X3,高频/逐笔/算法方法论
+10.1016/j.pacfin.2023.102026,2023,article,Can convertible bond trading predict stock returns? Evidence from China,OA:Q3,纳入,IN,期刊
+10.1016/j.frl.2019.101332,2019,article,Dissecting the effectiveness of firm financial strength in predicting Chinese stock market,OA:Q3,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.jempfin.2020.03.003,2020,article,Combining a self-exciting point process with the truncated generalized Pareto distribution: An extreme risk analysis under price limits,OA:Q3,排除,X3,高频/逐笔/算法方法论
+10.1016/j.iref.2024.103557,2024,article,Firm-level productivity and stock return: New evidence from China,OA:Q3,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1080/00036846.2022.2103080,2022,article,Does a firm’s geographic feature matter for stock returns? Evidence from the Chinese A-share market,OA:Q3,纳入,IN,期刊
+10.1016/j.jbankfin.2026.107846,2026,article,The pricing of hidden human capital: work intensity and stock returns,OA:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.jfineco.2021.08.017,2021,article,Machine learning in the Chinese stock market,"OA:Q3,OA:Q4",排除,X3,高频/逐笔/算法方法论
+10.2139/ssrn.6156666,2026,preprint,"Market Design, Return Predictability, and Execution at High Frequency",OA:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.1080/1540496x.2026.2777597,2026,article,Left-Tail Risk and Individual Stock Expected Cross-Sectional Returns: Evidence from China,OA:Q3,纳入,IN,期刊
+10.1142/s2424942417400023,2017,article,Time-Varying Return Predictability in the Chinese Stock Market,OA:Q3,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.71113/jmss.v3i1.596,2026,article,"Market Effects of Price Limits in the Chinese Stock Market: Evidence from the Shanghai, Shenzhen, and Beijing Stock Exchanges",OA:Q3,纳入,IN,期刊
+10.1080/23322039.2026.2700108,2026,article,Cross-stock information and stock price predictability: evidence from ensemble learning,OA:Q3,排除,X3,高频/逐笔/算法方法论
+10.3386/w30688,2022,report,Predictable Price Pressure,OA:Q3,排除,X5,非论文类型（书章/报告）
+10.1016/j.jbef.2026.101280,2026,article,"Regret over missed selling opportunities, selective memory, and stock returns",OA:Q3,排除,X1,非中国 A 股市场（题录级初筛）
+10.1609/aaai.v38i1.27767,2024,conference-paper,MASTER: Market-Guided Stock Transformer for Stock Price Forecasting,OA:Q3,排除,X3,高频/逐笔/算法方法论
+10.1016/j.jmse.2021.06.003,2021,article,The impact of investor structure on stock price crash sensitivity: Evidence from China's stock market,OA:Q3,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.physa.2016.08.048,2016,article,Post-hit dynamics of price limit hits in the Chinese stock markets,OA:Q4,纳入,IN,期刊
+10.54097/hbem.v20i.12322,2023,article,US and China’s Stock Markets Correlation of Return and Volatility: Evidence from Time Series Model,OA:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1007/s00500-025-10917-0,2026,article,A technical Chinese stock selection model with two autoencoders,OA:Q4,排除,X3,高频/逐笔/算法方法论
+10.1016/j.physa.2017.08.101,2017,article,Price performance following stock’s IPO in different price limit systems,OA:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.1080/1540496x.2014.998564,2015,article,The Causal Relationship Between Economic Policy Uncertainty and Stock Returns in China and India: Evidence from a Bootstrap Rolling Window Approach,OA:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1080/1331677x.2021.1966639,2021,article,Time-varying influence of interest rates on stock returns: evidence from China,OA:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.irfa.2016.02.002,2016,article,"Ownership, analyst coverage, and stock synchronicity in China",OA:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.13106/jafeb.2020.vol7.no4.107,2020,article,The Effects of Widening Daily Stock Price Limits on the Relevance between Audit Quality and Stock Return,OA:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.1080/1540496x.2023.2223933,2023,article,ESG Rating Dispersion and Expected Stock Return in China,OA:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.2139/ssrn.7439067,2026,preprint,"Queueing for a lottery: limit-up gaming, retail coordination, and the registration-based listing reform in China",OA:Q4,纳入,IN,预印本
+10.1111/ajfs.12204,2018,article,Positive Return–Volatility Correlation and Short Sale Constraints: Evidence from the Chinese Market,OA:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1016/j.pacfin.2024.102391,2024,article,Return seasonalities in the Chinese stock market,OA:Q4,纳入,IN,期刊
+10.3386/w28156,2020,report,"ESG Preference, Institutional Trading, and Stock Return Patterns",OA:Q4,排除,X5,非论文类型（书章/报告）
+10.54254/2754-1169/2025.21151,2025,article,Empirical Analysis of the Impact of Monetary Policy on the Return Rate of Chinese Stock Market,OA:Q4,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.18551/rjoas.2017-11.37,2017,article,"ANALYSIS OF ABNORMAL RETURN, STOCK RETURN AND STOCK LIQUIDITY BEFORE AND AFTER BUYBACK SHARE: CASE STUDY OF COMPANIES LISTED IN INDONESIA STOCK EXCHANGE IN PERIOD OF 2011-2015",OA:Q4,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.jempfin.2023.01.001,2023,article,Coreversal: The booms and busts of arbitrage activities in China,OA:Q4,纳入,IN,期刊
+10.1016/j.asoc.2024.112116,2024,article,Separating the predictable part of returns with CNN-GRU-attention from inputs to predict stock returns,OA:Q5,排除,X3,高频/逐笔/算法方法论
+10.1007/978-981-97-0523-8_125,2024,conference-paper,The Impact of Investor Sentiment on Stock Returns,OA:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.physa.2018.06.075,2018,article,SAD and stock returns revisited: Nonlinear analysis based on MF-DCCA and Granger test,OA:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.1111/acfi.70025,2025,article,Market Crash Risk and the Cross‐Section of Stock Returns: Evidence in China,OA:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1142/s0219091515500149,2015,article,The Pre-Holiday Effect in China: Abnormal Returns or Compensation for Risk?,OA:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.61784/jtfe3059,2025,article,THE STYLE PREFERENCE SWITCHING OF CHINESE INSTITUTIONAL INVESTORS AND STOCK RETURNS,OA:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.54097/fbem.v7i3.5595,2023,article,Research on the Impact of Economic Policy Uncertainty on China's Stock Market Returns,OA:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1080/1540496x.2024.2336064,2024,article,Can Investor Sentiment Explain the Abnormal Returns of Volatility-Managed Portfolio Strategy? Evidence from the Chinese Stock Market,OA:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.18374/jife-16-1.1,2016,article,IPO PERFORMANCE OF CHINA'S MID-CAP AND SMALL-CAP STOCKS: DO ACCOUNTING EARNINGS NUMBERS MATTER?,OA:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.17010/aijer/2023/v12i2/173180,2023,article,"Impact of Geopolitical Risks on the Stock Market : Evidence from Large, Mid, and Small-Cap Stocks",OA:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.54254/2754-1169/2025.23263,2025,article,Behavioral Finance Perspective on the Size Effect in China's Stock Market,OA:Q5,纳入,IN,期刊
+10.1016/j.pacfin.2017.10.003,2017,article,The high-volume return premium: Does it exist in the Chinese stock market?,OA:Q5,纳入,IN,期刊
+10.54254/2754-1169/2025.21179,2025,article,Research on the Impact of Investor Sentiment on Chinese Stock Pricing,OA:Q5,排除,X2,非短周期收益预测主题（题录/摘要级初筛）
+10.1111/rode.70133,2026,article,Sustainable but Uncertain: How Investor Sentiment Shapes Stock Returns Across Different‐Sized Firms in an Emerging Economy,OA:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.26689/pbes.v8i8.12826,2025,article,The Impact of Gambling Behavior on Stock Returns under the Short-Selling Mechanism,OA:Q5,排除,X1,非中国 A 股市场（题录级初筛）
+10.1080/14765284.2026.2616160,2026,article,Convertible bond issuance and stock performance: a data-driven perspective on small-cap listed companies,OA:Q5,排除,X3,高频/逐笔/算法方法论
+10.1016/j.jfineco.2019.03.011,2019,article,A tug of war: Overnight versus intraday expected returns,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.35214/rfis.11.1.202202.003,2019,article,Intraday Return Reversals: Empirical Evidence from the Korean ETF Market,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.54097/6c5gq238,2024,article,Can Intraday Return Reversals Predict Future Stock Returns?,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.jfineco.2021.09.019,2021,article,"Overnight returns, daytime reversals, and future stock returns",OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.finmar.2020.100564,2020,article,Intraday market making with overnight inventory costs,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1371/journal.pone.0291119,2023,article,Extending the Omega model with momentum and reversal strategies to intraday trading,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.bir.2023.01.002,2023,article,Cross-sectional reversal of intraday returns and investor heterogeneity in an emerging market,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.7820238,2026,preprint,Time-Sharing Intraday Momentum and Overnight Anomalies on the Nasdaq-100: An Evaluation on Pre-2019 Data,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.25675/3.023663,2018,article,Inference for cumulative intraday return curves,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.1016/j.jfineco.2021.04.029,2021,article,Hedging demand and market intraday momentum,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.48550/arxiv.2607.03669,2026,preprint,Split-Session Cluster GARCH for Overnight and Intraday Returns: The Role of Tail Heterogeneity,OA:Q6,排除,X3,高频/逐笔/算法方法论
+10.5539/ijef.v9n3p1,2017,article,The Overnight Return Temporal Market Anomaly,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）
+10.2139/ssrn.3447100,2019,preprint,The Role of Daytime Stock Auctions in Intraday Return Seasonality,OA:Q6,排除,X1,非中国 A 股市场（题录级初筛）

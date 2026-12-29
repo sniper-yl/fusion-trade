@@ -1,0 +1,6 @@
+SL-QA-158 E5 原引 3 篇是否被系统性检索召回（pooled-records.json，208 条唯一记录）
+FOUND 10.1002/for.3197 | 原引#1 Liang & Hu (2024) | year=2024 | src=CR:Q3,OA:Q3,OA:Q4 | Stock Price Limit and Its Predictability in the Chinese Stock Market
+FOUND 10.1080/00036846.2024.2387365 | 原引#2 Zhang, Zhang & Xue (2024) | year=2024 | src=CR:Q6 | Overnight return reversal in the Chinese stock market
+FOUND 10.1080/13504851.2022.2115445 | 原引#3 Jiang & Lao (2022) | year=2022 | src=CR:Q1,OA:Q1 | Identifying inconsistency in short-term reversal: evidence from the Chinese stock market
+SCREEN total=208 IN=53 X1=81 X2=41 X3=21 X4=3 X5=9
+INCLUDED=53 (含原引3篇=3)

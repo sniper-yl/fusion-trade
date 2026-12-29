@@ -1,0 +1,30 @@
+8277f37244d600d0ea2ebc3433fc6ee0  after_rows_sz000078.json
+cdfa6b55aab1ddf48c5ee5714bc4ff3f  before_rows_sz000078.json
+a8ff849488ac52f376b69b5230137cd7  etl_run_log_entry.json
+fb50e22d49a318ca17c6927a123d6e1b  fingerprint_after.json
+d42f7d83b677d83d44f112b37df481be  fingerprint_before.json
+457a132dcbe60d006d8d83e8d734d3fb  fingerprint_dump.txt
+f5d18d4343c66ccf114556714b02da3b  idempotent_rerun.json
+34dffae1e1ef3154d1eb26f54350f8a4  patch_apply_check.txt
+4ee62ed05ee050c502efb9b4c7de3cbb  price_behavior_sz000078.json
+a9a93337d626c6f12c5067fa72ca3af0  snapshot.txt
+8f4ea18badb233c3e60fa772dd7524c4  sweep1_price_behavior_candidates.json
+f6dec06900bf5d9985507d84dd027d4d  sweep2_cninfo_baostock_before.json
+2c5bd8f020e385d9db505685167c97c5  tradability_before_after.csv
+c9d18446292477b91f637e17847ac012  verify_sz000078_after.json
+89e386aceb2426dadf4b2f1ba0f3e106  verify_sz000078_before.json
+mtime=1798508191 size=61953 name=after_rows_sz000078.json
+mtime=1798507631 size=60623 name=before_rows_sz000078.json
+mtime=1798513925 size=1226 name=etl_run_log_entry.json
+mtime=1798508234 size=2556 name=fingerprint_after.json
+mtime=1798507718 size=2554 name=fingerprint_before.json
+mtime=1798513963 size=309 name=fingerprint_dump.txt
+mtime=1798514127 size=1219 name=idempotent_rerun.json
+mtime=1798514097 size=492 name=patch_apply_check.txt
+mtime=1798507667 size=8512 name=price_behavior_sz000078.json
+mtime=1798513925 size=394 name=snapshot.txt
+mtime=1798507718 size=2830 name=sweep1_price_behavior_candidates.json
+mtime=1798507718 size=153288 name=sweep2_cninfo_baostock_before.json
+mtime=1798513584 size=56107 name=tradability_before_after.csv
+mtime=1798508196 size=15037 name=verify_sz000078_after.json
+mtime=1798507718 size=78369 name=verify_sz000078_before.json

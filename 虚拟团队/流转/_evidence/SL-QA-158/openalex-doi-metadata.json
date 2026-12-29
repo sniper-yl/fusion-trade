@@ -1,0 +1,182 @@
+{
+ "10.1016/j.iref.2015.02.020": {
+  "http": 200,
+  "title": "The small-cap effect in the predictability of individual stock returns",
+  "year": 2015,
+  "type": "article",
+  "abstract": "",
+  "cited_by": 14,
+  "md5": "a8187ff8e186446109e2e93377756be0"
+ },
+ "10.2139/ssrn.2730304": {
+  "http": 200,
+  "title": "Market Closure and Short-Term Reversal",
+  "year": 2015,
+  "type": "preprint",
+  "abstract": "",
+  "cited_by": 8,
+  "md5": "ad7f48673c9f99bffb16f77ce0200e11"
+ },
+ "10.2139/ssrn.4946188": {
+  "http": 200,
+  "title": "Threshold overnight comovement analysis of intraday and overnight returns",
+  "year": 2025,
+  "type": "article",
+  "abstract": "This study develops a statistical framework to analyse lead-lag relationships between stock markets with non-overlapping trading hours. We examine the interdependence between markets with asynchronous sessions, such as those in the United States and Asia, by analysing intraday and overnight returns of representative exchange-traded funds. To quantify the direction, strength, and persistence of return comovements, we introduce a novel counting process, the Threshold Overnight Comovement process. A self-exciting intensity model is used to capture time-varying dynamics and momentum effects inhere",
+  "cited_by": 2,
+  "md5": "b77fccc354a06c2c68858446685e28ed"
+ },
+ "10.2139/ssrn.5004991": {
+  "http": 200,
+  "title": "Overnight Return Momentum and the Timing of Trading Volume",
+  "year": 2024,
+  "type": "preprint",
+  "abstract": "",
+  "cited_by": 1,
+  "md5": "3124cb2faa47b430715c95e3f89791ba"
+ },
+ "10.2139/ssrn.5336382": {
+  "http": 200,
+  "title": "Does Overnight News Explain Overnight Returns?",
+  "year": 2025,
+  "type": "preprint",
+  "abstract": "",
+  "cited_by": 6,
+  "md5": "1ed6b6510d07ebbfb9395c48cc0272e0"
+ },
+ "10.2139/ssrn.5599654": {
+  "http": 200,
+  "title": "News Sentiment and Overnight Return Prediction: Aid or Redundancy? Evidence from a Large Language Model",
+  "year": 2025,
+  "type": "preprint",
+  "abstract": "",
+  "cited_by": 0,
+  "md5": "733c2d3d24be0784e2191b246a099471"
+ },
+ "10.2139/ssrn.5648748": {
+  "http": 200,
+  "title": "Dark side of the day: Overnight price jumps and short-term return predictability",
+  "year": 2026,
+  "type": "article",
+  "abstract": "",
+  "cited_by": 1,
+  "md5": "9467f2700cd896e07d766827c4bbcfee"
+ },
+ "10.1016/j.frl.2025.108638": {
+  "http": 200,
+  "title": "Intraday and overnight return anomalies: Evidence from 11.6 million price observations",
+  "year": 2025,
+  "type": "article",
+  "abstract": "",
+  "cited_by": 0,
+  "md5": "8e19c231fbf89cef9558fb292af44c72"
+ },
+ "10.1016/j.jbankfin.2026.107846": {
+  "http": 200,
+  "title": "The pricing of hidden human capital: work intensity and stock returns",
+  "year": 2026,
+  "type": "article",
+  "abstract": "",
+  "cited_by": 0,
+  "md5": "32fd4eabb1c66d194a4591b65e0ef45a"
+ },
+ "10.1016/j.jbef.2026.101280": {
+  "http": 200,
+  "title": "Regret over missed selling opportunities, selective memory, and stock returns",
+  "year": 2026,
+  "type": "article",
+  "abstract": "",
+  "cited_by": 0,
+  "md5": "1637b8917dad25da01be1fceaa5e37a0"
+ },
+ "10.1080/23322039.2026.2700108": {
+  "http": 200,
+  "title": "Cross-stock information and stock price predictability: evidence from ensemble learning",
+  "year": 2026,
+  "type": "article",
+  "abstract": "The aim of this study is to overcome the limitations of information and data leakage, instability, and reuse of the model to develop a closing price forecasting model with novel forecasting features for a specific security. Through the Stacking Ensemble approach, the study integrated Elastic Net and Random Forest Gradient Boosting to measure the influence of exchange rates and cross-stock data strength. In addition, the use of the Walk-Forward Validation method overcomes data leakage and increases the integrity of the experiment out-of-sample. Data-driven Monte Carlo simulation with a 243-day ",
+  "cited_by": 1,
+  "md5": "38406b325e93d529489d2fb41436d61d"
+ },
+ "10.1111/rode.70133": {
+  "http": 200,
+  "title": "Sustainable but Uncertain: How Investor Sentiment Shapes Stock Returns Across Different‐Sized Firms in an Emerging Economy",
+  "year": 2026,
+  "type": "article",
+  "abstract": "This study examines how investor sentiment affects the relationship between sustainability uncertainty and stock returns across different firm sizes in China's emerging market. Using a 21‐year panel of 2310 Chinese‐listed firms, we show that investor sentiment is a pivotal channel through which sustainability uncertainty is priced. Higher ESG‐based uncertainty (ESGUI) depresses monthly returns, but the effect is fully mediated by sentiment for small‐caps and only partially for mid‐ and large‐caps. In bullish markets, sentiment amplifies the discount, whereas in bearish regimes it cushions the ",
+  "cited_by": 0,
+  "md5": "f164602ede87989950cf97bdc1e4342b"
+ },
+ "10.1080/14765284.2026.2616160": {
+  "http": 200,
+  "title": "Convertible bond issuance and stock performance: a data-driven perspective on small-cap listed companies",
+  "year": 2026,
+  "type": "article",
+  "abstract": "This study examines how convertible bond issuance affects the stock performance of small-cap listed companies in China. By employing a multi-period Difference-in-Differences (DID) model and network analysis, it demonstrates the application of a diversified methodological framework in data science. We find that issuance significantly boosts returns and reduces volatility. This effect is attributed to eased financing constraints, heightened market attention, and improved transparency, with heterogeneity analysis revealing that factors including convertible dilution, financing costs, and capital ",
+  "cited_by": 0,
+  "md5": "2e1e5f4dafc5d4dcb61ade11c6ef41f7"
+ },
+ "10.26689/pbes.v8i8.12826": {
+  "http": 200,
+  "title": "The Impact of Gambling Behavior on Stock Returns under the Short-Selling Mechanism",
+  "year": 2025,
+  "type": "article",
+  "abstract": "This paper investigates the impact mechanism of gambling behavior on stock returns under the short-selling mechanism, using Chinese stocks eligible for short selling from March 31, 2010, to January 31, 2024, as the research sample. Furthermore, it examines the heterogeneity in the moderating effect of short-selling intensity on the relationship between gambling behavior and stock returns across different market conditions (bull and bear markets), firm sizes, and ownership types. The empirical results reveal a significant negative relationship between gambling behavior and stock returns. Howeve",
+  "cited_by": 0,
+  "md5": "54579be492af4c3c9d89337e5c2e0114"
+ },
+ "10.2139/ssrn.7594241": {
+  "http": 200,
+  "title": "Reliability of Technical Stock Price Pattern Predictability",
+  "year": 2025,
+  "type": "article",
+  "abstract": "This article tests the forecasting ability of nonlinear chart patterns (e.g., head and shoulders, inverse head and shoulders) by using a sample of cross-sectional data from the Center for Research in Security Prices (CRSP) from 1929 to 2019. The authors focus on the top and bottom patterns categorized by five consecutive pixel values representing extrema. They use local polynomial regression, digital image processing, and machine learning to detect completed patterns. Their results show that these patterns are nonrandom and predict future returns three days after a completed pattern. They demo",
+  "cited_by": 0,
+  "md5": "3f310e52c93d0cf73a1aea0876c35ebb"
+ },
+ "10.2139/ssrn.7443340": {
+  "http": 200,
+  "title": "Heterogeneity in Overnight-versus-Intraday Stock-Return Behavior with Asymmetric Information and 52-week Price Anchoring",
+  "year": 2026,
+  "type": "preprint",
+  "abstract": "",
+  "cited_by": 0,
+  "md5": "b651dd93273fa98bc63105c25e217566"
+ },
+ "10.2139/ssrn.3259614": {
+  "http": 200,
+  "title": "Overnight Return, the Invisible Hand Behind The Intraday Return? A Retrospective",
+  "year": 2018,
+  "type": "preprint",
+  "abstract": "",
+  "cited_by": 13,
+  "md5": "af8d138fee49a1d3f7d439b2d9bd4b80"
+ },
+ "10.1002/for.3197": {
+  "http": 200,
+  "title": "Stock Price Limit and Its Predictability in the Chinese Stock Market",
+  "year": 2024,
+  "type": "article",
+  "abstract": "We study the short‐term predictability of price limit hits. This limit on the trading price is a policy measure imposed with the intention of stabilizing the markets and has been in place for several decades in the Chinese stock markets. We employ feature engineering on past return data and train machine learning models for each individual stock. The results show that a mildly complex model based on ensembling and downsampling the historical information of the majority class (“non‐hit” samples) can substantially improve the forecast performance of a naive guess of 50% to about 66% in terms of ",
+  "cited_by": 1,
+  "md5": "fa90e4cd4375998709c038a0b948b1e5"
+ },
+ "10.1080/00036846.2024.2387365": {
+  "http": 200,
+  "title": "Overnight return reversal in the Chinese stock market",
+  "year": 2024,
+  "type": "article",
+  "abstract": "This article shows that the overnight return reversal is strong at a firm level in the Chinese stock market: the overnight return negatively predicts the first half-hour return of individual stocks. We explain this phenomenon from the perspective of the pre-open auction mechanism. Taking a step further, we find that the Chinese stock market shows a pattern with average negative overnight return and positive first half-hour return. Additionally, the predictability is stronger on negative overnight returns and negative informational shocks compared with positive overnight returns and positive in",
+  "cited_by": 7,
+  "md5": "fd41e1581fedc8c1324a82047fc01aed"
+ },
+ "10.1080/13504851.2022.2115445": {
+  "http": 200,
+  "title": "Identifying inconsistency in short-term reversal: evidence from the Chinese stock market",
+  "year": 2022,
+  "type": "article",
+  "abstract": "We study the inconsistency between past return and profitability growth to explore the mispricing explanation for short-term reversal. Our empirical results indicate that reversal profits are more concentrated in stocks where past returns are inconsistent with profitability growth. Based on our finding, we develop a growth-anchored reversal (GAR) strategy defined as buying past losers with high profitability growth and selling past winners with low growth. This refined short-term reversal strategy turns out to be more profitable than conventional reversal strategy in the Chinese stock market. ",
+  "cited_by": 2,
+  "md5": "8f872f63a6c142d1c7c577bcb0cde8ba"
+ }
+}
