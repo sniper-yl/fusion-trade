@@ -4,7 +4,7 @@
   "role": "QA",
   "line": "SL",
   "title": "SL-QA-155 独立复核 SL-DE-150 读取侧 PIT 选择器与清单补全",
-  "state": "test-review",
+  "state": "dev",
   "created_at": "2026-12-29T01:37:02Z",
   "history": [
     {
@@ -21,16 +21,26 @@
       "event": "sync_from_index[复核通过]",
       "to": "test-review",
       "at": "2026-12-29T02:50:52Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T08:40:38Z",
+      "who": "gk",
+      "reason": "close 闸门 E1 证据矩阵预检未过：复核报告第 40 行标题为「## 三、Evidence Matrix（本会话独立复跑产物，七列）」，缺精确字面「## Evidence Matrix」；仅标题行形式补正，不动结论/数据/表内容 → 执行中，出票补正",
+      "back_to": "dev"
     }
   ],
   "last_check": {
-    "at": "2026-12-29T07:55:05Z",
+    "at": "2026-12-29T08:42:11Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "复核通过"
+    "index_word": "执行中"
   },
   "pending_at": {
-    "check": 1798508257.1682909
-  }
+    "check": 1798508257.1682909,
+    "dev": 1798533731.7861507
+  },
+  "pm_step": null
 }
