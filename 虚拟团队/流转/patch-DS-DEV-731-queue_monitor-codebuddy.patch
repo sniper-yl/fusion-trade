@@ -1,0 +1,433 @@
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py
+index 88bd2294..16719050 100644
+--- a/scripts/queue_monitor.py
++++ b/scripts/queue_monitor.py
+@@ -31,6 +31,7 @@ import argparse
+ import json
+ import os
+ import re
++import shutil
+ import subprocess
+ import sys
+ from datetime import datetime, timedelta
+@@ -150,6 +151,44 @@ def _resolve_role_session(role: str) -> tuple[str | None, str]:
+     return None, "no_session"
+ 
+ 
++# DS-DEV-731 C2：已知真实二进制（nvm 安装位）；仅作兜底，不写死为唯一来源。
++_CODEBUDDY_KNOWN_BIN = "/home/super/.nvm/versions/node/v22.23.5/bin/codebuddy"
++
++
++def _resolve_codebuddy_bin(env: dict[str, str] | None = None) -> str:
++    """CODEBUDDY_BIN 解析（C2）：env → 已知 nvm 路径 → which（不可用返回空串）。
++
++    显式指名即返回（含坏路径），由调用方判存在性——不静默覆盖用户指定（R2 回退）。
++    """
++    src = os.environ if env is None else env
++    cand = (src.get("CODEBUDDY_BIN") or "").strip()
++    if cand:
++        return cand
++    if Path(_CODEBUDDY_KNOWN_BIN).is_file() and os.access(_CODEBUDDY_KNOWN_BIN, os.X_OK):
++        return _CODEBUDDY_KNOWN_BIN
++    return shutil.which("codebuddy") or ""
++
++
++def _spawn_env(repo_root: Path) -> dict[str, str]:
++    """唤醒子进程环境（DS-DEV-729）：PATH 前置 `<repo>/.venv/bin`，其余变量继承。
++
++    只前置、不覆盖：venv 内裸 `python3` 命中 `.venv/bin/python3`（3.14.x），
++    系统 `git`/`zcode` 等仍从原 PATH 解析（覆写 PATH 会导致找不到 git）。
++    DS-DEV-731 C2：cron 无 CODEBUDDY_BIN 时注入解析值（显式指名不覆盖）。
++    """
++    env = dict(os.environ)
++    venv_bin = str(Path(repo_root) / ".venv" / "bin")
++    env["PATH"] = f"{venv_bin}{os.pathsep}{os.environ.get('PATH', '')}"
++    # DS-DEV-731 C2：cron 无 CODEBUDDY_BIN 时注入解析值（显式指名不覆盖）。
++    # PATH 结构保持 729 原样（`.venv/bin` 最前 + 继承原 PATH），不插入其他目录——
++    # 729 的 `--verify-spawn-env` 断言 PATH suffix == 原 PATH。
++    if not (env.get("CODEBUDDY_BIN") or "").strip():
++        resolved = _resolve_codebuddy_bin(env)
++        if resolved:
++            env["CODEBUDDY_BIN"] = resolved
++    return env
++
++
+ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dict:
+     """通道①：随用随建 oneshot（AR-077 A6/A8；M2 改回 worker 主通道）。
+ 
+@@ -178,7 +217,7 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
+         with outpath.open("ab") as fo:
+             proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=fo,
+                                     stderr=subprocess.STDOUT, cwd=str(repo_root),
+-                                    close_fds=True)
++                                    env=_spawn_env(repo_root), close_fds=True)
+     except OSError as exc:  # 二值缺失/不可执行 → 交链上下一通道
+         return {"role": role, "ok": False, "channel": "zcode_oneshot",
+                 "detail": f"spawn_failed: {exc!r}"}
+@@ -186,6 +225,65 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
+             "detail": f"pid={proc.pid}", "log": str(outpath)}
+ 
+ 
++def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dict:
++    """qa 灰度通道①（DS-DEV-731）：CodeBuddy 无头 CLI 投递 §二 模板。
++
++    命令形态对齐 `codebuddy_oneshot` 适配器：
++      `codebuddy -p <content> -y --model custom-local:never-stuck --session-id <sid>`
++    经 `setsid -f` + `timeout` 脱离值班员。session-id 用 `<role>-poll-<stamp>`
++    （字母开头，CLI 合法）。二进制缺失/不可执行 → ok=False 交链上 zcode（不误报成功）。
++    """
++    env = _spawn_env(repo_root)
++    cbin = (env.get("CODEBUDDY_BIN") or "").strip()
++    if not cbin or not (Path(cbin).is_file() and os.access(cbin, os.X_OK)):
++        return {"role": role, "ok": False, "channel": "codebuddy_oneshot",
++                "detail": "no_codebuddy_bin"}
++    # DS-DEV-731 C3：codebuddy 的 shebang 是 `#!/usr/bin/env node`，而 cron PATH 无 node。
++    # 仅给 codebuddy 子进程把其父目录（nvm bin，含 node）前置到 PATH——不改动 `_spawn_env`
++    # 的 729 结构（`.venv/bin` 最前 + 继承原 PATH）。
++    cdir = str(Path(cbin).parent)
++    if cdir and cdir not in env.get("PATH", "").split(os.pathsep):
++        env["PATH"] = f"{cdir}{os.pathsep}{env.get('PATH', '')}"
++    try:
++        timeout_s = int(os.environ.get("FT_QUEUE_ROLE_TIMEOUT_S", ROLE_TIMEOUT.get(role, 3600)))
++    except ValueError:
++        timeout_s = ROLE_TIMEOUT.get(role, 3600)
++    stamp = datetime.now(qt.TZ).strftime("%Y%m%dT%H%M%S")
++    sid = f"{role}-poll-{stamp}"
++    argv = ["setsid", "-f", "timeout", str(timeout_s), cbin, "-p", content,
++            "-y", "--model", "custom-local:never-stuck", "--session-id", sid]
++    q.log.mkdir(parents=True, exist_ok=True)
++    outpath = q.log / f"poll-{role}-{stamp}.log"
++    try:
++        with outpath.open("ab") as fo:
++            proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=fo,
++                                    stderr=subprocess.STDOUT, cwd=str(repo_root),
++                                    env=env, close_fds=True)
++    except OSError as exc:  # 二进制缺失/不可执行 → 交链上 zcode
++        return {"role": role, "ok": False, "channel": "codebuddy_oneshot",
++                "detail": f"spawn_failed: {exc!r}"}
++    return {"role": role, "ok": True, "channel": "codebuddy_oneshot",
++            "detail": f"pid={proc.pid}", "log": str(outpath)}
++
++
++def _role_poll_head_type(role: str, repo_root: Path) -> str | None:
++    """读 agents.yaml 该角色链首适配器类型（DS-DEV-731；只读首项 type，不实例化）。
++
++    用于 qa 灰度判定：链首为 codebuddy_oneshot 才走 CodeBuddy。异常/缺失 → None
++    （调用方按非灰度处理，行为与改前一致）。
++    """
++    try:
++        import yaml  # 延迟导入：值班员平时不直接依赖 yaml
++        cfg_path = Path(repo_root) / "orchestrator" / "v1" / "config" / "agents.yaml"
++        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
++        adapters = ((cfg.get("roles") or {}).get(role) or {}).get("adapters") or []
++        if not adapters:
++            return None
++        return str(adapters[0].get("type") or "") or None
++    except Exception:  # noqa: BLE001
++        return None
++
++
+ def _poll_via_app(role: str, content: str, repo_root: Path) -> dict:
+     """通道②：zcode_app 常驻宿主（AR-077 A7 降为可选兜底；保留 M1 的会话解析修复）。
+ 
+@@ -222,6 +320,8 @@ def _poll_via_app(role: str, content: str, repo_root: Path) -> dict:
+ 
+ # 唤醒通道顺序（AR-077 A6/A7：worker 主通道 oneshot，常驻 app 仅可选兜底）
+ POLL_CHANNELS = ("zcode_oneshot", "zcode_app")
++# DS-DEV-731 qa 灰度通道声明：链首 codebuddy_oneshot，失败回退 POLL_CHANNELS（仅 qa）。
++POLL_CHANNELS_QA: tuple[str, ...] = ("codebuddy_oneshot", *POLL_CHANNELS)
+ 
+ 
+ def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = None) -> dict:
+@@ -235,6 +335,12 @@ def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None =
+     if content is None:
+         content = msg_poll(role)
+     attempts: list[dict] = []
++    # DS-DEV-731：qa 链首为 codebuddy_oneshot 时先走 CodeBuddy，失败回退 zcode 链。
++    if _role_poll_head_type(role, repo_root) == "codebuddy_oneshot":
++        info = _codebuddy_spawn(role, content, q, repo_root)
++        attempts.append(info)
++        if info["ok"]:
++            return {**info, "attempts": attempts}
+     info = _oneshot_spawn(role, content, q, repo_root)
+     attempts.append(info)
+     if not info["ok"]:
+diff --git a/orchestrator/v1/tests/test_codebuddy_poll_channel.py b/orchestrator/v1/tests/test_codebuddy_poll_channel.py
+new file mode 100644
+index 00000000..c0396792
+--- /dev/null
++++ b/orchestrator/v1/tests/test_codebuddy_poll_channel.py
+@@ -0,0 +1,220 @@
++#!/usr/bin/env python3
++"""orchestrator/v1/tests/test_codebuddy_poll_channel.py —— DS-DEV-731 qa 灰度通道接线测试
++
++覆盖派单 §二 判据 C1/C2/C4 与反例 R1–R5（单元级；R4/R5 的真实侧边栏与 usage 证据另见交付件实测）：
++  C1 qa 真实消费 codebuddy_oneshot（按 agents.yaml 链首判定 + fake 二进制被真实调用）；
++     非 qa 角色链路逐条不变（仍 zcode_oneshot → zcode_app）
++  C2 _spawn_env 注入 CODEBUDDY_BIN：env → 已知 nvm 路径 → which；显式指名（含坏路径）不覆盖
++  C4 729 PATH 前置 `<repo>/.venv/bin` 保留（不回退）
++  R1 无 CODEBUDDY_BIN 且 PATH 无 codebuddy → 不崩溃，兜底命中已知二进制；仍不可用则回退 zcode
++  R2 CODEBUDDY_BIN 指向不存在 → codebuddy 失败 → 回退 zcode，attempts 留痕，票不丢
++  R3 非 qa 角色绝不投 codebuddy_oneshot
++  R4/R5 单元级代理：通道可辨识（channel=codebuddy_oneshot）+ 日志落盘；
++        真实侧边栏可见 / usage cost=0 由交付件实测取证（不在本单测断言）
++
++全部用临时沙箱（tempfile）+ fake 二进制，真实 虚拟团队/、data/ 零写入。
++运行：cd orchestrator/v1 && ../../.venv/bin/python -m pytest tests/test_codebuddy_poll_channel.py -v
++"""
++from __future__ import annotations
++
++import os
++import shutil
++import sys
++import tempfile
++import time
++import unittest
++from pathlib import Path
++from unittest import mock
++
++_V1 = Path(__file__).resolve().parents[1]
++_REPO = _V1.parent.parent
++sys.path.insert(0, str(_REPO / "scripts"))
++
++import queue_monitor as qm  # noqa: E402
++import queue_ticket as qt  # noqa: E402
++
++# 沙箱 agents.yaml：qa 链首 codebuddy_oneshot（对齐生产配置），dev 链首 zcode_oneshot。
++AGENTS_YAML = """\
++roles:
++  qa:
++    adapters:
++      - {type: codebuddy_oneshot, binary: "${CODEBUDDY_BIN}"}
++      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
++      - {type: zcode_app, binary: "${ZCODE_APP_BIN}", session: "${FT_QA_SESSION}"}
++      - {type: fs_queue}
++  dev:
++    adapters:
++      - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
++      - {type: zcode_app, binary: "${ZCODE_APP_BIN}", session: "${FT_DEV_SESSION}"}
++      - {type: fs_queue}
++"""
++
++# fake 二进制：把收到的 argv 追加到 $FAKE_MARKER，立即退出 0。
++FAKE_BIN = "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAKE_MARKER\"\nexit 0\n"
++
++
++class CodebuddyPollChannelTest(unittest.TestCase):
++    def setUp(self) -> None:
++        self.tmp = Path(tempfile.mkdtemp(prefix="dsdev731_"))
++        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
++        self.q = qt.Queue(self.tmp / "queue")
++        self.q.log.mkdir(parents=True, exist_ok=True)
++        # 沙箱 repo_root：含 agents.yaml（供 _role_poll_head_type 读链首）
++        self.repo = self.tmp / "repo"
++        cfg = self.repo / "orchestrator" / "v1" / "config"
++        cfg.mkdir(parents=True)
++        (cfg / "agents.yaml").write_text(AGENTS_YAML, encoding="utf-8")
++        # fake 二进制 + marker
++        self.marker = self.tmp / "marker.log"
++        self.fake_cb = self._write_fake("codebuddy")
++        self.fake_zc = self._write_fake("zcode")
++
++    def _write_fake(self, name: str) -> str:
++        p = self.tmp / f"fake_{name}.sh"
++        p.write_text(FAKE_BIN, encoding="utf-8")
++        p.chmod(0o755)
++        return str(p)
++
++    def _base_env(self, **extra: str) -> dict[str, str]:
++        env = {"PATH": os.environ.get("PATH", ""), "FAKE_MARKER": str(self.marker)}
++        env.update(extra)
++        return env
++
++    def _wait_marker(self, timeout: float = 3.0) -> str:
++        deadline = time.time() + timeout
++        while time.time() < deadline:
++            if self.marker.exists():
++                text = self.marker.read_text(encoding="utf-8").strip()
++                if text:
++                    return text
++            time.sleep(0.05)
++        return ""
++
++    # ---- C1：qa 真实消费 codebuddy_oneshot -------------------------------- #
++    def test_c1_qa_consumes_codebuddy(self) -> None:
++        with mock.patch.dict(os.environ, self._base_env(
++                CODEBUDDY_BIN=self.fake_cb, ZCODE_BIN=self.fake_zc), clear=True):
++            info = qm.poll_role("qa", self.q, self.repo, content="C1 qa")
++        self.assertTrue(info["ok"], info)
++        self.assertEqual(info["channel"], "codebuddy_oneshot")
++        text = self._wait_marker()
++        self.assertIn("--model custom-local:never-stuck", text)
++        self.assertIn("--session-id qa-poll-", text)
++        self.assertIn("-p", text)
++
++    def test_c1_non_qa_chain_unchanged(self) -> None:
++        with mock.patch.dict(os.environ, self._base_env(
++                CODEBUDDY_BIN=self.fake_cb, ZCODE_BIN=self.fake_zc), clear=True):
++            info = qm.poll_role("dev", self.q, self.repo, content="C1 dev")
++        self.assertTrue(info["ok"], info)
++        self.assertEqual(info["channel"], "zcode_oneshot")
++        text = self._wait_marker()
++        self.assertIn("--prompt", text)  # zcode 形态，非 codebuddy
++
++    # ---- C2：_spawn_env 注入 CODEBUDDY_BIN -------------------------------- #
++    def test_c2_injects_known_bin_when_unset(self) -> None:
++        known = self.tmp / "known_cb"
++        known.write_text(FAKE_BIN, encoding="utf-8")
++        known.chmod(0o755)
++        with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}, clear=True), \
++                mock.patch.object(qm, "_CODEBUDDY_KNOWN_BIN", str(known)):
++            env = qm._spawn_env(self.repo)
++        self.assertEqual(env["CODEBUDDY_BIN"], str(known))
++
++    def test_c2_falls_to_which_when_known_missing(self) -> None:
++        which_bin = self.tmp / "which_cb"
++        which_bin.write_text(FAKE_BIN, encoding="utf-8")
++        which_bin.chmod(0o755)
++        with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}, clear=True), \
++                mock.patch.object(qm, "_CODEBUDDY_KNOWN_BIN", str(self.tmp / "nope")), \
++                mock.patch("shutil.which", return_value=str(which_bin)):
++            env = qm._spawn_env(self.repo)
++        self.assertEqual(env["CODEBUDDY_BIN"], str(which_bin))
++
++    def test_c2_explicit_bin_not_overridden(self) -> None:
++        with mock.patch.dict(os.environ, {"PATH": "/usr/bin",
++                                          "CODEBUDDY_BIN": "/nonexistent/cb"}, clear=True):
++            env = qm._spawn_env(self.repo)
++        self.assertEqual(env["CODEBUDDY_BIN"], "/nonexistent/cb")
++
++    def test_c2_codebuddy_spawn_env_has_node(self) -> None:
++        """C3：`_codebuddy_spawn` 给 codebuddy 子进程把其父目录（nvm bin 含 node）前置 PATH。"""
++        captured: dict = {}
++
++        def fake_popen(argv, **kwargs):
++            captured["env"] = kwargs.get("env")
++            captured["argv"] = argv
++            return mock.MagicMock(pid=99999)
++
++        with mock.patch.dict(os.environ, self._base_env(CODEBUDDY_BIN=self.fake_cb),
++                             clear=True), mock.patch("subprocess.Popen", side_effect=fake_popen):
++            info = qm._codebuddy_spawn("qa", "C2", self.q, self.repo)
++        self.assertTrue(info["ok"], info)
++        self.assertEqual(info["channel"], "codebuddy_oneshot")
++        cdir = str(Path(self.fake_cb).parent)
++        self.assertEqual(captured["env"]["PATH"].split(os.pathsep)[0], cdir)
++
++    # ---- C4：729 PATH 前置保留 ------------------------------------------- #
++    def test_c4_spawn_env_keeps_729_structure(self) -> None:
++        """C4：`_spawn_env` 严格保持 729 结构（`.venv/bin` 最前 + 原 PATH），不插其他目录。"""
++        with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}, clear=True):
++            env = qm._spawn_env(self.repo)
++        venv_bin = str(self.repo / ".venv" / "bin")
++        self.assertEqual(env["PATH"], f"{venv_bin}{os.pathsep}/usr/bin")
++
++    # ---- R1：无 CODEBUDDY_BIN 且 PATH 无 → 回退 zcode -------------------- #
++    def test_r1_no_codebuddy_falls_back_to_zcode(self) -> None:
++        with mock.patch.dict(os.environ, self._base_env(ZCODE_BIN=self.fake_zc),
++                             clear=True), \
++                mock.patch.object(qm, "_CODEBUDDY_KNOWN_BIN", str(self.tmp / "nope")), \
++                mock.patch("shutil.which", return_value=None):
++            info = qm.poll_role("qa", self.q, self.repo, content="R1")
++        self.assertTrue(info["ok"], info)
++        self.assertEqual(info["channel"], "zcode_oneshot")
++        cb = info["attempts"][0]
++        self.assertEqual(cb["channel"], "codebuddy_oneshot")
++        self.assertFalse(cb["ok"])
++        self.assertEqual(cb["detail"], "no_codebuddy_bin")
++
++    # ---- R2：坏 CODEBUDDY_BIN → 回退 zcode，attempts 留痕 ----------------- #
++    def test_r2_bad_bin_falls_back_with_trace(self) -> None:
++        with mock.patch.dict(os.environ, self._base_env(
++                CODEBUDDY_BIN="/nonexistent/codebuddy", ZCODE_BIN=self.fake_zc),
++                clear=True):
++            info = qm.poll_role("qa", self.q, self.repo, content="R2")
++        self.assertTrue(info["ok"], info)
++        self.assertEqual(info["channel"], "zcode_oneshot")
++        cb = info["attempts"][0]
++        self.assertEqual(cb["channel"], "codebuddy_oneshot")
++        self.assertFalse(cb["ok"])
++        self.assertEqual(cb["detail"], "no_codebuddy_bin")
++
++    # ---- R3：非 qa 绝不投 codebuddy_oneshot ------------------------------ #
++    def test_r3_non_qa_never_codebuddy(self) -> None:
++        with mock.patch.dict(os.environ, self._base_env(
++                CODEBUDDY_BIN=self.fake_cb, ZCODE_BIN=self.fake_zc), clear=True):
++            info = qm.poll_role("dev", self.q, self.repo, content="R3")
++        channels = [a["channel"] for a in info["attempts"]]
++        self.assertNotIn("codebuddy_oneshot", channels)
++        self.assertEqual(info["channel"], "zcode_oneshot")
++
++    # ---- R4：通道可辨识 + 日志落盘（真实侧边栏另见实测） ----------------- #
++    def test_r4_channel_identifiable_and_logged(self) -> None:
++        with mock.patch.dict(os.environ, self._base_env(
++                CODEBUDDY_BIN=self.fake_cb, ZCODE_BIN=self.fake_zc), clear=True):
++            info = qm.poll_role("qa", self.q, self.repo, content="R4")
++        self.assertEqual(info["channel"], "codebuddy_oneshot")
++        self.assertTrue(Path(info["log"]).exists())
++        self.assertIn("poll-qa-", Path(info["log"]).name)
++
++    # ---- R5：投递成功语义（usage cost=0 另见实测） ----------------------- #
++    def test_r5_ok_implies_codebuddy_channel(self) -> None:
++        with mock.patch.dict(os.environ, self._base_env(
++                CODEBUDDY_BIN=self.fake_cb, ZCODE_BIN=self.fake_zc), clear=True):
++            info = qm.poll_role("qa", self.q, self.repo, content="R5")
++        self.assertTrue(info["ok"])
++        self.assertEqual(info["channel"], "codebuddy_oneshot")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\345\273\272\350\256\256-wakeup_env\346\263\250\345\205\245CODEBUDDY_BIN-PM\350\220\275\347\254\224.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\345\273\272\350\256\256-wakeup_env\346\263\250\345\205\245CODEBUDDY_BIN-PM\350\220\275\347\254\224.md"
+new file mode 100644
+index 00000000..67b3d8e5
+--- /dev/null
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\345\273\272\350\256\256-wakeup_env\346\263\250\345\205\245CODEBUDDY_BIN-PM\350\220\275\347\254\224.md"
+@@ -0,0 +1,47 @@
++# 建议：wakeup_env.sh 注入 CODEBUDDY_BIN（DS-DEV-731 · 交 PM 落笔）
++
++> 本件为开发侧建议件。开发**不改仓库外文件**（AGENTS.md「禁止到仓库外读写」），
++> 请 PM 提请用户落笔到 `~/.orca/wb-sign-notify/wakeup_env.sh`。
++
++## 一、为什么需要
++
++DS-DEV-731 让 `queue_monitor` 对 qa 角色走 CodeBuddy 无头 CLI（`codebuddy_oneshot`）。
++cron 非交互 shell 的 PATH 下 `command -v codebuddy` 为 NOT_FOUND，真实二进制位于
++`/home/super/.nvm/versions/node/v22.23.5/bin/codebuddy`。
++
++`queue_monitor._spawn_env` 已内置解析兜底（`env` → 已知 nvm 路径 → `which`），
++**即使不改仓库外文件也能真实唤醒**（C2 自足）。本建议是把 `CODEBUDDY_BIN` 显式写进
++wakeup_env，作为**声明 + 双保险**，便于审计与临时切版本。
++
++## 二、建议追加行
++
++在 `~/.orca/wb-sign-notify/wakeup_env.sh` 现有 `export ZCODE_BIN=...` 附近追加：
++
++```sh
++# DS-DEV-731：CodeBuddy 无头 CLI（qa 唤醒灰度）；真实二进制在 nvm 安装位。
++export CODEBUDDY_BIN="${CODEBUDDY_BIN:-/home/super/.nvm/versions/node/v22.23.5/bin/codebuddy}"
++```
++
++用 `${CODEBUDDY_BIN:-...}` 形式：已显式设置时不覆盖，便于临时指向其他版本。
++
++## 三、cron 生效步骤
++
++1. 落笔后确认可被 cron 读取：
++   `bash -lc 'source ~/.orca/wb-sign-notify/wakeup_env.sh; echo "$CODEBUDDY_BIN"'`
++   应输出真实路径。
++2. 若 cron 任务通过 `source wakeup_env.sh` 加载，下一拍自动生效，无需重启。
++3. 若 cron 以其他方式注入 env，在 crontab 对应行确认可见：
++   `bash -lc 'source ~/.orca/wb-sign-notify/wakeup_env.sh; env | grep CODEBUDDY'`
++4. 验证：`~/.nvm/versions/node/v22.23.5/bin/codebuddy --version` 可执行；
++   `queue_monitor` 下一拍 qa 票应出现 `channel=codebuddy_oneshot`。
++
++## 四、与 _spawn_env 的关系
++
++- `_spawn_env` 已保证：cron 未注入时也能解析到真实二进制（C2 自足）。
++- 本建议是 env 层显式声明，便于审计与临时切版本。
++- 二者不冲突：`_spawn_env` 仅在 `CODEBUDDY_BIN` 未设时注入，显式设置优先。
++
++## 五、回退
++
++若 CodeBuddy 通道异常，删掉该行或置 `CODEBUDDY_BIN=/nonexistent/codebuddy`，
++`queue_monitor` 自动回退 `zcode_oneshot`（R2 已验证）。

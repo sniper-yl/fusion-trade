@@ -31,6 +31,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -150,15 +151,41 @@ def _resolve_role_session(role: str) -> tuple[str | None, str]:
     return None, "no_session"
 
 
+# DS-DEV-731 C2：已知真实二进制（nvm 安装位）；仅作兜底，不写死为唯一来源。
+_CODEBUDDY_KNOWN_BIN = "/home/super/.nvm/versions/node/v22.23.5/bin/codebuddy"
+
+
+def _resolve_codebuddy_bin(env: dict[str, str] | None = None) -> str:
+    """CODEBUDDY_BIN 解析（C2）：env → 已知 nvm 路径 → which（不可用返回空串）。
+
+    显式指名即返回（含坏路径），由调用方判存在性——不静默覆盖用户指定（R2 回退）。
+    """
+    src = os.environ if env is None else env
+    cand = (src.get("CODEBUDDY_BIN") or "").strip()
+    if cand:
+        return cand
+    if Path(_CODEBUDDY_KNOWN_BIN).is_file() and os.access(_CODEBUDDY_KNOWN_BIN, os.X_OK):
+        return _CODEBUDDY_KNOWN_BIN
+    return shutil.which("codebuddy") or ""
+
+
 def _spawn_env(repo_root: Path) -> dict[str, str]:
     """唤醒子进程环境（DS-DEV-729）：PATH 前置 `<repo>/.venv/bin`，其余变量继承。
 
     只前置、不覆盖：venv 内裸 `python3` 命中 `.venv/bin/python3`（3.14.x），
     系统 `git`/`zcode` 等仍从原 PATH 解析（覆写 PATH 会导致找不到 git）。
+    DS-DEV-731 C2：cron 无 CODEBUDDY_BIN 时注入解析值（显式指名不覆盖）。
     """
     env = dict(os.environ)
     venv_bin = str(Path(repo_root) / ".venv" / "bin")
     env["PATH"] = f"{venv_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+    # DS-DEV-731 C2：cron 无 CODEBUDDY_BIN 时注入解析值（显式指名不覆盖）。
+    # PATH 结构保持 729 原样（`.venv/bin` 最前 + 继承原 PATH），不插入其他目录——
+    # 729 的 `--verify-spawn-env` 断言 PATH suffix == 原 PATH。
+    if not (env.get("CODEBUDDY_BIN") or "").strip():
+        resolved = _resolve_codebuddy_bin(env)
+        if resolved:
+            env["CODEBUDDY_BIN"] = resolved
     return env
 
 
@@ -198,6 +225,65 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
             "detail": f"pid={proc.pid}", "log": str(outpath)}
 
 
+def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dict:
+    """qa 灰度通道①（DS-DEV-731）：CodeBuddy 无头 CLI 投递 §二 模板。
+
+    命令形态对齐 `codebuddy_oneshot` 适配器：
+      `codebuddy -p <content> -y --model custom-local:never-stuck --session-id <sid>`
+    经 `setsid -f` + `timeout` 脱离值班员。session-id 用 `<role>-poll-<stamp>`
+    （字母开头，CLI 合法）。二进制缺失/不可执行 → ok=False 交链上 zcode（不误报成功）。
+    """
+    env = _spawn_env(repo_root)
+    cbin = (env.get("CODEBUDDY_BIN") or "").strip()
+    if not cbin or not (Path(cbin).is_file() and os.access(cbin, os.X_OK)):
+        return {"role": role, "ok": False, "channel": "codebuddy_oneshot",
+                "detail": "no_codebuddy_bin"}
+    # DS-DEV-731 C3：codebuddy 的 shebang 是 `#!/usr/bin/env node`，而 cron PATH 无 node。
+    # 仅给 codebuddy 子进程把其父目录（nvm bin，含 node）前置到 PATH——不改动 `_spawn_env`
+    # 的 729 结构（`.venv/bin` 最前 + 继承原 PATH）。
+    cdir = str(Path(cbin).parent)
+    if cdir and cdir not in env.get("PATH", "").split(os.pathsep):
+        env["PATH"] = f"{cdir}{os.pathsep}{env.get('PATH', '')}"
+    try:
+        timeout_s = int(os.environ.get("FT_QUEUE_ROLE_TIMEOUT_S", ROLE_TIMEOUT.get(role, 3600)))
+    except ValueError:
+        timeout_s = ROLE_TIMEOUT.get(role, 3600)
+    stamp = datetime.now(qt.TZ).strftime("%Y%m%dT%H%M%S")
+    sid = f"{role}-poll-{stamp}"
+    argv = ["setsid", "-f", "timeout", str(timeout_s), cbin, "-p", content,
+            "-y", "--model", "custom-local:never-stuck", "--session-id", sid]
+    q.log.mkdir(parents=True, exist_ok=True)
+    outpath = q.log / f"poll-{role}-{stamp}.log"
+    try:
+        with outpath.open("ab") as fo:
+            proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=fo,
+                                    stderr=subprocess.STDOUT, cwd=str(repo_root),
+                                    env=env, close_fds=True)
+    except OSError as exc:  # 二进制缺失/不可执行 → 交链上 zcode
+        return {"role": role, "ok": False, "channel": "codebuddy_oneshot",
+                "detail": f"spawn_failed: {exc!r}"}
+    return {"role": role, "ok": True, "channel": "codebuddy_oneshot",
+            "detail": f"pid={proc.pid}", "log": str(outpath)}
+
+
+def _role_poll_head_type(role: str, repo_root: Path) -> str | None:
+    """读 agents.yaml 该角色链首适配器类型（DS-DEV-731；只读首项 type，不实例化）。
+
+    用于 qa 灰度判定：链首为 codebuddy_oneshot 才走 CodeBuddy。异常/缺失 → None
+    （调用方按非灰度处理，行为与改前一致）。
+    """
+    try:
+        import yaml  # 延迟导入：值班员平时不直接依赖 yaml
+        cfg_path = Path(repo_root) / "orchestrator" / "v1" / "config" / "agents.yaml"
+        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+        adapters = ((cfg.get("roles") or {}).get(role) or {}).get("adapters") or []
+        if not adapters:
+            return None
+        return str(adapters[0].get("type") or "") or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _poll_via_app(role: str, content: str, repo_root: Path) -> dict:
     """通道②：zcode_app 常驻宿主（AR-077 A7 降为可选兜底；保留 M1 的会话解析修复）。
 
@@ -234,6 +320,8 @@ def _poll_via_app(role: str, content: str, repo_root: Path) -> dict:
 
 # 唤醒通道顺序（AR-077 A6/A7：worker 主通道 oneshot，常驻 app 仅可选兜底）
 POLL_CHANNELS = ("zcode_oneshot", "zcode_app")
+# DS-DEV-731 qa 灰度通道声明：链首 codebuddy_oneshot，失败回退 POLL_CHANNELS（仅 qa）。
+POLL_CHANNELS_QA: tuple[str, ...] = ("codebuddy_oneshot", *POLL_CHANNELS)
 
 
 def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = None) -> dict:
@@ -247,6 +335,12 @@ def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = 
     if content is None:
         content = msg_poll(role)
     attempts: list[dict] = []
+    # DS-DEV-731：qa 链首为 codebuddy_oneshot 时先走 CodeBuddy，失败回退 zcode 链。
+    if _role_poll_head_type(role, repo_root) == "codebuddy_oneshot":
+        info = _codebuddy_spawn(role, content, q, repo_root)
+        attempts.append(info)
+        if info["ok"]:
+            return {**info, "attempts": attempts}
     info = _oneshot_spawn(role, content, q, repo_root)
     attempts.append(info)
     if not info["ok"]:
