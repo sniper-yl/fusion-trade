@@ -13,8 +13,17 @@
 | 项 | 值 |
 |---|---|
 | 登记日期 | 2026-12-29 |
-| 版本标记 | `v2026-12-29.2` |
+| 版本标记 | `v2026-12-29.3` |
 | 登记范围 | `虚拟团队/纲领/` 下 00~08 共 9 份 |
+
+## 本次变更（2026-12-29 · PM-1736 · DS-DEV-730 worktree 治理落笔）
+
+| 文件 | 改了哪几条 |
+|---|---|
+| `05-公共条款.md` §十一 | **新增 9 条**：worktree 唯一合法路径 `.worktrees/<单号>`、禁 `data/`/同级/`/tmp` 长期滞留、禁裸名、以 `git worktree list --porcelain` 为单一来源、结案即清理（`close_release.py --worktree-check`）、逐件归档+PM 书面确认后 `remove --confirmed`、禁强删未归档脏件、保留件保护、确认清单 JSON 可核。来源 `规范建议-worktree存放与清理-PM落笔.md`，R11 DS-QA-366 PASS_WITH_CAVEAT。**指纹变化：05 → `65546127c4e11f01138f6e58be85c3d9627c912752a323ff5c8108c23cde7edf`**（原 `8fd3ea1a…`）。 |
+| `01-状态与流程定义.md` §二 ⑥ | **增 2 行**：结案评审检查项增加 worktree 清理核查（`close_release.py --worktree-check <单号>` rc=0、无违规副本），指针指向 `05-公共条款.md` §十一。**指纹变化：01 → `e15689bc5c8576c169f7088ed7ac236af62745fad19bc45fa0b6cfffdaab5e68`**（原 `16a11a14…`）。 |
+
+合计指纹 | `ee9a903352fdbcabb71b38113a2d8acbdcf5104e4c5125b2e14047f2f8ccc0a9`
 
 ## 本次变更（2026-12-29 · SL-DE-154 组合层格数口径用户裁定）
 
@@ -145,11 +154,11 @@
 
 ```
 ab562d3ebe386bdeef0f03b35f7aa3b4c128e566d68c760f10f96bdc965d61d7  00-术语表.md
-16a11a14d883d0054af286372a5de7fc614dbbb1fc6a4bca435790bdb2dc2257  01-状态与流程定义.md
+e15689bc5c8576c169f7088ed7ac236af62745fad19bc45fa0b6cfffdaab5e68  01-状态与流程定义.md
 26fef515004ae254aa070d2629b2d7c18d07c2e32ee68faa0853defaf91ef246  02-产品定义.md
 8193dfaddd8e22b3cf4ecc2ed51502d7a817340eda00139bc12e4897a44be3ae  03-开发规范.md
 6656538a7cbfe9cf5f6f6fa768fdb89d829cba2f2742defe927ca125df74ddb9  04-红线与约束.md
-8fd3ea1ad1aac0602ae8b26b8407395ccf0bfd423ae71afc2c739c3ef613ccd9  05-公共条款.md
+65546127c4e11f01138f6e58be85c3d9627c912752a323ff5c8108c23cde7edf  05-公共条款.md
 33312e9e2f861747b4397254d6e9aef9b2a486cfdc0f398c34487cea975d8f6c  06-协议格式.md
 08c7493fa4747373be5f96a7db3ceeef6150f1aff85327abb8ae833f5e2b169d  07-数据字典.md
 d236ba567924ece065dd5969a901d8cb75b3fc758d81992dbf761c290bbfa778  08-文档维护机制.md
@@ -211,3 +220,4 @@ d236ba567924ece065dd5969a901d8cb75b3fc758d81992dbf761c290bbfa778  08-文档维�
 | 2026-12-23 | `v2026-12-23.3` | 05 §九 按用户 2026-12-23 逐字原话整节重述（适用面扩到数据源/接口选型等，删 PM 转述引述句）+ §八 拍板标注改真实来历（人工推进语境）；PM-1563 + 合计指纹重算 |
 | 2026-12-29 | `v2026-12-29.1` | 03-开发规范.md 阶段 1 checklist 增行（多重检验分母 m 计入累计试验数，来源 R6 台账 data/trials_ledger.json）；用户 2026-12-29 裁定 SL-DE-153 C3 选项 A（m_cum=170，m_batch=2，m=172，α_Bonf=2.907e-4）+ 合计指纹重算（SL-427） |
 | 2026-12-29 | `v2026-12-29.2` | 03-开发规范.md 阶段 1 checklist 再增 1 行（组合层回测格自下一批起计入累计试验数；本批 m_cum=170 锁定不溯及 + 交付报告须披露 254 口径敏感性）；用户 2026-12-29 裁定 SL-DE-154 组合层格数口径（SL-428）+ 合计指纹重算 |
+| 2026-12-29 | `v2026-12-29.3` | DS-DEV-730 worktree 治理落笔：05 §十一 新增 9 条存放/命名/归档确认/清理规则；01 §二 ⑥ 增结案评审 worktree 清理核查项；PM-1736 + 合计指纹重算 |
