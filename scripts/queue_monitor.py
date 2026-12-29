@@ -301,6 +301,76 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
 
 
 # --------------------------------------------------------------------------- #
+# 模型健康熔断（SYS-9 · scripts/model_health.py）
+# --------------------------------------------------------------------------- #
+def _import_model_health():
+    """加载 scripts/model_health.py（按路径 spec 加载，测试/脚本两种入口都能用）。"""
+    import importlib.util
+    path = qt.REPO_ROOT / "scripts" / "model_health.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("model_health_sys9", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _role_claim_ts(q: qt.Queue, role: str) -> datetime | None:
+    """该角色最近一次认领时间（claimed/ 票面 claimed_at 最大值）。"""
+    best = None
+    for t in qt.iter_tickets(q.claimed_role(role)):
+        ts = qt.parse_iso(t.get("claimed_at"))
+        if ts is not None and (best is None or ts > best):
+            best = ts
+    return best
+
+
+def _latest_poll_log(q: qt.Queue, role: str) -> str | None:
+    """该角色最近一次投递日志（`_oneshot_spawn` 写的 poll-<role>-<stamp>.log）。"""
+    d = q.log
+    if not d.is_dir():
+        return None
+    files = [p for p in d.glob(f"poll-{role}-*.log") if p.is_file()]
+    if not files:
+        return None
+    files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    return str(files[0])
+
+
+def apply_circuit(mh, qroot: Path, cfg: dict, candidates: list[dict], now: datetime) -> tuple[list[dict], list[dict]]:
+    """按熔断状态过滤本轮投递候选。
+
+    open → 整轮不投（票留 inbox）；half_open → 只放行一条探活；其余原样保留。
+    返回 (kept, skipped)，skipped 供日志留痕（poll_circuit_open / poll_half_open）。
+    """
+    kept: list[dict] = []
+    skipped: list[dict] = []
+    probed: set[str] = set()
+    for c in candidates:
+        role = c["role"]
+        st = mh.read_state(qroot, role)
+        eff = mh.trip_status(st, cfg, now)
+        if eff == "open":
+            skipped.append({"role": role, "state": "open", "reason": "circuit_open",
+                            "inbox_count": c.get("inbox_count", 0),
+                            "deaths": st.get("deaths", 0)})
+            continue
+        if eff == "half_open":
+            if role in probed:
+                skipped.append({"role": role, "state": "half_open",
+                                "reason": "half_open_probe_used",
+                                "inbox_count": c.get("inbox_count", 0),
+                                "deaths": st.get("deaths", 0)})
+                continue
+            probed.add(role)
+            skipped.append({"role": role, "state": "half_open", "reason": "probe",
+                            "inbox_count": c.get("inbox_count", 0),
+                            "deaths": st.get("deaths", 0)})
+        kept.append(c)
+    return kept, skipped
+
+
+# --------------------------------------------------------------------------- #
 # 超时回盘
 # --------------------------------------------------------------------------- #
 def expire_round(q: qt.Queue, now: datetime, dry_run: bool) -> list[dict]:
@@ -938,6 +1008,29 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     reclaimed = reclaim_dead_round(q, dry_run) if q.claimed.is_dir() else []
     candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now, no_spawn=not spawn)
 
+    # SYS-9：模型健康熔断（默认关；开启后死亡判定 + 熔断停投 + 半开探活）
+    mh = _import_model_health()
+    mh_cfg = mh.load_config() if mh is not None else None
+    mh_enabled = bool(mh_cfg and mh_cfg.get("enabled")) and spawn
+    death_events: list[dict] = []
+    circuit_skipped: list[dict] = []
+    if mh_enabled:
+        try:
+            death_events = mh.sweep_deaths(
+                q.root, mh_cfg, now, dry_run=dry_run,
+                claim_ts=lambda r: _role_claim_ts(q, r),
+                log_path=lambda r: _latest_poll_log(q, r))
+            candidates, circuit_skipped = apply_circuit(mh, q.root, mh_cfg, candidates, now)
+        except Exception as exc:  # noqa: BLE001 熔断不得拖垮值班员主流程
+            qt.log_line(q, "model_health_failed", detail=str(exc)[:300])
+            mh_enabled = False
+        for ev in death_events:
+            qt.log_line(q, f"model_{ev['kind']}", role=ev.get("role"),
+                        signature=ev.get("signature"), deaths=ev.get("deaths"))
+        for sk in circuit_skipped:
+            qt.log_line(q, "poll_circuit_open" if sk["state"] == "open" else "poll_half_open",
+                        role=sk["role"], reason=sk["reason"], deaths=sk.get("deaths"))
+
     polled: list[dict] = []
     would_poll: list[dict] = []
     if spawn:
@@ -948,6 +1041,12 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
             info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT)
             if info["ok"]:
                 ledger[c["key"]] = qt.now_iso()
+                if mh_enabled:
+                    try:
+                        mh.write_poll_marker(q.root, c["role"], log=info.get("log"),
+                                             tickets=[c["ticket"].get("tid")], now=now)
+                    except Exception as exc:  # noqa: BLE001
+                        qt.log_line(q, "model_health_failed", detail=str(exc)[:300])
                 # 通道可审计（PM-1629 观察项）：不落 channel/attempts 的话，事后无法判断
                 # 是 oneshot 还是 app 唤醒、也无法判断有没有白起（pid 只在 attempts 里）。
                 qt.log_line(q, "poll_sent", role=c["role"],
@@ -1003,6 +1102,11 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "reclaimed": reclaimed,
         "pm_pending": pm_pending,
         "board": board,
+        "model_health": {
+            "enabled": mh_enabled,
+            "deaths": death_events,
+            "circuit_skipped": circuit_skipped,
+        },
         "reminders": [reminder_pm] + reminder_roles,
     }
 

@@ -114,6 +114,26 @@ if [ "$FP_RC" -ne 0 ]; then
     exit 1
 fi
 
+# SYS-10：派单机读 conflict 块校验（派单文件已存在时 fail-closed；存量单无块豁免）
+echo ""
+echo "【SYS-10】派单冲突标注校验（派单文件已存在时）..."
+set +e
+CONFLICT_RC=0
+DISPATCH_FILE=$(find "$PROJECT_ROOT/虚拟团队/流转" -maxdepth 1 -name "派单-*${TASK_ID}*" -type f 2>/dev/null | head -1)
+if [ -z "$DISPATCH_FILE" ]; then
+    echo "  SKIP：派单文件尚未生成（生成后须复跑本段）"
+elif python3 "$PROJECT_ROOT/scripts/conflict_check.py" exempt "$DISPATCH_FILE" 2>&1 | grep -q "EXEMPT"; then
+    echo "  SKIP：存量单无 conflict 块（SYS-10 豁免）"
+else
+    python3 "$PROJECT_ROOT/scripts/conflict_check.py" check "$DISPATCH_FILE" 2>&1 | sed 's/^/  /'
+    CONFLICT_RC=${PIPESTATUS[0]}
+fi
+set -e
+if [ "$CONFLICT_RC" -ne 0 ]; then
+    echo "❌ SYS-10 派单缺 conflict 块或格式非法，禁止派单（按 dispatch_template §十一 补写后重试）" >&2
+    exit 1
+fi
+
 # 白名单任务强制提醒
 if [ "$IS_WHITELIST" = true ]; then
     echo ""

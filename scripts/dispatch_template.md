@@ -217,3 +217,47 @@
 > 领活/盖章/收件由角色会话与值班员自动完成：角色 `claim` → 干完把交付件+patch+回执放
 > `_queue/outbox/<单号>.<次数>/` → `seal` 自检盖章 → 值班员体检后写 `_queue/pm_inbox/`。
 > 值班员只报不判（机械体检表见协议 §五），**PM 逐单核验签字权不让**。
+
+---
+
+## 十三、派单冲突标注（SYS-10 · 2026-12-29 新增 · 新单必填，存量单豁免）
+
+> **为什么**：派单件原来只有文字字段，值班员不知道两张单会写同一张表 / 共用外部源 / 改同一片工作区，
+> 并行投递就会撞库。本块把「冲突」变成机读事实，`pre_dispatch_check.sh` 【SYS-10】段与
+> `scripts/conflict_check.py` 负责校验；`scripts/queue_monitor.py`（SYS-11）负责并行判定。
+
+**格式（放在派单件头部，`conflict:` 顶层键，YAML 围栏或裸块均可）**：
+
+```yaml
+conflict:
+  writes_tables: []        # 写哪些表，只读单填空
+  reads_tables: []         # 读哪些表（与他人 writes 冲突时串行）
+  external_source: ""      # 外部数据源名，空=不用
+  workspace_paths: []      # 会改的工作区路径前缀
+  parallel_ok: true        # 派单人显式声明可并行
+```
+
+**四个键的含义与填法**：
+
+| 键 | 填什么 | 空值含义 |
+|---|---|---|
+| `writes_tables` | 会 INSERT/UPDATE/DELETE 的表名（如 `hm_map`、`factor_daily`） | `[]` = 不写库（纯代码/文档单） |
+| `reads_tables` | 会读的表名（用于「他人写、我读」的冲突判定） | `[]` = 不读库 |
+| `external_source` | 外部数据源名（如 `tdx`、`akshare`），同一源限速串行 | `""` = 不用外部源 |
+| `workspace_paths` | 会改的工作区路径前缀（如 `scripts/`、`src/`、`config/`） | `[]` = 不改工作区 |
+| `parallel_ok` | 派单人显式声明可并行；`false` 表示无论冲突与否都串行 | 必填，不得省略 |
+
+**冲突判定（`conflict_check.py pair`）**：两单冲突 = `writes∩(writes∪reads)` 非空，或 `external_source`
+相同且非空，或 `workspace_paths` 前缀重叠；只读+只读不冲突；任一方 `parallel_ok: false` 即不可并行。
+
+**校验（fail-closed）**：
+```bash
+python3 scripts/conflict_check.py check  派单-<单号>-*.md   # rc=2 = 缺块/格式非法，禁派
+python3 scripts/conflict_check.py pair   <A> <B>            # rc=1 = 冲突，不可并行
+python3 scripts/conflict_check.py scan  虚拟团队/流转        # 批量：无块存量单自动豁免
+```
+
+> **存量单豁免**：无 `conflict:` 块的历史派单一律豁免（`exempt` 子命令），不回填、不追溯；
+> 新单（2026-12-29 起）缺失该块，`pre_dispatch_check.sh` 直接 rc=1 退回派单人。
+> **职责**：冲突标注是派单人职责；标注错误导致撞库按流程事故记。执行中发现实际写表超出标注，
+> 必须停报派单人（沿用越界停报纪律）。
