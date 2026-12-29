@@ -3,7 +3,7 @@ task_id: SL-DE-150
 stage: dev
 role: de
 pointer_path: 虚拟团队/流转/派单-SL-DE-150-读取侧PIT选择器与清单补全-数据工程.md
-created_at: 2026-12-29T02:50:51Z
+created_at: 2026-12-29T03:55:05Z
 ---
 
 # 待执行：SL-DE-150（dev，角色 de）

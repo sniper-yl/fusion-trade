@@ -1,0 +1,125 @@
+{
+  "task_id": "SL-QA-158",
+  "index_row": 5084,
+  "role": "QA",
+  "line": "SL",
+  "title": "SL-QA-158 独立复核 G-7 路线B业界检索范围与【原创】声明补正",
+  "state": "done",
+  "created_at": "2026-12-29T02:48:10Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T02:48:10Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T02:50:49Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T03:35:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T03:56:14Z",
+      "who": "gk",
+      "reason": "R11 报告受理：6,803 B、五要素 MD5 复算一致、C1/C4 成立、结论 PASS；补正交付 19,055 B 同批落流转根",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-29T03:56:14Z",
+      "who": "gk",
+      "reason": "粗评通过：C1 三要素齐（OpenAlex/Crossref、六条检索式+日期窗、纳入/排除标准）；C2 不适用（已扩检，不标【原创】建议成立）；C3 结案评审时核",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_done",
+      "to": "test-review",
+      "at": "2026-12-29T03:56:15Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null,
+      "qa_done": "sessions/qa/DONE_SL-QA-158.md"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-29T03:56:32Z",
+      "who": "gk",
+      "reason": "R11 PASS（C1 三要素齐、C2 不适用、C4 同批落流转根）；G-7 口径补正落定，SL-AR-040 已结案结论不重开",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-29T03:58:07Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-29T03:58:23Z",
+      "who": "gk",
+      "reason": "R11 PASS（C1 三要素齐、C2 不适用、C4 同批落流转根）；G-7 口径补正落定，SL-AR-040 已结案结论不重开",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-29T04:00:16Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-29T04:00:36Z",
+      "who": "gk",
+      "reason": "R11 PASS（C1 三要素齐、C2 不适用、C4 同批落流转根）；交付件已补 Evidence Matrix（21 件检索证据七列）；G-7 口径补正落定，SL-AR-040 已结案结论不重开",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-29T04:01:59Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-29T04:02:29Z",
+      "who": "gk",
+      "reason": "R11 PASS（C1 三要素齐、C2 不适用、C4 同批落流转根）；交付件 Evidence Matrix E1–E5 齐（21 件检索证据归组）；G-7 口径补正落定，SL-AR-040 已结案结论不重开",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-29T04:04:54Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-29T04:04:57Z",
+      "who": "gk",
+      "reason": "R11 PASS（C1 三要素齐、C2 不适用、C4 同批落流转根）；复核报告与交付件 Evidence Matrix E1–E5 齐（21 件检索证据归组，MD5 实物复算）；G-7 口径补正落定，SL-AR-040 已结案结论不重开",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T04:05:59Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 SL-419 · 2026-12-29 · SL-QA-156 已派发（受理核出 Evidence Matrix MD5 列 5/5 ）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798512650.1283367,
+    "test": 1798517092.4978108
+  },
+  "pm_step": null
+}

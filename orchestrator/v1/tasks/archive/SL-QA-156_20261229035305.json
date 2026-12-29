@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-QA-156",
+  "index_row": 5081,
+  "role": "QA",
+  "line": "SL",
+  "title": "SL-QA-156 独立复核 SL-DE-151 复权因子跳变与空值根因只读核查",
+  "state": "pm-review",
+  "created_at": "2026-12-29T01:37:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T01:37:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T01:37:38Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T03:52:47Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T03:53:05Z",
+      "who": "gk",
+      "reason": "attempt-3 补正件受理：报告 6,556 B/0a70def2（outbox/SL-QA-156.3 与流转根同稿）；Evidence Matrix MD5 列已改与实物一致（E1 c550c0dc/E2 ad63c645/E3 7dc61873/E4 3c7c7a3b/E5 eac6af0f，守门人复算通过）；结论 PASS_WITH_CAVEAT 维持",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T03:52:47Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798508258.3531816
+  },
+  "pm_step": "review"
+}

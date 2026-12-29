@@ -1,0 +1,91 @@
+{
+  "task_id": "SL-QA-156",
+  "index_row": 5081,
+  "role": "QA",
+  "line": "SL",
+  "title": "SL-QA-156 独立复核 SL-DE-151 复权因子跳变与空值根因只读核查",
+  "state": "done",
+  "created_at": "2026-12-29T01:37:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T01:37:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T01:37:38Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T03:52:47Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T03:53:05Z",
+      "who": "gk",
+      "reason": "attempt-3 补正件受理：报告 6,556 B/0a70def2（outbox/SL-QA-156.3 与流转根同稿）；Evidence Matrix MD5 列已改与实物一致（E1 c550c0dc/E2 ad63c645/E3 7dc61873/E4 3c7c7a3b/E5 eac6af0f，守门人复算通过）；结论 PASS_WITH_CAVEAT 维持",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-29T03:53:05Z",
+      "who": "gk",
+      "reason": "补正后粗评通过：矩阵五项实物复算一致、8 项必核 PASS、caveat 独立确认成立",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2026-12-29T03:53:13Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-29T03:53:26Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-29T03:53:41Z",
+      "who": "gk",
+      "reason": "R11 补正后复核通过（PASS_WITH_CAVEAT，矩阵 MD5 与实物一致）；被复核单 SL-DE-151（#5078）随本报告进结案评审",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-29T03:54:07Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-29T03:54:32Z",
+      "who": "gk",
+      "reason": "R11 补正后复核通过（PASS_WITH_CAVEAT，矩阵 MD5 与实物一致）；被复核单 SL-DE-151（#5078）随本报告进结案评审",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T04:05:59Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 SL-419 · 2026-12-29 · SL-QA-156 已派发（受理核出 Evidence Matrix MD5 列 5/5 ）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798508258.3531816,
+    "test": 1798516439.053233
+  },
+  "pm_step": null
+}

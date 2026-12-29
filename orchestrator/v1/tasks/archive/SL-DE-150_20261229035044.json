@@ -1,0 +1,43 @@
+{
+  "task_id": "SL-DE-150",
+  "index_row": 5077,
+  "role": "DE",
+  "line": "SL",
+  "title": "SL-DE-150 SL-DE-147 遗留收尾：读取侧 PIT 选择器落地 + 落点清单三要素 + requirements 补登",
+  "state": "pm-review",
+  "created_at": "2026-12-28T23:09:08Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-28T23:09:08Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-28T23:09:21Z"
+    },
+    {
+      "event": "sync_from_index[执行中]",
+      "to": "dev",
+      "at": "2026-12-29T02:50:51Z"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T03:50:26Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T03:50:26Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798499362.0505886,
+    "dev": 1798512651.7288864
+  },
+  "pm_step": "accept"
+}
