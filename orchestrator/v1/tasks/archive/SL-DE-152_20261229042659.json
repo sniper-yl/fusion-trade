@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-DE-152",
+  "index_row": 5079,
+  "role": "DE",
+  "line": "SL",
+  "title": "SL-DE-152 SL-DE-149 遗留：stock_st_history sz.000078 ST 段缺口修补 + stock_tradability 受影响行重算",
+  "state": "pm-review",
+  "created_at": "2026-12-28T23:09:09Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-28T23:09:09Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-28T23:09:24Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T03:55:33Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T04:26:44Z",
+      "who": "gk",
+      "reason": "attempt-2 受理：交付 17,032 B/caae8005（outbox/SL-DE-152.2 与流转根同稿）、patch 5faf57db；首行/三必答齐；fingerprint before/after 抽核（stock_st_history target 121 行 is_st 0→121、source_tag 长度 968→2178；tradability limit_pct 121000→60500；stock_daily/trade_calendar 指纹逐列不变）与交付 §3 一致",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T04:25:19Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798499364.152807
+  },
+  "pm_step": "review"
+}
