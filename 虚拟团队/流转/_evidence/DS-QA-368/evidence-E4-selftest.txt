@@ -1,0 +1,28 @@
+  R3 缺 full_db_reason 拒绝 ✅（整库模式必须显式声明 full_db_reason（写库单只准表级模式 snapshot_tables()）；拒绝生成整库快照；快照数 0→0 未增）
+[db_snapshot] manifest 写入 selftest_20261230_001328.db.manifest.json
+[db_snapshot] 快照生成 selftest_20261230_001328.db (24,576 B) quick_check=ok | 轮转删除 0 文件，同族现存 1 份
+  第1份: selftest_20261230_001328.db
+[db_snapshot] manifest 写入 selftest_20261230_001328_01.db.manifest.json
+[db_snapshot] 快照生成 selftest_20261230_001328_01.db (24,576 B) quick_check=ok | 轮转删除 0 文件，同族现存 2 份
+  第2份: selftest_20261230_001328_01.db
+[db_snapshot] manifest 写入 selftest_20261230_001328_02.db.manifest.json
+[db_snapshot] 轮转删除 selftest_20261230_001328.db（保留最新 2 份）
+[db_snapshot] 轮转删除 selftest_20261230_001328.db.manifest.json（保留最新 2 份）
+[db_snapshot] 快照生成 selftest_20261230_001328_02.db (24,576 B) quick_check=ok | 轮转删除 2 文件，同族现存 2 份
+  第3份: selftest_20261230_001328_02.db
+[db_snapshot] manifest 写入 selftest_20261230_001328_03.db.manifest.json
+[db_snapshot] 轮转删除 selftest_20261230_001328_01.db（保留最新 2 份）
+[db_snapshot] 轮转删除 selftest_20261230_001328_01.db.manifest.json（保留最新 2 份）
+[db_snapshot] 快照生成 selftest_20261230_001328_03.db (24,576 B) quick_check=ok | 轮转删除 2 文件，同族现存 2 份
+  第4份: selftest_20261230_001328_03.db
+  最终同族快照数=2（应 ≤2，R1 ✅ 轮转生效）
+  quick_check 最新份: [('ok',)] → ok ✅
+  manifest: mode=full bytes=24576 rows={'other': 10, 't': 1000} reason=selftest 整库基线
+[db_snapshot] manifest 写入 selftest_tab_20261230_001328_04.db.manifest.json
+[db_snapshot] 表级快照生成 selftest_tab_20261230_001328_04.db (20,480 B, 表 1 张: t) quick_check=ok | 轮转删除 0 文件，同族现存 1 份
+  表级快照表集合=['t'] 行数 t=1000（应仅 t，R4 ✅ 不含 other）
+  manifest: mode=table tables=['t'] rows={'t': 1000}
+  R5 缺表拒绝 ✅（表不存在于源库: ['nope']（拒绝生成不完整快照））
+[db_snapshot] 恢复完成 selftest_20261230_001328_03.db → live.db（backup API 反向）
+  restore 后活库行数=1000（应=1000）
+  ✅ DS-DE-277/DS-DEV-728 selftest 全部通过

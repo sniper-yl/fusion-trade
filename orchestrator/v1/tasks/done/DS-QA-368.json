@@ -1,0 +1,36 @@
+{
+  "task_id": "DS-QA-368",
+  "index_row": 754,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-728 写库备份改表级快照 + 派单模板与粗评核查同步",
+  "state": "done",
+  "created_at": "2026-12-29T16:05:03Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T16:05:03Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T16:05:17Z"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2026-12-29T16:45:03Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T17:06:05Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798560317.9406798
+  }
+}

@@ -1,0 +1,8 @@
+[db_snapshot] 拒绝：整库模式必须提供 --full-db-reason "<理由>"（写库单只准表级模式 --tables）
+rc=2
+VERDICT: PASS
+  snapshot : /tmp/qa368/out/fullx_20261230_000936_01.db
+  mode     : full
+  bytes    : 24576
+  reason   : full 模式，理由：why 测试理由；bytes=24,576（≤ 阈值 1,073,741,824 B）
+rc=0

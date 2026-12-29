@@ -1,0 +1,9 @@
+[db_snapshot] manifest 写入 tbk_20261230_001327.db.manifest.json
+[db_snapshot] 表级快照生成 tbk_20261230_001327.db (20,480 B, 表 2 张: pos,trade) quick_check=ok | 轮转删除 0 文件，同族现存 1 份
+tables: ['pos', 'sqlite_sequence', 'trade']
+index : ['idx_pos_code']
+trigger: ['trg_pos']
+counts: {'pos': 2, 'trade': 2}
+other absent: True
+pos md5 eq: True trade md5 eq: True
+quick_check: ok

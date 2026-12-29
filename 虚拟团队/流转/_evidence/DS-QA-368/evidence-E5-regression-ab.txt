@@ -1,0 +1,6 @@
+== baseline 971ce98e ==
+.........                                                                [100%]
+9 passed in 0.19s
+== current HEAD ==
+FAILED tests/test_dsde289a_freshness_update.py::test_run_controlled_command_success_idempotent_and_rollback
+1 failed, 8 passed in 0.20s
