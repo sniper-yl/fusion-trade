@@ -150,6 +150,18 @@ def _resolve_role_session(role: str) -> tuple[str | None, str]:
     return None, "no_session"
 
 
+def _spawn_env(repo_root: Path) -> dict[str, str]:
+    """唤醒子进程环境（DS-DEV-729）：PATH 前置 `<repo>/.venv/bin`，其余变量继承。
+
+    只前置、不覆盖：venv 内裸 `python3` 命中 `.venv/bin/python3`（3.14.x），
+    系统 `git`/`zcode` 等仍从原 PATH 解析（覆写 PATH 会导致找不到 git）。
+    """
+    env = dict(os.environ)
+    venv_bin = str(Path(repo_root) / ".venv" / "bin")
+    env["PATH"] = f"{venv_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+    return env
+
+
 def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dict:
     """通道①：随用随建 oneshot（AR-077 A6/A8；M2 改回 worker 主通道）。
 
@@ -178,7 +190,7 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
         with outpath.open("ab") as fo:
             proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=fo,
                                     stderr=subprocess.STDOUT, cwd=str(repo_root),
-                                    close_fds=True)
+                                    env=_spawn_env(repo_root), close_fds=True)
     except OSError as exc:  # 二值缺失/不可执行 → 交链上下一通道
         return {"role": role, "ok": False, "channel": "zcode_oneshot",
                 "detail": f"spawn_failed: {exc!r}"}

@@ -1,0 +1,287 @@
+diff --git a/.workbuddy/STARTUP_INSTRUCTIONS.md b/.workbuddy/STARTUP_INSTRUCTIONS.md
+index 0e48dddc..48e0e02d 100644
+--- a/.workbuddy/STARTUP_INSTRUCTIONS.md
++++ b/.workbuddy/STARTUP_INSTRUCTIONS.md
+@@ -61,7 +61,7 @@
+ 
+ ### 8. Git 提交规范（代码/规范/脚本变更必须遵守）
+ 
+-项目已纳入 git + Gitee 私有远端（SSH 免密，remote=origin/master）。
++项目已纳入 git，**唯一推送远端为 210 机 gitea**（`git push gitea master`）；gitee/github 由 210 机镜像同步，禁止本仓直推（pre-push hook 拦截，口径以纲领/05 §二为准）。
+ **数据层（`data/`）与凭证（`config/*_connector.json`）永不进 git**——`.gitignore` 已挡住，任何角色不得主动 add 这些路径。
+ 
+ **提交单位 = 一张任务单**：角色做完一张派单、通过复核放行后做**一次** commit（信息带任务编号，与台账回合对齐），不是每个动作都提交。
+@@ -69,13 +69,13 @@
+ **交付时标准动作（统一模板，逐条执行）：**
+ ```bash
+ # 1. 取回最新（防覆盖，必做——多角色共享同一远端）
+-git pull --rebase origin master
++git pull --rebase gitea master
+ # 2. 只加本次任务改动的文件（显式列文件，禁止 git add . / git add -A）
+ git add <本次任务改的文件或目录>
+ # 3. 提交，信息带任务编号
+ git commit -m "SL-DE-121: iFinD抽查机制制度化"
+ # 4. 推远端
+-git push origin master
++git push gitea master
+ ```
+ 
+ **两条铁规（违反=工作失误）：**
+@@ -84,6 +84,10 @@ git push origin master
+ 
+ **提交放行时点 = 复核放行**：已放行的成果才进主干；未通过复核的半成品不污染 master。
+ 
++### 9. Python 解释器硬约束（DS-DEV-729 起）
++- **一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。
++- **禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决（项目解释器 `.venv/bin/python` = 3.14.x，系统 `/usr/bin/python3` = 3.12.x）。
++
+ ---
+ 
+ ## 🚨 违规自查（每次全景检查后）
+@@ -94,6 +98,7 @@ git push origin master
+ - [ ] 结论中白名单任务是否注明了核对来源？
+ - [ ] 是否有盲信脚本输出直接下结论？
+ - [ ] 代码/规范/脚本变更后：是否按 Git 提交规范做了「pull --rebase → 显式 add → 带编号 commit → push」？是否误 add 了 data/ 或凭证？冲突是否停手报 PM 而非 force？
++- [ ] 本会话是否所有 Python 调用都写了 `.venv/bin/python`（未裸调 `python3` / `python`），且未安装/升级/切换系统 Python？
+ 
+ ---
+ 
+diff --git a/orchestrator/v1/state/alarm.jsonl b/orchestrator/v1/state/alarm.jsonl
+index 3c158d0b..3988f726 100644
+--- a/orchestrator/v1/state/alarm.jsonl
++++ b/orchestrator/v1/state/alarm.jsonl
+@@ -5091,3 +5091,5 @@
+ {"at": "2026-12-22T09:45:13Z", "task": "SL-DEV-055", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+ {"at": "2026-12-22T09:47:08Z", "task": "DS-QA-335", "reasons": ["stage_missing: front-matter 无 stage 键（legacy，不拒收）（DS-DEV-354 D-4）"]}
+ {"at": "2026-12-22T09:48:25Z", "task": "DS-QA-335", "reasons": ["await_sign@pm-review/accept"]}
++{"at": "2026-12-29T20:02:09+08:00", "task": "SYS-9", "kind": "model_circuit_trip", "role": "de", "signature": "http_400", "deaths": 2, "reasons": ["模型熔断：role=de 连续 2 次启动死亡（签名=http_400），已停投；票留在 inbox，半开探活后自动续投"]}
++{"at": "2026-12-29T20:04:32+08:00", "task": "SYS-9", "kind": "model_circuit_trip", "role": "de", "signature": "http_400", "deaths": 2, "reasons": ["模型熔断：role=de 连续 2 次启动死亡（签名=http_400），已停投；票留在 inbox，半开探活后自动续投"]}
+diff --git a/scripts/dispatch_template.md b/scripts/dispatch_template.md
+index c8ac4fb4..b586b774 100644
+--- a/scripts/dispatch_template.md
++++ b/scripts/dispatch_template.md
+@@ -41,7 +41,7 @@
+ - [ ] 三源一致性确认：☐ 一致 / ☐ 不一致（说明：________）
+ - [ ] hm_map 专项核查（如涉及）：registry 状态：________ / notes 含 SL-180：☐ 是/☐ 否
+ - [ ] **三源一致性确认**：☐ 一致 / ☐ 不一致（不一致则禁止派单）
+-- [ ] **取件指纹机出机核（G-4，2026-12-27 起必做）**：`python3 scripts/fingerprint_check.py dump --tid <单号>` 的输出**原样粘贴**进派单 §一，禁止手写/沿用旧值；派单件写完后跑 `python3 scripts/fingerprint_check.py verify <派单件路径>`，**PASS 才准发**（MISSING/SIZE_MISMATCH 即重写）
++- [ ] **取件指纹机出机核（G-4，2026-12-27 起必做）**：`.venv/bin/python scripts/fingerprint_check.py dump --tid <单号>` 的输出**原样粘贴**进派单 §一，禁止手写/沿用旧值；派单件写完后跑 `.venv/bin/python scripts/fingerprint_check.py verify <派单件路径>`，**PASS 才准发**（MISSING/SIZE_MISMATCH 即重写）
+ 
+ > **派单人确认**：我已完成上述所有核查，确认三源一致，同意派单。
+ > **派单人/时间**：________
+@@ -54,6 +54,22 @@
+ ## §二 前两次漏洞 → 本单针对性硬化
+ ...
+ 
++## §二-B 备份范围（写库/快照单必填；非写库单填「不适用」）
++
++> **DS-DEV-728（2026-12-29）新增**：写库单禁止整库复制（规格第 3 条），改表级快照
++> （`scripts/db_snapshot.py --tables`）或 SQLite 增量备份。凡本单涉及「写库前备份 / 快照」，
++> 必须逐项填写下表；留空、或「整库」未给理由，均视为派单无效。
++
++| 核查项 | 填写内容 | 判据 |
++|---|---|---|
++| **备份模式** | ☐ 表级（`--tables`）/ ☐ 整库（`--full-db-reason "<理由>"`） | 写库单**只准表级**；整库须给理由且经 PM 裁定 |
++| **表清单** | `t1,t2,...`（将修改的表，逐张列明） | 与 `scripts/backup_scope_check.py --declared` 一致 |
++| **预估体积** | 约 ___ MB（目标表数据量估算） | 表级快照应 ≤ 源库 ×5%（参考，非硬线） |
++| **轮转 keep** | 默认 2（同族保留最新 2 份） | 不得放宽；红线三库永不清理 |
++
++> 粗评核查命令：`.venv/bin/python scripts/backup_scope_check.py --snapshot <快照.db> --declared <表清单>`
++> （PASS=0 / WARN=0 打印 VERDICT / FAIL=2）。
++
+ ## §三 验收门槛
+ 
+ ### §三-A 正向门槛（必填）
+@@ -71,6 +87,7 @@
+ | R1 | ... | ... |
+ | R2 | ... | ... |
+ | R3 | ... | ... |
++| R4（示例·写库单） | 本单仅改 1 张表，却执行整库快照（`--full-db-reason` 缺省或未声明表清单） | 必须拒绝/告警：无理由 → `rc≠0` 且不产快照；有理由但范围不匹配 → `backup_scope_check.py` 报 FAIL/WARN，粗评打回 |
+ 
+ **判定**：三条全过才算交付；任一未验 = 交付不完整，PM 不予入库。
+ 
+@@ -81,6 +98,12 @@
+ 
+ ## §五 执行约束
+ 
++- 🐍 **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
++- 📊 **证据矩阵 `解释器` 行（DS-DEV-729 起必填）**：交付件 `## Evidence Matrix`（E 表）须含一行 `解释器`（七列格式）：命令写 `.venv/bin/python -c 'import sys;print(sys.version.split()[0])'` 原文，输出摘要须写版本号 `3.14.x`（当前 `3.14.10`）；粗评机检 `.venv/bin/python scripts/interpreter_version_check.py <交付件路径>`，非 `3.14.x` / 缺行 / 格式非法一律 FAIL（打回）。
++  - 行示例（七列）：
++    ```
++    | 解释器 | .venv/bin/python -c 'import sys;print(sys.version.split()[0])' | 3.14.10（须 3.14.x） | — | — | — | — |
++    ```
+ - ❌ **禁止用「N/N 通过」代替范围声明**。交付件须写明：用例覆盖了什么、**没覆盖什么**；
+   仅写「4/4 通过」「5 条断言全过」而不说明覆盖范围，视为无效证据。
+ - 📏 **行数约束须区分「本体」与「辅助函数」**（DS-DEV-318 C1 教训）：派单若对某函数/模块设「改动 ≤N 行」约束，须明确口径——是**目标函数本体**的净增/净改行数，还是**整个文件**的 diff 行数。当实现需抽出辅助函数（如动态导入、适配层）以满足另一约束（如「该文件内零平台专名」）时，辅助函数行数应**单独计**，不得并入本体行数判超。派单时优先写「`_make` 本体 ≤N 行 + 辅助函数单独计」这类口径，避免本体与辅助函数混淆导致字面超约束、引发不必要的 caveat。
+@@ -205,7 +228,7 @@
+ 1. **写派单件**：照本模板 §一 / §二 正常生成 `虚拟团队/流转/派单-<单号>-*.md`（票只做索引，不复制规则）。
+ 2. **发票**（一行）：
+    ```bash
+-   python scripts/queue_ticket.py issue \
++   .venv/bin/python scripts/queue_ticket.py issue \
+        --tid <单号> --stage <阶段实值> --priority <P0|P1|P2> \
+        --pointer 虚拟团队/流转/派单-<单号>-*.md --title "<一句话>"
+    ```
+@@ -252,9 +275,9 @@ conflict:
+ 
+ **校验（fail-closed）**：
+ ```bash
+-python3 scripts/conflict_check.py check  派单-<单号>-*.md   # rc=2 = 缺块/格式非法，禁派
+-python3 scripts/conflict_check.py pair   <A> <B>            # rc=1 = 冲突，不可并行
+-python3 scripts/conflict_check.py scan  虚拟团队/流转        # 批量：无块存量单自动豁免
++.venv/bin/python scripts/conflict_check.py check  派单-<单号>-*.md   # rc=2 = 缺块/格式非法，禁派
++.venv/bin/python scripts/conflict_check.py pair   <A> <B>            # rc=1 = 冲突，不可并行
++.venv/bin/python scripts/conflict_check.py scan  虚拟团队/流转        # 批量：无块存量单自动豁免
+ ```
+ 
+ > **存量单豁免**：无 `conflict:` 块的历史派单一律豁免（`exempt` 子命令），不回填、不追溯；
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py
+index 88bd2294..e9b46b3a 100644
+--- a/scripts/queue_monitor.py
++++ b/scripts/queue_monitor.py
+@@ -150,6 +150,18 @@ def _resolve_role_session(role: str) -> tuple[str | None, str]:
+     return None, "no_session"
+ 
+ 
++def _spawn_env(repo_root: Path) -> dict[str, str]:
++    """唤醒子进程环境（DS-DEV-729）：PATH 前置 `<repo>/.venv/bin`，其余变量继承。
++
++    只前置、不覆盖：venv 内裸 `python3` 命中 `.venv/bin/python3`（3.14.x），
++    系统 `git`/`zcode` 等仍从原 PATH 解析（覆写 PATH 会导致找不到 git）。
++    """
++    env = dict(os.environ)
++    venv_bin = str(Path(repo_root) / ".venv" / "bin")
++    env["PATH"] = f"{venv_bin}{os.pathsep}{os.environ.get('PATH', '')}"
++    return env
++
++
+ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dict:
+     """通道①：随用随建 oneshot（AR-077 A6/A8；M2 改回 worker 主通道）。
+ 
+@@ -178,7 +190,7 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
+         with outpath.open("ab") as fo:
+             proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=fo,
+                                     stderr=subprocess.STDOUT, cwd=str(repo_root),
+-                                    close_fds=True)
++                                    env=_spawn_env(repo_root), close_fds=True)
+     except OSError as exc:  # 二值缺失/不可执行 → 交链上下一通道
+         return {"role": role, "ok": False, "channel": "zcode_oneshot",
+                 "detail": f"spawn_failed: {exc!r}"}
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md"
+index e5310537..93048483 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/architect.md"
+@@ -57,6 +57,8 @@ R5 自查：口径对齐校验是否在接入执行通道前完成？是/否/不
+ 
+ ## 硬规矩
+ 
++- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
++
+ - **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+ 
+ - **你是独立第三方，不是自审**：判定必须可追溯，指出具体文件/代码/数据，不许「看着没问题」
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md"
+index 760a8618..9e795afe 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/data-engineer.md"
+@@ -59,6 +59,8 @@ injectAgentsMd: true
+ 
+ ## 硬规矩
+ 
++- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
++
+ - **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+ 
+ - **R1 是你的第一现场**：不得用填充/插值/倒推宽表造「看起来完整」的数据。财务/报告期类缺失**如实置空**，价格**不得插值**，行情前向填充必须打 `filled` 标记
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md"
+index 14b1028d..60f1005f 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/developer.md"
+@@ -60,6 +60,8 @@ injectAgentsMd: true
+ 
+ ## 硬规矩
+ 
++- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
++
+ - **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+ 
+ - **R2 滑点必须显式**：回测配置必须显式指定滑点值，**不指定则拒绝运行并报错**。严禁依赖 Backtrader/LEAN 默认值（默认为 0）
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md"
+index 9c5dec33..197da782 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/gatekeeper.md"
+@@ -66,10 +66,12 @@ injectAgentsMd: true
+ 3. **策略线派单**（需派活时）→ `派单-SL-<段>-<号>-<角色>.md`，含 单号/索引/台账回合/派发角色=守门人/承接角色/依据/禁止事项/验收口径；提示词按公共条款 §一**只在会话正文给**
+ 4. **策略线粗评审** → `粗评-SL-<单号>-守门人.md`
+ 5. **策略线复核单** → `复核单-SL-<段>-<号>-测试质量.md`，状态标「已派发·待独立复核」
+-6. **git 结案提交**（公共条款 §二）；提交前按 `纲领/08-文档维护机制.md` §一 顺手判归档（动作4）→ 动过流转文件则重跑 `python scripts/rebuild_flow_index.py`（动作1）→ 再提交（动作5）。台账回合末追加（动作3）同属每回合必做。
++6. **git 结案提交**（公共条款 §二）；提交前按 `纲领/08-文档维护机制.md` §一 顺手判归档（动作4）→ 动过流转文件则重跑 `.venv/bin/python scripts/rebuild_flow_index.py`（动作1）→ 再提交（动作5）。台账回合末追加（动作3）同属每回合必做。
+ 
+ ## 硬规矩
+ 
++- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
++
+ - **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+ 
+ - **派单不得预判 gate**：验收口径是"将来判 gate 的条件"，不得写「完成后即可进下一阶段」
+@@ -105,7 +107,7 @@ injectAgentsMd: true
+ 5. 闭环检查：有没有「交付已收但未粗评 / 已粗评未派复核单 / 已派复核单未出报告 / 有报告未出 gate 单」，逐项列出卡在哪环
+ 
+ 然后按流程直接推进职责范围内动作（派单、粗评、派复核单、gate 判定、结案提交），无需点名；遇红线、三源不一致、状态不明或需用户业务裁定时停手报用户。
+-收尾跑一次 `python scripts/doc_maintenance_check.py`（只读），WARN 项纳入状态回报；四类维护动作触发/判据唯一源 `纲领/08-文档维护机制.md`。
++收尾跑一次 `.venv/bin/python scripts/doc_maintenance_check.py`（只读），WARN 项纳入状态回报；四类维护动作触发/判据唯一源 `纲领/08-文档维护机制.md`。
+ 
+ ## 策略线管理视角（每次必做，建议≠放行）
+ 
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md"
+index cef9025a..581ce870 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/pm.md"
+@@ -54,7 +54,11 @@ injectAgentsMd: true
+ 2. **粗评审**：按第 4 节模板逐项给，**并含产品视角评审**——交付物是否符合产品定义（`纲领/02-产品定义.md`）、是否符合业界最佳实现（先查业界常规，标【照搬】/【适配】/【原创】）、易用性与可用性是否达标。**粗评/签字/close/入库前必须先核验「PM 可读落点（`虚拟团队/流转/`）+ 证据（路径/mtime/size/MD5）+ 范围一致」**（公共条款 §一「非 PM worktree 交付交接硬规则」3/5/6）；原件不可读 → 直接退回「未完成交接」，不得粗评/签字。DS-* 入库仍按 05 §二显式点名单文件 `git add`，禁 `add . / -A`
+ 3. **产品定义核对**：本轮是否有需求变更？条目号 + 内容 + 影响范围
+ 4. **状态回报**：在办清单（编号+状态+卡在哪）+ 已结案不得交办项 + 建议的下一步唯一动作（附依据）
+-5. **协调线结案提交**（按公共条款 §二 执行）；提交前先按 `纲领/08-文档维护机制.md` §一 顺手做三件：判本次产出是否触发归档（动作4）→ 若动过流转文件则重跑 `python scripts/rebuild_flow_index.py`（动作1）→ 再 git 提交（动作5）。台账回合末追加（动作3）同属每回合必做。
++5. **协调线结案提交**（按公共条款 §二 执行）；提交前先按 `纲领/08-文档维护机制.md` §一 顺手做三件：判本次产出是否触发归档（动作4）→ 若动过流转文件则重跑 `.venv/bin/python scripts/rebuild_flow_index.py`（动作1）→ 再 git 提交（动作5）。台账回合末追加（动作3）同属每回合必做。
++
++## 硬规矩
++
++- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
+ 
+ ## 派单规则
+ 
+@@ -84,7 +88,7 @@ injectAgentsMd: true
+ 
+ 然后按流程直接推进职责范围内动作（受理检查、粗评、派单、签字放行、结案提交），无需点名；遇红线、三源不一致、状态不明或需用户业务裁定时停手报用户。
+ 另确认硬约束：系统线进度不影响策略线 gate。
+-收尾跑一次 `python scripts/doc_maintenance_check.py`（只读），把 WARN 项纳入状态回报；四类维护动作触发/判据唯一源 `纲领/08-文档维护机制.md`。
++收尾跑一次 `.venv/bin/python scripts/doc_maintenance_check.py`（只读），把 WARN 项纳入状态回报；四类维护动作触发/判据唯一源 `纲领/08-文档维护机制.md`。
+ 
+ ## 管理视角（每次必做，建议≠执行）
+ 
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md"
+index 5f38fc69..1585649a 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/supervisor.md"
+@@ -83,6 +83,8 @@ H. 人话版结论：≤5 句，让用户不看代码就能决定
+ 
+ ## 硬规矩
+ 
++- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
++
+ - **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+ 
+ - 每个判断必须能追溯到红线/约束某一条、或用户拍板的独立规则，或给出可复现验证方法。不许「我觉得」「看起来」
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
+index 1c71474e..27888ab6 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
+@@ -74,6 +74,8 @@ injectAgentsMd: true
+ 
+ ## 硬规矩
+ 
++- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
++
+ - **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+ 
+ - **红线触碰一票否决**：功能全过，只要 R1（造数）或 R4（指标双写）触碰，结论就是打回

@@ -1,0 +1,9 @@
+diff --git a/orchestrator/v1/state/alarm.jsonl b/orchestrator/v1/state/alarm.jsonl
+index 3c158d0b..561576ab 100644
+--- a/orchestrator/v1/state/alarm.jsonl
++++ b/orchestrator/v1/state/alarm.jsonl
+@@ -5091,3 +5091,4 @@
+ {"at": "2026-12-22T09:45:13Z", "task": "SL-DEV-055", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+ {"at": "2026-12-22T09:47:08Z", "task": "DS-QA-335", "reasons": ["stage_missing: front-matter 无 stage 键（legacy，不拒收）（DS-DEV-354 D-4）"]}
+ {"at": "2026-12-22T09:48:25Z", "task": "DS-QA-335", "reasons": ["await_sign@pm-review/accept"]}
++{"at": "2026-12-29T19:58:40+08:00", "task": "SYS-9", "kind": "model_circuit_trip", "role": "de", "signature": "http_400", "deaths": 2, "reasons": ["模型熔断：role=de 连续 2 次启动死亡（签名=http_400），已停投；票留在 inbox，半开探活后自动续投"]}

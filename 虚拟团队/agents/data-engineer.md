@@ -59,6 +59,8 @@ injectAgentsMd: true
 
 ## 硬规矩
 
+- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
+
 - **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
 
 - **R1 是你的第一现场**：不得用填充/插值/倒推宽表造「看起来完整」的数据。财务/报告期类缺失**如实置空**，价格**不得插值**，行情前向填充必须打 `filled` 标记

@@ -61,7 +61,7 @@
 
 ### 8. Git 提交规范（代码/规范/脚本变更必须遵守）
 
-项目已纳入 git + Gitee 私有远端（SSH 免密，remote=origin/master）。
+项目已纳入 git，**唯一推送远端为 210 机 gitea**（`git push gitea master`）；gitee/github 由 210 机镜像同步，禁止本仓直推（pre-push hook 拦截，口径以纲领/05 §二为准）。
 **数据层（`data/`）与凭证（`config/*_connector.json`）永不进 git**——`.gitignore` 已挡住，任何角色不得主动 add 这些路径。
 
 **提交单位 = 一张任务单**：角色做完一张派单、通过复核放行后做**一次** commit（信息带任务编号，与台账回合对齐），不是每个动作都提交。
@@ -69,13 +69,13 @@
 **交付时标准动作（统一模板，逐条执行）：**
 ```bash
 # 1. 取回最新（防覆盖，必做——多角色共享同一远端）
-git pull --rebase origin master
+git pull --rebase gitea master
 # 2. 只加本次任务改动的文件（显式列文件，禁止 git add . / git add -A）
 git add <本次任务改的文件或目录>
 # 3. 提交，信息带任务编号
 git commit -m "SL-DE-121: iFinD抽查机制制度化"
 # 4. 推远端
-git push origin master
+git push gitea master
 ```
 
 **两条铁规（违反=工作失误）：**
@@ -83,6 +83,10 @@ git push origin master
 - **冲突就停，报 PM，禁止 force**：`git pull --rebase` 出现冲突时不得擅自解决、不 `--force` 强推（那会把其他角色的回合顶掉）——回报 PM，由 PM 按文件归属裁定。
 
 **提交放行时点 = 复核放行**：已放行的成果才进主干；未通过复核的半成品不污染 master。
+
+### 9. Python 解释器硬约束（DS-DEV-729 起）
+- **一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。
+- **禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决（项目解释器 `.venv/bin/python` = 3.14.x，系统 `/usr/bin/python3` = 3.12.x）。
 
 ---
 
@@ -94,6 +98,7 @@ git push origin master
 - [ ] 结论中白名单任务是否注明了核对来源？
 - [ ] 是否有盲信脚本输出直接下结论？
 - [ ] 代码/规范/脚本变更后：是否按 Git 提交规范做了「pull --rebase → 显式 add → 带编号 commit → push」？是否误 add 了 data/ 或凭证？冲突是否停手报 PM 而非 force？
+- [ ] 本会话是否所有 Python 调用都写了 `.venv/bin/python`（未裸调 `python3` / `python`），且未安装/升级/切换系统 Python？
 
 ---
 

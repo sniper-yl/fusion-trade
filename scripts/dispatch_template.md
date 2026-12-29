@@ -41,7 +41,7 @@
 - [ ] 三源一致性确认：☐ 一致 / ☐ 不一致（说明：________）
 - [ ] hm_map 专项核查（如涉及）：registry 状态：________ / notes 含 SL-180：☐ 是/☐ 否
 - [ ] **三源一致性确认**：☐ 一致 / ☐ 不一致（不一致则禁止派单）
-- [ ] **取件指纹机出机核（G-4，2026-12-27 起必做）**：`python3 scripts/fingerprint_check.py dump --tid <单号>` 的输出**原样粘贴**进派单 §一，禁止手写/沿用旧值；派单件写完后跑 `python3 scripts/fingerprint_check.py verify <派单件路径>`，**PASS 才准发**（MISSING/SIZE_MISMATCH 即重写）
+- [ ] **取件指纹机出机核（G-4，2026-12-27 起必做）**：`.venv/bin/python scripts/fingerprint_check.py dump --tid <单号>` 的输出**原样粘贴**进派单 §一，禁止手写/沿用旧值；派单件写完后跑 `.venv/bin/python scripts/fingerprint_check.py verify <派单件路径>`，**PASS 才准发**（MISSING/SIZE_MISMATCH 即重写）
 
 > **派单人确认**：我已完成上述所有核查，确认三源一致，同意派单。
 > **派单人/时间**：________
@@ -53,6 +53,22 @@
 
 ## §二 前两次漏洞 → 本单针对性硬化
 ...
+
+## §二-B 备份范围（写库/快照单必填；非写库单填「不适用」）
+
+> **DS-DEV-728（2026-12-29）新增**：写库单禁止整库复制（规格第 3 条），改表级快照
+> （`scripts/db_snapshot.py --tables`）或 SQLite 增量备份。凡本单涉及「写库前备份 / 快照」，
+> 必须逐项填写下表；留空、或「整库」未给理由，均视为派单无效。
+
+| 核查项 | 填写内容 | 判据 |
+|---|---|---|
+| **备份模式** | ☐ 表级（`--tables`）/ ☐ 整库（`--full-db-reason "<理由>"`） | 写库单**只准表级**；整库须给理由且经 PM 裁定 |
+| **表清单** | `t1,t2,...`（将修改的表，逐张列明） | 与 `scripts/backup_scope_check.py --declared` 一致 |
+| **预估体积** | 约 ___ MB（目标表数据量估算） | 表级快照应 ≤ 源库 ×5%（参考，非硬线） |
+| **轮转 keep** | 默认 2（同族保留最新 2 份） | 不得放宽；红线三库永不清理 |
+
+> 粗评核查命令：`.venv/bin/python scripts/backup_scope_check.py --snapshot <快照.db> --declared <表清单>`
+> （PASS=0 / WARN=0 打印 VERDICT / FAIL=2）。
 
 ## §三 验收门槛
 
@@ -71,6 +87,7 @@
 | R1 | ... | ... |
 | R2 | ... | ... |
 | R3 | ... | ... |
+| R4（示例·写库单） | 本单仅改 1 张表，却执行整库快照（`--full-db-reason` 缺省或未声明表清单） | 必须拒绝/告警：无理由 → `rc≠0` 且不产快照；有理由但范围不匹配 → `backup_scope_check.py` 报 FAIL/WARN，粗评打回 |
 
 **判定**：三条全过才算交付；任一未验 = 交付不完整，PM 不予入库。
 
@@ -81,6 +98,12 @@
 
 ## §五 执行约束
 
+- 🐍 **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
+- 📊 **证据矩阵 `解释器` 行（DS-DEV-729 起必填）**：交付件 `## Evidence Matrix`（E 表）须含一行 `解释器`（七列格式）：命令写 `.venv/bin/python -c 'import sys;print(sys.version.split()[0])'` 原文，输出摘要须写版本号 `3.14.x`（当前 `3.14.10`）；粗评机检 `.venv/bin/python scripts/interpreter_version_check.py <交付件路径>`，非 `3.14.x` / 缺行 / 格式非法一律 FAIL（打回）。
+  - 行示例（七列）：
+    ```
+    | 解释器 | .venv/bin/python -c 'import sys;print(sys.version.split()[0])' | 3.14.10（须 3.14.x） | — | — | — | — |
+    ```
 - ❌ **禁止用「N/N 通过」代替范围声明**。交付件须写明：用例覆盖了什么、**没覆盖什么**；
   仅写「4/4 通过」「5 条断言全过」而不说明覆盖范围，视为无效证据。
 - 📏 **行数约束须区分「本体」与「辅助函数」**（DS-DEV-318 C1 教训）：派单若对某函数/模块设「改动 ≤N 行」约束，须明确口径——是**目标函数本体**的净增/净改行数，还是**整个文件**的 diff 行数。当实现需抽出辅助函数（如动态导入、适配层）以满足另一约束（如「该文件内零平台专名」）时，辅助函数行数应**单独计**，不得并入本体行数判超。派单时优先写「`_make` 本体 ≤N 行 + 辅助函数单独计」这类口径，避免本体与辅助函数混淆导致字面超约束、引发不必要的 caveat。
@@ -205,7 +228,7 @@
 1. **写派单件**：照本模板 §一 / §二 正常生成 `虚拟团队/流转/派单-<单号>-*.md`（票只做索引，不复制规则）。
 2. **发票**（一行）：
    ```bash
-   python scripts/queue_ticket.py issue \
+   .venv/bin/python scripts/queue_ticket.py issue \
        --tid <单号> --stage <阶段实值> --priority <P0|P1|P2> \
        --pointer 虚拟团队/流转/派单-<单号>-*.md --title "<一句话>"
    ```
@@ -252,9 +275,9 @@ conflict:
 
 **校验（fail-closed）**：
 ```bash
-python3 scripts/conflict_check.py check  派单-<单号>-*.md   # rc=2 = 缺块/格式非法，禁派
-python3 scripts/conflict_check.py pair   <A> <B>            # rc=1 = 冲突，不可并行
-python3 scripts/conflict_check.py scan  虚拟团队/流转        # 批量：仅「无块 + git HEAD 已提交」的存量单豁免
+.venv/bin/python scripts/conflict_check.py check  派单-<单号>-*.md   # rc=2 = 缺块/格式非法，禁派
+.venv/bin/python scripts/conflict_check.py pair   <A> <B>            # rc=1 = 冲突，不可并行
+.venv/bin/python scripts/conflict_check.py scan  虚拟团队/流转        # 批量：仅「无块 + git HEAD 已提交」的存量单豁免
 ```
 
 > **存量单豁免（C5 收紧 · PM-1711）**：只有**可核实历史依据**的存量单才豁免——
