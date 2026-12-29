@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "SL",
   "title": "SL-DE-152 SL-DE-149 遗留：stock_st_history sz.000078 ST 段缺口修补 + stock_tradability 受影响行重算",
-  "state": "test",
+  "state": "dev",
   "created_at": "2026-12-28T23:09:09Z",
   "history": [
     {
@@ -45,20 +45,45 @@
       "who": "gk",
       "reason": null,
       "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-29T08:17:41Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-29T08:17:50Z",
+      "who": "gk",
+      "reason": "结案评审通过：R11 SL-QA-157（#5082）补正后 PASS_WITH_CAVEAT（8 项必核全 PASS，写前快照 9,372,573,696 B quick_check=ok，幂等 0 行待改，取证链 15 件 MD5 一致）；交付 17,032 B / caae8005… 与 patch 29,048 B / 5faf57db… 及复核报告均已 tracked 入主仓；CAVEAT-1（价格行为 vs baostock isST 权威源）与 R-2 留档，K3 WAL/immutable 转 PM 运维建议；close_release 硬闸通过",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-29T08:20:04Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T08:21:37Z",
+      "who": "gk",
+      "reason": "close 闸门证据矩阵校验不过：交付件矩阵节标题为『## §九 Evidence Matrix』，闸门要求字面『## Evidence Matrix』→ 形式补正（正文/数据/证据零改动，仅标题改字面并复算 MD5）；R11 QA-157 结论不变（SL-424 在案）",
+      "back_to": "dev"
     }
   ],
   "last_check": {
-    "at": "2026-12-29T07:55:04Z",
-    "ok": false,
-    "reasons": [
-      "三源不一致：索引级 待复核(3) ≠ 台账证据级 4（末判回合：回合 SL-421 · 2026-12-29 · SL-DE-152（#5079）受理 + 粗评 PASS_WITH_CAVEAT 放行 R）"
-    ],
+    "at": "2026-12-29T08:22:43Z",
+    "ok": true,
+    "reasons": [],
     "warnings": [],
-    "index_word": "待复核"
+    "index_word": "执行中"
   },
   "pending_at": {
     "check": 1798499364.152807,
-    "test": 1798518452.083622
+    "test": 1798518452.083622,
+    "dev": 1798532563.8564053
   },
   "pm_step": null
 }
