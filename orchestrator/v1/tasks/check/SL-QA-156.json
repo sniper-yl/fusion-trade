@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-QA-156",
+  "index_row": 5081,
+  "role": "QA",
+  "line": "SL",
+  "title": "SL-QA-156 独立复核 SL-DE-151 复权因子跳变与空值根因只读核查",
+  "state": "check",
+  "created_at": "2026-12-29T01:37:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T01:37:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T01:37:38Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T01:40:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798508258.3531816
+  }
+}

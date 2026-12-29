@@ -1,0 +1,10 @@
+/home/super/workbuddy/fusion-trade/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+== BEFORE (old logic no-filter fetchone / dup count) ==
+ OLD bj.920000: ind=('可选消费', '2026-11-11') concept_cnt=6
+ OLD sh.600000: ind=('金融', '2026-12-06') concept_cnt=28
+== AFTER (PIT selector endpoint) ==
+ NEW bj.920000 as_of=2026-12-01: status=200 ind_sd=2026-11-11 l1=可选消费 concept_sd=2026-11-11 cnt=2
+ NEW bj.920000 as_of=2026-12-28: status=200 ind_sd=2026-12-28 l1=可选消费 concept_sd=2026-12-28 cnt=2
+ NEW sh.600000 as_of=2026-12-01: status=200 ind_sd=None l1=None concept_sd=2026-11-11 cnt=24
+ NEW sh.600000 as_of=2026-12-28: status=200 ind_sd=2026-12-28 l1=金融 concept_sd=2026-12-28 cnt=2

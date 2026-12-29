@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-QA-155",
+  "index_row": 5080,
+  "role": "QA",
+  "line": "SL",
+  "title": "SL-QA-155 独立复核 SL-DE-150 读取侧 PIT 选择器与清单补全",
+  "state": "check",
+  "created_at": "2026-12-29T01:37:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T01:37:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T01:37:36Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T01:40:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798508257.1682909
+  }
+}

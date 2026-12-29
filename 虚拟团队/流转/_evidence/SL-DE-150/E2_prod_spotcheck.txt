@@ -1,0 +1,7 @@
+== selector vs manual SQL cross-check (read-only prod) ==
+2026-12-01 bj.920000: sel_ind_sd=2026-11-11 man_ind_sd=2026-11-11 sel_cnt=2 man_cnt=2 MATCH=True
+2026-12-01 sh.600000: sel_ind_sd=None man_ind_sd=None sel_cnt=24 man_cnt=24 MATCH=True
+2026-12-01 sz.000001: sel_ind_sd=None man_ind_sd=None sel_cnt=25 man_cnt=25 MATCH=True
+2026-12-28 bj.920000: sel_ind_sd=2026-12-28 man_ind_sd=2026-12-28 sel_cnt=2 man_cnt=2 MATCH=True
+2026-12-28 sh.600000: sel_ind_sd=2026-12-28 man_ind_sd=2026-12-28 sel_cnt=2 man_cnt=2 MATCH=True
+2026-12-28 sz.000001: sel_ind_sd=2026-12-28 man_ind_sd=2026-12-28 sel_cnt=2 man_cnt=2 MATCH=True

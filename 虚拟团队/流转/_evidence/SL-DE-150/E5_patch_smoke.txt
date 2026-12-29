@@ -1,0 +1,7 @@
+== E5 patch + smoke ==
+-- py_compile --
+COMPILE_OK
+-- patch reverse-apply check (current worktree is patched) --
+REVERSE_OK_rc=0
+-- patch file size --
+17485 虚拟团队/流转/_queue/outbox/SL-DE-150.1/patch-SL-DE-150-pit-selector.patch
