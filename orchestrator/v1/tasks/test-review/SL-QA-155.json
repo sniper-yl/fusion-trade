@@ -4,7 +4,7 @@
   "role": "QA",
   "line": "SL",
   "title": "SL-QA-155 独立复核 SL-DE-150 读取侧 PIT 选择器与清单补全",
-  "state": "check",
+  "state": "test-review",
   "created_at": "2026-12-29T01:37:02Z",
   "history": [
     {
@@ -16,14 +16,19 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-29T01:37:36Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-29T02:50:52Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-29T01:40:03Z",
+    "at": "2026-12-29T02:55:04Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "复核通过"
   },
   "pending_at": {
     "check": 1798508257.1682909

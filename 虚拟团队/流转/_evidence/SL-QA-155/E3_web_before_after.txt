@@ -1,0 +1,6 @@
+OLD(all-rows,no-PIT) bj.920000 concept_cnt= 6
+NEW status= 200
+  industry_snapshot_date= 2026-12-28
+  concept_cnt= 2  concepts_snapshot_date= 2026-12-28
+  concepts= [('880951', '新能源车', 'tdx_local_PIT1_c20261206'), ('880951', '新能源车', 'tdx_local_asof2026-10-08')]
+NOTE: concepts 两行 block_code 均为 880951(新能源车) -> 去重后 concept_cnt 应为 1, 实测 2

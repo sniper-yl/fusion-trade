@@ -1,0 +1,7 @@
+判据2: selector vs manual SQL (industry + concept)
+  bj.920000 asof=2026-12-01: ind MATCH=True (sel=2026-11-11 man=2026-11-11) | con MATCH=True (sel_sd=2026-11-11 sel_cnt=2 man_sd=2026-11-11 man_cnt=2) | future_rows=4
+  bj.920000 asof=2026-12-28: ind MATCH=True (sel=2026-12-28 man=2026-12-28) | con MATCH=True (sel_sd=2026-12-28 sel_cnt=2 man_sd=2026-12-28 man_cnt=2) | future_rows=1
+  sh.600000 asof=2026-12-01: ind MATCH=True (sel=None man=None) | con MATCH=True (sel_sd=2026-11-11 sel_cnt=24 man_sd=2026-11-11 man_cnt=24) | future_rows=4
+  sh.600000 asof=2026-12-28: ind MATCH=True (sel=2026-12-28 man=2026-12-28) | con MATCH=True (sel_sd=2026-12-28 sel_cnt=2 man_sd=2026-12-28 man_cnt=2) | future_rows=1
+  sz.000001 asof=2026-12-01: ind MATCH=True (sel=None man=None) | con MATCH=True (sel_sd=2026-11-11 sel_cnt=25 man_sd=2026-11-11 man_cnt=25) | future_rows=4
+  sz.000001 asof=2026-12-28: ind MATCH=True (sel=2026-12-28 man=2026-12-28) | con MATCH=True (sel_sd=2026-12-28 sel_cnt=2 man_sd=2026-12-28 man_cnt=2) | future_rows=1

@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/super/workbuddy/fusion-trade/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/super/workbuddy/fusion-trade
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+tests/test_slde150_pit_snapshot.py::test_reverse_1_no_future_rows PASSED [ 16%]
+tests/test_slde150_pit_snapshot.py::test_reverse_2_t_before_any_snapshot PASSED [ 33%]
+tests/test_slde150_pit_snapshot.py::test_reverse_3_same_day_multi_source_tag PASSED [ 50%]
+tests/test_slde150_pit_snapshot.py::test_normal_step_function_across_snapshots PASSED [ 66%]
+tests/test_slde150_pit_snapshot.py::test_stock_industry_pit_and_nodata PASSED [ 83%]
+tests/test_slde150_pit_snapshot.py::test_norm_date_formats PASSED        [100%]
+
+============================== 6 passed in 0.74s ===============================

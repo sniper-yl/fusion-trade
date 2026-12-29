@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-QA-158",
+  "index_row": 5084,
+  "role": "QA",
+  "line": "SL",
+  "title": "SL-QA-158 独立复核 G-7 路线B业界检索范围与【原创】声明补正",
+  "state": "check",
+  "created_at": "2026-12-29T02:48:10Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T02:48:10Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T02:50:49Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T02:55:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798512650.1283367
+  }
+}

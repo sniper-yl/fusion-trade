@@ -1,0 +1,16 @@
+=== patch forward apply (already-applied check) ===
+error: 打补丁失败：requirements.txt:8
+error: requirements.txt：补丁未应用
+error: 打补丁失败：web/server.py:35
+--- reverse apply --check (from repo root) ---
+reverse rc=0
+--- reconstructed MD5 (temp dir) ---
+5e66867f00dc1d92771ce5df9b23fc51  /tmp/slde150_patch_test2/requirements.txt
+e0dbb11fa3413c6d10ec68c68e1545c2  /tmp/slde150_patch_test2/web/server.py
+2f06aa566c6fe0a1f5988fe93aca2f9b  /tmp/slde150_patch_test2/src/data/pit_snapshot.py
+1a08ed0f6c6b97633837988d024addad  /tmp/slde150_patch_test2/tests/test_slde150_pit_snapshot.py
+--- worktree MD5 ---
+5e66867f00dc1d92771ce5df9b23fc51  requirements.txt
+e0dbb11fa3413c6d10ec68c68e1545c2  web/server.py
+2f06aa566c6fe0a1f5988fe93aca2f9b  src/data/pit_snapshot.py
+1a08ed0f6c6b97633837988d024addad  tests/test_slde150_pit_snapshot.py
