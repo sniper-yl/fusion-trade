@@ -1,0 +1,12 @@
+# SL-QA-160 064 参照核对（只读）
+生成时间：2026-12-29T21:00:01
+
+data/sldev064/is_matrix_20261225_165930.json size=227065 mtime=1798189170
+f893720dfac37396e6be722da5d7778a  data/sldev064/is_matrix_20261225_165930.json
+prereg.constructions = 7
+prereg.m_tests = 13
+results keys = ['A-1', 'A-2', 'A-3', 'A-4', 'B-1', 'B-2']
+b3_event present = True
+conclusion = P0 两轴无独立信号（7 个构造全部 G1 或 G2 不过）；建议 C/D 不跑，登记负面结论，不重试参数
+
+## 对照交付声明：预注册 7 构造（A-1..A-4、B-1..B-3），实际送验 7 格（6 截面 + B-3 event），m_tests=13 为预注册分母；28+7=35，112+7=119

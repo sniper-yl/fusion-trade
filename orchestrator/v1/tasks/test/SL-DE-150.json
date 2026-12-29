@@ -74,11 +74,11 @@
     }
   ],
   "last_check": {
-    "at": "2026-12-29T14:52:19Z",
+    "at": "2026-12-29T15:05:06Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "执行中"
+    "index_word": "待复核"
   },
   "pending_at": {
     "check": 1798499362.0505886,

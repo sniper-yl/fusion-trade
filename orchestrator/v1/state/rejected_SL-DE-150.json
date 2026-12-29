@@ -1,26 +1,29 @@
 {
-  "at": "2026-12-29T03:25:04Z",
+  "at": "2026-12-29T14:55:05Z",
   "task": "SL-DE-150",
-  "stage": "dev",
-  "verdict": "rejected_no_artifact",
+  "stage": "test",
+  "verdict": "receipt_rejected",
   "reasons": [
-    "交付件缺失或 ≤200B（落盘闸门 C-6）：DONE 不能证明交付"
+    "角色自证不符：投于 sessions/de/，本阶段期望 qa/",
+    "署名角色段不符：fm.role='de' ≠ 期望 'qa'",
+    "stage_mismatch: fm.stage='pm-review' ≠ 期望 'test'（DS-DEV-354 D-4）",
+    "mtime 早于 PENDING 投递时刻（时序倒挂）→ 拒收"
   ],
-  "archived": "tasks/rejected/DONE_SL-DE-150_20261229032504.md",
+  "archived": "tasks/rejected/DONE_SL-DE-150_20261229145505.md",
   "meta": {
     "task_id": "SL-DE-150",
-    "stage": "dev",
+    "stage": "test",
     "role_dir": "de",
     "fm_role": "de",
     "fm": {
       "task_id": "SL-DE-150",
       "role": "de",
-      "stage": "dev",
+      "stage": "pm-review",
       "status": "done",
-      "created_at": "2026-12-29T11:21:34+08:00",
-      "done_at": "2026-12-29T11:21:34+08:00"
+      "created_at": "2026-12-29T22:44:51+08:00",
+      "done_at": "2026-12-29T22:44:51+08:00"
     },
     "warnings": [],
-    "done_mtime": "2026-12-29T03:21:34Z"
+    "done_mtime": "2026-12-29T14:44:51Z"
   }
 }

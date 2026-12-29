@@ -1,0 +1,58 @@
+# SL-QA-160 账本 A/B 独立核对（只读）
+生成时间：2026-12-29T20:59:56
+
+## 账本 A：data/sl-dev025/trials_ledger.json
+data/sl-dev025/trials_ledger.json size=10225 mtime=1795862719
+a56d44c255d197698e5727426ee4cfd2  data/sl-dev025/trials_ledger.json
+r6_ledger.trial_cells_after = 135
+r6_ledger.experiments_after = 13
+r6_ledger.basis = 探索口径 +0/+0；末值维持 024 的 135 格 / 第 13 次；本单不消耗试验格
+
+## 账本 B：data/trials_ledger.json
+data/trials_ledger.json size=1836 mtime=1798534106
+d50a2b4f7584a39c0423cfbdc8dd45cc  data/trials_ledger.json
+{
+  "generated_at": "2026-12-29 16:48:26",
+  "task_id": "SL-DE-153",
+  "nature": "R6 试验次数台账（累计检验格数 canonical 登记，供 src/factors/deflated_sharpe.py::resolve_n_trials 读取）",
+  "note": "用户 2026-12-29 裁定 SL-DE-153 C3 选项 A：m_cum = 账本 A 135 格（data/sl-dev025/trials_ledger.json，2026-11-28 末值）+ 账本 B 35 次构造级 IS 检验（SL-DEV-057..064，2026-12-09~12-27，已补登）= 170。附带条件：并行只读 DE 单 SL-DE-154 核 DEV-057..062 实际送验格数 N_cells；若 N_cells > 170，本批过线因子按新 α 复核降级（m 改取 N_cells + m_batch，α' = 0.05/(N_cells+m_batch)）。",
+  "r6_ledger": {
+    "trial_cells": 170,
+    "trial_cells_after": 170,
+    "trial_cells_before": 135,
+    "trial_cells_delta": 35,
+    "counted": true,
+    "basis": "用户 2026-12-29 裁定 SL-DE-153 C3 选项 A（写死 m_cum=170）；135=账本 A（sl-dev025）末值，35=账本 B（DEV-057..064，9+1+6+6+6+0+0+7）补登；135 不含 35（时间互斥）",
+    "ledger_a": {
+      "path": "data/sl-dev025/trials_ledger.json",
+      "trial_cells": 135,
+      "experiments": 13,
+      "as_of": "2026-11-28"
+    },
+    "ledger_b": {
+      "task_ids": [
+        "SL-DEV-057",
+        "SL-DEV-058",
+        "SL-DEV-059",
+        "SL-DEV-060",
+        "SL-DEV-061",
+        "SL-DEV-062",
+        "SL-DEV-063",
+        "SL-DEV-064"
+      ],
+      "trial_cells_delta": 35,
+      "breakdown": "9+1+6+6+6+0+0+7",
+      "period": "2026-12-09~2026-12-27"
+    },
+    "pending_strict_cells_check": {
+      "ticket": "SL-DE-154",
+      "scope": "SL-DEV-057..062",
+      "condition": "若 N_cells > 170 则本批过线因子按新 α 复核降级"
+    },
+    "updated_at": "2026-12-29 16:48:26",
+    "updated_by": "策略线守门人（SL-DE-153 C3 用户裁定落地）"
+  }
+}
+
+## 对照交付声明
+A=135 / B=35 / m_cum=170；E2 基线 MD5：A=a56d44c255d197698e5727426ee4cfd2 B=d50a2b4f7584a39c0423cfbdc8dd45cc

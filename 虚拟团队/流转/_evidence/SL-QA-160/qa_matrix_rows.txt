@@ -1,0 +1,12 @@
+# SL-QA-160 独立复算：057..062 矩阵产物行数（只读）
+生成时间：2026-12-29T20:59:47
+SL-DEV-057: data_rows=9 new_constructions=9 names=['P-1_pead_sue', 'P-2_pead_yoy', 'P-3_pead_stage', 'P-4_pead_chain', 'M-1_rzr_bal_chg', 'M-2_rzr_buy', 'M-3_rq_short', 'M-4_rzr_accel', 'M-5_rzrq_ratio']
+SL-DEV-058: data_rows=2 new_constructions=1 names=['m5b_rzrq_ratio_ma20', 'M-5_rzrq_ratio(原)']
+SL-DEV-059: data_rows=6 new_constructions=6 names=['dzjy_disc_30d', 'dzjy_amt_mv_30d', 'lhb_net_mv_30d', 'lhb_freq_30d', 'zt_first_30d', 'zt_height_30d']
+SL-DEV-060: data_rows=6 new_constructions=6 names=['pead_s1_yoy_neu', 'pead_s1_type_neu', 'pead_s1_recency_neu', 'mg_buy_int_neu', 'mg_short_press_neu', 'mg_bal_mom_neu']
+SL-DEV-061: data_rows=6 new_constructions=6 names=['m_intraday_rev_20d', 'm_overnight_mom_20d', 'm_downvol_share_20d', 'm_low_rv_20d', 'm_tail_rev_20d', 'm_amihud_20d']
+factor_level_total(新构造, 与账本B同口径)=28
+058 说明：2 数据行 = 1 新构造 m5b_rzrq_ratio_ma20 + 1 旧承载基线 M-5_rzrq_ratio(原)，新构造计 1
+062: data_rows=84 rules=['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7'] exposures=['0.8', '1.0'] segments=['D', 'E', 'FULL'] small_caps=['False', 'True']
+062 constructions=7x2=14; cells=7x2x3x2=84
+grand_total_with_combo=112
