@@ -1,0 +1,32 @@
+=== requirements.txt 新增行（对 HEAD 差异）
+diff --git a/requirements.txt b/requirements.txt
+index bc4d333d..92b3b85b 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -8,6 +8,8 @@ akshare==1.20.45
+ fastapi>=0.110
+ uvicorn[standard]>=0.29
+ pydantic>=2.7
++PyYAML>=6.0
++croniter>=1.3
+ # 运行环境（2026-11-25 迁至 Ubuntu）：Python 3.14.4 / venv 位于仓库根 .venv
+ # 勿在本文件写死解释器绝对路径（历史 Windows 路径已移除）
+ # web 层依赖（fastapi/uvicorn/pydantic）2026-11-28 DS-DEV-026 补登（此前漏登致环境重建缺 web 层）
+=== 清单附件三要素关键词命中
+1:# 交付附件（终稿）：存量前视落点清单（G4·DATA-4）三要素补全
+3:> **生成**：2026-12-29 · 数据工程 · 单号 **SL-DE-150**（#5077）· 前一版 `outbox/SL-DE-147.1/attach-前视落点清单.md`（SL-DE-147）
+4:> **三要素**：每行补齐【文件路径（可回查）+ 行号或精确符号 + 单号列】。单号列有实单号填单号，无则填 `无（首次登记：SL-DE-147）`。
+7:> - **已用快照日后样本**：结论样本只取某快照日之后，或已按 as-of PIT 取当时版本。
+9:> **判定口径**（写死供全项目引用）：**信号日 t 只准用 `snapshot_date <= t` 的最近一个快照行**（step-function PIT）；任何「MAX(snapshot_date)」无 as-of 约束的当前快照取值即含前视。
+15:> - **归类结论与 SL-DE-147 版一致，无条目 migrate/改分类**；本单只补「文件路径/行号/单号」三要素，未改结论。
+23:| A1 | `src/factors/preprocess.py` | L207-231 `step_industry_neutralize` + L138-156 `_ols_residual` | 含前视（条件性） | 行业中性化用 `ctx["industry"]` 截面映射，不绑定信号日 as-of；注入方若给「当前映射」回看历史即前视 | 后续单：`industry_neutralize` params 增 `as_of`，按 ≤t 快照取映射（本单不改 src，只登记） | 无（首次登记：SL-DE-147）；读取侧 PIT 选择器见 SL-DE-150 `src/data/pit_snapshot.py` |
+32:| B1 | `scripts/sldev060_pead_margin_neutral_is.py` | L184-191 `load_industry`（`MAX(snapshot_date) FROM stock_industry`）; L22 docstring 自登「非 PIT、分类前视」 | **含前视** | `MAX(snapshot_date) FROM stock_industry` 当前快照作行业组剔除 + 中性化协变；docstring L22 已如实自登 | 交付件保留标注；历史结论（IS）保留 + 标注；新检验改 §口径 | 无（首次登记：SL-DE-147） |
+34:| B3 | `scripts/sldev061_minute_intraday_is.py`; `scripts/sldev060_pead_margin_neutral_is.py` | L17 `sldev061`（不做行业/市值中性化）; L22 `sldev060` | **含前视**（行业/概念维度） | 名册 PIT 但行业哑变量/分组用当前快照（`tdxhy.cfg`/stock_industry MAX） | 历史结论保留 + 标注 | 无（首次登记：SL-DE-147） |
+36:| B5 | `scripts/de070_industry_strength.py` | L16-17 / L60-68（`sw_industry_hist`，`max(entry_date) <= T`） | **已用快照日后样本** | 已改用 `sw_industry_hist`（官方 XLS 历史分类，as-of `max(entry_date) ≤ T`），替代 stock_industry 当前快照 | 保留，作 PIT 正确实现参照 | 无（首次登记：SL-DE-147） |
+37:| B6 | `scripts/sldev060_pead_margin_neutral_is.py` | L22 docstring「行业/市值用当前快照（非 PIT，属分类前视，已登记为口径局限）」 | 含前视（行业维度） | 060 交付件行业/市值用当前快照 | 保留标注 | 无（首次登记：SL-DE-147） |
+43:| C1 | `scripts/de024_family_c.py` / `scripts/de024_family_d.py` | `de024_family_c.py` L6 / L25 `TDXHY = Path(... tdxhy.cfg ...)`; `de024_family_d.py` L51 `parse_local()` | 含前视（供给端） | tdx 本地当前快照，无历史成分，不得用于历史回测当时判定——docstring 已写明 | SL-DE-147 §任务2 起每周追加 `snapshot_date` 行止血 | SL-DE-147 |
+45:| C3 | `scripts/dsde280_backfill_industry.py` | L241-242（`MAX(snapshot_date)`） | 不受影响 | `MAX(snapshot_date)` 仅作数据新鲜度水位检测（R-4 滞后判定），不用于回测成分判定 | 保留 | 无（首次登记：SL-DE-147） |
+46:| C4 | `scripts/freshness_update.py` | L318（`WHERE snapshot_date <= ?`） | 不受影响 | position_snapshot 已是 as-of 正确写法（参照实现） | 保留 | 无（首次登记：SL-DE-147） |
+52:- **读取侧 PIT 选择器（本单 SL-DE-150 落地）**：`src/data/pit_snapshot.py`（`select_concept_membership` / `select_stock_industry`），已接 `web/server.py` `/api/sector?mode=stock`（两处查询，修复 `fetchone()` 旧快照行 + 跨快照重复计数）。
+53:- 历史成分无 PIT 快照前的回看，一律按 §口径（`snapshot_date <= t` 最近快照）取值；更早（快照日前）无可用快照 → `available=false` 如实空，不取最早行充数。
+55:## E. 三要素比差（SL-DE-147 旧版 → 本终稿）

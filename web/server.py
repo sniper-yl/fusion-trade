@@ -35,6 +35,7 @@ from src.factors.pipeline import load_hfq
 from src.trades import logger as trade_logger
 from src.trades import is_analysis
 from src.data import storage
+from src.data import pit_snapshot as pit_selector
 
 import shutil
 import hashlib
@@ -2665,11 +2666,13 @@ def backtest_parameter_grid():
 
 
 @app.get("/api/sector")
-def sector(code: str = "", mode: str = "stock", offset: int = 0, limit: int = 100):
+def sector(code: str = "", mode: str = "stock", offset: int = 0, limit: int = 100, as_of: str = ""):
     """DS-DEV-070 板块族（只读）：事实归属与快照数值，禁板块轮动/资金流向类推断文案。
 
     mode=stock：个股所属板块——stock_industry（tdx/sw 三级行业路径，source_tag 如实）+
                 concept_membership⋈concept_block（概念标签全列不禁截断，vendor/source_tag 如实标注）。
+                **读取侧 step-function PIT（SL-DE-150）**：只取 `snapshot_date <= as_of` 最近快照，
+                未来快照行零命中、跨快照日不重复计数；as_of 空 → 取今天（UTC+8）。无快照 → 如实 null/空。
     mode=index：板块指数速览——zs_index 880xxx 系列（块名/快照日/source_tag），分页 offset/limit。
                 as_of=snapshot_date 如实标注（快照至 12-02，禁冒充最新）。
     无数据空数组（200 空态不 500）。
@@ -2700,26 +2703,28 @@ def sector(code: str = "", mode: str = "stock", offset: int = 0, limit: int = 10
 
     # mode=stock
     out["code"] = code
+    # 读取侧 step-function PIT：as_of 空 → 今天（UTC+8 交易日口径）；只取 snapshot_date<=as_of 最近快照
+    eff_as_of = (as_of or "").strip() or datetime.datetime.now().strftime("%Y-%m-%d")
     try:
-        # 个股行业（tdx/sw 三级路径）
-        ind = conn.execute(
-            "SELECT tdx_l1, tdx_l2, tdx_l3, sw_l1, sw_l2, sw_l3, source_tag, snapshot_date "
-            "FROM stock_industry WHERE code=?", (code,),
-        ).fetchone()
-        # 概念标签（membership ⋈ concept_block，全列）
-        concepts = conn.execute(
-            """SELECT b.block_code, b.block_name, m.vendor, m.source_tag, m.snapshot_date
-               FROM concept_membership m JOIN concept_block b ON m.block_code=b.block_code
-               WHERE m.code=? ORDER BY b.block_code""",
-            (code,),
-        ).fetchall()
+        pit_ind = pit_selector.select_stock_industry(conn, code, eff_as_of)
+        pit_con = pit_selector.select_concept_membership(conn, code, eff_as_of)
         out.update({
-            "industry": dict(ind) if ind else None,  # 无行业如实 null
-            "concepts": [dict(c) for c in concepts],  # 全列不禁截断
-            "concept_cnt": len(concepts),
+            "as_of": pit_ind["as_of"],
+            # 个股行业 PIT：无快照<=t 时如实 null（禁取未来行/最旧行充数）
+            "industry": pit_ind["industry"],
+            "industry_snapshot_date": pit_ind["snapshot_date"],
+            # 概念标签 PIT：仅含 snapshot_date==eff 的行，跨快照日不重复计数、未来行零命中；
+            # 同日同 (code, block_code) 去重后 1 行，vendor 冲突计数留档（SL-DE-150）
+            "concepts": pit_con["concepts"],
+            "concepts_snapshot_date": pit_con["snapshot_date"],
+            "concept_cnt": pit_con["concept_cnt"],
+            "vendor_conflict_cnt": pit_con["vendor_conflict_cnt"],
+            "source_row_cnt": pit_con["source_row_cnt"],
         })
     except Exception:
-        out.update({"industry": None, "concepts": [], "concept_cnt": 0})
+        out.update({"as_of": eff_as_of, "industry": None, "industry_snapshot_date": None,
+                    "concepts": [], "concepts_snapshot_date": None, "concept_cnt": 0,
+                    "vendor_conflict_cnt": 0, "source_row_cnt": 0})
     conn.close()
     return out
 

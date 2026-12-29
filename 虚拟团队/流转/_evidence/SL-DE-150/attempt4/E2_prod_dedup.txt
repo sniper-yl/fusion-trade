@@ -1,0 +1,95 @@
+{
+  "conflict_groups": {
+    "distinct_codes": 5445,
+    "groups": 46631,
+    "rows_involved": 93262
+  },
+  "crosscheck": [
+    {
+      "as_of": "2026-12-28",
+      "code": "bj.920000",
+      "concept_cnt": 1,
+      "eff": "2026-12-28",
+      "manual_codes": [
+        "880951"
+      ],
+      "match": true,
+      "selector_codes": [
+        "880951"
+      ]
+    },
+    {
+      "as_of": "2026-12-28",
+      "code": "sh.600000",
+      "concept_cnt": 1,
+      "eff": "2026-12-28",
+      "manual_codes": [
+        "880609"
+      ],
+      "match": true,
+      "selector_codes": [
+        "880609"
+      ]
+    },
+    {
+      "as_of": "2026-12-28",
+      "code": "sz.000001",
+      "concept_cnt": 1,
+      "eff": "2026-12-28",
+      "manual_codes": [
+        "880609"
+      ],
+      "match": true,
+      "selector_codes": [
+        "880609"
+      ]
+    }
+  ],
+  "db": {
+    "mtime": 1798552952,
+    "path": "data/fusiontrader.db",
+    "size": 9374629888
+  },
+  "dup_snap_code": {
+    "distinct_codes": 5596,
+    "groups": 21315
+  },
+  "snapshot_days": [
+    "2026-11-11",
+    "2026-12-02",
+    "2026-12-28",
+    "2026-12-29"
+  ],
+  "spotcheck": {
+    "after_cnt": 1,
+    "after_concepts": [
+      {
+        "block_code": "880951",
+        "source_tag": "tdx_local_PIT1_c20261206",
+        "vendor": null,
+        "vendor_conflicts": 2
+      }
+    ],
+    "as_of": "2026-12-28",
+    "before_cnt": 2,
+    "before_rows": [
+      {
+        "block_code": "880951",
+        "snapshot_date": "2026-12-28",
+        "source_tag": "tdx_local_PIT1_c20261206",
+        "vendor": null
+      },
+      {
+        "block_code": "880951",
+        "snapshot_date": "2026-12-28",
+        "source_tag": "tdx_local_asof2026-10-08",
+        "vendor": null
+      }
+    ],
+    "code": "bj.920000",
+    "eff": "2026-12-28",
+    "source_row_cnt": 2,
+    "vendor_conflict_cnt": 1
+  },
+  "total_rows": 265337
+}

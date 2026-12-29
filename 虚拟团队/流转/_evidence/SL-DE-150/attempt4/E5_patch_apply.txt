@@ -1,0 +1,14 @@
+=== py_compile 三文件
+PY_COMPILE_OK
+=== git apply --check on clean HEAD archive (copy)
+APPLY_CHECK_OK
+APPLY_OK
+=== 应用后 MD5 与工作区一致
+ef181a61bc33a2bb36b2aa217114d72d  src/data/pit_snapshot.py
+ef181a61bc33a2bb36b2aa217114d72d  /home/super/workbuddy/fusion-trade/src/data/pit_snapshot.py
+7aaa4fc7386b7fb6c77a4b344f77e25a  tests/test_slde150_pit_snapshot.py
+7aaa4fc7386b7fb6c77a4b344f77e25a  /home/super/workbuddy/fusion-trade/tests/test_slde150_pit_snapshot.py
+7b0def91078df6ee81ef39875b8e2350  web/server.py
+7b0def91078df6ee81ef39875b8e2350  /home/super/workbuddy/fusion-trade/web/server.py
+5e66867f00dc1d92771ce5df9b23fc51  requirements.txt
+5e66867f00dc1d92771ce5df9b23fc51  /home/super/workbuddy/fusion-trade/requirements.txt
