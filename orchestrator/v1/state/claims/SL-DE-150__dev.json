@@ -1,0 +1,1 @@
+{"claimant": {"host": "super-VM", "pid": 92798, "session_id": "hand@user"}, "claimed_at": "2026-12-29T13:00:04Z", "heartbeat_at": "2026-12-29T13:00:04Z", "nonce": "c03328e3b2de48cead9dd32aa44a76e3", "pointer_path": "虚拟团队/流转/派单-SL-DE-150-读取侧PIT选择器与清单补全-数据工程.md", "role": "dev", "stage": "dev", "task_id": "SL-DE-150", "ttl_s": 86400}
