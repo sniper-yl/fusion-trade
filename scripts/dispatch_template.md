@@ -254,10 +254,16 @@ conflict:
 ```bash
 python3 scripts/conflict_check.py check  派单-<单号>-*.md   # rc=2 = 缺块/格式非法，禁派
 python3 scripts/conflict_check.py pair   <A> <B>            # rc=1 = 冲突，不可并行
-python3 scripts/conflict_check.py scan  虚拟团队/流转        # 批量：无块存量单自动豁免
+python3 scripts/conflict_check.py scan  虚拟团队/流转        # 批量：仅「无块 + git HEAD 已提交」的存量单豁免
 ```
 
-> **存量单豁免**：无 `conflict:` 块的历史派单一律豁免（`exempt` 子命令），不回填、不追溯；
-> 新单（2026-12-29 起）缺失该块，`pre_dispatch_check.sh` 直接 rc=1 退回派单人。
+> **存量单豁免（C5 收紧 · PM-1711）**：只有**可核实历史依据**的存量单才豁免——
+> 派单文件位于 git 仓库内 且 其仓库相对路径已在 **HEAD 提交**（历史派单），`exempt` 返回
+> `EXEMPT`(rc=0)。**身份不明（未提交 / 非 git 仓库）不得当作存量放过**：`exempt` 返回
+> FAIL(rc=2)，`pre_dispatch_check.sh` 走 `check` 后 rc=2 → 整脚本 rc=1 拒派。
+> 因此**新单（2026-12-29 起）缺块**必被 `pre_dispatch_check.sh` 以 rc=1 退回派单人；
+> `scan` 也只豁免有历史依据的无块件，其余无块件计入非法。
+> 派单文件选择（PM-1712）：`pre_dispatch_check.sh` 以 `派单-<单号>-*.md` 精确锁定本单派单，
+> 不再 `head -1` 误取文件名仅「引用」本单号的其它角色派单（如 QA 复核单）。
 > **职责**：冲突标注是派单人职责；标注错误导致撞库按流程事故记。执行中发现实际写表超出标注，
 > 必须停报派单人（沿用越界停报纪律）。

@@ -6,7 +6,7 @@
   （写库串行、外部源限速、工作区不重叠）全靠人记。本脚本把「冲突」变成机读事实：
   派单件带 `conflict:` 机读块 → `check` 校验格式 → `pair` 判定两单是否可并行。
 
-机读块格式（新单必填，存量单豁免；见 scripts/dispatch_template.md §十一）：
+机读块格式（新单必填，存量单豁免；见 scripts/dispatch_template.md §十三）：
 
     ```yaml
     conflict:
@@ -25,7 +25,7 @@
   conflict_check.py check  <派单文件>          # 存在性+格式校验；缺失/非法 → rc=2
   conflict_check.py pair   <派单A> <派单B>     # 可并行 rc=0 / 冲突 rc=1 / 非法 rc=2
   conflict_check.py scan   <目录>              # 批量校验该目录下 派单-*.md（默认全目录）
-  conflict_check.py exempt <派单文件>          # 存量单豁免判据：无块即豁免（rc=0）
+  conflict_check.py exempt <派单文件>          # 存量单豁免判据：无块且 git HEAD 已提交 → EXEMPT(rc=0)
 
 本脚本只读，不写任何文件、不写库。
 """
@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -200,9 +201,83 @@ def pair_conflict(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
     return reasons
 
 
-def is_exempt(text: str) -> bool:
-    """存量单豁免判据：正文没有 conflict 块即豁免（SYS-10 只对新单 fail-closed）。"""
-    return extract_block(text) is None
+def _git_toplevel(start: Path) -> Path | None:
+    """返回 start 所在 git 仓库根；非 git 仓库 / git 不可用 → None。"""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True, timeout=15,
+        )
+        if r.returncode == 0 and r.stdout.strip():
+            return Path(r.stdout.strip()).resolve()
+    except Exception:
+        pass
+    return None
+
+
+def _git_committed_set(repo: Path) -> set[str] | None:
+    """返回 repo 的 HEAD 已提交文件集合（仓库相对路径）；失败 → None。"""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(repo), "ls-tree", "-r", "--name-only", "-z", "HEAD"],
+            capture_output=True, text=True, timeout=120,
+        )
+        if r.returncode != 0:
+            return None
+        return {x for x in r.stdout.split("\0") if x}
+    except Exception:
+        return None
+
+
+def legacy_basis(path: str | Path, *, repo: Path | None = None,
+                 committed: set[str] | None = None) -> str | None:
+    """存量单豁免的「可核实历史依据」：派单文件已提交在 git HEAD（历史派单）。
+
+    判定：文件位于 git 仓库内 且 其仓库相对路径出现在 HEAD 的已提交文件树中。
+    非 git 仓库 / 未提交（身份不明）→ 返回 None（fail-closed，不放行）。
+    """
+    p = Path(path)
+    if not p.is_file():
+        return None
+    if repo is None:
+        repo = _git_toplevel(p.parent)
+    if repo is None:
+        return None
+    try:
+        rel = p.resolve().relative_to(repo).as_posix()
+    except ValueError:
+        return None
+    if committed is None:
+        try:
+            r = subprocess.run(
+                ["git", "-C", str(repo), "cat-file", "-e", f"HEAD:{rel}"],
+                capture_output=True, text=True, timeout=15,
+            )
+            if r.returncode == 0:
+                return f"git HEAD 已提交（{rel}）"
+        except Exception:
+            pass
+        return None
+    if rel in committed:
+        return f"git HEAD 已提交（{rel}）"
+    return None
+
+
+def is_exempt(path: str | Path, *, repo: Path | None = None,
+              committed: set[str] | None = None) -> bool:
+    """存量单豁免判据（C5 收紧）：正文无 conflict 块 且 有可核实历史依据。
+
+    - 无块 + git HEAD 已提交历史派单 → 豁免
+    - 无块 + 未提交/非 git（身份不明）→ 不豁免（fail-closed，新单缺块被拒）
+    - 有块 → 不豁免（走 load_dispatch 校验）
+    """
+    p = Path(path)
+    if not p.is_file():
+        return False
+    text = p.read_text(encoding="utf-8", errors="replace")
+    if extract_block(text) is not None:
+        return False
+    return legacy_basis(p, repo=repo, committed=committed) is not None
 
 
 # ---------------------------------------------------------------- CLI
@@ -245,19 +320,22 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         print(f"[conflict-check] FAIL：目录不存在 {root}")
         return 2
     files = sorted(root.glob(args.glob))
-    missing, invalid, ok = [], [], 0
+    repo = _git_toplevel(root) if files else None
+    committed = _git_committed_set(repo) if repo is not None else None
+    invalid, ok, exempt = [], 0, 0
     for f in files:
         try:
             load_dispatch(f)
             ok += 1
         except ConflictError as exc:
-            if is_exempt(f.read_text(encoding="utf-8", errors="replace")):
-                continue  # 存量单豁免
+            if is_exempt(f, repo=repo, committed=committed):
+                exempt += 1
+                continue  # 存量单豁免（无块 + git HEAD 已提交历史依据）
             invalid.append((f.name, str(exc)))
     for name, err in invalid:
         print(f"[conflict-check] FAIL {name}：{err}")
-    print(f"[conflict-check] 统计：合法 {ok} / 非法 {len(invalid)} / 扫描 {len(files)} 件"
-          f"（无块存量单已豁免）")
+    print(f"[conflict-check] 统计：合法 {ok} / 非法 {len(invalid)} / 存量豁免 {exempt}"
+          f" / 扫描 {len(files)} 件")
     return 2 if invalid else 0
 
 
@@ -267,9 +345,13 @@ def _cmd_exempt(args: argparse.Namespace) -> int:
         print(f"[conflict-check] FAIL：文件不存在 {p}")
         return 2
     text = p.read_text(encoding="utf-8", errors="replace")
-    if is_exempt(text):
-        print("[conflict-check] EXEMPT：无 conflict 块（存量单豁免）")
-        return 0
+    if extract_block(text) is None:
+        basis = legacy_basis(p)
+        if basis:
+            print(f"[conflict-check] EXEMPT：无 conflict 块，存量依据={basis}")
+            return 0
+        print("[conflict-check] FAIL：无 conflict 块且无存量依据（身份不明，新单缺块 fail-closed）")
+        return 2
     try:
         load_dispatch(p)
     except ConflictError as exc:
@@ -297,7 +379,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--glob", default="派单-*.md")
     p.set_defaults(func=_cmd_scan)
 
-    p = sub.add_parser("exempt", help="存量单豁免判据（无块即豁免）")
+    p = sub.add_parser("exempt", help="存量单豁免判据（无块且 git HEAD 已提交历史依据）")
     p.add_argument("path")
     p.set_defaults(func=_cmd_exempt)
     return ap

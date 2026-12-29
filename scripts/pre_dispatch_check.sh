@@ -114,12 +114,27 @@ if [ "$FP_RC" -ne 0 ]; then
     exit 1
 fi
 
-# SYS-10：派单机读 conflict 块校验（派单文件已存在时 fail-closed；存量单无块豁免）
+# SYS-10：派单机读 conflict 块校验（派单文件已存在时 fail-closed；仅 git 已提交历史派单可豁免）
 echo ""
 echo "【SYS-10】派单冲突标注校验（派单文件已存在时）..."
 set +e
 CONFLICT_RC=0
-DISPATCH_FILE=$(find "$PROJECT_ROOT/虚拟团队/流转" -maxdepth 1 -name "派单-*${TASK_ID}*" -type f 2>/dev/null | head -1)
+	# R7 §二·2 / PM-1712：精确锁定本单派单（派单-<单号>-*.md），禁止 head -1 误取
+	# 文件名仅「引用」本单号的其它角色派单（如 QA-364 引用 DS-DEV-726）
+	DISPATCH_FILE=$(find "$PROJECT_ROOT/虚拟团队/流转" -maxdepth 1 -name "派单-${TASK_ID}-*.md" -type f 2>/dev/null | sort | head -1)
+	if [ -z "$DISPATCH_FILE" ]; then
+	    # 兜底：兼容历史命名（单号非第二字段，如 派单-数据工程-DS-DE-044-…）；
+	    # 排除「文件名首段单号≠本单号」的引用型派单，避免被同目录他角色派单遮蔽
+	    while IFS= read -r _f; do
+	        [ -n "$_f" ] || continue
+	        _base=$(basename "$_f")
+	        _first_tid=$(printf '%s\n' "$_base" | grep -oE '(DS|SL)-[A-Z]+-[0-9]+' | head -1 || true)
+	        if [ -z "$_first_tid" ] || [ "$_first_tid" = "$TASK_ID" ]; then
+	            DISPATCH_FILE="$_f"
+	            break
+	        fi
+	    done < <(find "$PROJECT_ROOT/虚拟团队/流转" -maxdepth 1 -name "派单-*${TASK_ID}*.md" -type f 2>/dev/null | sort)
+	fi
 if [ -z "$DISPATCH_FILE" ]; then
     echo "  SKIP：派单文件尚未生成（生成后须复跑本段）"
 elif python3 "$PROJECT_ROOT/scripts/conflict_check.py" exempt "$DISPATCH_FILE" 2>&1 | grep -q "EXEMPT"; then
@@ -130,7 +145,7 @@ else
 fi
 set -e
 if [ "$CONFLICT_RC" -ne 0 ]; then
-    echo "❌ SYS-10 派单缺 conflict 块或格式非法，禁止派单（按 dispatch_template §十一 补写后重试）" >&2
+    echo "❌ SYS-10 派单缺 conflict 块或格式非法，禁止派单（按 dispatch_template §十三 补写后重试）" >&2
     exit 1
 fi
 

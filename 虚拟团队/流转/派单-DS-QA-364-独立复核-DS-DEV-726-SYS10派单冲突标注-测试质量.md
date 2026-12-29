@@ -29,7 +29,7 @@ conflict:
 |---|---|---|---|
 | `scripts/conflict_check.py` | 11568 | 2026-12-29 10:09:30 | `22527ec8878ecb543a0c17f35d8ef419` |
 | `scripts/pre_dispatch_check.sh` | 6083 | 2026-12-29 10:09:59 | `a93042bd6ebca497bfe57cbce32c2af3` |
-| `scripts/dispatch_template.md` | 14651 | 2026-12-29 10:10:23 | `afe3cb4c6b55e1f7bf709a95915348e9` |
+| `scripts/dispatch_template.md` | 16059 | 2026-12-29 16:56:05 | `477907fa754ca3a9e7e6d3f07ae0abe1` |
 | `orchestrator/v1/tests/test_sys10_conflict.py` | 9194 | 2026-12-29 10:09:45 | `b8e018935eba0a30837b6c2a7c7618e6` |
 
 ## §二 复核判据（C1–C9，逐条实跑，禁采信自述）
@@ -62,3 +62,21 @@ PASS / PASS_WITH_CAVEAT / FAIL（FAIL 须给出可复现反例与最小修复建
 ## §六 依据
 
 顾问规格 §四；`scripts/dispatch_template.md` §十三；`scripts/conflict_check.py` 文档串；本派单 §一/§二。
+
+## R7 更正注记 · PM-1710（2026-12-29，优先于前文）
+
+本单暂缓，不认领、不重跑。首轮 `.1` 早于开发正式重交和粗评，仅保留历史反例，不作本轮 R11。待 DS-DEV-726 由开发重交、受理检查及未参与实施的 PM 粗评通过，PM 刷新取件指纹并另发新票后，才由独立测试/质量在仓内隔离环境重跑原开发单 C1–C9，必须实跑新单缺块拒派与存量豁免对照；不得沿用旧报告或回执。
+
+## §十三 PM-1716 复核基线更新（attempt-2 必读，覆盖前文旧基线）
+
+- **施工基线更正**：前文 `施工 commit e0e3594 / 基线 62afb4e` 已作废。本轮交付基线 = 主仓 `master@971ce98e`，正向补丁 `虚拟团队/流转/patch-DS-DEV-726-sys10.patch`（20,026 B / `c82c43a1633c6288cc08c8feaf3c4f41`，`git apply --check` 对 HEAD rc=0）。
+- **主仓未落 patch**：主仓 `scripts/conflict_check.py` 等仍是基线版。复核须在临时 worktree 打 patch 后读改后文件，或读 outbox `DS-DEV-726.3/sources/` 下的四件原件；**不得把基线版当交付版判**。
+- **打 patch 后四件指纹（PM 实算，与交付件 E5 逐行一致）**：
+  - `scripts/conflict_check.py` 14,680 B / `ff9e986d9ba8b7de41db805b70ddd145`
+  - `scripts/pre_dispatch_check.sh` 7,021 B / `68404b0d4f6e4ac9c5b4445c3673fb18`
+  - `scripts/dispatch_template.md` 15,290 B / `a19b7aca3224645a85b6359a891df64c`
+  - `orchestrator/v1/tests/test_sys10_conflict.py` 16,114 B / `163e20a18c1d5c2523be5595d544f180`
+- **PM 粗评**：`虚拟团队/流转/粗评-DS-DEV-726-SYS10派单冲突标注-PM自查.md`，结论 **PASS_WITH_CAVEAT**。CAVEAT 两条须独立核：
+  1. 交付件 E4 自称「8 failed, 704 passed，与基线逐条相同」**不实**：PM 同环境实测基线 `3 failed, 700 passed`、打 patch 后 `3 failed, 709 passed`，失败集逐条相同（仅 `test_g4_fingerprint_check` 3 项环境性）。请独立复算并给结论。
+  2. 本单改 `scripts/dispatch_template.md`，与在办 DS-DEV-728 同件；请核 728 是否已误改（截至 PM-1716 未改，基线 `afe3cb4c…`）。
+- **R11 只读**：不写库、不改代码、不改交付件；报告落 `虚拟团队/流转/复核报告-DS-QA-364-DS-DEV-726-*.md`，标题用精确 `## Evidence Matrix`（同型两例驳回教训）。
