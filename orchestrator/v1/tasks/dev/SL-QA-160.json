@@ -45,17 +45,39 @@
       "who": "gk",
       "reason": "close 预检（validate_evidence_matrix，marker 精确字面 ## Evidence Matrix）判「交付件缺 ## Evidence Matrix 表」——复核报告第 44 行标题 ## 四、Evidence Matrix 含章节序号不含精确字面；表本体 E1–E5 七列齐全（仅改标题即 True/[]）。形式补正：仅改标题行 1 行，结论 PASS/证据链/数字不动；出票 SL-QA-160.2",
       "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T15:15:05Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T16:11:30Z",
+      "who": "gk",
+      "reason": "SL-434：复验 attempt2 补正稿 7814 B/c87eac66，已盖章且主仓同稿；仅矩阵标题一行变化。首行、七列矩阵、三声明、原证据五件实核通过。",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T16:12:25Z",
+      "who": "gk",
+      "reason": "标题补正合格，原单 SL-DE-154 §三及§十要求 R11 实跑四条反例。现有报告和十件证据未展示无登记且不可复算的负对照与 170/171 临界实跑。仅补反例 2、4 并映射 1、3，禁止杜撰缺失或改实测数。",
+      "back_to": "dev"
     }
   ],
   "last_check": {
-    "at": "2026-12-29T15:05:03Z",
+    "at": "2026-12-29T16:15:04Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "执行中"
   },
   "pending_at": {
-    "check": 1798548504.5830956
+    "check": 1798548504.5830956,
+    "dev": 1798560879.1324222
   },
   "pm_step": null
 }

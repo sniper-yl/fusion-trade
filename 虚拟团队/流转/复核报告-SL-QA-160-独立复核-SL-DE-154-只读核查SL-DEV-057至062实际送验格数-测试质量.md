@@ -41,7 +41,7 @@
 
 > 注：058 的「2 数据行」与「构造级 1」不矛盾——`m5b_rzrq_ratio_ma20` 为新构造，`M-5_rzrq_ratio(原)` 为基线对照，构造级只计 1。064 的「7 构造」含事件型 B-3，故其截面 results dict 仅 6 键，与 7 构造不矛盾。
 
-## 四、Evidence Matrix
+## Evidence Matrix
 
 | E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |
 |---|---|---|---|---|---|---|
