@@ -1,0 +1,62 @@
+{
+  "task_id": "SL-DE-154",
+  "index_row": 5086,
+  "role": "DE",
+  "line": "SL",
+  "title": "SL-DE-154 只读核查 SL-DEV-057..062 实际送验格数 N_cells（SL-DE-153 C3 选项 A 附带条件）",
+  "state": "test",
+  "created_at": "2026-12-29T08:51:21Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T08:51:21Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T08:51:49Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T12:45:46Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T12:47:02Z",
+      "who": "gk",
+      "reason": "受理 SL-DE-154 只读核查交付（10,612 B / 55af1da2…）：从 outbox 取 DE 自落盘 DONE（stage=check）→ check→pm-review；bad 票留痕；形态/证据矩阵/首行/close_release 干跑均过",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-29T12:47:02Z",
+      "who": "gk",
+      "reason": "粗评 PASS：C1–C6 全满足，N_cells=28（因子级）/112（含 062 组合层）≤170 不触发降级；254 口径已披露；粗评-SL-DE-154-…-守门人.md 落盘",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-29T12:48:23Z",
+      "who": "gk",
+      "reason": "粗评 PASS 放行 R11：派单 SL-QA-160（#5087）独立复核",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T12:48:25Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798534309.8745103,
+    "test": 1798548503.5051136
+  },
+  "pm_step": null
+}
