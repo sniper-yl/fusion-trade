@@ -1,47 +1,43 @@
-# 粗评：SL-DE-150 · SL-DE-147 遗留收尾：读取侧 PIT 选择器 + 落点清单三要素 + requirements 补登 · 数据工程
+# 粗评：SL-DE-150 · SL-DE-147 遗留收尾：读取侧 PIT 选择器 + 落点清单三要素 + requirements 补登 · 守门人（attempt 4）
 
-- 单号：SL-DE-150（#5077，策略线）｜**性质**：代码改动（PIT 选择器 + web 读取方）+ 清单三要素 + 依赖补登｜**粗评方**：守门人｜**日期**：2026-12-29（回合 SL-416）
-- 承接交付件：`outbox/SL-DE-150.1/交付-SL-DE-150-读取侧PIT选择器与清单补全-数据工程.md`（6,978 B / `455de22d0015bb57224878cd52edf7e2`，与 accepted_manifest 一致）
-- 配套 patch：`patch-SL-DE-150-pit-selector.patch`（17,485 B / `566713e400ef559be3278b9ef0c4a0ed`，仅 4 文件）；附件：`attach-前视落点清单-终稿.md`（7,962 B / `03954059a744c150abb550e2ed9b93f7`）
-- 派单件：`派单-SL-DE-150-读取侧PIT选择器与清单补全-数据工程.md`（12,290 B / `11ecfa28f7803e5f0c917dfe0c78e92d`）
-- **标注：本粗评为「自查，非独立复核」。R11 独立复核派 `SL-QA-155`（#5080），本粗评结论不替代 R11。**
-- **结论：PASS（放行 R11）。** 判据 8/8、反例 4/4；守门人复跑 pytest 6 passed、patch 反向核验 rc=0、requirements diff 仅 2 行、清单 grep 24/0、E2 抽验 6/6 MATCH。无阻断 CAVEAT。
+> 单号：SL-DE-150（#5077，策略线）｜回合：SL-432｜粗评人：守门人（用户 2026-12-29 指定：attempt4 交付后粗评由守门人做）
+> 被评交付件：`虚拟团队/流转/交付-SL-DE-150-读取侧PIT选择器与清单补全-数据工程.md`（9,715 B / MD5 `10acd82e938d755e3dab49972eb6e71e`，outbox/SL-DE-150.4 同稿）
+> 本件覆盖本文件 09:35 版 attempt1 粗评（旧版 5,462 B / `eee35be61df56ecd9657d2a200a0767b`），为 attempt 4 重评。
+> 结论：**PASS** —— attempt4 为真改（与 attempt1/attempt3 逐字节不同），QA-155 FAIL 三项（F-1/F-2/F-3）全部闭合；放行 R11 复测轮。
 
-## 一、受理检查（流程合规）
+## 一、取件指纹
 
-| 项 | 结果 | 证据 |
+| 件 | size(B) | MD5 |
 |---|---|---|
-| 件名 / 首行 / 三必答 | ✅ | `交付-SL-DE-150-…md` 首行 `# 交付：SL-DE-150 · …`；产出会话声明 + 三必答（数据口径 / 指标来源 / 未成交·未执行）齐 |
-| 封票回执 | ✅ | `DONE_SL-DE-150.md` 251 B：task_id=SL-DE-150、stage=check、role=de、status=done，done_at 2026-12-29T08:32:18+08:00；accepted 08:33 |
-| 指纹 / MD5 | ✅ | 交付 6,978 B `455de22d…` 与 `.accepted_manifest.json` 一致；patch 17,485 B `566713e4…` 一致；附件 7,962 B `03954059…` |
-| Evidence Matrix | ✅ | E1–E5 齐（E1 942 B `72732ee2…`、E2 620 B `07473c33…`、E3 897 B `83f607fb…`、E4 1,114 B `985fc57e…`、E5 238 B `38509ee5…`）；七列 + mtime 纯整数 |
-| 零越界 | ✅ | patch 仅 4 文件：`src/data/pit_snapshot.py`（5,984 B）、`tests/test_slde150_pit_snapshot.py`（6,480 B）、`web/server.py`、`requirements.txt`；未写生产库（声明）；de 未执行 git add（R7） |
-| 派单原文版本 | ✅ | 12,290 B / `11ecfa28…` 与派单登记一致 |
+| `虚拟团队/流转/交付-SL-DE-150-读取侧PIT选择器与清单补全-数据工程.md` | 9,715 | `10acd82e938d755e3dab49972eb6e71e` |
+| `虚拟团队/流转/patch-SL-DE-150-pit-selector.patch` | 20,413 | `f593c9dd8cfa8500af455f650ab8fd60` |
+| `虚拟团队/流转/_queue/outbox/SL-DE-150.4/attach-前视落点清单-终稿.md` | 7,962 | `03954059a744c150abb550e2ed9b93f7` |
+| `虚拟团队/流转/派单-SL-DE-150-读取侧PIT选择器与清单补全-数据工程.md` | 12,290 | `11ecfa28f7803e5f0c917dfe0c78e92d` |
 
-## 二、判据对照（8/8 + 反例 4/4）
+> 与 attempt1（交付 `455de22d…` / patch `566713e4…`，17,485 B）及 attempt3（与 attempt1 逐字节相同）均不同；patch 增加 2,928 B。
 
-| # | 判据 | 结果 | 守门人自查证据 |
-|---|---|---|---|
-| 1 | selector 测试五项全过 | ✅ | `.venv/bin/python -m pytest tests/test_slde150_pit_snapshot.py -q` → `6 passed in 0.08s`（E1 同）；夹具覆盖 t<最早快照 / 两快照之间 / 快照日 / 同日多 block_code / 未来行零命中 / 日期格式 |
-| 2 | 只读抽验 ≥3 code 与手工 SQL 一致 | ✅ | E2：2 as_of × 3 code 共 6 行全 MATCH=True（bj.920000 2026-12-01 ind_sd=2026-11-11 cnt=2；2026-12-28 ind_sd=2026-12-28；sh.600000 / sz.000001 一致） |
-| 3 | `web/server.py` 已改 + 修复前后对比 + smoke | ✅ | E3：OLD bj.920000 fetchone 旧行（ind 2026-11-11）concept_cnt=6（重复计）→ NEW as_of=2026-12-01 cnt=2；OLD sh.600000 cnt=28 → NEW 24；sh.600000 as_of=2026-12-28 取 12-28 行；语法/import smoke 通过 |
-| 4 | 清单三要素 | ✅ | E4：`grep -c "SL-"`=24、`grep -c "源码符号"`=0、13 文件路径全部 OK、三分类统计不变（终稿 7,962 B `03954059…`） |
-| 5 | requirements diff 仅新增 PyYAML、croniter 两行且无重复 | ✅ | `git diff requirements.txt` 仅 +`PyYAML>=6.0`、+`croniter>=1.3`；E4 查重 NONE_PRESENT |
-| 6 | 零越界：仅授权文件；生产库零写；data/ 未入 git | ✅ | patch `diff --git` 仅 4 文件（上文）；交付声明只读 URI；`git status` 无 data/ 变更 |
-| 7 | patch 空树 apply 通过、重建文件 MD5 一致 | ✅ | 守门人对工作区已应用改动做 `git apply --reverse --check` rc=0；`grep '^diff --git'` 4 文件；E5 py_compile OK |
-| 8 | Evidence Matrix 七列、mtime 整数、三必答、dump 指纹、DONE | ✅ | 交付 Evidence Matrix E1–E5；指纹由 `python3 scripts/fingerprint_check.py dump --tid SL-DE-150` 机出；DONE stage=check status=done |
+## 二、守门人独立复测（不复用 DE 自述）
 
-反例 4/4：交付 §三-B 逐条实跑（含未来行零命中 / 早于最早快照 available=false / 同日多 source_tag 去重）；守门人复跑单测中对应 test 通过。
+1. **形态门**：`validate_deliverable_head` True、`validate_evidence_matrix` (True, [])、`preclose_integrity_gate` (True, '交付链 tracked + 源码清单核对通过')。
+2. **单测实跑**（本会话 `.venv/bin/python -m pytest tests/test_slde150_pit_snapshot.py -q`）：**7 passed in 0.04s**。
+3. **patch 干净应用**：`git archive HEAD` 临时副本上 `git apply --check` / `git apply` 均 rc=0，四文件 MD5 与当前工作区一致：`src/data/pit_snapshot.py` `ef181a61…`、`tests/test_slde150_pit_snapshot.py` `7aaa4fc7…`、`web/server.py` `7b0def91…`、`requirements.txt` `5e66867f…`。
+4. **代码实读**：`src/data/pit_snapshot.py::select_concept_membership` 已按 `(code, block_code)` 去重（代表行按 `(source_tag, vendor)` 字典序取最小），返回 `vendor_conflict_cnt` / `source_row_cnt` / 每条 `vendor_conflicts`；单测断言 `concept_cnt==1`、`vendor_conflict_cnt==1`、`source_row_cnt==2` 并有 `test_reverse_3b` 无冲突对照。
 
-## 三、守门人自查记录（非独立复核）
+## 三、对照 QA-155 FAIL 项（F-1/F-2/F-3）
 
-- 复跑单测：`6 passed in 0.08s`。
-- patch 核验：`git apply --reverse --check patch-SL-DE-150-pit-selector.patch` rc=0（工作区 = 已应用态）；patch 只含 4 个文件。
-- `git diff requirements.txt`：仅 `+PyYAML>=6.0`、`+croniter>=1.3`。
-- 清单终稿：`grep -c SL-` = 24；`源码符号` 出现 0 行；E4 所列 13 路径存在；字符串全文 `SL-` 出现 31 次（一条行内可多次，grep -c 计行 24，与判据一致）。
-- `web/server.py`：新增 `from src.data import pit_snapshot as pit_selector` 并改造两处查询（含 as_of 参数路径）。
+| FAIL 项 | attempt4 闭合证据 | 判定 |
+|---|---|---|
+| F-1 判据 1 子项 4「同日同 (code, block_code) 多 source_tag 去重为 1」不满足 | selector 去重逻辑 + `test_reverse_3` 断言 `concept_cnt==1`（复跑 7 passed） | ✅ 闭合 |
+| F-2 生产影响：web 端点 `concept_cnt` 虚高（bj.920000 修复后=2） | E3：`/api/sector`-style 端点 status=200，bj.920000 as_of=2026-12-28 `concept_cnt=1`、`vendor_conflict_cnt=1`、`source_row_cnt=2`、`vendor_conflicts=2`；`E3_WEB_SMOKE_PASS` | ✅ 闭合 |
+| F-3 判据 3「修复后正确值」不成立 | E2：3 code（bj.920000 / sh.600000 / sz.000001）selector 与手工 SQL 逐格 MATCH=True；生产只读复现冲突 46,631 组 / 5,445 codes / 93,262 行，去重后 `concept_cnt=1` | ✅ 闭合 |
 
-## 四、CAVEAT 与转 R11 必核点
+## 四、其余判据（派单 §四 判据 1–6）
 
-- 本单无阻断 CAVEAT。R11（SL-QA-155）须独立重跑：selector 边界语义（未来行零命中、无快照 available=false、同日去重）、web 两查询修复前后对拍、requirements diff、清单 grep、patch 反向 apply。
-- 提醒：`web/server.py` 改动会影响 `/api/sector` 输出（as_of 缺省回退行为由 selector 决定），QA 须核缺省 as_of 不引入未来数据。
+- 判据 2 / 4 / 5（落点清单三要素、requirements 补 PyYAML/croniter、零越界零写）：交付 §一 对照表 + E4/E5 + `attach-前视落点清单-终稿.md`（7,962 B）齐备；patch 仅 4 文件、无 data/ 改动；本轮零写库。
+- 口径注记：当前工作区含 attempt4 代码改动（未提交），结案评审时由守门人按 SL-* 入库规则随交付链一并 commit（close_release 已核通过）。
+
+## 五、结论
+
+**PASS**：attempt4 实质修复 QA-155 三项 FAIL，无新阻断项；无返工要求。放行 R11 复测轮（新取 SL-QA-161 / #5088，被复核件为 attempt4）。
+
+*守门人（本会话） · 2026-12-29 · 粗评 SL-DE-150 attempt4 · PASS*
