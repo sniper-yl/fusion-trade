@@ -1,0 +1,16 @@
+--- git apply --check on clean HEAD ---
+APPLY_CHECK_OK
+--- rebuilt MD5 vs working tree ---
+5e66867f00dc1d92771ce5df9b23fc51  requirements.txt
+7b0def91078df6ee81ef39875b8e2350  web/server.py
+ef181a61bc33a2bb36b2aa217114d72d  src/data/pit_snapshot.py
+7aaa4fc7386b7fb6c77a4b344f77e25a  tests/test_slde150_pit_snapshot.py
+--- working tree MD5 ---
+5e66867f00dc1d92771ce5df9b23fc51  requirements.txt
+7b0def91078df6ee81ef39875b8e2350  web/server.py
+ef181a61bc33a2bb36b2aa217114d72d  src/data/pit_snapshot.py
+7aaa4fc7386b7fb6c77a4b344f77e25a  tests/test_slde150_pit_snapshot.py
+--- py_compile ---
+PY_COMPILE_OK
+--- data/ zero change ---
+0

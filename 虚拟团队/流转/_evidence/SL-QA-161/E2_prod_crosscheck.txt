@@ -1,0 +1,5 @@
+bj.920000 as_of=2026-12-28: MATCH=True avail=True sel_eff=2026-12-28 manual_eff=2026-12-28 cnt=1 vcc=1 src=2
+sh.600000 as_of=2026-12-28: MATCH=True avail=True sel_eff=2026-12-28 manual_eff=2026-12-28 cnt=1 vcc=1 src=2
+sz.000001 as_of=2026-12-28: MATCH=True avail=True sel_eff=2026-12-28 manual_eff=2026-12-28 cnt=1 vcc=1 src=2
+bj.920000 as_of=2026-12-01: MATCH=True avail=True sel_eff=2026-11-11 manual_eff=2026-11-11 cnt=2 vcc=0 src=2
+ALL_MATCH= True

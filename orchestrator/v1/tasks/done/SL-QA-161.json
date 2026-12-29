@@ -1,0 +1,70 @@
+{
+  "task_id": "SL-QA-161",
+  "index_row": 5088,
+  "role": "QA",
+  "line": "SL",
+  "title": "R11 复测轮：独立复核 SL-DE-150 attempt4 读取侧 PIT 选择器与清单补全",
+  "state": "done",
+  "created_at": "2026-12-29T14:53:33Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T14:53:33Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T14:53:33Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T16:10:53Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T16:11:31Z",
+      "who": "gk",
+      "reason": "SL-435：取回盖章报告 11691 B/0507f011 及原始 check 回执，报告与清单逐字节核对，派单指纹 6/6，首行、矩阵、三声明齐，E1–E5 时戳/大小/摘要均吻合。",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-29T16:12:26Z",
+      "who": "gk",
+      "reason": "SL-435：派单要求的三只代码逐格一致，实际共 4 组，非 6 组；原始证据 E2/E4 已验，7 测独立复跑通过，四文件与补丁及交付印记一致。F-1 至 F-3 闭合。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_done",
+      "to": "test-review",
+      "at": "2026-12-29T16:13:01Z",
+      "who": "gk",
+      "reason": "SL-435：本卡即 R11 复测轮；以 QA 封章原始 DONE 和主仓同稿报告为凭，未新派票。",
+      "back_to": null,
+      "qa_done": "sessions/qa/DONE_SL-QA-161.md"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-29T16:16:35Z",
+      "who": "gk",
+      "reason": "独立复测 PASS，实核六件指纹、五项证据、7 个用例和接口。报告实际对拍 4 组满足原单三只代码要求，不作六组计。worktree 与完整性通过。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T16:15:06Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798556014.018656
+  },
+  "pm_step": null
+}

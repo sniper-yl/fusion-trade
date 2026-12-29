@@ -4,7 +4,7 @@
   "role": "QA",
   "line": "SL",
   "title": "R11 复测轮：独立复核 SL-DE-150 attempt4 读取侧 PIT 选择器与清单补全",
-  "state": "check",
+  "state": "pm-review",
   "created_at": "2026-12-29T14:53:33Z",
   "history": [
     {
@@ -16,10 +16,23 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-29T14:53:33Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T16:10:53Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T16:11:31Z",
+      "who": "gk",
+      "reason": "SL-435：取回盖章报告 11691 B/0507f011 及原始 check 回执，报告与清单逐字节核对，派单指纹 6/6，首行、矩阵、三声明齐，E1–E5 时戳/大小/摘要均吻合。",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-29T15:05:04Z",
+    "at": "2026-12-29T16:11:53Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -27,5 +40,6 @@
   },
   "pending_at": {
     "check": 1798556014.018656
-  }
+  },
+  "pm_step": "review"
 }
