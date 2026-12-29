@@ -13,9 +13,13 @@
   3. 交付件自身、按任务号 glob 到的 `复核报告-*-<id>-*.md` / `派单-*-<id>-*.md` → 必须 tracked。
   4. 漏项 → 报错 + 输出**点名** `git add -- <文件>` 指令（禁 `git add .` / `git add -A`）。
   5. `--apply` 时实际执行该点名 add（不加 -A）。
+  6. DS-DEV-730 起纳入 worktree 结案清理核查（默认随结案评审输出）：
+     对应单号仍存在 worktree（`.worktrees/<单号>` 或违规位置）→ rc=1 阻断并点名
+     `git worktree remove` + `git worktree prune`；已清理 → PASS。
+     亦可单独 `close_release.py --worktree-check <单号>` 跑该项。
 
 默认 dry-run（只打印，不改仓库）；`--apply` 才执行点名 add。
-退出码：全通过 0；有漏项 1（供前置 guard 调用）。
+退出码：全通过 0；有漏项或 worktree 未清理 1（供前置 guard 调用）。
 
 安全：本脚本只读 git 元数据与虚拟团队文档，不写台账/索引/流水；只对名单内文件做
 `git add --`（点名，--apply 时）。
@@ -203,12 +207,26 @@ def _belongs_to_task(path: str, task_id: str) -> bool:
     return tid in name or (flat_tid and flat_tid in flat_name)
 
 
-def run(task_id: str, apply: bool = False) -> int:
+def _worktree_check(task_id: str) -> tuple[bool, list[str]]:
+    """DS-DEV-730：复用 scripts/worktree_policy.py 单一源做结案 worktree 清理核查。"""
+    try:
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        import worktree_policy  # type: ignore
+    except Exception as exc:  # noqa: BLE001 - 工具缺失不阻断其他既有硬闸
+        return True, [f"[worktree-check] 跳过：无法导入 worktree_policy（{exc}）"]
+    return worktree_policy.check_close(REPO, task_id)
+
+
+def run(task_id: str, apply: bool = False, include_worktree_check: bool = True) -> int:
     role = _task_role(task_id)
     deliverable = _find_deliverable(task_id, role)
     if deliverable is None:
         prefixes = "、".join(f"{p}{task_id}-*.md" for p in _accept_prefixes(role))
         print(f"❌ 未找到交付件（role={role or '-'}）：虚拟团队/流转/{prefixes}")
+        if include_worktree_check:
+            _print_worktree_section(task_id)
         return 1
     drel = str(deliverable.relative_to(REPO))
     text = deliverable.read_text(encoding="utf-8")
@@ -276,7 +294,9 @@ def run(task_id: str, apply: bool = False) -> int:
                                            and not any(k.startswith(d) for d in _RUNTIME_DIRS)) or '（无）'}")
     print()
 
+    rc = 0
     if problems:
+        rc = 1
         print(f"❌ 未通过（共 {len(problems)} 项漏项）：")
         for p in problems:
             print(f"   - {p}")
@@ -289,30 +309,62 @@ def run(task_id: str, apply: bool = False) -> int:
             print(f"   git add -- {' '.join(need)}")
         print("   git commit -m \"PM-xxxx <单号> 结案：...\"")
         print("   重跑本脚本至退出码 0，再执行 sign close")
-        return 1
+    else:
+        print("✅ 全通过：交付链文件均 tracked；必须入库的源码改动均在 git diff HEAD --stat 中。")
+        print("下一步：git add -- <点名文件>  &&  git commit -m \"...\"  &&  orchestrator.py sign close ...")
+        if apply:
+            need = sorted(set(
+                [p for p in [patch, drel] + linked if p and not _tracked(p)]
+                + [p for p in untracked_src if p in _ls_files_untracked()]
+                + [p for p in _diff_head_stat()
+                   if _tracked(p) and p not in declared and p not in _staged_names()]))
+            if need:
+                add_rc = _git("add", "--", *need, check=False)
+                print(f"已点名 add（{len(need)} 文件）: rc={add_rc.returncode}: {need}")
+            else:
+                print("无需 add（全部已 tracked / staged）。")
+    if include_worktree_check:
+        wt_ok = _print_worktree_section(task_id)
+        if not wt_ok:
+            rc = 1
+    return rc
 
-    print("✅ 全通过：交付链文件均 tracked；必须入库的源码改动均在 git diff HEAD --stat 中。")
-    print("下一步：git add -- <点名文件>  &&  git commit -m \"...\"  &&  orchestrator.py sign close ...")
-    if apply:
-        need = sorted(set(
-            [p for p in [patch, drel] + linked if p and not _tracked(p)]
-            + [p for p in untracked_src if p in _ls_files_untracked()]
-            + [p for p in _diff_head_stat()
-               if _tracked(p) and p not in declared and p not in _staged_names()]))
-        if need:
-            rc = _git("add", "--", *need, check=False)
-            print(f"已点名 add（{len(need)} 文件）: rc={rc.returncode}: {need}")
-        else:
-            print("无需 add（全部已 tracked / staged）。")
-    return 0
+
+def _print_worktree_section(task_id: str) -> bool:
+    ok, lines = _worktree_check(task_id)
+    print("\n===== worktree 结案清理核查 =====")
+    for ln in lines:
+        print(ln)
+    return ok
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="结案前交付链完整性硬闸（dry-run 默认）")
-    ap.add_argument("--id", required=True, help="任务单号，如 DS-DEV-343")
+    ap.add_argument("--id", help="任务单号，如 DS-DEV-343")
     ap.add_argument("--apply", action="store_true", help="实际执行点名 git add（默认仅干-run）")
+    ap.add_argument("--worktree-check", nargs="?", const="", default=None, metavar="TID",
+                    help="结案 worktree 清理核查；可带单号或省略（沿用 --id）；"
+                         "默认随 --id 结案评审一起输出")
+    ap.add_argument("--repo-root", default=None, help="仓库根（测试/沙箱覆盖，默认本脚本仓库）")
     args = ap.parse_args()
-    return run(args.id, args.apply)
+    if args.repo_root:
+        global REPO, DELIV_DIR
+        REPO = Path(args.repo_root).resolve()
+        DELIV_DIR = REPO / "虚拟团队" / "流转"
+
+    if args.worktree_check is not None:
+        wt_tid = args.worktree_check.strip() or (args.id or "").strip()
+        if not wt_tid:
+            ap.error("--worktree-check 需要单号，或同时给 --id <单号>")
+        rc = 0
+        if args.id:
+            rc = run(args.id, args.apply, include_worktree_check=False)
+        if not _print_worktree_section(wt_tid):
+            rc = 1
+        return rc
+    if not args.id:
+        ap.error("必须给 --id，或 --worktree-check <单号>")
+    return run(args.id, args.apply, include_worktree_check=True)
 
 
 if __name__ == "__main__":

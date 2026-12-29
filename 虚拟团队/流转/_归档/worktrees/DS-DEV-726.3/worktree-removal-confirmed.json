@@ -1,0 +1,12 @@
+{
+  "tid": "DS-DEV-726",
+  "confirmation_source": "派单-DS-DEV-730 §一 #8 附加条件（726 结案后清理）+ PM-1736 核无独有交付：4 个修改文件与 e06d7de4 已入库四件逐字节一致；唯一未跟踪 repro_sys10.sh 与 outbox/DS-DEV-726.3/repro_sys10.sh 同 3987 B",
+  "items": [
+    {
+      "path": "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-726.3",
+      "archive_dir": "虚拟团队/流转/_归档/worktrees/DS-DEV-726.3",
+      "confirmed_by": "PM-1736 逐个确认（726 已结案）",
+      "note": "脏 worktree 4 修改+1 未跟踪，均已归档且无独有交付，带 --force 清理"
+    }
+  ]
+}

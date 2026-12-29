@@ -1,0 +1,427 @@
+diff --git a/orchestrator/v1/tests/test_sys10_conflict.py b/orchestrator/v1/tests/test_sys10_conflict.py
+index c1100840..ac84513f 100644
+--- a/orchestrator/v1/tests/test_sys10_conflict.py
++++ b/orchestrator/v1/tests/test_sys10_conflict.py
+@@ -132,7 +132,8 @@ def test_table_case_insensitive(tmp_path):
+ 
+ def test_missing_block_fail_closed(tmp_path):
+     p = _dispatch(tmp_path / "a.md", None)
+-    assert cc.is_exempt(p.read_text(encoding="utf-8"))
++    # C5 收紧：无块且无 git 历史依据（tmp_path 非 git 仓库）→ 不豁免
++    assert not cc.is_exempt(p)
+     try:
+         cc.load_dispatch(p)
+     except cc.ConflictError as exc:
+@@ -218,16 +219,167 @@ def test_cli_pair_ok_rc0(tmp_path):
+ 
+ 
+ def test_cli_scan_skips_legacy(tmp_path):
+-    _dispatch(tmp_path / "派单-新-开发.md", _ann(writes_tables=["t"]))
+-    _dispatch(tmp_path / "派单-旧-开发.md", None)
+-    r = _run("scan", str(tmp_path))
++    sb = _sandbox(tmp_path)
++    fdir = sb / "虚拟团队" / "流转"
++    _dispatch(fdir / "派单-旧-开发.md", None)
++    _git_init(sb)   # 旧单已提交 = 有历史依据 → 豁免
++    _dispatch(fdir / "派单-新-开发.md", _ann(writes_tables=["t"]))
++    r = _run("scan", str(fdir))
+     assert r.returncode == 0, r.stdout + r.stderr
+-    assert "合法 1" in r.stdout
++    assert "合法 1" in r.stdout and "存量豁免 1" in r.stdout
+ 
+ 
+-def test_cli_exempt(tmp_path):
+-    p = _dispatch(tmp_path / "a.md", None)
+-    assert _run("exempt", str(p)).returncode == 0
++def test_cli_scan_flags_uncommitted_missing_block(tmp_path):
++    sb = _sandbox(tmp_path)
++    fdir = sb / "虚拟团队" / "流转"
++    _git_init(sb)
++    _dispatch(fdir / "派单-新-开发.md", None)   # 未提交 → 身份不明，不得豁免
++    r = _run("scan", str(fdir))
++    assert r.returncode == 2, r.stdout + r.stderr
++
++
++def test_cli_exempt_legacy_committed(tmp_path):
++    sb = _sandbox(tmp_path)
++    p = _dispatch(sb / "虚拟团队" / "流转" / "派单-旧-开发.md", None)
++    _git_init(sb)
++    r = _run("exempt", str(p))
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert "EXEMPT" in r.stdout
++
++
++def test_cli_exempt_uncommitted_missing_block_rc2(tmp_path):
++    sb = _sandbox(tmp_path)
++    _git_init(sb)
++    p = _dispatch(sb / "虚拟团队" / "流转" / "派单-新-开发.md", None)
++    r = _run("exempt", str(p))
++    assert r.returncode == 2, r.stdout + r.stderr
++    assert "身份不明" in r.stdout
++
++
++# ------------------------------------------------------------ 5. R7 §二·2 / PM-1712：精确锁定 + C2/C5 回归
++# 1) pre_dispatch_check.sh 以「派单-<单号>-*.md」精确锁定本单派单，不再 head -1 误取
++#    文件名仅「引用」本单号的其它角色派单（如 QA 复核单）。
++# 2) 新单缺 conflict 块 → 真实 pre_dispatch_check.sh rc=1（fail-closed）。
++# 3) 合法新单 → rc=0；有 git 历史依据的存量单 → 豁免 rc=0。
++# 4) 身份不明（未提交/非 git）→ 不得当作存量放过。
++
++import shutil
++
++
++def _sandbox(tmp_path: Path) -> Path:
++    """搭最小沙箱：真实 pre_dispatch_check.sh + 真实 conflict_check.py + G-4 stub。"""
++    sb = tmp_path / "sandbox"
++    (sb / "scripts").mkdir(parents=True)
++    (sb / "虚拟团队" / "流转").mkdir(parents=True)
++    for name in ("pre_dispatch_check.sh", "conflict_check.py"):
++        shutil.copy2(SCRIPTS / name, sb / "scripts" / name)
++    (sb / "scripts" / "pre_dispatch_check.sh").chmod(0o755)
++    # G-4 桩：仅隔离 SYS-10 段；生产 G-4 段文本不变（见 test_pre_dispatch_check_g4_and_manual_sections_intact）
++    (sb / "scripts" / "fingerprint_check.py").write_text(
++        "#!/usr/bin/env python3\nimport sys\nprint('[stub] G-4 verify-dispatch ok')\nsys.exit(0)\n",
++        encoding="utf-8",
++    )
++    (sb / "虚拟团队" / "白名单.md").write_text("# 白名单\n", encoding="utf-8")
++    (sb / "虚拟团队" / "05-台账.md").write_text(
++        "# 台账\n- hm_map registry 历史回合\n", encoding="utf-8")
++    (sb / "虚拟团队" / "流转" / "00-任务闭环索引.md").write_text("# 索引\n", encoding="utf-8")
++    return sb
++
++
++def _git_init(sb: Path) -> None:
++    subprocess.run(["git", "init", "-q"], cwd=sb, check=True)
++    subprocess.run(["git", "add", "scripts", "虚拟团队"], cwd=sb, check=True)
++    subprocess.run(
++        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base"],
++        cwd=sb, check=True, capture_output=True,
++    )
++
++
++def _run_pre(sb: Path, tid: str):
++    return subprocess.run(
++        ["bash", str(sb / "scripts" / "pre_dispatch_check.sh"), tid],
++        cwd=sb, input="y\n", capture_output=True, text=True, timeout=60,
++    )
++
++
++def test_new_dispatch_missing_block_rejected_rc1(tmp_path):
++    """C2：真实 pre_dispatch_check.sh 对新单缺块必须 rc=1（旧实现 exempt 后 rc=0）。"""
++    sb = _sandbox(tmp_path)
++    _git_init(sb)
++    _dispatch(sb / "虚拟团队" / "流转" / "派单-DS-TEST-999-新单-开发.md", None)
++    r = _run_pre(sb, "DS-TEST-999")
++    assert r.returncode == 1, r.stdout + r.stderr
++    assert "SYS-10" in r.stdout
++    # 失败结论落 stderr（与 G-4 段一致），rc=1 才是判据
++    assert "禁止派单" in r.stderr
++
++
++def test_valid_new_dispatch_passes(tmp_path):
++    """合法新单（带合法 conflict 块）→ rc=0。"""
++    sb = _sandbox(tmp_path)
++    _git_init(sb)
++    _dispatch(sb / "虚拟团队" / "流转" / "派单-DS-TEST-999-新单-开发.md",
++              _ann(writes_tables=["hm_map"]))
++    r = _run_pre(sb, "DS-TEST-999")
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert "PASS" in r.stdout
++
++
++def test_legacy_committed_dispatch_exempt(tmp_path):
++    """C5：有可核实历史依据（git HEAD 已提交）的存量单无块 → 豁免 rc=0。"""
++    sb = _sandbox(tmp_path)
++    _dispatch(sb / "虚拟团队" / "流转" / "派单-DS-TEST-999-旧单-开发.md", None)
++    _git_init(sb)   # 提交 = 可核实历史依据
++    r = _run_pre(sb, "DS-TEST-999")
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert "SYS-10 豁免" in r.stdout or "SKIP" in r.stdout
++
++
++def test_uncommitted_missing_block_not_exempt(tmp_path):
++    """C5：无块但未提交（身份不明）→ exempt rc=2，不得当作存量放过。"""
++    sb = _sandbox(tmp_path)
++    _git_init(sb)
++    p = _dispatch(sb / "虚拟团队" / "流转" / "派单-DS-TEST-999-新单-开发.md", None)
++    r = _run("exempt", str(p))
++    assert r.returncode == 2, r.stdout + r.stderr
++    assert "身份不明" in r.stdout
++
++
++def test_qa_dispatch_does_not_mask_dev_missing_block(tmp_path):
++    """PM-1712 反例：同目录 QA 派单（文件名引用本单号）带合法块，不得遮蔽开发新单缺块。"""
++    sb = _sandbox(tmp_path)
++    _git_init(sb)
++    _dispatch(sb / "虚拟团队" / "流转" /
++              "派单-DS-QA-364-独立复核-DS-DEV-726-SYS10派单冲突标注-测试质量.md",
++              _ann(writes_tables=[]))          # 合法块
++    _dispatch(sb / "虚拟团队" / "流转" /
++              "派单-DS-DEV-726-SYS10派单冲突标注-开发.md", None)  # 缺块（未提交）
++    r = _run_pre(sb, "DS-DEV-726")
++    # 若被 QA 合法块遮蔽 → rc=0；实际必须 rc=1
++    assert r.returncode == 1, r.stdout + r.stderr
++    assert "SYS-10" in r.stdout and "禁止派单" in r.stderr
++
++
++def test_selection_locks_own_ticket_dispatch(tmp_path):
++    """精确锁定：新 glob 只取「派单-<单号>-*.md」，不取引用本单号的 QA 派单。"""
++    d = tmp_path / "流转"
++    d.mkdir()
++    dev = _dispatch(d / "派单-DS-DEV-726-SYS10派单冲突标注-开发.md", None)
++    qa = _dispatch(d / "派单-DS-QA-364-独立复核-DS-DEV-726-SYS10派单冲突标注-测试质量.md",
++                   _ann(writes_tables=[]))
++    hits = sorted(d.glob("派单-DS-DEV-726-*.md"))
++    assert [h.name for h in hits] == [dev.name]
++    all_hits = sorted(d.glob("派单-*DS-DEV-726*.md"))
++    assert len(all_hits) == 2 and qa in all_hits
++
++
++def test_pre_dispatch_check_g4_and_manual_sections_intact():
++    """G-4 与人工判定段不得改弱/删除（PM-1712）。"""
++    text = (SCRIPTS / "pre_dispatch_check.sh").read_text(encoding="utf-8")
++    assert "【G-4】" in text and "fingerprint_check.py" in text
++    assert "verify-dispatch" in text
++    assert "人工判定" in text and "CONFIRM" in text
++    assert "SYS-10" in text
+ 
+ 
+ # ------------------------------------------------------------ 4. 真实场景回放
+diff --git a/scripts/conflict_check.py b/scripts/conflict_check.py
+index 4b2d11e9..be73aa95 100644
+--- a/scripts/conflict_check.py
++++ b/scripts/conflict_check.py
+@@ -6,7 +6,7 @@
+   （写库串行、外部源限速、工作区不重叠）全靠人记。本脚本把「冲突」变成机读事实：
+   派单件带 `conflict:` 机读块 → `check` 校验格式 → `pair` 判定两单是否可并行。
+ 
+-机读块格式（新单必填，存量单豁免；见 scripts/dispatch_template.md §十一）：
++机读块格式（新单必填，存量单豁免；见 scripts/dispatch_template.md §十三）：
+ 
+     ```yaml
+     conflict:
+@@ -25,7 +25,7 @@
+   conflict_check.py check  <派单文件>          # 存在性+格式校验；缺失/非法 → rc=2
+   conflict_check.py pair   <派单A> <派单B>     # 可并行 rc=0 / 冲突 rc=1 / 非法 rc=2
+   conflict_check.py scan   <目录>              # 批量校验该目录下 派单-*.md（默认全目录）
+-  conflict_check.py exempt <派单文件>          # 存量单豁免判据：无块即豁免（rc=0）
++  conflict_check.py exempt <派单文件>          # 存量单豁免判据：无块且 git HEAD 已提交 → EXEMPT(rc=0)
+ 
+ 本脚本只读，不写任何文件、不写库。
+ """
+@@ -33,6 +33,7 @@ from __future__ import annotations
+ 
+ import argparse
+ import re
++import subprocess
+ import sys
+ from pathlib import Path
+ from typing import Any
+@@ -200,9 +201,83 @@ def pair_conflict(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
+     return reasons
+ 
+ 
+-def is_exempt(text: str) -> bool:
+-    """存量单豁免判据：正文没有 conflict 块即豁免（SYS-10 只对新单 fail-closed）。"""
+-    return extract_block(text) is None
++def _git_toplevel(start: Path) -> Path | None:
++    """返回 start 所在 git 仓库根；非 git 仓库 / git 不可用 → None。"""
++    try:
++        r = subprocess.run(
++            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
++            capture_output=True, text=True, timeout=15,
++        )
++        if r.returncode == 0 and r.stdout.strip():
++            return Path(r.stdout.strip()).resolve()
++    except Exception:
++        pass
++    return None
++
++
++def _git_committed_set(repo: Path) -> set[str] | None:
++    """返回 repo 的 HEAD 已提交文件集合（仓库相对路径）；失败 → None。"""
++    try:
++        r = subprocess.run(
++            ["git", "-C", str(repo), "ls-tree", "-r", "--name-only", "-z", "HEAD"],
++            capture_output=True, text=True, timeout=120,
++        )
++        if r.returncode != 0:
++            return None
++        return {x for x in r.stdout.split("\0") if x}
++    except Exception:
++        return None
++
++
++def legacy_basis(path: str | Path, *, repo: Path | None = None,
++                 committed: set[str] | None = None) -> str | None:
++    """存量单豁免的「可核实历史依据」：派单文件已提交在 git HEAD（历史派单）。
++
++    判定：文件位于 git 仓库内 且 其仓库相对路径出现在 HEAD 的已提交文件树中。
++    非 git 仓库 / 未提交（身份不明）→ 返回 None（fail-closed，不放行）。
++    """
++    p = Path(path)
++    if not p.is_file():
++        return None
++    if repo is None:
++        repo = _git_toplevel(p.parent)
++    if repo is None:
++        return None
++    try:
++        rel = p.resolve().relative_to(repo).as_posix()
++    except ValueError:
++        return None
++    if committed is None:
++        try:
++            r = subprocess.run(
++                ["git", "-C", str(repo), "cat-file", "-e", f"HEAD:{rel}"],
++                capture_output=True, text=True, timeout=15,
++            )
++            if r.returncode == 0:
++                return f"git HEAD 已提交（{rel}）"
++        except Exception:
++            pass
++        return None
++    if rel in committed:
++        return f"git HEAD 已提交（{rel}）"
++    return None
++
++
++def is_exempt(path: str | Path, *, repo: Path | None = None,
++              committed: set[str] | None = None) -> bool:
++    """存量单豁免判据（C5 收紧）：正文无 conflict 块 且 有可核实历史依据。
++
++    - 无块 + git HEAD 已提交历史派单 → 豁免
++    - 无块 + 未提交/非 git（身份不明）→ 不豁免（fail-closed，新单缺块被拒）
++    - 有块 → 不豁免（走 load_dispatch 校验）
++    """
++    p = Path(path)
++    if not p.is_file():
++        return False
++    text = p.read_text(encoding="utf-8", errors="replace")
++    if extract_block(text) is not None:
++        return False
++    return legacy_basis(p, repo=repo, committed=committed) is not None
+ 
+ 
+ # ---------------------------------------------------------------- CLI
+@@ -245,19 +320,22 @@ def _cmd_scan(args: argparse.Namespace) -> int:
+         print(f"[conflict-check] FAIL：目录不存在 {root}")
+         return 2
+     files = sorted(root.glob(args.glob))
+-    missing, invalid, ok = [], [], 0
++    repo = _git_toplevel(root) if files else None
++    committed = _git_committed_set(repo) if repo is not None else None
++    invalid, ok, exempt = [], 0, 0
+     for f in files:
+         try:
+             load_dispatch(f)
+             ok += 1
+         except ConflictError as exc:
+-            if is_exempt(f.read_text(encoding="utf-8", errors="replace")):
+-                continue  # 存量单豁免
++            if is_exempt(f, repo=repo, committed=committed):
++                exempt += 1
++                continue  # 存量单豁免（无块 + git HEAD 已提交历史依据）
+             invalid.append((f.name, str(exc)))
+     for name, err in invalid:
+         print(f"[conflict-check] FAIL {name}：{err}")
+-    print(f"[conflict-check] 统计：合法 {ok} / 非法 {len(invalid)} / 扫描 {len(files)} 件"
+-          f"（无块存量单已豁免）")
++    print(f"[conflict-check] 统计：合法 {ok} / 非法 {len(invalid)} / 存量豁免 {exempt}"
++          f" / 扫描 {len(files)} 件")
+     return 2 if invalid else 0
+ 
+ 
+@@ -267,9 +345,13 @@ def _cmd_exempt(args: argparse.Namespace) -> int:
+         print(f"[conflict-check] FAIL：文件不存在 {p}")
+         return 2
+     text = p.read_text(encoding="utf-8", errors="replace")
+-    if is_exempt(text):
+-        print("[conflict-check] EXEMPT：无 conflict 块（存量单豁免）")
+-        return 0
++    if extract_block(text) is None:
++        basis = legacy_basis(p)
++        if basis:
++            print(f"[conflict-check] EXEMPT：无 conflict 块，存量依据={basis}")
++            return 0
++        print("[conflict-check] FAIL：无 conflict 块且无存量依据（身份不明，新单缺块 fail-closed）")
++        return 2
+     try:
+         load_dispatch(p)
+     except ConflictError as exc:
+@@ -297,7 +379,7 @@ def build_parser() -> argparse.ArgumentParser:
+     p.add_argument("--glob", default="派单-*.md")
+     p.set_defaults(func=_cmd_scan)
+ 
+-    p = sub.add_parser("exempt", help="存量单豁免判据（无块即豁免）")
++    p = sub.add_parser("exempt", help="存量单豁免判据（无块且 git HEAD 已提交历史依据）")
+     p.add_argument("path")
+     p.set_defaults(func=_cmd_exempt)
+     return ap
+diff --git a/scripts/dispatch_template.md b/scripts/dispatch_template.md
+index c8ac4fb4..8d3db163 100644
+--- a/scripts/dispatch_template.md
++++ b/scripts/dispatch_template.md
+@@ -254,10 +254,16 @@ conflict:
+ ```bash
+ python3 scripts/conflict_check.py check  派单-<单号>-*.md   # rc=2 = 缺块/格式非法，禁派
+ python3 scripts/conflict_check.py pair   <A> <B>            # rc=1 = 冲突，不可并行
+-python3 scripts/conflict_check.py scan  虚拟团队/流转        # 批量：无块存量单自动豁免
++python3 scripts/conflict_check.py scan  虚拟团队/流转        # 批量：仅「无块 + git HEAD 已提交」的存量单豁免
+ ```
+ 
+-> **存量单豁免**：无 `conflict:` 块的历史派单一律豁免（`exempt` 子命令），不回填、不追溯；
+-> 新单（2026-12-29 起）缺失该块，`pre_dispatch_check.sh` 直接 rc=1 退回派单人。
++> **存量单豁免（C5 收紧 · PM-1711）**：只有**可核实历史依据**的存量单才豁免——
++> 派单文件位于 git 仓库内 且 其仓库相对路径已在 **HEAD 提交**（历史派单），`exempt` 返回
++> `EXEMPT`(rc=0)。**身份不明（未提交 / 非 git 仓库）不得当作存量放过**：`exempt` 返回
++> FAIL(rc=2)，`pre_dispatch_check.sh` 走 `check` 后 rc=2 → 整脚本 rc=1 拒派。
++> 因此**新单（2026-12-29 起）缺块**必被 `pre_dispatch_check.sh` 以 rc=1 退回派单人；
++> `scan` 也只豁免有历史依据的无块件，其余无块件计入非法。
++> 派单文件选择（PM-1712）：`pre_dispatch_check.sh` 以 `派单-<单号>-*.md` 精确锁定本单派单，
++> 不再 `head -1` 误取文件名仅「引用」本单号的其它角色派单（如 QA 复核单）。
+ > **职责**：冲突标注是派单人职责；标注错误导致撞库按流程事故记。执行中发现实际写表超出标注，
+ > 必须停报派单人（沿用越界停报纪律）。
+diff --git a/scripts/pre_dispatch_check.sh b/scripts/pre_dispatch_check.sh
+index 4f6de124..00c4f5da 100755
+--- a/scripts/pre_dispatch_check.sh
++++ b/scripts/pre_dispatch_check.sh
+@@ -114,12 +114,27 @@ if [ "$FP_RC" -ne 0 ]; then
+     exit 1
+ fi
+ 
+-# SYS-10：派单机读 conflict 块校验（派单文件已存在时 fail-closed；存量单无块豁免）
++# SYS-10：派单机读 conflict 块校验（派单文件已存在时 fail-closed；仅 git 已提交历史派单可豁免）
+ echo ""
+ echo "【SYS-10】派单冲突标注校验（派单文件已存在时）..."
+ set +e
+ CONFLICT_RC=0
+-DISPATCH_FILE=$(find "$PROJECT_ROOT/虚拟团队/流转" -maxdepth 1 -name "派单-*${TASK_ID}*" -type f 2>/dev/null | head -1)
++	# R7 §二·2 / PM-1712：精确锁定本单派单（派单-<单号>-*.md），禁止 head -1 误取
++	# 文件名仅「引用」本单号的其它角色派单（如 QA-364 引用 DS-DEV-726）
++	DISPATCH_FILE=$(find "$PROJECT_ROOT/虚拟团队/流转" -maxdepth 1 -name "派单-${TASK_ID}-*.md" -type f 2>/dev/null | sort | head -1)
++	if [ -z "$DISPATCH_FILE" ]; then
++	    # 兜底：兼容历史命名（单号非第二字段，如 派单-数据工程-DS-DE-044-…）；
++	    # 排除「文件名首段单号≠本单号」的引用型派单，避免被同目录他角色派单遮蔽
++	    while IFS= read -r _f; do
++	        [ -n "$_f" ] || continue
++	        _base=$(basename "$_f")
++	        _first_tid=$(printf '%s\n' "$_base" | grep -oE '(DS|SL)-[A-Z]+-[0-9]+' | head -1 || true)
++	        if [ -z "$_first_tid" ] || [ "$_first_tid" = "$TASK_ID" ]; then
++	            DISPATCH_FILE="$_f"
++	            break
++	        fi
++	    done < <(find "$PROJECT_ROOT/虚拟团队/流转" -maxdepth 1 -name "派单-*${TASK_ID}*.md" -type f 2>/dev/null | sort)
++	fi
+ if [ -z "$DISPATCH_FILE" ]; then
+     echo "  SKIP：派单文件尚未生成（生成后须复跑本段）"
+ elif python3 "$PROJECT_ROOT/scripts/conflict_check.py" exempt "$DISPATCH_FILE" 2>&1 | grep -q "EXEMPT"; then
+@@ -130,7 +145,7 @@ else
+ fi
+ set -e
+ if [ "$CONFLICT_RC" -ne 0 ]; then
+-    echo "❌ SYS-10 派单缺 conflict 块或格式非法，禁止派单（按 dispatch_template §十一 补写后重试）" >&2
++    echo "❌ SYS-10 派单缺 conflict 块或格式非法，禁止派单（按 dispatch_template §十三 补写后重试）" >&2
+     exit 1
+ fi
+ 

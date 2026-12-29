@@ -1,0 +1,1002 @@
+diff --git a/orchestrator/v1/tests/test_worktree_policy.py b/orchestrator/v1/tests/test_worktree_policy.py
+new file mode 100644
+index 00000000..0a98cf59
+--- /dev/null
++++ b/orchestrator/v1/tests/test_worktree_policy.py
+@@ -0,0 +1,290 @@
++# -*- coding: utf-8 -*-
++"""DS-DEV-730 · worktree 治理统一规范与存量清理 单测。
++
++覆盖：
++  - C1 plan/audit/remove/check-close 四子命令
++  - C2 close_release.py --worktree-check 阻断/放行
++  - 反例 R1–R5（非法单号 / 未确认清单 / 主仓与保留件 / 未清理阻断 / 脏 worktree 未归档）
++"""
++from __future__ import annotations
++
++import json
++import shutil
++import subprocess
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[3]
++POLICY_SRC = REPO / "scripts" / "worktree_policy.py"
++CLOSE_SRC = REPO / "scripts" / "close_release.py"
++
++
++def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
++    return subprocess.run(
++        ["git", "-C", str(repo), *args],
++        capture_output=True, text=True, check=False,
++    )
++
++
++class _TempRepo:
++    """临时 git 仓库 + worktree 夹具（全部在 tempdir 内，不碰真实仓库）。"""
++
++    def __init__(self) -> None:
++        self.tmp = Path(tempfile.mkdtemp(prefix="dsdev730_wt_"))
++        self.root = self.tmp / "repo"
++        self.root.mkdir()
++        _git(self.root, "init", "-q")
++        _git(self.root, "config", "user.email", "dev730@example.local")
++        _git(self.root, "config", "user.name", "dev730-test")
++        (self.root / "README.md").write_text("base\n", encoding="utf-8")
++        _git(self.root, "add", "README.md")
++        commit = subprocess.run(
++            ["git", "-C", str(self.root), "commit", "-q", "-m", "init"],
++            capture_output=True, text=True, check=False,
++        )
++        if commit.returncode != 0:
++            raise RuntimeError(commit.stderr)
++
++    def cleanup(self) -> None:
++        shutil.rmtree(self.tmp, ignore_errors=True)
++
++    def add_worktree(self, rel_or_abs: str | Path) -> Path:
++        p = Path(rel_or_abs)
++        if not p.is_absolute():
++            p = self.root / p
++        p.parent.mkdir(parents=True, exist_ok=True)
++        proc = _git(self.root, "worktree", "add", "--detach", str(p), "HEAD")
++        if proc.returncode != 0:
++            raise RuntimeError(f"worktree add 失败：{proc.stderr}")
++        return p
++
++    def worktree_paths(self) -> set[str]:
++        out = _git(self.root, "worktree", "list", "--porcelain").stdout
++        return {
++            line.split(" ", 1)[1].strip()
++            for line in out.splitlines()
++            if line.startswith("worktree ")
++        }
++
++
++def _policy(repo: Path, *args: str) -> subprocess.CompletedProcess:
++    return subprocess.run(
++        [sys.executable, str(POLICY_SRC), "--repo-root", str(repo), *args],
++        capture_output=True, text=True, check=False,
++    )
++
++
++def _close(repo: Path, *args: str) -> subprocess.CompletedProcess:
++    return subprocess.run(
++        [sys.executable, str(CLOSE_SRC), "--repo-root", str(repo), *args],
++        capture_output=True, text=True, check=False,
++    )
++
++
++def _manifest(tmp: Path, tid: str, items: list[dict]) -> Path:
++    p = tmp / "confirm.json"
++    p.write_text(json.dumps({"tid": tid, "items": items}, ensure_ascii=False), encoding="utf-8")
++    return p
++
++
++def _archive(path: Path, lines: int = 1) -> Path:
++    ad = path.parent / (path.name + "-archive")
++    ad.mkdir(parents=True, exist_ok=True)
++    (ad / "status.txt").write_text("M README.md\n" * lines, encoding="utf-8")
++    (ad / "diff.patch").write_text("diff --git a/README.md b/README.md\n", encoding="utf-8")
++    (ad / "head.txt").write_text("0" * 40 + "\n", encoding="utf-8")
++    return ad
++
++
++class PlanAuditTest(unittest.TestCase):
++    def setUp(self) -> None:
++        self.env = _TempRepo()
++        self.addCleanup(self.env.cleanup)
++
++    def test_plan_valid_tid_returns_dot_worktrees_path(self):
++        proc = _policy(self.env.root, "plan", "--tid", "DS-DEV-730")
++        self.assertEqual(proc.returncode, 0, proc.stderr)
++        self.assertEqual(proc.stdout.strip(), ".worktrees/DS-DEV-730")
++
++    def test_R1_plan_rejects_empty_foo_numeric_and_bare_prefix(self):
++        for bad in ("", "foo", "123", "DS-DEV"):
++            proc = _policy(self.env.root, "plan", "--tid", bad)
++            self.assertNotEqual(proc.returncode, 0, f"应拒绝 {bad!r}")
++            self.assertEqual(proc.stdout.strip(), "", f"拒绝时不得输出合法路径：{bad!r}")
++
++    def test_audit_marks_compliant_data_sibling_tmp_and_dirty_counts(self):
++        compliant = self.env.add_worktree(".worktrees/DS-DEV-100")
++        data_wt = self.env.add_worktree("data/dev362-wt")
++        (data_wt / "README.md").write_text("dirty\n", encoding="utf-8")
++        # 项目同级 + 位于 /tmp（tempdir 本身在 /tmp 下）且含扁平单号 dsdev726
++        sibling = self.env.add_worktree(self.env.tmp / "repo-wt-dsdev726")
++        (sibling / "README.md").write_text("dirty2\n", encoding="utf-8")
++        proc = _policy(self.env.root, "audit", "--json")
++        self.assertEqual(proc.returncode, 0, proc.stderr)
++        data = json.loads(proc.stdout)
++        self.assertEqual(data["total"], 4)
++        self.assertEqual(data["main_count"], 1)
++        self.assertEqual(data["non_main_count"], 3)
++        by_path = {Path(e["path"]).resolve(): e for e in data["entries"]}
++        c = by_path[compliant.resolve()]
++        self.assertTrue(c["compliant"])
++        self.assertTrue(c["contains_tid"])
++        self.assertEqual(c["tid_hint"], "DS-DEV-100")
++        self.assertFalse(c["in_data"])
++        self.assertFalse(c["sibling"])
++        self.assertEqual(c["dirty_count"], 0)
++        self.assertEqual(c["violations"], [])
++        self.assertIsInstance(c["mtime"], int)
++        self.assertGreater(c["mtime"], 0)
++        self.assertIsNotNone(c["age_days"])
++        d = by_path[data_wt.resolve()]
++        self.assertTrue(d["in_data"])
++        self.assertFalse(d["compliant"])
++        self.assertEqual(d["dirty_count"], 1)
++        self.assertIn("under_data", d["violations"])
++        self.assertIn("non_compliant_path", d["violations"])
++        s = by_path[sibling.resolve()]
++        self.assertTrue(s["sibling"])
++        self.assertTrue(s["in_tmp"])
++        self.assertTrue(s["contains_tid"])
++        self.assertEqual(s["tid_hint"], "DS-DEV-726")
++        self.assertEqual(s["dirty_count"], 1)
++        self.assertIn("project_sibling", s["violations"])
++        self.assertIn("tmp_lingering", s["violations"])
++
++
++class CheckCloseTest(unittest.TestCase):
++    def setUp(self) -> None:
++        self.env = _TempRepo()
++        self.addCleanup(self.env.cleanup)
++
++    def test_check_close_blocks_existing_then_passes_after_remove_prune(self):
++        wt = self.env.add_worktree(".worktrees/DS-DEV-100")
++        proc = _policy(self.env.root, "check-close", "--tid", "DS-DEV-100")
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn(f"git worktree remove {wt}", proc.stdout)
++        self.assertIn("git worktree prune", proc.stdout)
++        # 清理
++        _git(self.env.root, "worktree", "remove", str(wt))
++        _git(self.env.root, "worktree", "prune")
++        proc2 = _policy(self.env.root, "check-close", "--tid", "DS-DEV-100")
++        self.assertEqual(proc2.returncode, 0, proc2.stdout)
++        self.assertIn("PASS", proc2.stdout)
++
++    def test_check_close_catches_violation_location(self):
++        sib = self.env.add_worktree(self.env.tmp / "repo-wt-dsdev200")
++        proc = _policy(self.env.root, "check-close", "--tid", "DS-DEV-200")
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn(str(sib), proc.stdout)
++        self.assertIn("git worktree prune", proc.stdout)
++
++    def test_check_close_catches_tmp_numeric_legacy_name(self):
++        wt = self.env.add_worktree(self.env.tmp / "wt729base")
++        proc = _policy(self.env.root, "check-close", "--tid", "DS-DEV-729")
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn(str(wt), proc.stdout)
++        self.assertIn("git worktree prune", proc.stdout)
++
++
++class RemoveGuardsTest(unittest.TestCase):
++    def setUp(self) -> None:
++        self.env = _TempRepo()
++        self.addCleanup(self.env.cleanup)
++
++    def test_R2_remove_without_confirmed_rejected(self):
++        wt = self.env.add_worktree("data/dev362-wt")
++        mf = _manifest(self.env.tmp, "DS-DEV-730", [{"path": str(wt)}])
++        proc = _policy(self.env.root, "remove", "--path", "data/dev362-wt",
++                       "--tid", "DS-DEV-730", "--confirm-file", str(mf))
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn(str(wt), self.env.worktree_paths())
++
++    def test_R2_remove_not_in_confirm_list_rejected(self):
++        wt = self.env.add_worktree("data/dev362-wt")
++        mf = _manifest(self.env.tmp, "DS-DEV-730", [{"path": "data/other-wt"}])
++        proc = _policy(self.env.root, "remove", "--path", "data/dev362-wt",
++                       "--tid", "DS-DEV-730", "--confirmed", "--confirm-file", str(mf))
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn(str(wt), self.env.worktree_paths())
++
++    def test_R3_remove_main_repo_rejected(self):
++        mf = _manifest(self.env.tmp, "DS-DEV-730", [{"path": str(self.env.root)}])
++        proc = _policy(self.env.root, "remove", "--path", str(self.env.root),
++                       "--tid", "DS-DEV-730", "--confirmed", "--confirm-file", str(mf))
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertTrue(self.env.root.is_dir())
++        self.assertIn(str(self.env.root.resolve()), {str(Path(p).resolve()) for p in self.env.worktree_paths()})
++
++    def test_R3_remove_retained_other_ticket_worktree_rejected(self):
++        wt = self.env.add_worktree(".worktrees/DS-DEV-726.3")
++        mf = _manifest(self.env.tmp, "DS-DEV-730", [{"path": str(wt)}])
++        proc = _policy(self.env.root, "remove", "--path", str(wt),
++                       "--tid", "DS-DEV-730", "--confirmed", "--confirm-file", str(mf))
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn(str(wt), self.env.worktree_paths())
++
++    def test_R5_dirty_unarchived_force_remove_rejected(self):
++        wt = self.env.add_worktree("data/dirty-wt")
++        (wt / "README.md").write_text("dirty\n", encoding="utf-8")
++        mf = _manifest(self.env.tmp, "DS-DEV-730", [{"path": str(wt)}])
++        proc = _policy(self.env.root, "remove", "--path", str(wt),
++                       "--tid", "DS-DEV-730", "--confirmed", "--force",
++                       "--confirm-file", str(mf))
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn("归档", proc.stdout)
++        self.assertIn(str(wt), self.env.worktree_paths())
++
++    def test_R5_dirty_with_archive_and_force_removed_with_prune_and_diff(self):
++        wt = self.env.add_worktree("data/dirty-wt")
++        (wt / "README.md").write_text("dirty\n", encoding="utf-8")
++        ad = _archive(wt)
++        mf = _manifest(self.env.tmp, "DS-DEV-730", [{"path": str(wt), "archive_dir": str(ad)}])
++        proc = _policy(self.env.root, "remove", "--path", str(wt),
++                       "--tid", "DS-DEV-730", "--confirmed", "--force",
++                       "--confirm-file", str(mf))
++        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
++        self.assertIn("before=", proc.stdout)
++        self.assertIn("after=", proc.stdout)
++        self.assertIn("removed=", proc.stdout)
++        self.assertNotIn(str(wt), self.env.worktree_paths())
++        self.assertNotIn(str(wt), _git(self.env.root, "worktree", "list", "--porcelain").stdout)
++
++    def test_clean_remove_succeeds_with_confirmed_manifest(self):
++        wt = self.env.add_worktree("data/clean-wt")
++        mf = _manifest(self.env.tmp, "DS-DEV-730", [{"path": str(wt)}])
++        proc = _policy(self.env.root, "remove", "--path", str(wt),
++                       "--tid", "DS-DEV-730", "--confirmed", "--confirm-file", str(mf))
++        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
++        self.assertNotIn(str(wt), self.env.worktree_paths())
++
++
++class CloseReleaseWorktreeCheckTest(unittest.TestCase):
++    def setUp(self) -> None:
++        self.env = _TempRepo()
++        self.addCleanup(self.env.cleanup)
++
++    def test_R4_close_release_blocks_then_passes(self):
++        wt = self.env.add_worktree(".worktrees/DS-DEV-999")
++        proc = _close(self.env.root, "--worktree-check", "DS-DEV-999")
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn(f"git worktree remove {wt}", proc.stdout)
++        self.assertIn("git worktree prune", proc.stdout)
++        _git(self.env.root, "worktree", "remove", str(wt))
++        _git(self.env.root, "worktree", "prune")
++        proc2 = _close(self.env.root, "--worktree-check", "DS-DEV-999")
++        self.assertEqual(proc2.returncode, 0, proc2.stdout)
++        self.assertIn("PASS", proc2.stdout)
++
++    def test_close_release_default_includes_worktree_check_with_id(self):
++        # --id 指向无交付件的单号：仍须输出 worktree 区块并因缺交付件 + 有 worktree 双向阻断
++        self.env.add_worktree(".worktrees/DS-DEV-998")
++        proc = _close(self.env.root, "--id", "DS-DEV-998")
++        self.assertNotEqual(proc.returncode, 0, proc.stdout)
++        self.assertIn("worktree 结案清理核查", proc.stdout)
++        self.assertIn("git worktree remove", proc.stdout)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/scripts/close_release.py b/scripts/close_release.py
+index c348dbc4..4d7c35b2 100644
+--- a/scripts/close_release.py
++++ b/scripts/close_release.py
+@@ -13,9 +13,13 @@
+   3. 交付件自身、按任务号 glob 到的 `复核报告-*-<id>-*.md` / `派单-*-<id>-*.md` → 必须 tracked。
+   4. 漏项 → 报错 + 输出**点名** `git add -- <文件>` 指令（禁 `git add .` / `git add -A`）。
+   5. `--apply` 时实际执行该点名 add（不加 -A）。
++  6. DS-DEV-730 起纳入 worktree 结案清理核查（默认随结案评审输出）：
++     对应单号仍存在 worktree（`.worktrees/<单号>` 或违规位置）→ rc=1 阻断并点名
++     `git worktree remove` + `git worktree prune`；已清理 → PASS。
++     亦可单独 `close_release.py --worktree-check <单号>` 跑该项。
+ 
+ 默认 dry-run（只打印，不改仓库）；`--apply` 才执行点名 add。
+-退出码：全通过 0；有漏项 1（供前置 guard 调用）。
++退出码：全通过 0；有漏项或 worktree 未清理 1（供前置 guard 调用）。
+ 
+ 安全：本脚本只读 git 元数据与虚拟团队文档，不写台账/索引/流水；只对名单内文件做
+ `git add --`（点名，--apply 时）。
+@@ -203,12 +207,26 @@ def _belongs_to_task(path: str, task_id: str) -> bool:
+     return tid in name or (flat_tid and flat_tid in flat_name)
+ 
+ 
+-def run(task_id: str, apply: bool = False) -> int:
++def _worktree_check(task_id: str) -> tuple[bool, list[str]]:
++    """DS-DEV-730：复用 scripts/worktree_policy.py 单一源做结案 worktree 清理核查。"""
++    try:
++        script_dir = str(Path(__file__).resolve().parent)
++        if script_dir not in sys.path:
++            sys.path.insert(0, script_dir)
++        import worktree_policy  # type: ignore
++    except Exception as exc:  # noqa: BLE001 - 工具缺失不阻断其他既有硬闸
++        return True, [f"[worktree-check] 跳过：无法导入 worktree_policy（{exc}）"]
++    return worktree_policy.check_close(REPO, task_id)
++
++
++def run(task_id: str, apply: bool = False, include_worktree_check: bool = True) -> int:
+     role = _task_role(task_id)
+     deliverable = _find_deliverable(task_id, role)
+     if deliverable is None:
+         prefixes = "、".join(f"{p}{task_id}-*.md" for p in _accept_prefixes(role))
+         print(f"❌ 未找到交付件（role={role or '-'}）：虚拟团队/流转/{prefixes}")
++        if include_worktree_check:
++            _print_worktree_section(task_id)
+         return 1
+     drel = str(deliverable.relative_to(REPO))
+     text = deliverable.read_text(encoding="utf-8")
+@@ -276,7 +294,9 @@ def run(task_id: str, apply: bool = False) -> int:
+                                            and not any(k.startswith(d) for d in _RUNTIME_DIRS)) or '（无）'}")
+     print()
+ 
++    rc = 0
+     if problems:
++        rc = 1
+         print(f"❌ 未通过（共 {len(problems)} 项漏项）：")
+         for p in problems:
+             print(f"   - {p}")
+@@ -289,30 +309,62 @@ def run(task_id: str, apply: bool = False) -> int:
+             print(f"   git add -- {' '.join(need)}")
+         print("   git commit -m \"PM-xxxx <单号> 结案：...\"")
+         print("   重跑本脚本至退出码 0，再执行 sign close")
+-        return 1
+-
+-    print("✅ 全通过：交付链文件均 tracked；必须入库的源码改动均在 git diff HEAD --stat 中。")
+-    print("下一步：git add -- <点名文件>  &&  git commit -m \"...\"  &&  orchestrator.py sign close ...")
+-    if apply:
+-        need = sorted(set(
+-            [p for p in [patch, drel] + linked if p and not _tracked(p)]
+-            + [p for p in untracked_src if p in _ls_files_untracked()]
+-            + [p for p in _diff_head_stat()
+-               if _tracked(p) and p not in declared and p not in _staged_names()]))
+-        if need:
+-            rc = _git("add", "--", *need, check=False)
+-            print(f"已点名 add（{len(need)} 文件）: rc={rc.returncode}: {need}")
+-        else:
+-            print("无需 add（全部已 tracked / staged）。")
+-    return 0
++    else:
++        print("✅ 全通过：交付链文件均 tracked；必须入库的源码改动均在 git diff HEAD --stat 中。")
++        print("下一步：git add -- <点名文件>  &&  git commit -m \"...\"  &&  orchestrator.py sign close ...")
++        if apply:
++            need = sorted(set(
++                [p for p in [patch, drel] + linked if p and not _tracked(p)]
++                + [p for p in untracked_src if p in _ls_files_untracked()]
++                + [p for p in _diff_head_stat()
++                   if _tracked(p) and p not in declared and p not in _staged_names()]))
++            if need:
++                add_rc = _git("add", "--", *need, check=False)
++                print(f"已点名 add（{len(need)} 文件）: rc={add_rc.returncode}: {need}")
++            else:
++                print("无需 add（全部已 tracked / staged）。")
++    if include_worktree_check:
++        wt_ok = _print_worktree_section(task_id)
++        if not wt_ok:
++            rc = 1
++    return rc
++
++
++def _print_worktree_section(task_id: str) -> bool:
++    ok, lines = _worktree_check(task_id)
++    print("\n===== worktree 结案清理核查 =====")
++    for ln in lines:
++        print(ln)
++    return ok
+ 
+ 
+ def main() -> int:
+     ap = argparse.ArgumentParser(description="结案前交付链完整性硬闸（dry-run 默认）")
+-    ap.add_argument("--id", required=True, help="任务单号，如 DS-DEV-343")
++    ap.add_argument("--id", help="任务单号，如 DS-DEV-343")
+     ap.add_argument("--apply", action="store_true", help="实际执行点名 git add（默认仅干-run）")
++    ap.add_argument("--worktree-check", nargs="?", const="", default=None, metavar="TID",
++                    help="结案 worktree 清理核查；可带单号或省略（沿用 --id）；"
++                         "默认随 --id 结案评审一起输出")
++    ap.add_argument("--repo-root", default=None, help="仓库根（测试/沙箱覆盖，默认本脚本仓库）")
+     args = ap.parse_args()
+-    return run(args.id, args.apply)
++    if args.repo_root:
++        global REPO, DELIV_DIR
++        REPO = Path(args.repo_root).resolve()
++        DELIV_DIR = REPO / "虚拟团队" / "流转"
++
++    if args.worktree_check is not None:
++        wt_tid = args.worktree_check.strip() or (args.id or "").strip()
++        if not wt_tid:
++            ap.error("--worktree-check 需要单号，或同时给 --id <单号>")
++        rc = 0
++        if args.id:
++            rc = run(args.id, args.apply, include_worktree_check=False)
++        if not _print_worktree_section(wt_tid):
++            rc = 1
++        return rc
++    if not args.id:
++        ap.error("必须给 --id，或 --worktree-check <单号>")
++    return run(args.id, args.apply, include_worktree_check=True)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/scripts/worktree_policy.py b/scripts/worktree_policy.py
+new file mode 100644
+index 00000000..bd421738
+--- /dev/null
++++ b/scripts/worktree_policy.py
+@@ -0,0 +1,514 @@
++#!/usr/bin/env python3
++"""scripts/worktree_policy.py —— worktree 治理统一规范（DS-DEV-730）
++
++唯一合法位置：`<repo>/.worktrees/<单号>`；禁止建在 `data/`、项目同级目录与 `/tmp`
++长期滞留（`/tmp` 仅限一次性取证，用后即删）；结案即 `git worktree remove` + prune。
++
++子命令：
++  plan --tid <单号>
++      输出唯一合法路径 `.worktrees/<单号>`；拒绝空单号 / 纯序号 / 不含单号格式。
++  audit
++      机出 `git worktree list --porcelain` 全量清单并逐件标注：
++      是否合规路径 / 是否含单号 / 是否在 data/ / 是否项目同级 / 是否 /tmp 滞留
++      （附存活天数与 mtime）/ 脏行数 / HEAD / 违规原因。`--json` 输出机器可读 JSON。
++  remove --path <路径> --tid <单号> --confirmed [--confirm-file <JSON>] [--force]
++      仅允许对确认清单（JSON manifest）里的路径执行；拒绝删主仓、拒绝删不在清单
++      内的路径；脏 worktree 必须先在清单中登记完整归档证据（status.txt/diff.patch/
++      head.txt）且带 --force 才允许删除；删除后自动 `git worktree prune`，输出
++      before/after 清单差。
++  check-close --tid <单号>
++      结案评审核查：存在对应 worktree（`.worktrees/<单号>` 或违规位置）→ 打印点名
++      `git worktree remove` + `git worktree prune` 指令并 rc=1；已清理 → PASS rc=0。
++
++安全：本脚本只操作 git worktree 登记；不写业务库、不碰 data/ 文件内容。
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import re
++import subprocess
++import sys
++import time
++from pathlib import Path
++
++DEFAULT_REPO = Path(__file__).resolve().parent.parent
++
++# 单号格式：DS-DEV-730 / SL-DE-154 / DS-QA-364 / DA-SYS-05 等
++TID_PATTERN = r"[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-\d+"
++TID_RE = re.compile(rf"^{TID_PATTERN}$")
++_DOTTED_TID_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{2,}-[A-Za-z]{2,}-\d+)(?![A-Za-z0-9])")
++_FLAT_TID_RE = re.compile(r"(?<![A-Za-z0-9])(DS|SL|DA)-?(DEV|DE|QA|AR|SYS|PM)-?(\d+)(?![A-Za-z0-9])", re.I)
++
++_ARCHIVE_REQUIRED = ("status.txt", "diff.patch", "head.txt")
++
++
++def _is_valid_tid(tid: str | None) -> bool:
++    return bool(tid and TID_RE.fullmatch(tid.strip()))
++
++
++def _git(repo: Path, *args: str, check: bool = False) -> subprocess.CompletedProcess:
++    return subprocess.run(
++        ["git", "-C", str(repo), *args],
++        capture_output=True,
++        text=True,
++        encoding="utf-8",
++        errors="replace",
++        check=check,
++    )
++
++
++def _worktree_entries(repo: Path) -> list[dict]:
++    proc = _git(repo, "worktree", "list", "--porcelain")
++    if proc.returncode != 0:
++        raise RuntimeError((proc.stderr or proc.stdout or "git worktree list 失败").strip())
++    entries: list[dict] = []
++    cur: dict = {}
++    for line in proc.stdout.splitlines():
++        if line.strip() == "":
++            if cur:
++                entries.append(cur)
++                cur = {}
++            continue
++        key, _, val = line.partition(" ")
++        if key == "worktree":
++            cur["path"] = val.strip()
++        elif key == "HEAD":
++            cur["head"] = val.strip()
++        elif key == "branch":
++            cur["branch"] = val.strip()
++        elif key in ("detached", "bare", "locked"):
++            cur[key] = True
++        elif key == "prunable":
++            cur["prunable"] = val.strip() or "prunable"
++        else:
++            cur.setdefault("extra", {})[key] = val
++    if cur:
++        entries.append(cur)
++    return entries
++
++
++def _tid_hint(path: Path) -> str | None:
++    name = path.name
++    m = _DOTTED_TID_RE.search(name)
++    if m:
++        return m.group(1).upper()
++    m = _FLAT_TID_RE.search(name)
++    if m:
++        return f"{m.group(1).upper()}-{m.group(2).upper()}-{m.group(3)}"
++    return None
++
++
++def _dirty_lines(path: Path) -> list[str]:
++    if not path.is_dir():
++        return []
++    proc = _git(path, "status", "--porcelain")
++    if proc.returncode != 0:
++        return []
++    return [ln for ln in proc.stdout.splitlines() if ln.strip()]
++
++
++def _classify(repo: Path, path: Path) -> dict:
++    repo_r = repo.resolve()
++    rp = path.resolve(strict=False)
++    in_data = rp == (repo_r / "data") or str(rp).startswith(str(repo_r / "data") + os.sep)
++    sibling = rp.parent == repo_r.parent
++    under_repo = rp == repo_r or str(rp).startswith(str(repo_r) + os.sep)
++    tmp_root = Path("/tmp").resolve()
++    in_tmp = (rp == tmp_root or str(rp).startswith(str(tmp_root) + os.sep)) and not under_repo
++    # 允许 .worktrees/<单号> 与既有约定 .worktrees/<单号>.<attempt>
++    compliant = (
++        rp.parent == (repo_r / ".worktrees").resolve()
++        and bool(re.fullmatch(rf"{TID_PATTERN}(?:\.\d+)?", rp.name))
++    )
++    hint = _tid_hint(rp)
++    return {
++        "resolved": str(rp),
++        "compliant": compliant,
++        "contains_tid": hint is not None,
++        "tid_hint": hint,
++        "in_data": in_data,
++        "sibling": sibling,
++        "in_tmp": in_tmp,
++        "under_repo": under_repo,
++    }
++
++
++def audit(repo: Path) -> dict:
++    repo = Path(repo).resolve()
++    entries = _worktree_entries(repo)
++    items = []
++    for e in entries:
++        raw_path = e.get("path", "")
++        p = Path(raw_path)
++        rp = p.resolve(strict=False)
++        cls = _classify(repo, p)
++        exists = p.is_dir()
++        head = e.get("head", "")
++        branch = e.get("branch")
++        detached = bool(e.get("detached"))
++        prunable = e.get("prunable")
++        st_mtime = None
++        age_days = None
++        if exists:
++            try:
++                st = p.stat()
++                st_mtime = int(st.st_mtime)
++                age_days = round(max(0.0, (time.time() - st.st_mtime) / 86400.0), 2)
++            except OSError:
++                pass
++        dirty = _dirty_lines(p) if exists else []
++        dirty_count = len(dirty) if exists else -1
++        is_main = rp == repo
++        violations: list[str] = []
++        if not is_main:
++            if not cls["compliant"]:
++                violations.append("non_compliant_path")
++            if not cls["contains_tid"]:
++                violations.append("missing_ticket_number")
++            if cls["in_data"]:
++                violations.append("under_data")
++            if cls["sibling"]:
++                violations.append("project_sibling")
++            if cls["in_tmp"]:
++                violations.append("tmp_lingering")
++            if prunable:
++                violations.append("prunable")
++            if not exists:
++                violations.append("missing_dir")
++        items.append({
++            "path": raw_path,
++            "resolved_path": str(rp),
++            "is_main": is_main,
++            "head": head,
++            "branch": branch,
++            "detached": detached,
++            "prunable": prunable,
++            "exists": exists,
++            "compliant": cls["compliant"],
++            "contains_tid": cls["contains_tid"],
++            "tid_hint": cls["tid_hint"],
++            "in_data": cls["in_data"],
++            "sibling": cls["sibling"],
++            "in_tmp": cls["in_tmp"],
++            "age_days": age_days,
++            "mtime": st_mtime,
++            "dirty_count": dirty_count,
++            "dirty_files": dirty[:20],
++            "violations": violations,
++        })
++    non_main = [i for i in items if not i["is_main"]]
++    return {
++        "repo": str(repo),
++        "total": len(items),
++        "main_count": sum(1 for i in items if i["is_main"]),
++        "non_main_count": len(non_main),
++        "compliant_count": sum(1 for i in non_main if i["compliant"]),
++        "violation_count": sum(1 for i in non_main if i["violations"]),
++        "entries": items,
++    }
++
++
++def _print_audit_text(data: dict) -> None:
++    print("=== worktree audit ===")
++    print(f"repo={data['repo']}")
++    print(f"total={data['total']} main={data['main_count']} "
++          f"non_main={data['non_main_count']} compliant={data['compliant_count']} "
++          f"violations={data['violation_count']}")
++    for i, it in enumerate(data["entries"], 1):
++        kind = "MAIN" if it["is_main"] else ("OK" if not it["violations"] else "VIOLATION")
++        viol = ",".join(it["violations"]) or "-"
++        age = f"{it['age_days']}d" if it["age_days"] is not None else "N/A"
++        print(
++            f"[{i}] {it['path']} | kind={kind} | compliant={it['compliant']} | "
++            f"tid={it['tid_hint'] or '-'} | data={it['in_data']} | "
++            f"sibling={it['sibling']} | tmp={it['in_tmp']} | age={age} | "
++            f"mtime={it['mtime']} | dirty={it['dirty_count']} | "
++            f"head={it['head'][:12] or '-'} | violations={viol}"
++        )
++
++
++def _resolve_input_path(repo: Path, raw: str) -> Path:
++    p = Path(raw)
++    if not p.is_absolute():
++        p = repo / p
++    return p.resolve(strict=False)
++
++
++def _load_manifest(path: Path) -> dict:
++    data = json.loads(path.read_text(encoding="utf-8"))
++    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
++        raise ValueError("确认清单格式非法：需要 JSON 对象且含 items 列表")
++    return data
++
++
++def _find_default_manifest(repo: Path, tid: str) -> Path | None:
++    base = repo / "虚拟团队" / "流转" / "_queue" / "outbox"
++    if not base.is_dir():
++        return None
++    hits = sorted(
++        (p for p in base.glob(f"{tid}*/evidence/worktree-removal-confirmed.json") if p.is_file()),
++        key=lambda p: p.stat().st_mtime,
++        reverse=True,
++    )
++    return hits[0] if hits else None
++
++
++def _archive_dir_for(repo: Path, item: dict) -> Path | None:
++    raw = item.get("archive_dir") or item.get("archive")
++    if not raw:
++        return None
++    p = Path(str(raw))
++    if not p.is_absolute():
++        p = repo / p
++    return p.resolve(strict=False)
++
++
++def remove_worktree(repo: Path, target_raw: str, tid: str, *,
++                    confirmed: bool, confirm_file: Path | None = None,
++                    force: bool = False) -> tuple[int, list[str]]:
++    repo = Path(repo).resolve()
++    out: list[str] = []
++    if not _is_valid_tid(tid):
++        return 2, [f"[remove] 拒绝：非法单号 {tid!r}（需形如 DS-DEV-730）"]
++    if not confirmed:
++        return 2, ["[remove] 拒绝：缺 --confirmed（未确认清单不得删除）"]
++    manifest_path = confirm_file.resolve(strict=False) if confirm_file else _find_default_manifest(repo, tid)
++    if manifest_path is None or not manifest_path.is_file():
++        return 2, ["[remove] 拒绝：未找到 PM 确认清单（--confirm-file 或 outbox/<单号>*/evidence/worktree-removal-confirmed.json）"]
++    try:
++        manifest = _load_manifest(manifest_path)
++    except Exception as exc:  # noqa: BLE001
++        return 2, [f"[remove] 拒绝：确认清单不可读/非法：{exc}"]
++    m_tid = manifest.get("tid")
++    if m_tid and m_tid != tid:
++        return 2, [f"[remove] 拒绝：确认清单 tid={m_tid!r} 与 --tid={tid!r} 不一致"]
++
++    target = _resolve_input_path(repo, target_raw)
++    main = repo.resolve()
++    if target == main:
++        return 2, [f"[remove] 拒绝：不得删除主仓 {main}"]
++    if target == (repo / ".worktrees").resolve() or target == repo:
++        return 2, [f"[remove] 拒绝：不得删除仓库根/工作树根目录 {target}"]
++
++    item = None
++    for it in manifest["items"]:
++        if not isinstance(it, dict) or not it.get("path"):
++            continue
++        if _resolve_input_path(repo, str(it["path"])) == target:
++            item = it
++            break
++    if item is None:
++        return 2, [f"[remove] 拒绝：{target} 不在确认清单 {manifest_path} 内"]
++
++    # 保留件/他单标准位置硬守卫：.worktrees/<他单号> 不允许被本单号删除
++    wt_root = (repo / ".worktrees").resolve()
++    if target.parent == wt_root:
++        hint = _tid_hint(target)
++        if hint and hint != tid:
++            return 2, [f"[remove] 拒绝：{target} 属于 {hint}（保留件/他单 worktree），不得以 {tid} 删除"]
++
++    entries = _worktree_entries(repo)
++    entry = next((e for e in entries if Path(e.get("path", "")).resolve(strict=False) == target), None)
++    if entry is None:
++        return 2, [f"[remove] 拒绝：{target} 不在当前 git worktree 登记清单内"]
++    if not target.is_dir():
++        return 2, [f"[remove] 拒绝：{target} 目录不存在（先 clean/prune）"]
++
++    dirty = _dirty_lines(target)
++    if dirty:
++        if not force:
++            return 2, [
++                f"[remove] 拒绝：脏 worktree（{len(dirty)} 行）需先归档 diff 并经 PM 确认后带 --force 删除"
++            ]
++        ad = _archive_dir_for(repo, item)
++        if ad is None or not ad.is_dir():
++            return 2, [
++                f"[remove] 拒绝：脏 worktree 未归档（确认清单缺 archive_dir 或目录不存在）：{target}"
++            ]
++        missing = [f for f in _ARCHIVE_REQUIRED if not (ad / f).is_file()]
++        if missing:
++            return 2, [
++                f"[remove] 拒绝：脏 worktree 归档证据不完整（缺 {', '.join(missing)}）：{ad}"
++            ]
++        out.append(f"[remove] 已核归档证据：{ad}（{', '.join(_ARCHIVE_REQUIRED)}）")
++
++    before = _worktree_entries(repo)
++    out.append(f"[remove] before={len(before)} worktrees")
++    cmd = ["worktree", "remove"]
++    if force:
++        cmd.append("--force")
++    cmd.extend(["--", str(target)])
++    proc = _git(repo, *cmd)
++    if proc.returncode != 0:
++        err = (proc.stderr or proc.stdout or "").strip()
++        return 1, out + [f"[remove] git worktree remove 失败 rc={proc.returncode}: {err}"]
++    out.append(f"[remove] git worktree remove {'--force ' if force else ''}{target} -> rc=0")
++    prune = _git(repo, "worktree", "prune")
++    if prune.returncode != 0:
++        err = (prune.stderr or prune.stdout or "").strip()
++        return 1, out + [f"[remove] git worktree prune 失败 rc={prune.returncode}: {err}"]
++    out.append("[remove] git worktree prune -> rc=0")
++    after = _worktree_entries(repo)
++    before_paths = [e.get("path", "") for e in before]
++    after_paths = [e.get("path", "") for e in after]
++    removed = [p for p in before_paths if p not in after_paths]
++    added = [p for p in after_paths if p not in before_paths]
++    out.append(f"[remove] after={len(after)} worktrees；差集：removed={removed} added={added}")
++    out.append("[remove] after list:")
++    for e in after:
++        out.append(f"  - {e.get('path', '')} {e.get('head', '')[:12]}")
++    if target.exists():
++        out.append(f"[remove] 警告：目录仍存在（git worktree remove 未清空）：{target}")
++    return 0, out
++
++
++def _path_matches_tid(path_text: str, tid: str) -> bool:
++    """按 worktree 目录名匹配单号：全单号 / 扁平单号 / 单号数字段（如 wt729base）。"""
++    name = Path(path_text).name.lower()
++    tid_l = tid.lower()
++    if re.search(rf"(?<![a-z0-9]){re.escape(tid_l)}(?![a-z0-9])", name):
++        return True
++    flat = tid.replace("-", "").replace("_", "").lower()
++    if re.search(rf"(?<![a-z0-9]){re.escape(flat)}(?![0-9])", name):
++        return True
++    m = re.search(r"(\d+)$", tid)
++    if m and re.search(rf"(?<![0-9]){re.escape(m.group(1))}(?![0-9])", name):
++        return True
++    return False
++
++
++def find_matching_worktrees(repo: Path, tid: str) -> list[dict]:
++    repo = Path(repo).resolve()
++    hits = []
++    seen = set()
++    for e in _worktree_entries(repo):
++        raw = e.get("path", "")
++        # 主仓永不视为某单号的待清理 worktree（即使仓库目录名碰巧含数字）
++        if not raw or Path(raw).resolve(strict=False) == repo:
++            continue
++        if _path_matches_tid(raw, tid):
++            rp = str(Path(raw).resolve(strict=False))
++            if rp not in seen:
++                seen.add(rp)
++                hits.append({"path": raw, "resolved": rp, **{k: v for k, v in e.items() if k != "path"}})
++    # 标准位置目录存在但未登记的情况也阻断
++    standard = (repo / ".worktrees" / tid)
++    if standard.exists() and str(standard.resolve(strict=False)) not in seen:
++        hits.append({"path": str(standard), "resolved": str(standard.resolve(strict=False)),
++                     "unregistered": True})
++    return hits
++
++
++def check_close(repo: Path, tid: str) -> tuple[bool, list[str]]:
++    repo = Path(repo).resolve()
++    if not _is_valid_tid(tid):
++        return False, [f"[worktree-check] FAIL：非法单号 {tid!r}（需形如 DS-DEV-730）"]
++    hits = find_matching_worktrees(repo, tid)
++    if not hits:
++        return True, [f"[worktree-check] PASS：{tid} 无对应 worktree 登记（已清理）"]
++    lines = [f"[worktree-check] FAIL：{tid} 仍存在 {len(hits)} 个对应 worktree（阻断结案评审）："]
++    for h in hits:
++        path = h["path"]
++        extra = []
++        if h.get("prunable"):
++            extra.append("prunable")
++        if h.get("unregistered"):
++            extra.append("未登记目录")
++        dirty = 0
++        if Path(path).is_dir():
++            dirty = len(_dirty_lines(Path(path)))
++            if dirty:
++                extra.append(f"dirty={dirty}")
++        lines.append(f"  - {path}" + (f"（{', '.join(extra)}）" if extra else ""))
++        force = "--force " if dirty else ""
++        lines.append(f"    git worktree remove {force}{path}")
++    lines.append("    git worktree prune")
++    lines.append("请先执行上述点名清理指令，再重跑结案评审。")
++    return False, lines
++
++
++def cmd_plan(args) -> int:
++    tid = (args.tid or "").strip()
++    if not _is_valid_tid(tid):
++        print(
++            f"❌ plan: 非法单号 {tid!r}：必须形如 DS-DEV-730（含字母前缀与数字单号，"
++            "拒绝空单号/纯序号/不匹配单号）",
++            file=sys.stderr,
++        )
++        return 2
++    print(f".worktrees/{tid}")
++    return 0
++
++
++def cmd_audit(args) -> int:
++    repo = Path(args.repo_root).resolve()
++    try:
++        data = audit(repo)
++    except Exception as exc:  # noqa: BLE001
++        print(f"❌ audit 失败：{exc}", file=sys.stderr)
++        return 2
++    if args.json:
++        print(json.dumps(data, ensure_ascii=False, indent=2))
++    else:
++        _print_audit_text(data)
++    return 0
++
++
++def cmd_remove(args) -> int:
++    repo = Path(args.repo_root).resolve()
++    confirm = Path(args.confirm_file) if args.confirm_file else None
++    rc, lines = remove_worktree(
++        repo, args.path, args.tid, confirmed=bool(args.confirmed),
++        confirm_file=confirm, force=bool(args.force),
++    )
++    for ln in lines:
++        print(ln)
++    return rc
++
++
++def cmd_check_close(args) -> int:
++    repo = Path(args.repo_root).resolve()
++    ok, lines = check_close(repo, (args.tid or "").strip())
++    for ln in lines:
++        print(ln)
++    return 0 if ok else 1
++
++
++def build_parser() -> argparse.ArgumentParser:
++    ap = argparse.ArgumentParser(description="DS-DEV-730 worktree 治理规范工具")
++    ap.add_argument("--repo-root", default=str(DEFAULT_REPO),
++                    help="仓库根（默认脚本所在仓库）")
++    sub = ap.add_subparsers(dest="cmd", required=True)
++
++    p_plan = sub.add_parser("plan", help="输出唯一合法路径 .worktrees/<单号>")
++    p_plan.add_argument("--tid", required=True)
++    p_plan.set_defaults(func=cmd_plan)
++
++    p_audit = sub.add_parser("audit", help="审计当前全部 worktree 并标注违规")
++    p_audit.add_argument("--json", action="store_true", help="机器可读 JSON")
++    p_audit.set_defaults(func=cmd_audit)
++
++    p_rm = sub.add_parser("remove", help="仅按 PM 确认清单删除 worktree 并 prune")
++    p_rm.add_argument("--path", required=True)
++    p_rm.add_argument("--tid", required=True)
++    p_rm.add_argument("--confirmed", action="store_true", help="确认已按 PM 确认清单执行")
++    p_rm.add_argument("--confirm-file", default=None, help="确认清单 JSON 路径")
++    p_rm.add_argument("--force", action="store_true", help="脏 worktree 已归档且 PM 确认时使用")
++    p_rm.set_defaults(func=cmd_remove)
++
++    p_cc = sub.add_parser("check-close", help="结案评审核查对应 worktree 是否已清理")
++    p_cc.add_argument("--tid", required=True)
++    p_cc.set_defaults(func=cmd_check_close)
++    return ap
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = build_parser()
++    args = ap.parse_args(argv)
++    return int(args.func(args))
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\350\247\204\350\214\203\345\273\272\350\256\256-worktree\345\255\230\346\224\276\344\270\216\346\270\205\347\220\206-PM\350\220\275\347\254\224.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\350\247\204\350\214\203\345\273\272\350\256\256-worktree\345\255\230\346\224\276\344\270\216\346\270\205\347\220\206-PM\350\220\275\347\254\224.md"
+new file mode 100644
+index 00000000..34c449d9
+--- /dev/null
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\350\247\204\350\214\203\345\273\272\350\256\256-worktree\345\255\230\346\224\276\344\270\216\346\270\205\347\220\206-PM\350\220\275\347\254\224.md"
+@@ -0,0 +1,42 @@
++# 规范建议：worktree 存放与清理（DS-DEV-730，交 PM 落笔）
++
++> 性质：**建议稿**，仅供 PM 落笔进 `虚拟团队/纲领/05-公共条款.md` 与 `虚拟团队/纲领/01-状态与流程定义.md`；本文件不改任何纲领正文，不是生效规则。
++> 配套工具：`scripts/worktree_policy.py`（`plan` / `audit` / `remove` / `check-close`）与 `scripts/close_release.py --worktree-check`。
++
++## 一、拟补入 `纲领/05-公共条款.md` 的条款（建议原文）
++
++### worktree 存放与命名
++
++1. **唯一合法路径**：任何为任务单创建的 git worktree 一律位于主仓 `.worktrees/<单号>`，目录名必须含完整单号（如 `.worktrees/DS-DEV-730`）。创建前先跑 `.venv/bin/python scripts/worktree_policy.py plan --tid <单号>` 取唯一路径。
++2. **禁止位置**：不得创建在 `data/` 下、主仓项目同级目录（如 `fusion-trade-wt-*`）、或 `/tmp` 长期滞留。`/tmp` 仅限一次性取证/验证，且用后立即删除并 `git worktree prune`。
++3. **禁止裸名/无单号**：不得用 `foo`、纯数字或扁平简写作为 worktree 名；单号须可被 `worktree_policy.py audit` 识别。
++4. **单一来源**：worktree 清单只以 `git worktree list --porcelain` 为机械事实，不凭台账/口头记忆估计数量；发现违规位置须先 `audit` 留证，再按清理规则处理。
++
++### worktree 清理与确认
++
++5. **结案即清理**：任务结案评审前必须清理对应 worktree（含合规路径与违规位置残留）；`scripts/close_release.py` 默认纳入 `--worktree-check <单号>`，存在对应 worktree 时 rc≠0 阻断并点名 `git worktree remove` + `git worktree prune` 指令。
++6. **逐件归档后删除**：删除前须归档该 worktree 的 `git status --porcelain`、`git diff`（含未跟踪文件证据）与 `HEAD` 到任务证据目录，经 PM 书面确认无「独有且未入库交付」后，才可执行 `worktree_policy.py remove --confirmed`。
++7. **禁止强删未归档脏 worktree**：脏 worktree 未归档、未获确认时不得 `git worktree remove --force`；工具对脏 worktree 仅在确认清单含完整归档目录且显式 `--force` 时放行。
++8. **保留件保护**：主仓、他单/保留 worktree（如 726 结案前的 `.worktrees/DS-DEV-726.3`）不得由本单删除；`remove` 必须校验确认清单与单号归属。
++9. **确认清单可核**：确认清单以 JSON 存于 `虚拟团队/流转/_queue/outbox/<单号>/evidence/worktree-removal-confirmed.json`（字段：`tid`、`items[].path`、脏件 `items[].archive_dir`），不采信口头确认。
++
++## 二、拟补入 `纲领/01-状态与流程定义.md` 结案评审的检查项（建议原文）
++
++在结案评审检查清单中增加一项：
++
++- [ ] **worktree 清理核查**：`.venv/bin/python scripts/close_release.py --worktree-check <单号>`（或默认 `--id <单号>` 输出的 worktree 区块）返回 rc=0；无该单号对应 worktree 残留，且 `git worktree list --porcelain` 无该单的 `/tmp`、`data/`、项目同级等违规副本。未通过不得进入结案/闭环。
++
++## 三、执行与工具对应关系（供 PM 审阅）
++
++| 场景 | 推荐命令 | 预期 |
++|---|---|---|
++| 取合法路径 | `.venv/bin/python scripts/worktree_policy.py plan --tid DS-DEV-730` | stdout `.worktrees/DS-DEV-730`，rc=0 |
++| 盘点/标违规 | `.venv/bin/python scripts/worktree_policy.py audit`（或 `--json`） | 逐件列出路径/单号/data/同级/tmp/存活天数/mtime/脏行数/HEAD/违规原因 |
++| 按确认清单删除 | `.venv/bin/python scripts/worktree_policy.py remove --path <路径> --tid <单号> --confirmed [--force]` | 校验清单/保留件/归档；成功后自动 prune 并输出 before/after 差集 |
++| 结案前核查 | `.venv/bin/python scripts/close_release.py --worktree-check <单号>` | 有残留 rc≠0 且点名清理指令；清理后 rc=0 |
++| 存量清理 | 先 `audit` → 逐件归档 diff 到 outbox evidence → PM 确认 → `remove` → `git worktree list --porcelain` 复验 | 最终仅主仓 + 经批准保留件 |
++
++## 四、边界声明
++
++- 本建议稿**不是**纲领正文，未修改 `虚拟团队/纲领/*.md`；是否采纳、如何措辞、何时生效由 PM 决定并另行落笔。
++- 存量清理只覆盖派单 §一 已逐个确认的 6 件与 #7（#7 先归档 diff 并核无独有交付后清掉）；#8 `.worktrees/DS-DEV-726.3` 不删除。
