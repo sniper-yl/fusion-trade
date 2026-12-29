@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "SL",
   "title": "SL-DE-152 SL-DE-149 遗留：stock_st_history sz.000078 ST 段缺口修补 + stock_tradability 受影响行重算",
-  "state": "dev",
+  "state": "done",
   "created_at": "2026-12-28T23:09:09Z",
   "history": [
     {
@@ -71,18 +71,60 @@
       "who": "gk",
       "reason": "close 闸门证据矩阵校验不过：交付件矩阵节标题为『## §九 Evidence Matrix』，闸门要求字面『## Evidence Matrix』→ 形式补正（正文/数据/证据零改动，仅标题改字面并复算 MD5）；R11 QA-157 结论不变（SL-424 在案）",
       "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T09:49:35Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T09:49:40Z",
+      "who": "gk",
+      "reason": "用户 2026-12-29 裁定（SL-428）：SL-DE-152 本票判废、守门人手工收 DONE 结案；实质交付（outbox/SL-DE-152.5 与流转根同稿 17,026 B / 0742c5a5）与 R11 SL-QA-157 PASS_WITH_CAVEAT 结论不变；首行/Evidence Matrix（标题字面已补正）/三必答复核通过",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-29T09:49:48Z",
+      "who": "gk",
+      "reason": "粗评 pass（沿用 SL-421/复核报告 SL-QA-157 PASS_WITH_CAVEAT 结论）：用户 2026-12-29 裁定本票判废、手工收 DONE 结案，实质数据结论不变；证据矩阵标题补正后复核通过",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-29T09:49:49Z",
+      "who": "gk",
+      "reason": "R11 已完成：复核报告-SL-QA-157 结论 PASS_WITH_CAVEAT（八项判据独立复现通过，三条低危 caveat 不阻断结案）；沿用既有 R11 报告，不重复派 QA",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-29T09:59:33Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-29T09:59:40Z",
+      "who": "gk",
+      "reason": "用户 2026-12-29 裁定（SL-428）：SL-DE-152 本票判废、守门人手工收 DONE 结案；实质数据与 R11 SL-QA-157 PASS_WITH_CAVEAT 结论不变；close 硬检通过（首行/Evidence Matrix 标题字面补正/close_release 交付链 tracked/复核报告在场无阻断）",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-29T08:35:04Z",
+    "at": "2026-12-29T10:01:12Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "执行中"
+    "index_word": "结案"
   },
   "pending_at": {
     "check": 1798499364.152807,
-    "test": 1798518452.083622,
+    "test": 1798537789.0720704,
     "dev": 1798532563.8564053
   },
   "pm_step": null
