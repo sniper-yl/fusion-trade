@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-29T09:20:04Z",
+  "task": "SL-QA-159",
+  "stage": "check",
+  "verdict": "rejected_no_artifact",
+  "reasons": [
+    "交付件缺失或 ≤200B（落盘闸门 C-6）：DONE 不能证明交付"
+  ],
+  "archived": "tasks/rejected/DONE_SL-QA-159.md",
+  "meta": {
+    "task_id": "SL-QA-159",
+    "stage": "check",
+    "role_dir": "qa",
+    "fm_role": "qa",
+    "fm": {
+      "task_id": "SL-QA-159",
+      "role": "qa",
+      "stage": "check",
+      "status": "done",
+      "created_at": "2026-12-29T17:18:27+08:00",
+      "done_at": "2026-12-29T17:18:27+08:00"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-29T09:18:27Z"
+  }
+}

@@ -1,0 +1,4 @@
+resolve_n_trials() = 170
+expect = 170
+match = True
+missing_ledger_behavior = TrialCountNotRegistered (as contracted)

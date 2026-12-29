@@ -4,7 +4,7 @@
   "role": "QA",
   "line": "SL",
   "title": "SL-QA-155 独立复核 SL-DE-150 读取侧 PIT 选择器与清单补全",
-  "state": "dev",
+  "state": "pm-review",
   "created_at": "2026-12-29T01:37:02Z",
   "history": [
     {
@@ -29,10 +29,23 @@
       "who": "gk",
       "reason": "close 闸门 E1 证据矩阵预检未过：复核报告第 40 行标题为「## 三、Evidence Matrix（本会话独立复跑产物，七列）」，缺精确字面「## Evidence Matrix」；仅标题行形式补正，不动结论/数据/表内容 → 执行中，出票补正",
       "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T09:20:05Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T11:38:04Z",
+      "who": "gk",
+      "reason": "受理 SL-QA-155 形式补正件：复核报告-SL-QA-155-…-测试质量.md（11,145 B / 3b51a0375c11156c1dd399545c90a3aa），证据矩阵节标题已改为字面 ## Evidence Matrix（正文/数据/结论零改动），机检 matrix True/[]；该报告对 SL-DE-150 的 R11 结论为 FAIL（合法交付，被复核单另行返工）",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-29T08:42:11Z",
+    "at": "2026-12-29T11:35:07Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -42,5 +55,5 @@
     "check": 1798508257.1682909,
     "dev": 1798533731.7861507
   },
-  "pm_step": null
+  "pm_step": "review"
 }

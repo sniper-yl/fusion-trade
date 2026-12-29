@@ -1,0 +1,77 @@
+{
+ "SL-DEV-057": {
+  "file": "虚拟团队/流转/交付-SL-DEV-057-首批事件族候选因子构造与IS六门诊断-开发.md",
+  "exists": true,
+  "claimed_increment": "9",
+  "claim_text": "Bonferroni(9)",
+  "test_dates_found": [
+   "2026-12-22"
+  ]
+ },
+ "SL-DEV-058": {
+  "file": "虚拟团队/流转/交付-SL-DEV-058-M5改造预注册试验T1-ma20平滑-开发.md",
+  "exists": true,
+  "claimed_increment": "1",
+  "claim_text": "第 10 次试验（057 批次 9 + 本单 1）",
+  "test_dates_found": [
+   "2026-12-23"
+  ]
+ },
+ "SL-DEV-059": {
+  "file": "虚拟团队/流转/交付-SL-DEV-059-B族事件窗口化候选因子构造与IS六门诊断-开发.md",
+  "exists": true,
+  "claimed_increment": "6",
+  "claim_text": "Bonferroni(6)",
+  "test_dates_found": [
+   "2026-12-23"
+  ]
+ },
+ "SL-DEV-060": {
+  "file": "虚拟团队/流转/交付-SL-DEV-060-PEAD预告子组与两融2020+中性化候选因子构造与IS六门诊断-开发.md",
+  "exists": true,
+  "claimed_increment": "6",
+  "claim_text": "累计 22 次",
+  "test_dates_found": [
+   "2026-12-23"
+  ]
+ },
+ "SL-DEV-061": {
+  "file": "虚拟团队/流转/交付-SL-DEV-061-分钟线日内量价6因子与组合层可用性验证-开发.md",
+  "exists": true,
+  "claimed_increment": "6",
+  "claim_text": "6 因子",
+  "test_dates_found": [
+   "2026-12-23",
+   "2026-12-24"
+  ]
+ },
+ "SL-DEV-062": {
+  "file": "虚拟团队/流转/交付-SL-DEV-062-组合层14构造与全池检验-开发.md",
+  "exists": false,
+  "claimed_increment": "0",
+  "claim_text": "14 构造 / 因子级 0",
+  "test_dates_found": []
+ },
+ "SL-DEV-063": {
+  "file": "虚拟团队/流转/交付-SL-DEV-063-事件轴可行性盘点与预注册设计-开发.md",
+  "exists": true,
+  "claimed_increment": "0",
+  "claim_text": "不检验",
+  "test_dates_found": [
+   "2026-12-23",
+   "2026-12-24",
+   "2026-12-25"
+  ]
+ },
+ "SL-DEV-064": {
+  "file": "虚拟团队/流转/交付-SL-DEV-064-事件轴P0七构造IS六门诊断-开发.md",
+  "exists": true,
+  "claimed_increment": "7",
+  "claim_text": "28 + 7 = 35 / m=13",
+  "test_dates_found": [
+   "2026-12-25",
+   "2026-12-26"
+  ]
+ },
+ "TOTAL": 35
+}

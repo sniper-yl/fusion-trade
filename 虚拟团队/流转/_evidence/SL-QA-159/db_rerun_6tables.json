@@ -1,0 +1,41 @@
+{
+ "checked_at": "2026-12-29",
+ "uri_mode": "ro",
+ "immutable": "NOT used (WAL-safe read)",
+ "db_mtime_before": 1798508360,
+ "db_mtime_after": 1798508360,
+ "db_unchanged": true,
+ "tables": {
+  "stock_zhaaban": {
+   "rows": 74645,
+   "min_date": "2010-01-05",
+   "max_date": "2026-12-25"
+  },
+  "stock_dzjy_detail": {
+   "rows": 221239,
+   "min_date": "2010-01-04",
+   "max_date": "2026-12-25"
+  },
+  "stock_lhb_seat": {
+   "rows": 9418,
+   "min_date": "2026-11-11",
+   "max_date": "2026-12-01"
+  },
+  "stock_limit_up": {
+   "rows": 231684,
+   "min_date": "2010-01-05",
+   "max_date": "2026-12-25"
+  },
+  "stock_st_history": {
+   "rows": 2504862,
+   "min_date": "2024-11-04",
+   "max_date": "2026-12-25"
+  },
+  "stock_tradability": {
+   "rows": 15075959,
+   "min_date": "2010-01-04",
+   "max_date": "2026-12-25"
+  }
+ },
+ "note": "QA R11 独立复跑，mode=ro 不带 immutable=1（K3：WAL 未 checkpoint）"
+}

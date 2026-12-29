@@ -1,0 +1,62 @@
+{
+ "E1": {
+  "path": "虚拟团队/流转/_evidence/SL-DE-153/db_integrity_check.json",
+  "size": 1181,
+  "mtime": 1798532753,
+  "md5": "c9b2ab70f206c1227a4a3c27e97dd98c"
+ },
+ "E2": {
+  "path": "data/sl-dev025/trials_ledger.json",
+  "size": 10225,
+  "mtime": 1795862719,
+  "md5": "a56d44c255d197698e5727426ee4cfd2"
+ },
+ "E3": {
+  "path": "data/sl-dev022/trials_ledger.json",
+  "size": 15353,
+  "mtime": 1795862716,
+  "md5": "9549a271a9b7f7905a2eb11feb3edb0e"
+ },
+ "E4": {
+  "path": "虚拟团队/流转/裁定-SL-AR-042-检验管线口径裁定-架构.md",
+  "size": 32186,
+  "mtime": 1798438103,
+  "md5": "d010fb78baf12a899945324b3861e0cf"
+ },
+ "E5": {
+  "path": "虚拟团队/流转/交付-SL-AR-040-路线A_PIT候选审计与路线B_业界信号检索预注册规格-架构.md",
+  "size": 52359,
+  "mtime": 1798290000,
+  "md5": "4d2bc25f2b5d277b44210ca8fa69cdef"
+ },
+ "E6": {
+  "path": "虚拟团队/流转/交付-SL-DEV-064-事件轴P0七构造IS六门诊断-开发.md",
+  "size": 51075,
+  "mtime": 1798286643,
+  "md5": "eb83d43bbc8ed7cd883fa0c4b1948f31"
+ },
+ "E7": {
+  "path": "虚拟团队/流转/结案评审-SL-DE-145-龙虎榜席位历史回补执行-守门人.md",
+  "size": 8914,
+  "mtime": 1798482444,
+  "md5": "0c10bf5e701a62d75230e30973eebf5b"
+ },
+ "E8": {
+  "path": "虚拟团队/流转/监督结论-20261227-轮次14-外部监督者.md",
+  "size": 11931,
+  "mtime": 1798375489,
+  "md5": "526432bada882cdb8d9ceb0351eaefd9"
+ },
+ "E9": {
+  "path": "src/factors/deflated_sharpe.py",
+  "size": 24389,
+  "mtime": 1796896525,
+  "md5": "8cf3fd01f56429052dc56dcbfd915f9f"
+ },
+ "E10": {
+  "path": "data/trials_ledger.json",
+  "size": 1836,
+  "mtime": 1798534106,
+  "md5": "d50a2b4f7584a39c0423cfbdc8dd45cc"
+ }
+}

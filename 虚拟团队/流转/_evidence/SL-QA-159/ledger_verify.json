@@ -1,0 +1,20 @@
+{
+ "sl-dev025": {
+  "trial_cells_before": 135,
+  "trial_cells_after": 135,
+  "experiments_before": 13,
+  "experiments_after": 13,
+  "counted": false,
+  "has_two_counting_scopes": false,
+  "has_conflict_registered": false
+ },
+ "sl-dev022": {
+  "trial_cells_before": 122,
+  "trial_cells_after": 135,
+  "experiments_before": 12,
+  "experiments_after": 13,
+  "counted": true,
+  "has_two_counting_scopes": true,
+  "has_conflict_registered": true
+ }
+}

@@ -1,0 +1,78 @@
+{
+  "task_id": "SL-QA-155",
+  "index_row": 5080,
+  "role": "QA",
+  "line": "SL",
+  "title": "SL-QA-155 独立复核 SL-DE-150 读取侧 PIT 选择器与清单补全",
+  "state": "test-review",
+  "created_at": "2026-12-29T01:37:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T01:37:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T01:37:36Z"
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-29T02:50:52Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T08:40:38Z",
+      "who": "gk",
+      "reason": "close 闸门 E1 证据矩阵预检未过：复核报告第 40 行标题为「## 三、Evidence Matrix（本会话独立复跑产物，七列）」，缺精确字面「## Evidence Matrix」；仅标题行形式补正，不动结论/数据/表内容 → 执行中，出票补正",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T09:20:05Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T11:38:04Z",
+      "who": "gk",
+      "reason": "受理 SL-QA-155 形式补正件：复核报告-SL-QA-155-…-测试质量.md（11,145 B / 3b51a0375c11156c1dd399545c90a3aa），证据矩阵节标题已改为字面 ## Evidence Matrix（正文/数据/结论零改动），机检 matrix True/[]；该报告对 SL-DE-150 的 R11 结论为 FAIL（合法交付，被复核单另行返工）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-29T11:38:04Z",
+      "who": "gk",
+      "reason": "粗评 pass：仅标题取式形式补正（1 行），结论维持 FAIL（对被复核单 SL-DE-150，不影响本 QA 单交付成立）；证据矩阵/结构门合规",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_done",
+      "to": "test-review",
+      "at": "2026-12-29T11:42:03Z",
+      "who": "gk",
+      "reason": "QA 报告到账（复核报告-SL-QA-155…，对 SL-DE-150 判 FAIL），R11 通过→test-review",
+      "back_to": null,
+      "qa_done": "sessions/qa/DONE_SL-QA-155.md"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T11:45:07Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 SL-429 · 2026-12-29 · SL-QA-159 复核通过 + SL-QA-155 复核通过 + SL-DE-153 复）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798508257.1682909,
+    "dev": 1798533731.7861507
+  },
+  "pm_step": null
+}
