@@ -65,3 +65,13 @@ C1–C8 约束：本单纯只读、无代码/数据写操作，均不适用。
 | E5 | 原引 3 篇召回核验（读 `pooled-records.json`） | 3/3 FOUND；INCLUDED=53（含原引 3 篇=3）；SCREEN total=208 | `虚拟团队/流转/_evidence/SL-QA-158/E5-cited3-check.txt` | 1798515061 | 683 | 03102213bbb6f9207bea5bc9e9d30dcb |
 
 > 说明：命令列中的 `/tmp/qa158/*.py` 为本次会话临时脚本（不进仓库）；检索式、日期窗、端点与筛选规则均见交付件 §二，输入输出原始件已全部落盘 `_evidence/SL-QA-158/`，可复现。
+
+## Evidence Matrix
+
+| E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |
+|---|---|---|---|---|---|---|
+| E1 | Crossref / OpenAlex API 检索与本地落盘 | Crossref API 检索（Q1–Q6）原始 JSON + 检索摘要（8 件） | 虚拟团队/流转/_evidence/SL-QA-158/crossref-Q1.json | 1798515061 | 170133 | e1094d9f6293e9415f033d3a623d194e |
+| E2 | Crossref / OpenAlex API 检索与本地落盘 | OpenAlex API 检索原始 JSON（9 件） | 虚拟团队/流转/_evidence/SL-QA-158/openalex-Q1.json | 1798515061 | 2153101 | f9887ce58d91340aebf33f2fea6de9d5 |
+| E3 | Crossref / OpenAlex API 检索与本地落盘 | DOI 元数据与合并题录（crossref-doi-metadata 等）（1 件） | 虚拟团队/流转/_evidence/SL-QA-158/crossref-doi-metadata.json | 1798515061 | 102152 | 41cf1c2b95e55b06b856b5aa67fa077a |
+| E4 | Crossref / OpenAlex API 检索与本地落盘 | 纳入/筛选清单与召回核验（included-studies / recall）（1 件） | 虚拟团队/流转/_evidence/SL-QA-158/included-studies.json | 1798515061 | 18566 | fd5313e80f9f1a547fd73c01a102e83b |
+| E5 | Crossref / OpenAlex API 检索与本地落盘 | 原引 3 篇题录核验（E5-cited3-check）（1 件） | 虚拟团队/流转/_evidence/SL-QA-158/E5-cited3-check.txt | 1798515061 | 683 | 03102213bbb6f9207bea5bc9e9d30dcb |
