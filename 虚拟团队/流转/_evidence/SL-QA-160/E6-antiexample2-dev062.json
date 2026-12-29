@@ -1,0 +1,36 @@
+{
+  "counterexample": "2 无登记不臆造",
+  "real_order": "SL-DEV-062",
+  "check_basis": "账本 B 仅登记「组合层 14 构造（因子级 0，不计入累计）」，严格格数 84 未书面写入；从 combo_matrix 复算 → 保留真实结果",
+  "combo_matrix": {
+    "path": "data/sldev062/combo_matrix_20261224_145516.csv",
+    "rows": 84,
+    "dimensions": {
+      "rule": 7,
+      "exposure": 2,
+      "segment": 3,
+      "small_cap": 2
+    },
+    "recomputed_rule_x_exposure_x_segment_x_small_cap": 84,
+    "md5": "0d74d0055c3b49c008db981bb5542bb8"
+  },
+  "real_result": {
+    "value": 84,
+    "source": "combo_matrix 数据行数（可复算，保留真实结果，不填 0、不填 064 值）"
+  },
+  "negative_control": {
+    "ledger": "/tmp/qa160_6fmjj6gb/dev062_missing.json",
+    "label": "模拟（内存/临时台账，非历史记录）",
+    "raised": true,
+    "message": "试验次数未登记：台账中缺少 N 字段（r6_ledger.trial_cells / experiments 或顶层 trial_count / n_trials / trial_cells 均缺）。N 必须来自试验次数台账（R6 死线），"
+  },
+  "search_scope": {
+    "checked": [
+      "交付-SL-DEV-057..064（8 件）",
+      "data/sldev057..062 矩阵目录（057..061 is_matrix；062 combo_matrix；063 probe_*）",
+      "账本 B（交付-SL-DE-153 §3.2：9+1+6+6+6+0+0+7）",
+      "虚拟团队/05-台账.md（SL-DEV-057..064 相关回合）"
+    ],
+    "finding": "未发现「既无书面登记、又无结果/配置可复算」的真实测试单；057..062 均有矩阵可复算，063 为诊断单（不检验，0 为设计值而非缺口）。故「未查证·待核」真实分支在本范围内无可选实单，仅以模拟负对照演示「无登记 → 拒算」契约；不宣称实单已验该分支。"
+  }
+}

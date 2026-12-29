@@ -1,0 +1,34 @@
+{
+  "task": "SL-QA-160",
+  "attempt": 4,
+  "generated_at": "2026-12-30T00:37:44",
+  "real_order": {
+    "task_id": "SL-DEV-062",
+    "conclusion": "84 组合层格（14 构造 × 3 段 × 2 档）",
+    "source": "data/sldev062/combo_matrix_20261224_145516.csv",
+    "md5": "0d74d0055c3b49c008db981bb5542bb8",
+    "sha256": "21cae0f4e7ca1a3ddb8d395d377beb5e10348d0cee19d01e92df7c2169f588fb",
+    "rows": 84,
+    "dimensions": {
+      "rule": 7,
+      "exposure": 2,
+      "segment": 3,
+      "small_cap": 2
+    },
+    "recomputed": 84,
+    "recomputable": true
+  },
+  "negative_control": {
+    "marked": "模拟（内存 dict，非实单；不写 /tmp、不写库外临时目录）",
+    "input_in_memory": {
+      "r6_ledger": {}
+    },
+    "exception": {
+      "type": "TrialCountNotRegistered",
+      "message": "试验次数未登记：台账中缺少 N 字段（r6_ledger.trial_cells / experiments 或顶层 trial_count / n_trials / trial_cells 均缺）。N 必须来自试验次数台账（R6 死线），缺 N 时显式报错，不得默认、不得自造、不得从回测结果反推。"
+    },
+    "actual_output": "未查证·待核",
+    "not_zero": true,
+    "not_historical_gap": true
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "task": "SL-QA-160",
+  "attempt": 4,
+  "generated_at": "2026-12-30T00:37:44",
+  "semantics": {
+    "trigger_input": "N_cells（DEV-057..062 实际送验格数，非 m_cum、非分母）",
+    "threshold": "N_cells > 170",
+    "correction_denominator_if_triggered": "N_cells + m_batch（N_cells + 2）",
+    "locked_denominator_not_triggered": "m_cum + m_batch = 170 + 2 = 172",
+    "note": "172 是分母（m_cum + m_batch），不是本批实测格数 N_cells"
+  },
+  "m_batch": 2,
+  "m_cum_from_ledger": 170,
+  "batch": {
+    "N_cells": {
+      "factor_level": 28,
+      "with_combo_layer": 112
+    },
+    "triggered": {
+      "factor_level": false,
+      "with_combo_layer": false
+    },
+    "denominator": 172,
+    "alpha_bonf": 0.00029069767441860465
+  },
+  "boundary": [
+    {
+      "N_cells": 170,
+      "threshold": "N_cells > 170",
+      "triggered": false,
+      "denominator_if_triggered": null,
+      "alpha_prime_if_triggered": null,
+      "note": "不触发（170 不 > 170）"
+    },
+    {
+      "N_cells": 171,
+      "threshold": "N_cells > 170",
+      "triggered": true,
+      "denominator_if_triggered": 173,
+      "alpha_prime_if_triggered": 0.00028901734104046245,
+      "note": "触发（171 > 170），校正分母 = N_cells + 2 = 173"
+    }
+  ],
+  "sensitivity": {
+    "m_cum_sensitivity": 254,
+    "denominator": 256,
+    "alpha": 0.0001953125,
+    "disclosure_only": true,
+    "no_retroactive": true
+  },
+  "third_round_difference": {
+    "error": "第三轮 E7 以 0.05/got 计算，把 172 当触发输入并写 current_batch_172.actual_trigger=true",
+    "correction": "172 是分母（m_cum+m_batch）不是 N_cells；本批 N_cells=28/112 均 ≤170 不触发；触发时校正分母为 N_cells+2（如 171→173），非 N_cells"
+  }
+}

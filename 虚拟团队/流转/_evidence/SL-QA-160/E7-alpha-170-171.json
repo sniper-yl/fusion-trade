@@ -1,0 +1,83 @@
+{
+  "counterexample": "4 边界 170/171",
+  "formula": "α_Bonf = 0.05 / m；m = m_cum + m_batch；本批 m_cum=170, m_batch=2 → m=172",
+  "runs": [
+    {
+      "input_n_trials": 170,
+      "resolved_n": 170,
+      "alpha_bonf": 0.00029411764705882356,
+      "alpha_repr": "2.941176e-04",
+      "expect_trigger": false,
+      "actual_trigger": false,
+      "judgment": "PASS"
+    },
+    {
+      "input_n_trials": 171,
+      "resolved_n": 171,
+      "alpha_bonf": 0.00029239766081871346,
+      "alpha_repr": "2.923977e-04",
+      "expect_trigger": true,
+      "actual_trigger": true,
+      "judgment": "PASS"
+    },
+    {
+      "input_n_trials": 172,
+      "resolved_n": 172,
+      "alpha_bonf": 0.00029069767441860465,
+      "alpha_repr": "2.906977e-04",
+      "expect_trigger": true,
+      "actual_trigger": true,
+      "judgment": "PASS"
+    },
+    {
+      "input_n_trials": 254,
+      "resolved_n": 254,
+      "alpha_bonf": 0.00019685039370078743,
+      "alpha_repr": "1.968504e-04",
+      "expect_trigger": true,
+      "actual_trigger": true,
+      "judgment": "PASS"
+    }
+  ],
+  "reference": {
+    "current_batch_172": {
+      "input_n_trials": 172,
+      "resolved_n": 172,
+      "alpha_bonf": 0.00029069767441860465,
+      "alpha_repr": "2.906977e-04",
+      "expect_trigger": true,
+      "actual_trigger": true,
+      "judgment": "PASS"
+    },
+    "sensitivity_254": {
+      "input_n_trials": 254,
+      "resolved_n": 254,
+      "alpha_bonf": 0.00019685039370078743,
+      "alpha_repr": "1.968504e-04",
+      "expect_trigger": true,
+      "actual_trigger": true,
+      "judgment": "PASS"
+    },
+    "064_reference": {
+      "m": 13,
+      "alpha": 0.0038461538461538464,
+      "alpha_repr": "3.846154e-03",
+      "note": "064 主范围外参照（7 构造/m=13 预留），不混入本批 m=172"
+    },
+    "note": "254 敏感性（若组合层计入 m_cum=254）按用户 2026-12-29 裁定锁定 170 不溯及，仅披露，不替代本批判据；本批判据 = 170 不触发、171 触发。"
+  },
+  "judgments": [
+    {
+      "input": 170,
+      "expect": "不触发",
+      "actual": "不触发",
+      "verdict": "PASS"
+    },
+    {
+      "input": 171,
+      "expect": "触发",
+      "actual": "触发",
+      "verdict": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "task_id": "SL-QA-160",
+  "index_row": 5087,
+  "role": "QA",
+  "line": "SL",
+  "title": "独立复核 SL-DE-154 只读核查 SL-DEV-057..062 实际送验格数",
+  "state": "pm-review",
+  "created_at": "2026-12-29T12:48:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T12:48:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T12:48:24Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T15:05:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T15:05:23Z",
+      "who": "gk",
+      "reason": "受理 SL-QA-160 R11 复核报告：流转根 复核报告-SL-QA-160-独立复核-SL-DE-154-只读核查SL-DEV-057至062实际送验格数-测试质量.md（7,820 B / 4a18705c14fae372f1ad2c23bad507f7，outbox/SL-QA-160.1 同稿）；首行 # 复核报告：SL-QA-160 合规；结论 PASS（R11 通过，三态=PASS），N_cells=28（因子级）/112（含 062 组合层）≤170 不触发降级；outbox 另存 2,822 B 并行残稿 87678ff2… 按报告附注不作交付；证据 10 件已复制 流转/_evidence/SL-QA-160/",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-29T15:05:29Z",
+      "who": "gk",
+      "reason": "粗评 pass：QA-160 报告独立核验——结论 PASS（R11 通过），N_cells=28 因子级/112 含组合层 ≤170，不触发降级；取件指纹四面实核一致（交付-DE154 10,612 B 55af1da2…、粗评 b34f2dc7…、派单-QA160 5,778 B c76f59ca…、派单-DE154 7,544 B 9c7b62b5…）；证据矩阵 E1–E5 七列内容机检 True/[]（标题带章节序号「## 四、Evidence Matrix」，结构门未强制 enforced=False 不阻断，ledger 留注）；outbox 2,822 B 并行残稿按报告附注排除；证据 10 件落 流转/_evidence/SL-QA-160/。放行 SL-DE-154 结案评审",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T15:06:32Z",
+      "who": "gk",
+      "reason": "close 预检（validate_evidence_matrix，marker 精确字面 ## Evidence Matrix）判「交付件缺 ## Evidence Matrix 表」——复核报告第 44 行标题 ## 四、Evidence Matrix 含章节序号不含精确字面；表本体 E1–E5 七列齐全（仅改标题即 True/[]）。形式补正：仅改标题行 1 行，结论 PASS/证据链/数字不动；出票 SL-QA-160.2",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T15:15:05Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T16:11:30Z",
+      "who": "gk",
+      "reason": "SL-434：复验 attempt2 补正稿 7814 B/c87eac66，已盖章且主仓同稿；仅矩阵标题一行变化。首行、七列矩阵、三声明、原证据五件实核通过。",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T16:12:25Z",
+      "who": "gk",
+      "reason": "标题补正合格，原单 SL-DE-154 §三及§十要求 R11 实跑四条反例。现有报告和十件证据未展示无登记且不可复算的负对照与 170/171 临界实跑。仅补反例 2、4 并映射 1、3，禁止杜撰缺失或改实测数。",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T16:29:04Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T16:29:23Z",
+      "who": "gk",
+      "reason": "SL-437 受理未过：第三轮已盖章且同稿，解释器只在表外、机检 FAIL，首屏缺产出会话与对应复核单明示。E7 把本批分母 172 当触发输入，敏感性 α 未加本批 2 格；E6 缺证仅报异常，未给规定输出。保留原矩阵、实测与历史，按同号补正。",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T16:45:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-29T16:59:51Z",
+      "who": "gk",
+      "reason": "SL-438 受理 attempt 4：第四轮封章稿 17,530 B / MD5 2378fa27（前八位），与主仓逐字节相同；原 DONE stage=dev attempt=4 status=done；首行、首屏三声明与独立性声明齐，表内解释器行 3.14.10 机检 rc=0；取件指纹 6/6 一致。",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-29T16:55:50Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798548504.5830956,
+    "dev": 1798561804.373032
+  },
+  "pm_step": "review"
+}

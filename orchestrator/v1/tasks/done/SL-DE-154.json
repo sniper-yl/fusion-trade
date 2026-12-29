@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "SL",
   "title": "SL-DE-154 只读核查 SL-DEV-057..062 实际送验格数 N_cells（SL-DE-153 C3 选项 A 附带条件）",
-  "state": "test",
+  "state": "done",
   "created_at": "2026-12-29T08:51:21Z",
   "history": [
     {
@@ -45,14 +45,27 @@
       "who": "gk",
       "reason": "粗评 PASS 放行 R11：派单 SL-QA-160（#5087）独立复核",
       "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-29T17:01:26Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-29T17:01:37Z",
+      "who": "gk",
+      "reason": "SL-438 结案评审通过：R11 SL-QA-160 已结案且结论 PASS，N_cells 因子级 28 / 含组合层 112 均不超过 170，本批不触发降级、分母 172 锁定不变；254 口径仅作敏感性披露（分母 256）不溯及，下一批起按新口径计入组合层。交付算术、只读零写、四反例与证据矩阵经独立复算及本轮预检通过。",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-29T15:05:06Z",
+    "at": "2026-12-29T17:01:26Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "待复核"
+    "index_word": "复核通过"
   },
   "pending_at": {
     "check": 1798534309.8745103,
