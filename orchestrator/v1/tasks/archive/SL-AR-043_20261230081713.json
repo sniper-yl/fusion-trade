@@ -21,17 +21,25 @@
       "event": "stage_done[check]",
       "to": "pm-review",
       "at": "2026-12-30T06:20:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T08:17:12Z",
+      "who": "gk",
+      "reason": "受理检查：裁定件在流转根（24,502 B / MD5 d5f91713f9a2318605248fba45619274），首行 # 裁定、三必答/证据矩阵齐全（SL-449 已核）",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-30T07:00:05Z",
+    "at": "2026-12-30T08:15:04Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "待复核"
   },
   "pending_at": {
     "check": 1798610907.5978026
   },
-  "pm_step": "accept"
+  "pm_step": "review"
 }

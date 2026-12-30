@@ -1,0 +1,75 @@
+{
+  "task_id": "SL-AR-043",
+  "index_row": 5091,
+  "role": "AR",
+  "line": "SL",
+  "title": "SL3 止血二次补交不达标止损与口径裁定（闸3二选一/五重过滤与时点/写库门禁契约）",
+  "state": "done",
+  "created_at": "2026-12-30T06:08:26Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T06:08:26Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T06:08:27Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T06:20:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T08:17:12Z",
+      "who": "gk",
+      "reason": "受理检查：裁定件在流转根（24,502 B / MD5 d5f91713f9a2318605248fba45619274），首行 # 裁定、三必答/证据矩阵齐全（SL-449 已核）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T08:17:13Z",
+      "who": "gk",
+      "reason": "粗评 PASS：主裁定 A 改标准（机制正对照隔离夹具 + 生产终态全 pending/0 信号）、七项 SQL 硬过滤、window_end NULL→no_valid_data、as_of/caveat fail-closed、label 键统一、写库门禁、另立新 SL-DEV 承接路径均写死，禁第 3 次补交满足",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T08:17:19Z",
+      "who": "gk",
+      "reason": "R11 已由 SL-QA-163 独立复核完成（PASS_WITH_CAVEAT，8 项必核全过，报告在流转根）；本单转入结案评审",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-30T08:18:08Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-30T08:19:08Z",
+      "who": "gk",
+      "reason": "结案评审通过（PASS_WITH_CAVEAT 非阻断）：R11 复核报告 9,073 B/5baf483f 8 项必核全过、E1–E5 复算一致、无阻断 verdict；caveat 为 factor_pool_scale 未准入的 D-9 预期中间态；#5091 写回结案",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T08:18:08Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "复核通过"
+  },
+  "pending_at": {
+    "check": 1798610907.5978026,
+    "test": 1798618639.6842084
+  },
+  "pm_step": null
+}
