@@ -1,0 +1,48 @@
+=== T5 CLI 主入口 pipeline.main() 临时库落库实测 ===
+
+--- CLI 场景[仅登记名称(无任何验证行)] ---
+临时库落库: signals=3 行 [('sh.600001', 'hold', 0.5), ('sz.000002', 'hold', 0.5), ('sh.600003', 'hold', 0.5)] | selection_results=3 行
+stdout 含「未校准，仅供研究」: True
+   label: admitted
+   weights: {'limit_streak': 1.0}
+     rank=2 code=sh.600001 score=0.0000
+     rank=2 code=sz.000002 score=0.0000
+     rank=2 code=sh.600003 score=0.0000
+     sh.600001 hold conf=0.00 pos=0.50
+     sz.000002 hold conf=0.00 pos=0.50
+     sh.600003 hold conf=0.00 pos=0.50
+
+--- CLI 场景[异号证据已在库(ic=0.0361,rankic=-0.0011)] ---
+临时库落库: signals=3 行 [('sh.600001', 'hold', 0.5), ('sz.000002', 'hold', 0.5), ('sh.600003', 'hold', 0.5)] | selection_results=3 行
+stdout 含「未校准，仅供研究」: True
+   label: admitted
+   weights: {'limit_streak': 1.0}
+     rank=2 code=sh.600001 score=0.0000
+     rank=2 code=sz.000002 score=0.0000
+     rank=2 code=sh.600003 score=0.0000
+     sh.600001 hold conf=0.00 pos=0.50
+     sz.000002 hold conf=0.00 pos=0.50
+     sh.600003 hold conf=0.00 pos=0.50
+
+=== C2 原公式与同截面逐值/掩码对照（守门人补测） ===
+ma_20 vs boll_mid：原式均为 close.rolling(20).mean()；sh.600004 序列最大绝对差=0.000e+00，NaN掩码完全一致=True
+   截面末值前4只 (code, ma_20, boll_mid) = [('sh.600004', 8.117, 8.117), ('sh.600006', 4.598, 4.598), ('sh.600017', 2.6185, 2.6185), ('sh.600020', 4.038, 4.038)]
+vol_ratio vs turnover_anomaly：原式均为 volume / volume.rolling(20).mean()；sh.600004 序列最大绝对差=0.000e+00，NaN掩码完全一致=True
+   截面末值前4只 (code, vol_ratio, turnover_anomaly) = [('sh.600004', 0.95979, 0.95979), ('sh.600006', 0.855338, 0.855338), ('sh.600017', 1.267265, 1.267265), ('sh.600020', 1.10475, 1.10475)]
+
+=== C5 真实 10 股截面改前/改后对照（生产只读，top_n=10） ===
+[baseline] label='factor library pending admission (all factors uncalibrated)' weights键数=23 返回行数=10 生成信号数=10
+[patch_no_asof] label='factor library pending admission (all factors uncalibrated)' weights键数=0 返回行数=0 生成信号数=0
+[patch_asof] label='factor library pending admission (all factors uncalibrated)' weights键数=0 返回行数=0 生成信号数=0
+逐股对照（code | 非NaN因子数 | 基线 score/rank | 补丁无as_of | 补丁传as_of 状态）:
+sh.600004 | 23 | -0.0040/r5 | 未返回行 | 未返回行
+sh.600006 | 23 | -0.4923/r10 | 未返回行 | 未返回行
+sh.600017 | 23 | 0.2386/r2 | 未返回行 | 未返回行
+sh.600020 | 23 | 0.1120/r3 | 未返回行 | 未返回行
+sh.600022 | 23 | 0.0329/r4 | 未返回行 | 未返回行
+sh.600032 | 23 | -0.3667/r9 | 未返回行 | 未返回行
+sh.600033 | 23 | -0.1648/r6 | 未返回行 | 未返回行
+sh.600037 | 23 | -0.3162/r8 | 未返回行 | 未返回行
+sh.600038 | 23 | 1.1423/r1 | 未返回行 | 未返回行
+sh.600054 | 23 | -0.1818/r7 | 未返回行 | 未返回行
+=== PROBE4 DONE ===

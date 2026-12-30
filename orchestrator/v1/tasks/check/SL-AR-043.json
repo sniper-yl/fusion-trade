@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-AR-043",
+  "index_row": 5091,
+  "role": "AR",
+  "line": "SL",
+  "title": "SL3 止血二次补交不达标止损与口径裁定（闸3二选一/五重过滤与时点/写库门禁契约）",
+  "state": "check",
+  "created_at": "2026-12-30T06:08:26Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T06:08:26Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T06:08:27Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T06:08:38Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798610907.5978026
+  }
+}

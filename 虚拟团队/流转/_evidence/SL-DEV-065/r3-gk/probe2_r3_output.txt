@@ -1,0 +1,49 @@
+
+====================== T2 方向/时点门与口径混杂（修复连接独立性） ======================
+异号 G1                  (limit_streak   ) keep=True -> 入weights=False label=factor library pendi 返回列=[]
+正对照 G1                 (macd_hist      ) keep=True -> 入weights=True label=admitted 返回列=['score', 'rank', 'code', 'factor_status']
+仅 h20 周期口径             (ma_bias_20     ) keep=True -> 入weights=True label=admitted 返回列=['score', 'rank', 'code', 'factor_status']
+仅个股 code 口径            (macd_dif       ) keep=True -> 入weights=True label=admitted 返回列=['score', 'rank', 'code', 'factor_status']
+仅非 advice level_tag    (boll_width     ) keep=True -> 入weights=True label=admitted 返回列=['score', 'rank', 'code', 'factor_status']
+仅其它 evaluation_method  (amount_ratio   ) keep=True -> 入weights=True label=admitted 返回列=['score', 'rank', 'code', 'factor_status']
+缺 window_end 时点        (f_no_time      ) keep=False -> 入weights=False label=factor library pendi 返回列=[]
+未来 window_end>as_of    (f_future       ) keep=False -> 入weights=False label=factor library pendi 返回列=[]
+双负（禁翻转且无正证）            (limit_up_flag  ) keep=True -> 入weights=False label=factor library pendi 返回列=[]
+N1 未来行+非latest历史行 @as_of=2026-01-03 -> 入weights=False label=factor library pending admission (all factors uncalibrated)
+
+====================== T4 N2/N4 逐值对照与状态白名单全谱 ======================
+基准 weights= {'macd_hist': 0.5, 'vol_ratio': 0.5} 混入后 weights= {'macd_hist': 0.5, 'vol_ratio': 0.5} weights相等= True 逐股score最大差= 0.0
+空行 D 记录= [{'score': nan, 'rank': 0, 'code': 'D', 'factor_status': 'no_valid_data'}]
+D 行直接信号测试: []
+整批 generate_signals 条数: 3
+generate_signals 状态='pending'        -> 0 条, 带仓位数=0
+generate_signals 状态=None             -> 0 条, 带仓位数=0
+generate_signals 状态=''               -> 0 条, 带仓位数=0
+generate_signals 状态='unknown'        -> 0 条, 带仓位数=0
+generate_signals 状态='no_valid_data'  -> 0 条, 带仓位数=0
+generate_signals 状态='admitted'       -> 3 条, 带仓位数=3
+generate_signals ±inf admitted -> 条数: 0
+
+====================== T5 CLI pipeline.main() 临时库实跑（含异号在库证据场景） ======================
+Traceback (most recent call last):
+  File "/tmp/sl065_r3_probe2.py", line 28, in run_case
+    try: f()
+         ~^^
+  File "/tmp/sl065_r3_probe2.py", line 120, in t5
+    c.execute("INSERT INTO factor_pool_scale(caveat) VALUES(?)", ("cross_section_calibrated_ok",))
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.IntegrityError: NOT NULL constraint failed: factor_pool_scale.ts
+临时库 factor_pool_scale 列: ['id', 'ts', 'builtin_count', 'custom_count', 'total_count', 'caveat']
+
+====================== T6b engine.py 脚本 __main__ 正对照出口原文 ======================
+--- engine.py __main__ 正对照 stdout ---
+batch: B1
+label: admitted
+weights: {'macd_hist': 1.0}
+  rank=1 code=A score=0.8000
+  rank=2 code=B score=0.0000
+  rank=3 code=C score=-0.8000
+
+engine.py CLI 含「未校准，仅供研究」: False
+
+=== PROBE2 DONE ===

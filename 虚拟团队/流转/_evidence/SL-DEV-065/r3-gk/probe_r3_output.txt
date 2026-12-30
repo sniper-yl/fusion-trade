@@ -1,0 +1,81 @@
+
+============================ P0 环境与元数据核对 ============================
+python: 3.14.10
+engine 文件: /tmp/sl065-r3-gk/src/selection/engine.py
+FACTOR_META 数量: 23 source 分布: {'technical': 14, 'flow': 5, 'fundamental': 1, 'sentiment': 3}
+disposition 分布: {'exclude_level': 10, 'keep': 12, 'exclude_dup': 1}
+SCORING_FACTORS 数量: 12 list: ['ma_bias_20', 'macd_dif', 'macd_dea', 'macd_hist', 'rsi_14', 'boll_width', 'boll_pctb', 'amount_ratio', 'vol_ratio', 'flow_proxy', 'limit_up_flag', 'limit_streak']
+limit_streak disposition: {'source': 'sentiment', 'level': None, 'dup_group': None, 'direction': 1, 'disposition': 'keep'}
+
+============================ T1a R2 §二 原反例原样复现（无 as_of） ============================
+[R2原反例 无as_of 仅登记 unrelated] label=factor library pending admission (all factors uncalibrated) weights={} rows=[]
+  signals= []
+[R2原反例 无as_of 仅登记 limit_streak] label=admitted weights={'limit_streak': 1.0} rows=[{'score': 0.7071067811865475, 'rank': 1, 'code': 'B', 'factor_status': 'admitted'}, {'score': -0.7071067811865475, 'rank': 2, 'code': 'A', 'factor_status': 'admitted'}, {'score': nan, 'rank': 0, 'code': 'C', 'factor_status': 'no_valid_data'}]
+  signals= [('B', 'buy', 0.8535533905932737), ('A', 'sell', 0.14644660940672627)]
+
+============================ T1b keep 因子仅名称登记（对比无 as_of 与有 as_of） ============================
+测试 keep 因子: macd_hist
+[仅名称登记-无as_of] label=admitted weights={'macd_hist': 1.0} rows=[{'score': 0.7071067811865475, 'rank': 1, 'code': 'B', 'factor_status': 'admitted'}, {'score': -0.7071067811865475, 'rank': 2, 'code': 'A', 'factor_status': 'admitted'}, {'score': nan, 'rank': 0, 'code': 'C', 'factor_status': 'no_valid_data'}] signals_n=2
+[仅名称登记-有as_of] label=factor library pending admission (all factors uncalibrated) weights={} rows=[] signals_n=0
+
+============================ T2 as_of 下方向/时点门与口径混杂测试 ============================
+Traceback (most recent call last):
+  File "/tmp/sl065_r3_probe.py", line 42, in run_case
+    fn()
+    ~~^^
+  File "/tmp/sl065_r3_probe.py", line 118, in t2
+    conn = make_db([c[0] for c in cases], [dict(factor=c[0], **c[1]) for c in cases])
+  File "/tmp/sl065_r3_probe.py", line 86, in make_db
+    v = dict(code="CROSS_SECTION", evaluation_method="CALIBRATED_CROSS_SECTIONAL", holding_period="h5",
+             level_tag="advice", is_latest=1, window_end="2026-01-02", **v)
+TypeError: dict() got multiple values for keyword argument 'holding_period'
+
+============================ T3 生产真实库只读下代码准入 SQL 命中核查 ============================
+生产 factor_pool_scale 最新 caveat: IC method not calibrated: single-stock time-series correlation, n=2 stocks; cross-sectional thresholds (0.03/0.5/2.0) not recalibrated; not a valid admission basis (D-9). Pending universe expansion.
+生产 registry 名称数: 1
+生产按代码 SQL 命中行数: 1，过 G1 准入数: 0 -> []
+生产 23 项中 window_end 非空数: 1
+
+============================ T4 N2/N4 逐值与掩码混入探针 + 空行阻断 ============================
+Traceback (most recent call last):
+  File "/tmp/sl065_r3_probe.py", line 42, in run_case
+    fn()
+    ~~^^
+  File "/tmp/sl065_r3_probe.py", line 184, in t4
+    df1, l1, w1 = e.compute_scores(mix_panel, ":memory:", top_n=10, as_of="2026-01-03")
+                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sl065-r3-gk/src/selection/engine.py", line 175, in compute_scores
+    _admitted = _admitted_factor_set(db_path, as_of=as_of)
+  File "/tmp/sl065-r3-gk/src/selection/engine.py", line 113, in _admitted_factor_set
+    row = conn.execute(
+          ~~~~~~~~~~~~^
+        "SELECT caveat FROM factor_pool_scale ORDER BY id DESC LIMIT 1"
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).fetchone()
+    ^
+sqlite3.ProgrammingError: Cannot operate on a closed database.
+基准 weights= {'macd_hist': 0.5, 'vol_ratio': 0.5} label= admitted
+基准 rows= [{'score': 1.0123155195785598, 'rank': 1, 'code': 'B', 'factor_status': 'admitted'}, {'score': -0.025615775978928047, 'rank': 2, 'code': 'C', 'factor_status': 'admitted'}, {'score': -0.9866997435996321, 'rank': 3, 'code': 'A', 'factor_status': 'admitted'}, {'score': nan, 'rank': 0, 'code': 'D', 'factor_status': 'no_valid_data'}]
+基准 signals= [('B', 'buy', 1.0), ('C', 'hold', 0.48719211201053597), ('A', 'sell', 0.006650128200183958)]
+
+============================ T5 CLI 主入口 pipeline.main() 临时库实跑（仅名称登记无方向证据） ============================
+Traceback (most recent call last):
+  File "/tmp/sl065_r3_probe.py", line 42, in run_case
+    fn()
+    ~~^^
+  File "/tmp/sl065_r3_probe.py", line 207, in t5
+    c.execute("INSERT INTO factor_pool_scale VALUES(1,?)", ("calibrated",))
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table factor_pool_scale has 6 columns but 2 values were supplied
+
+============================ T6 generator.py 脚本入口与 engine.py 脚本入口（admitted 正对照） ============================
+[SL-DEV-065] 缺状态禁写: level_tag=None selected=3 → 跳过 persist
+[SystemExit] code=0
+
+============================ T7 Web /api/selection/results 三态响应与旧记录不变 ============================
+[有结果批次(2026-12-29)] count=1 verification_status='未校准，仅供研究' items前1=[{'id': 1, 'ts': '2026-12-29T15:30:00', 'data_date': '2026-12-29', 'batch': 'B-NEW', 'code': 'sh.600001', 'rank': 1, 'score': 0.9, 'main_net_inflow_pct': None, 'source': 'post_close'}]
+[存量历史批次(2026-12-28)] count=1 verification_status='未校准，仅供研究' items前1=[{'id': 2, 'ts': '2026-12-28T15:30:00', 'data_date': '2026-12-28', 'batch': 'B-OLD', 'code': 'sh.600002', 'rank': 1, 'score': 0.4, 'main_net_inflow_pct': None, 'source': 'post_close'}]
+[无有效项(2026-12-20)] count=0 verification_status='未校准，仅供研究' items前1=[]
+查询前后 selection_results 旧记录哈希不变（N5）: True
+
+=== ALL PROBES DONE ===

@@ -1,0 +1,22 @@
+[
+  {
+    "dst": "虚拟团队/流转/交付-SL-DEV-065-SL3主链评分止血-开发.md",
+    "src": "虚拟团队/流转/_queue/outbox/SL-DEV-065.4/交付-SL-DEV-065-SL3主链评分止血-开发.md",
+    "before_md5": "5227e0a045997504f1e3dd3e86ec9380",
+    "before_size": 13434,
+    "after_md5": "39864ad9fc03a1f89faf8e24a0c3862b",
+    "after_size": 8764,
+    "after_mtime": 1798610556,
+    "identical_to_outbox": true
+  },
+  {
+    "dst": "虚拟团队/流转/SL-DEV-065.patch",
+    "src": "虚拟团队/流转/_queue/outbox/SL-DEV-065.4/patch-SL-DEV-065-4.patch",
+    "before_md5": "d891f58c8fc4d1d70e4dd71c664e56da",
+    "before_size": 44563,
+    "after_md5": "fe449a1a8b5319c8004c99f4402f11d6",
+    "after_size": 49059,
+    "after_mtime": 1798610556,
+    "identical_to_outbox": true
+  }
+]
