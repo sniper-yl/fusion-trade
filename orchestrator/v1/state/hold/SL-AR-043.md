@@ -1,7 +1,7 @@
 # HOLD：SL-AR-043（索引 #5091）
 
-- 时间：2026-12-30T06:08:38Z｜类型：await_done
+- 时间：2026-12-30T07:00:05Z｜类型：await_sign
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- PENDING 已投（check），执行方 DONE 未落盘——停在 check，绝不伪造
+- 闸门态 pm-review（子步 accept）未签字 → advance 拒绝推进；须 gk 执行 sign 后才可过闸（DS-DEV-054 E1，骨架不代签）

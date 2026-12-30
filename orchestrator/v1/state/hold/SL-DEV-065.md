@@ -1,10 +1,10 @@
 # HOLD：SL-DEV-065（索引 #5089）
 
-- 时间：2026-12-30T06:15:58Z｜类型：arch_escalation
+- 时间：2026-12-30T07:02:52Z｜类型：arch_escalation
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
 - 守门人粗评 R3（SL-449）：SL-DEV-065.4（第 2 次实质补交）形式受理通过但实质 FAIL，触发纲领 06 §8.2 闸 3，禁止第 3 次补交。
-- 禁止 sign 回 dev、禁止 bridge/monitor 出任何 SL-DEV-065 dev 票；卡停 pm-review/accept 直至架构裁定 SL-AR-043（#5091）出结论。
+- 禁止 sign 回 dev、禁止 bridge/monitor 出任何 SL-DEV-065 dev 票；卡停 pm-review/accept 直至架构裁定 SL-AR-043（#5091）出结论并另立新 SL-DEV 单承接。
 - 索引 #5089 主表保持受控词「执行中」（01-状态与流程定义.md:77 未裁定不改暂缓）；SL-QA-162（#5090）继续暂缓。
-- 运行期 advance 曾将本 HOLD 覆盖为 await_sign，本行为按 SL-449 结论重新写回阻塞类型；判据见 虚拟团队/流转/粗评-SL-DEV-065-SL3主链评分止血-守门人-R3.md。
+- 运行期定时 advance 会周期性把本 HOLD 刷新为 await_sign；守门人按 SL-449/SL-450 结论拒绝 sign，判据见 虚拟团队/流转/粗评-SL-DEV-065-SL3主链评分止血-守门人-R3.md。

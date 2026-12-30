@@ -4,7 +4,7 @@
   "role": "AR",
   "line": "SL",
   "title": "SL3 止血二次补交不达标止损与口径裁定（闸3二选一/五重过滤与时点/写库门禁契约）",
-  "state": "check",
+  "state": "pm-review",
   "created_at": "2026-12-30T06:08:26Z",
   "history": [
     {
@@ -16,10 +16,15 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-30T06:08:27Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T06:20:03Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-30T06:08:38Z",
+    "at": "2026-12-30T07:00:05Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -27,5 +32,6 @@
   },
   "pending_at": {
     "check": 1798610907.5978026
-  }
+  },
+  "pm_step": "accept"
 }
