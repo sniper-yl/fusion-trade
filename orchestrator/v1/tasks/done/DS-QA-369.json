@@ -1,0 +1,35 @@
+{
+  "task_id": "DS-QA-369",
+  "index_row": 756,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-QA-369 R11独立复核 DS-DEV-734 token降本上下文瘦身机制与试点工具（PM-1754）",
+  "state": "done",
+  "created_at": "2026-12-30T03:10:20Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T03:10:20Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T03:23:39Z"
+    },
+    {
+      "event": "pm_close",
+      "to": "done",
+      "at": "2026-12-30T03:46:31Z",
+      "reason": "R11 结论 FAIL/打回（报告 8,770B/0e7a59be）；R11 单职能完成结案，阻断项交被复核单 #755 返工"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T03:45:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {}
+}
