@@ -42,7 +42,7 @@ conflict:
 
 | # | 文件/路径 | 性质 | 要点 |
 |---|---|---|---|
-| 1 | `scripts/form_precheck.py` | 新增 | 参数 `--delivery <交付件.md> --patch <patch文件>`；5 项机检全 fail-closed（见 §三 C1）；退出码 0=全过 / 1=有缺项，逐项打印缺什么 |
+| 1 | `scripts/form_precheck.py` | 新增 | 参数 `--delivery <交付件.md> --patch <patch文件>`；五检按 §三 C1 三档处理（可自动补正→自动改写并打印；不可→提示受理人；证据数字/实质不得改） |
 | 2 | `scripts/context_budget_check.py` | 新增 | ① `--dispatch <派单件>` 校 `model_tier` 取值与「执行所需上下文」节存在；② `--lines` 输出 7 份 `虚拟团队/agents/*.md` 行数/字节；③ `--ratio 0.33 --baseline <bytes>` 判 ≤1/3；④ 指纹核调用 `fingerprint_check.py`，不复制算法 |
 | 3 | `scripts/token_usage_report.py` | 新增 | 采集 `state/oneshot/*.log` 的 `usage`；`--compare <before.json> <after.json> --gate 0.30`；缺 usage 必须报「无 usage 记录」而非 0 |
 | 4 | `虚拟团队/agents/tester.md` | 修改 | 瘦身至 ≤1/3（≤2,473 B / ≤35 行）；身份/职责/硬规矩/每回合产出四段仍在；红线编号 R1–R12 + R11.1 字面保留；必读顺序保留指针 |
@@ -58,7 +58,7 @@ conflict:
 ## §三 验收门槛
 
 ### §三-A 正向门槛（C1–C6）
-- **C1 form_precheck 五检齐备**：缺 `## Evidence Matrix` 精确标题 / 缺 `解释器` 行或版本≠`3.14.10`（复用 `scripts/interpreter_version_check.py` 判定）/ 缺三必答三字段 / patch 无新增文件 / 交付路径越出仓库根 → 各自 rc=1 且打印缺项名；五检全过 rc=0。
+- **C1 form_precheck 三档处理（按用户 2026-12-30 新口径）**：五检 = `## Evidence Matrix` 精确标题 / `解释器` 行（复用 `scripts/interpreter_version_check.py` 判定）/ 三必答三字段 / patch 含新增文件 / 交付路径在仓库根内。① **可自动补正**（标题级别归一为精确 `## Evidence Matrix`；缺 `解释器` 行或版本不符 → 以 `.venv/bin/python` 实测版本补写该行）→ 自动改写并打印「补正项 + 改前/改后」；② **不可自动补正**（三必答字段缺失、patch 无新增文件、路径越界）→ 打印「提示受理人补正」清单，**不阻断、不进退回重投循环**；③ **红线**：证据数字（E1–E5）与实质内容一律不得自动改写或代改，发现与实物不符按实质不合格照常打回。退出码：0=全过或已自动补正完毕；1=仍有需受理人补的项（输出清单，不阻断）。
 - **C2 context_budget_check**：`model_tier` 缺失或取值不在 `{cheap,standard,strong}` → rc≠0；无「执行所需上下文」节 → rc≠0；`--lines` 能列出 7 份启动词行数/字节；对瘦身后 `tester.md` 判 ≤1/3 通过、对瘦身前基线判不通过。
 - **C3 token_usage_report**：能解析 `state/oneshot/` 既有日志（如 DS-QA-341 13,933,374 in / DS-QA-344 12,644,225 in / DS-QA-343 2,956,007 in）输出表；`--gate 0.30` 降幅 0.30 通过、0.29 不通过；无 usage 记录时打印「无 usage 记录」且不得按 0 参与计算。
 - **C4 tester.md 瘦身达标**：字节 ≤2,473、行数 ≤35；四段职责结构仍在；`R1`–`R12` 与 `R11.1` 编号字面全部仍在；必读顺序指针指向 `纲领/` 具体文件。
@@ -66,13 +66,20 @@ conflict:
 - **C6 自测与形式件**：3 个测试文件全绿；交付件含精确 `## Evidence Matrix` 七列 + `解释器` 行 `3.14.10` + 三必答声明；零写库、零改 `data/`、零改 `.gitignore`、零改本单边界外文件。
 
 ### §三-B 反例门槛（R1–R5）
-- **R1 标题不精确**：交付件写 `### Evidence Matrix` 或 `Evidence Matrix（…）` → form_precheck 必须 FAIL。
-- **R2 无新增文件的 patch**：仅改存量文件的 patch → form_precheck 不得报 PASS。
-- **R3 路径越界**：交付路径写 `/home/super/...` 绝对路径或含 `../` → 必须 FAIL。
+- **R1 标题不精确**：交付件写 `### Evidence Matrix` 或 `Evidence Matrix（…）` → form_precheck 必须**自动补正**为 `## Evidence Matrix` 并打印补正记录（不是 FAIL、不是退回）。
+- **R2 无新增文件的 patch**：仅改存量文件的 patch → form_precheck 不得报 PASS，也不得改 patch，输出「提示受理人补正」清单。
+- **R3 路径越界**：交付路径写 `/home/super/...` 绝对路径或含 `../` → 必须报错（不得静默通过），输出提示受理人补正清单。
 - **R4 混算/缺值当 0**：不同角色或不同阶段混算、usage 缺失按 0 计入降幅 → 必须报错，不得给出降幅数。
 - **R5 瘦身删红线**：`tester.md` 删掉 `R1`–`R12` 编号或删掉必读顺序整段 → 必须判不达标。
 
-**判定**：C1–C6 全过 + R1–R5 全拒才算交付完整；任一未验 = 交付不完整，PM 不予入库。
+**判定**：C1–C6 全过 + R1–R5 全按新口径处置（可自动补正的自动补正、不可的提示受理人补）才算交付完整；任一未验 = 交付不完整，PM 不予入库。
+
+### §三-C 形式件新口径（用户 2026-12-30 指令，即日起生效）
+
+- **形式件不再退回**：Evidence Matrix 标题级别、解释器版本行、三必答声明等**纯形式缺项**，受理时由 **PM / 守门人自行补齐**，并在台账登记「补了什么」。
+- **分工**：`form_precheck.py` 能自动补正的自动补正（并打印补正记录）；不能自动补正的提示受理人补，**不进退回重投循环**。
+- **红线**：证据数字与实质内容**不得代改**；实质不合格照常打回。
+- 本条为 `form_precheck.py` 的设计口径与验收口径；是否写入 `纲领/05` 待用户点名后再议。
 
 ## §四 必读（定向，禁通读）
 
