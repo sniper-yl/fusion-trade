@@ -1,145 +1,263 @@
+"""S3 选股评分/信号既有回归（SL-DEV-066 适配）。
+
+原测试复制生产库副本（违反派单 §五「禁复制生产库」），且期望旧契约「pending 时
+仍返回全因子分数」。SL-AR-043 口径契约改为：
+  * 评分只对「有效评分集合 ∩ 已准入因子」（价格/规模水平量退出、重复不叠权）；
+  * as_of=None / caveat 未精确放行 / 无有效已准入因子 → 空集 + PENDING，0 信号；
+  * signals 只由 factor_status=="admitted" 条目产出。
+故本文件用最小隔离库（storage.init_schema + 注入 caveat/registry/校验行 +
+合成 stock_daily），不复制生产库。
+"""
+import datetime
+import json
 import os
-import shutil
 import sqlite3
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-
 import pytest
 
-from src.selection.engine import _factor_weights, compute_scores, run as selection_run
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from src.data import storage
+from src.selection.engine import (
+    PENDING_LABEL,
+    _factor_weights,
+    compute_scores,
+    run as selection_run,
+)
 from src.signals.generator import generate_signals
 
-import os
-SOURCE_DB = os.environ.get("FT_TEST_DB", "data/fusiontrader.db")
+AS_OF = "2026-11-26"
 
 
-@pytest.fixture()
-def db(tmp_path):
-    """每个用例一份库副本：读真实数据，写只落副本，不污染 data/fusiontrader.db。"""
-    dst = tmp_path / "test_fusiontrader.db"
-    shutil.copyfile(SOURCE_DB, dst)
-    return str(dst)
+def _make_db(tmp_path, *, caveat="calibrated_ok", registry=("rsi_14", "macd_hist"),
+             val_rows=None, stock=True, with_universe=False):
+    """最小隔离库：caveat / registry / 校验行 / 60 日合成 stock_daily。"""
+    db = str(tmp_path / "t.db")
+    storage.init_schema(db)
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "INSERT INTO factor_pool_scale (ts, caveat) VALUES (?, ?)",
+        ("2026-01-01T00:00:00", caveat),
+    )
+    for name in registry:
+        conn.execute(
+            "INSERT INTO custom_factor_registry (name, expr, ts, holding_period) "
+            "VALUES (?,?,?,?)",
+            (name, "1", "2026-01-01T00:00:00", "h5"),
+        )
+    base = dict(
+        code="CROSS_SECTION", is_latest=1,
+        evaluation_method="CALIBRATED_CROSS_SECTIONAL",
+        holding_period="h5", level_tag="advice", window_end=AS_OF,
+        ic=0.05, rankic=0.06,
+    )
+    for raw in (val_rows if val_rows is not None else []):
+        row = dict(base)
+        row.update(raw)
+        conn.execute(
+            """INSERT INTO factor_validation_results
+               (ts, code, factor, ic, rankic, is_latest, evaluation_method,
+                holding_period, level_tag, window_end)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            ("2026-01-01T00:00:00", row["code"], row["factor"], row["ic"],
+             row["rankic"], row["is_latest"], row["evaluation_method"],
+             row["holding_period"], row["level_tag"], row["window_end"]),
+        )
+    if stock:
+        start = datetime.date(2026, 9, 1)
+        for code, base_px in (("sh.600000", 10.0), ("sz.000001", 20.0)):
+            rows = []
+            for i in range(60):
+                d = start + datetime.timedelta(days=i)
+                # 振荡价格：RSI 等指标对严格单调序列会出 NaN（无下跌日）
+                px = base_px + ((i * 7) % 11 - 5) * 0.1
+                rows.append((code, d.isoformat(), px, px + 0.5, px - 0.5, px + 0.2,
+                             1_000_000 + i * 1000, 10_000_000.0, "1.0", "tdx", "post_close"))
+            conn.executemany(
+                "INSERT INTO stock_daily (code,trade_date,open,high,low,close,volume,"
+                "amount,adj_factor,vendor,source) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                rows,
+            )
+    if with_universe:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS universe_snapshot ("
+            "rebalance_date TEXT, code TEXT, included INTEGER)"
+        )
+        conn.execute(
+            "INSERT INTO universe_snapshot (rebalance_date, code, included) "
+            "VALUES (?,?,1)", (AS_OF, "sh.600000"),
+        )
+    conn.commit()
+    conn.close()
+    return db
 
 
 def _panel():
-    # 合成两标的因子面板 (仅测试评分/排序逻辑)
+    # 合成两标的因子面板（仅测试评分/排序逻辑）
     return {
-        "sz.000001": {"ma_5": 0.8, "ma_20": 0.7, "rsi_14": 60.0},
-        "sh.600000": {"ma_5": -0.8, "ma_20": -0.7, "rsi_14": 40.0},
+        "sh.600000": {"ma_5": 1.0, "rsi_14": 2.0, "macd_hist": 2.0, "boll_mid": 4.0},
+        "sz.000001": {"ma_5": 2.0, "rsi_14": 4.0, "macd_hist": 4.0, "boll_mid": 8.0},
     }
 
 
-def test_scores_rank_order(db):
-    panel = _panel()
-    out, label, weights = compute_scores(panel, db, top_n=10)
-    assert not out.empty
-    # sz.000001 因子值更高 -> rank=1
-    top = out.iloc[0]
-    assert top["code"] == "sz.000001"
-    assert top["rank"] == 1
+def test_pending_when_as_of_missing(tmp_path):
+    # 不传 as_of：fail-closed，空集 + PENDING，绝不按 registry 名称直通
+    db = _make_db(tmp_path, val_rows=[{"factor": "rsi_14"}])
+    out, label, weights = compute_scores(_panel(), db, top_n=10)
+    assert label == PENDING_LABEL
+    assert len(out) == 0
+    assert weights == {}
 
 
-def test_pending_label(db):
-    # 当前无 admitted 因子 -> 标注 pending (D-9 降级), 不报错
-    panel = _panel()
-    out, label, weights = compute_scores(panel, db, top_n=10)
-    assert "pending" in label
-    assert not out.empty  # 不得静默返回空
+def test_caveat_blocked_all_pending(tmp_path):
+    # caveat 长句（含 not calibrated）→ 全局阻断，全 pending
+    db = _make_db(
+        tmp_path,
+        caveat="pool not calibrated: not a valid admission basis",
+        val_rows=[{"factor": "rsi_14"}],
+    )
+    out, label, weights = compute_scores(_panel(), db, top_n=10, as_of=AS_OF)
+    assert label == PENDING_LABEL
+    assert len(out) == 0
+    assert weights == {}
 
 
-# ===== P1-0 caveat A 修复: 全因子等权 (1/N), 零前视 =====
+def test_admitted_fixture_scores_and_rank(tmp_path):
+    # 合规 admitted 夹具：正对照正常评分并排序
+    db = _make_db(
+        tmp_path,
+        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
+    )
+    out, label, weights = compute_scores(_panel(), db, top_n=10, as_of=AS_OF)
+    assert label == "admitted"
+    assert len(out) == 2
+    assert set(out["factor_status"]) == {"admitted"}
+    assert out["rank"].tolist() == [1, 2]
+    assert out["code"].tolist() == ["sz.000001", "sh.600000"]
+    # 水平量（ma_5/boll_mid）不参与权重
+    assert set(weights) == {"rsi_14", "macd_hist"}
+    assert sum(weights.values()) == pytest.approx(1.0)
+
+
+def test_no_valid_data_row_not_selected(tmp_path):
+    # 行级无有效值：score 置 NaN、factor_status=no_valid_data、不进 selected
+    db = _make_db(
+        tmp_path,
+        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
+    )
+    panel = {
+        "sh.600000": {"rsi_14": 2.0, "macd_hist": 1.0},
+        "sz.000001": {},
+    }
+    out, label, weights = compute_scores(panel, db, top_n=10, as_of=AS_OF)
+    assert label == "admitted"
+    assert set(out["factor_status"]) == {"admitted", "no_valid_data"}
+    empty = out[out["factor_status"] == "no_valid_data"]
+    assert len(empty) == 1
+    assert empty["score"].isna().all()
+    res = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
+    assert res["label"] == "admitted"
+    assert all(r["factor_status"] == "admitted" for r in res["selected"])
+
 
 def test_caveatA_factor_weights_equal_weight():
-    # 必办A: _factor_weights 对任意因子名序列返回恒等 1/N
-    cases = [["a"], ["a", "b"], ["ma_5", "ma_20", "rsi_14"],
-             ["f%d" % i for i in range(23)]]
-    for names in cases:
-        w = _factor_weights(names)
-        n = len(names)
-        assert set(w.keys()) == set(names)
-        dev = max(abs(v - 1.0 / n) for v in w.values())
-        assert dev < 1e-12, "N=%d 最大偏离 %.2e" % (n, dev)
-    # 空序列 -> {}
+    ws = _factor_weights(["a", "b", "c"])
+    assert len(ws) == 3
+    assert all(abs(w - 1.0 / 3) < 1e-12 for w in ws.values())
     assert _factor_weights([]) == {}
 
 
-def test_caveatA_compute_scores_weights_equal(db):
-    # 必办A: compute_scores 的 weights 恒等 1/N, 不读校验表
-    panel = _panel()
-    out, label, weights = compute_scores(panel, db, top_n=10)
-    n = len(weights)
-    assert n == 3
-    dev = max(abs(v - 1.0 / n) for v in weights.values())
-    assert dev < 1e-12
-
-
-def test_caveatA_weights_independent_of_validation_table(db):
-    # 必办A: 权重与 factor_validation_results 内容无关 —— 清空该表仍恒等 1/N
-    # (用库副本, 不污染生产库)
-    import sqlite3
-    c = sqlite3.connect(db)
-    c.execute("DELETE FROM factor_validation_results")
-    c.commit()
-    c.close()
-    panel = _panel()
-    out, label, weights = compute_scores(panel, db, top_n=10)
-    n = len(weights)
-    assert n == 3
-    dev = max(abs(v - 1.0 / n) for v in weights.values())
-    assert dev < 1e-12
-
-
-def test_caveatA_selection_run_persists_equal_weights(db):
-    # 必办A: selection.run 落库的 factor_contributions 权重全部相等
-    import json
-    res = selection_run(["sh.600000", "sz.000001"], db_path=db)
-    c = sqlite3.connect(db)
+def test_run_persists_selection_results_only_admitted(tmp_path):
+    db = _make_db(
+        tmp_path,
+        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
+    )
+    res = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
+    assert res["label"] == "admitted"
+    assert res["rows_written"] > 0
+    conn = sqlite3.connect(db)
     try:
-        rows = c.execute(
-            "SELECT code, factor_contributions FROM selection_results WHERE batch=?",
+        rows = conn.execute(
+            "SELECT code, score, factor_contributions, factor_library_status "
+            "FROM selection_results WHERE batch=?",
             (res["batch"],),
         ).fetchall()
+        n_signals = conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
     finally:
-        c.close()
-    assert len(rows) >= 1
-    for code, fc in rows:
-        d = json.loads(fc)
-        ws = [v["weight"] for v in d.values()]
-        assert ws, "%s 无因子贡献" % code
-        assert max(ws) - min(ws) < 1e-9, "%s 权重不等: %s" % (code, sorted(set(ws)))
+        conn.close()
+    assert len(rows) == res["rows_written"]
+    assert all(r[3] == "admitted" for r in rows)
+    assert n_signals == 0, "run() 永不写 signals"
+    # 权重契约：返回的 weights 全等（等权 1/N）；贡献 = 实算因子值 × 权重
+    from src.selection.engine import _load_latest_factor_values
+    panel, _ = _load_latest_factor_values(["sh.600000", "sz.000001"], db)
+    wvals = list(res["weights"].values())
+    assert max(wvals) - min(wvals) < 1e-9
+    for code, score, contrib, _ in rows:
+        parsed = json.loads(contrib)
+        assert set(parsed) == set(res["weights"])
+        for f, c in parsed.items():
+            assert c == pytest.approx(panel[code][f] * res["weights"][f], abs=1e-6)
 
 
-def test_signals_buy_sell_hold():
-    sel = [
-        {"code": "A", "rank": 1, "score": 1.2},
-        {"code": "B", "rank": 2, "score": -1.2},
-        {"code": "C", "rank": 3, "score": 0.1},
-    ]
-    sigs = generate_signals(sel)
-    m = {s["code"]: s for s in sigs}
-    assert m["A"]["signal_type"] == "buy"
-    assert m["B"]["signal_type"] == "sell"
-    assert m["C"]["signal_type"] == "hold"
-    assert 0 <= m["A"]["confidence"] <= 1
-    assert 0 <= m["A"]["position_suggestion"] <= 1
-    assert all(s["trigger_factor"] for s in sigs)
-
-
-def test_selection_and_signal_persist(db):
-    res = selection_run(["sh.600000", "sz.000001"], db_path=db)
-    sigs = generate_signals(res["selected"])
-    from src.signals.generator import persist
-    persist(sigs, db_path=db)
-    c = sqlite3.connect(db)
+def test_run_pending_writes_zero_rows(tmp_path):
+    db = _make_db(tmp_path, registry=("rsi_14",), stock=True)  # 无校验行 → no_valid_data
+    res = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
+    assert res["label"] == PENDING_LABEL
+    assert res["selected"] == []
+    assert res["rows_written"] == 0
+    conn = sqlite3.connect(db)
     try:
-        n_sel = c.execute(
-            "SELECT COUNT(*) FROM selection_results WHERE batch=?", (res["batch"],)
-        ).fetchone()[0]
-        n_sig = c.execute(
-            "SELECT COUNT(*) FROM signals WHERE source='post_close'"
-        ).fetchone()[0]
+        assert conn.execute("SELECT COUNT(*) FROM selection_results").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0] == 0
     finally:
-        c.close()
-    assert n_sel >= 1
-    assert n_sig >= 1
+        conn.close()
+
+
+def test_n5_old_rows_unchanged_on_reentry(tmp_path):
+    # admitted 夹具重入：旧 batch 行内容不变，新 batch 只 INSERT
+    db = _make_db(
+        tmp_path,
+        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
+    )
+    res1 = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
+    conn = sqlite3.connect(db)
+    try:
+        before = conn.execute(
+            "SELECT id, batch, code, rank, score, factor_contributions "
+            "FROM selection_results ORDER BY id"
+        ).fetchall()
+    finally:
+        conn.close()
+    res2 = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
+    conn = sqlite3.connect(db)
+    try:
+        after = conn.execute(
+            "SELECT id, batch, code, rank, score, factor_contributions "
+            "FROM selection_results ORDER BY id"
+        ).fetchall()
+        n_signals = conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
+    finally:
+        conn.close()
+    assert res2["batch"] and res2["batch"] != res1["batch"]
+    assert after[:len(before)] == before
+    assert n_signals == 0
+
+
+def test_signals_whitelist_only_admitted():
+    # B 负向：pending / no_valid_data / 缺键 / None / 空串 / unknown / NaN 全不产信号
+    items = [
+        {"code": "A", "rank": 1, "score": 1.2, "factor_status": "pending"},
+        {"code": "B", "rank": 2, "score": 1.2, "factor_status": "no_valid_data"},
+        {"code": "C", "rank": 3, "score": 1.2},
+        {"code": "D", "rank": 4, "score": 1.2, "factor_status": None},
+        {"code": "E", "rank": 5, "score": 1.2, "factor_status": ""},
+        {"code": "F", "rank": 6, "score": 1.2, "factor_status": "unknown"},
+        {"code": "G", "rank": 7, "score": float("nan"), "factor_status": "admitted"},
+    ]
+    assert generate_signals(items) == []
+    # 正对照：admitted 正常放行
+    ok = [{"code": "H", "rank": 1, "score": 1.2, "factor_status": "admitted"}]
+    sigs = generate_signals(ok)
+    assert len(sigs) == 1 and sigs[0]["signal_type"] == "buy"

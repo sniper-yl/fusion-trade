@@ -133,9 +133,16 @@ def _signals_from_s3(date, codes, factors, db_path):
             panel[code] = vals
     if not panel:
         return []
-    sel, _label, _weights = compute_scores(panel, db_path, top_n=len(codes))
+    sel, sel_label, _weights = compute_scores(
+        panel, db_path, top_n=len(codes), as_of=date
+    )
+    # SL-DEV-066（SL-AR-043 §3.2）：仅 admitted 行才进信号；pending → 0 条。
+    if sel_label != "admitted":
+        return []
+    sel = sel[sel["factor_status"] == "admitted"]
     items = [
-        {"code": r["code"], "rank": int(r["rank"]), "score": float(r["score"])}
+        {"code": r["code"], "rank": int(r["rank"]), "score": float(r["score"]),
+         "factor_status": r.get("factor_status")}
         for _, r in sel.iterrows()
     ]
     return generate_signals(items)

@@ -106,11 +106,19 @@ def run_postclose(prod_db, n_codes=30, rebalance_date=None):
         # 如实登记不可达，不虚构结果（AD-025 闸 1）
         return None
     panel, asof_dates = selection_engine._load_latest_factor_values(codes, prod_db)
-    # 现有评分口径（全因子等权 1/N）。status label 来自旧登记表，本层丢弃且不作任何判定。
-    scored, _discarded_label, _weights = selection_engine.compute_scores(
-        panel, prod_db, top_n=len(codes)
+    # SL-DEV-066（SL-AR-043 §3.2）：显式传 as_of=本轮调仓日；仅 label=="admitted" 且
+    # 行 factor_status=="admitted" 才 generate_signals（pending → 0 条有效信号）。
+    scored, sel_label, _weights = selection_engine.compute_scores(
+        panel, prod_db, top_n=len(codes), as_of=reb
     )
-    internal_signals = signal_generator.generate_signals(scored.to_dict("records"))
+    admitted_rows = [
+        r for r in scored.to_dict("records")
+        if r.get("factor_status") == "admitted"
+    ]
+    internal_signals = (
+        signal_generator.generate_signals(admitted_rows)
+        if sel_label == "admitted" and admitted_rows else []
+    )
     return {
         "codes": codes,
         "panel": panel,

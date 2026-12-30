@@ -1,4 +1,4 @@
-export const UNVERIFIED = '未验证 · 仅供研究参考';
+export const UNVERIFIED = '未校准，仅供研究';
 
 // ===== DS-DEV-035 返工 B-1：选股结果 / 日期维度类型 =====
 

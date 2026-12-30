@@ -1,9 +1,9 @@
 /** 第一批盘后 MVP 前台 · 全部用户可见文案集中于此，便于逐条核对界面信息边界。 */
-export const UNVERIFIED = '未验证 · 仅供研究参考';
+export const UNVERIFIED = '未校准，仅供研究';
 export const DEMO_TAG = '演示数据';
 
 export const GLOBAL_CAPTION =
-  '本页所有内容与数值均未经严格验证，不构成任何操作依据，仅供研究参考。';
+  '本页所有内容与数值均未校准（未验证），不构成任何操作依据，仅供研究参考。';
 
 export const FOOTER_CAPTION =
   '本页排序与展示不构成买入依据；回测区间：OOS 封存日后为样本外封存区，数字仅供参考。';

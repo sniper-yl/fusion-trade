@@ -12,6 +12,7 @@ import {
   Card, Table, Button, Space, Empty, Tag, Modal, Drawer, Form, Input, InputNumber, Select, Row, Col, Checkbox, Typography,
 } from 'antd';
 import { api, type TradeConfirmPayload } from '../api';
+import { UNVERIFIED } from '../copy';
 import { useApp } from '../context/AppContext';
 import { LazyChart, tokenColor } from './common/LazyChart';
 import { DataTable, type DTCol } from './common/DataTable';
@@ -297,7 +298,7 @@ export const WatchView: React.FC = () => {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 'calc(8px * var(--density))' }}>
         {/* DS-DEV-308 因子表现 8 列：/api/factors/performance（按因子聚合的最新截面 IC 记录；研究视图，列名列序不变） */}
-        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>最新记录 · 记录于 {factorPerfAsOf ?? DSH} · 未验证 · 仅供研究参考</span>}>
+        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>最新记录 · 记录于 {factorPerfAsOf ?? DSH} · {UNVERIFIED}</span>}>
           <Table
             rowKey={(r: any, i?: number) => String(r?.id ?? r?.factor ?? r?.name ?? r?.a ?? r?.k ?? i ?? '')} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }}
             dataSource={factorPerfItems}
@@ -561,7 +562,7 @@ export const WatchView: React.FC = () => {
   return (
     <Card
       title={titleMap[sub] ?? '选股'}
-      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
+      extra={<Tag color="warning">{UNVERIFIED}</Tag>}
       style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ flex: 1, overflow: 'auto', padding: 'calc(10px * var(--density))' }}>

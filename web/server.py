@@ -49,7 +49,7 @@ PROD_DB = os.path.join(_BASE_DIR, "..", "data", "fusiontrader.db")          # �
 SIM_DB = os.path.join(_BASE_DIR, "..", "data", "fusiontrader_sim.db")       # 独立新库，可写
 MINUTE_DB = os.path.join(_BASE_DIR, "..", "data", "store_str_minute_history.db")  # 只读分钟库，强势池/次新数据源
 DIST_DIR = "web/dist"
-UNVERIFIED = "未验证 · 仅供研究参考"
+UNVERIFIED = "未校准，仅供研究"
 LINE = "系统线 · 盘后单管线"
 DSH = "—"  # 缺失值显示符
 
@@ -454,10 +454,19 @@ def postclose_run(req: RunRequest):
         panel, asof_dates = selection_engine._load_latest_factor_values(codes, PROD_DB)
         # 现有评分口径（全因子等权 1/N）。返回的 status label 来自旧登记表，
         # 本层**丢弃且不作任何判定**：页面固定标注未验证，绝不沿用旧因子准入结论。
-        scored, _discarded_label, weights = selection_engine.compute_scores(
-            panel, PROD_DB, top_n=len(codes)
+        # SL-DEV-066（SL-AR-043 §3.2）：显式传 as_of=本轮调仓日；仅 label
+        # "admitted" 且行 factor_status=="admitted" 才 generate_signals（pending → 0 条）。
+        scored, asof_label, weights = selection_engine.compute_scores(
+            panel, PROD_DB, top_n=len(codes), as_of=reb
         )
-        internal_signals = signal_generator.generate_signals(scored.to_dict("records"))
+        admitted_rows = [
+            r for r in scored.to_dict("records")
+            if r.get("factor_status") == "admitted"
+        ]
+        internal_signals = (
+            signal_generator.generate_signals(admitted_rows)
+            if asof_label == "admitted" and admitted_rows else []
+        )
 
     items = []
     for code in codes:  # 按代码顺序，不按分数排序（§五 2）
