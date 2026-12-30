@@ -1,0 +1,23 @@
+=== E4 C4 文案 / 构建 / API 三态核查 ===
+
+# 1) 隔离构建产物是否仍含旧文案（bundle 级）
+旧文案命中文件: ['index-BOB8X-z2.js']
+新文案命中文件: ['index-BOB8X-z2.js']
+# 2) 源码中旧文案残留（web/src 全量 grep）
+   web/src/api.ts:1:export const UNVERIFIED = '未验证 · 仅供研究参考';
+   web/src/copy.ts:2:export const UNVERIFIED = '未验证 · 仅供研究参考';
+   web/src/components/WatchView.tsx:300:        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>最新记录 · 记录于 {factorPerfAsOf ?? DSH} · 未验证 · 仅供研究参考</span>}>
+   web/src/components/WatchView.tsx:564:      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
+   web/src/components/DashboardView.tsx:685:      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
+   web/server.py:52:UNVERIFIED = "未验证 · 仅供研究参考"
+   web/server.py:3436:    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未验证 · 仅供研究参考」。
+   /tmp/qa164-review/src/scheduler/s14.py:13:  * 边界（验收 6 / 派单 §五）：模拟成交仅作研究参考占位（页面固定「未验证 · 仅供研究参考」），
+   /tmp/qa164-review/src/scheduler/s14.py:38:UNVERIFIED = "未验证 · 仅供研究参考"
+   /tmp/qa164-review/web/src/components/DashboardView.tsx:685:      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
+   /tmp/qa164-review/web/server.py:3445:    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未验证 · 仅供研究参考」。
+# 3) 变更集内（13 文件）旧文案残留
+   src/scheduler/s14.py: 2 处
+   web/server.py: 1 处
+# 4) 交付方 C4 证据自证（E4_* 文件 MD5 与交付件登记一致，见 §五）
+# 5) web/dist 主仓构建产物 mtime（须早于本单，未被覆盖）
+   web/dist/index.html mtime=2026-12-19T01:45:13.770628 size=425

@@ -1,0 +1,18 @@
+=== E2 全量回归对比（baseline a33bde69 vs 应用 patch 后）===
+
+# [patched] 末行: 30 failed, 531 passed, 1 skipped, 24 warnings, 18 errors in 78.29s (0:01:18)
+# [patched] FAILED/ERROR 行数: 48
+# [base] 末行: 36 failed, 485 passed, 1 skipped, 24 warnings, 18 errors in 62.19s (0:01:02)
+# [base] FAILED/ERROR 行数: 54
+
+# 用例集合差异（patched - base）:
+#   新增失败: 0
+#   修复(基线失败、patched 通过): 6
+    - tests/test_s3_selection.py::test_caveatA_compute_scores_weights_equal
+    - tests/test_s3_selection.py::test_caveatA_selection_run_persists_equal_weights
+    - tests/test_s3_selection.py::test_caveatA_weights_independent_of_validation_table
+    - tests/test_s3_selection.py::test_pending_label
+    - tests/test_s3_selection.py::test_scores_rank_order
+    - tests/test_s3_selection.py::test_selection_and_signal_persist
+
+# 基线 3 个 test 文件在 a33bde69 即 collection error（NameError: Path），与本 patch 无关；已 --ignore 排除。

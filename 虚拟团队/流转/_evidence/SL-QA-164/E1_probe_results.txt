@@ -1,0 +1,53 @@
+=== E1 独立负向/正向探针（QA 自建，不引用交付方测试文件）===
+# 命令: .venv/bin/python E1_probe_script.py /tmp/qa164-review
+# 被测: /tmp/qa164-review (a33bde69 + patch-SL-DEV-066-1)
+# 夹具: 每次用例新建隔离 sqlite（storage.init_schema），不触生产库
+# 用例设计: 七项 SQL 条件逐项反例 9 例 + G1 7 例 + caveat 6 例 + as_of 2 例
+#           + registry 反例 2 例 + passed 干扰 2 例 + 行级 NaN 2 例 = 32 例
+
+C3 mixed -> admitted ['admitted', 'no_valid_data'] codes: {'sh.600000', 'sz.000001'} cols: ['score', 'rank', 'code', 'factor_status']
+
+=== RESULTS ===
+PASS P1 seven-filter positive                   label=admitted status=['admitted'] rows=2
+PASS N1 factor name mismatch                    label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N2 is_latest=0                             label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N3 code mismatch                           label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N4 eval method mismatch                    label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N5 h20 mismatch                            label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N6 level_tag mismatch                      label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N7 window_end NULL                         label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N8 window_end > as_of                      label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N9 window_end blank                        label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N10 as_of None                             label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N11 as_of unparsable                       label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N12 caveat='IC method not calibrated: n=2' label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N12 caveat='not calibrated'                label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N12 caveat='已校准'                           label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N12 caveat='Calibrated_OK'                 label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N12 caveat='calibrated_ok; extra'          label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N13 caveat empty                           label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N14 no factor_pool_scale row               label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS G1 both below ic=0.02 rankic=0.02          label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS G1 ic below only ic=0.02 rankic=0.05       label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS G1 rankic below only ic=0.05 rankic=0.02   label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS G1 sign mixed (+/-) ic=-0.05 rankic=0.06   label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS G1 sign mixed (-/+) ic=0.05 rankic=-0.06   label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS G1 both strongly negative ic=-0.05 rankic=-0.06 label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS G1 exact floors ic=0.03 rankic=0.03        label=admitted status=['admitted'] rows=2
+PASS N16 passed=1 but G1 fails                  label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N16 passed=0 but valid                     label=admitted status=['admitted'] rows=2
+PASS N17 registry name mismatch                 label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N18 no validation rows                     label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N19 ic NULL                                label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+PASS N20 all-NaN panel                          label=factor library pending admission (all factors uncalibrated) status=[] rows=0
+
+SUMMARY pass=32 fail=0
+
+GATE admitted rows: [{'code': 'sh.600000', 'signal_type': 'buy', 'confidence': 0.7071067811865475, 'trigger_factor': 'score_threshold', 'position_suggestion': 0.8535533905932737}, {'code': 'sz.000001', 'signal_type': 'sell', 'confidence': 0.7071067811865475, 'trigger_factor': 'score_threshold', 'position_suggestion': 0.14644660940672627}]
+GATE no_valid_data row: []
+GATE missing status key: []
+GATE label pending: []
+
+# 判读（QA 记录）：compute_scores 的返回 df 对整行 NaN 会保留该行并标注 factor_status=no_valid_data（C3 要求），
+# 但 run()/pipeline/server/s14 三处消费者均再按 factor_status=="admitted" 过滤，故不产信号（见 E5 5-5 与 5-3）。
+# GATE 三例：admitted 正对照放行、no_valid_data/缺键/非 admitted label 均返回 []（N5-3）。

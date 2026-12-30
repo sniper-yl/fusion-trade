@@ -1,0 +1,38 @@
+=== E5 CLI 契约独立实跑（隔离夹具库，不触生产）===
+
+# 5-1 engine --as-of（准入夹具） rc=0 signals/selection=(0, 1)
+verification_status: 未校准，仅供研究
+batch: S3-20261230212041709017
+label: admitted
+weights: {'rsi_14': 1.0}
+  rank=1 code=sz.000001 score=0.0000 factor_status=admitted
+
+# 5-2 engine 无 --as-of（应 fail-closed，0 写） rc=0 signals/selection=(0, 0)
+verification_status: 未校准，仅供研究
+batch: None
+label: factor library pending admission (all factors uncalibrated)
+weights: {}
+
+# 5-3 pipeline admitted（首跑 (1, 1) 次跑 (1, 2)，N5-4 幂等） rc=0/0
+verification_status: 未校准，仅供研究
+batch: S3-20261230212045764076
+label: admitted
+weights: {'rsi_14': 1.0}
+  rank=1 code=sz.000001 score=0.0000 factor_status=admitted
+--- signals ---
+  sz.000001 hold conf=0.00 pos=0.50
+
+# 5-4 pipeline 无 as-of（应 0 写） rc=0 signals/selection=(0, 0)
+as_of: 缺失（--as-of 未给且 universe_snapshot 无 rebalance_date）→ fail-closed，不写 signals / selection_results
+verification_status: 未校准，仅供研究
+batch: None
+label: factor library pending admission (all factors uncalibrated)
+weights: {}
+--- signals ---
+
+# 5-5 pipeline 无准入行（pending，应 0 写） rc=0 signals/selection=(0, 0)
+verification_status: 未校准，仅供研究
+batch: None
+label: factor library pending admission (all factors uncalibrated)
+weights: {}
+--- signals ---

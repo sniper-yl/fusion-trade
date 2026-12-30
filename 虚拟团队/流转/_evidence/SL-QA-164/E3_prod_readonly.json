@@ -1,0 +1,30 @@
+{
+  "mode": "file:?mode=ro&immutable=1 + PRAGMA query_only=1",
+  "five_filter_rows": 23,
+  "seven_filter_rows_window_end_notnull": 0,
+  "dual_positive_ic_and_rankic_gt0": 0,
+  "dual_negative": 20,
+  "mixed_sign": 3,
+  "ic_and_rankic_both_ge_0.03": 0,
+  "icir_available_but_ge_0.03": 3,
+  "window_end_distinct_values": [
+    [
+      null
+    ]
+  ],
+  "max_rebalance_date_included1": "2026-11-20",
+  "latest_caveat": [
+    "2026-11-12T12:26:42.379992",
+    "IC method not calibrated: single-stock time-series correlation, n=2 stocks; cross-sectional thresholds (0.03/0.5/2.0) not recalibrated; not a valid admission basis (D-9). Pending universe expansion."
+  ],
+  "custom_factor_registry": [
+    [
+      "gtja191_171"
+    ]
+  ],
+  "signals_rows": 1005,
+  "selection_results_rows": 1007,
+  "factor_validation_results_has_factor_status_column": false,
+  "prod_db_mtime": "2026-12-30T01:36:14.943197",
+  "prod_db_size": 9375498240
+}
