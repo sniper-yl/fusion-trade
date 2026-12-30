@@ -42,7 +42,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import queue_ticket as qt  # noqa: E402
 
 # 角色超时（oneshot 通道的 `timeout` 上限；AR-077 A8 随用随建）
-ROLE_TIMEOUT = {"dev": 3600, "qa": 3600, "de": 3600, "ar": 1800}
+# PM-1765：dev/de 执行会话 7200s 与票租约 2h（LEASE_HOURS=2.0）对齐；qa/ar 保持 3600/1800。
+ROLE_TIMEOUT = {"dev": 7200, "qa": 3600, "de": 7200, "ar": 1800}
 DEFAULT_COOLDOWN_S = 300  # 遗留值：--spawn-cooldown-s 已为 no-op，仅兼容旧引用
 POLL_COOLDOWN_DEFAULT = 1800  # 同角色轮询冷却下限 ≥30min（协议 v2 DS-DEV-361 T1）
 
