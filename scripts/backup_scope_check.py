@@ -7,6 +7,7 @@
       防止「整库复制但改动仅 1 张表」类超范围备份（规格第 3 条）。
 
 判定（与派单 §一 第 2 条一致）：
+  - `--write-op`（写库单）+ `full` 模式               → **FAIL**（规格第 3 条，优先于下列全部判据）
   - `table` 模式且备份表清单与声明一致           → PASS
   - `table` 模式但缺声明表 / 多出未声明表          → FAIL
   - `full` 模式无 `full_db_reason`               → FAIL
@@ -21,6 +22,8 @@
 用法：
   python scripts/backup_scope_check.py --snapshot /path/backup_x.db --declared t1,t2
   python scripts/backup_scope_check.py --snapshot /path/backup_x.db --declared-file tables.txt
+  # 写库单（将改库内数据）：full 模式一律 FAIL
+  python scripts/backup_scope_check.py --snapshot /path/backup_full.db --write-op
   python scripts/backup_scope_check.py --snapshot /path/backup_full.db --json
 """
 from __future__ import annotations
@@ -44,8 +47,14 @@ def _split_declared(raw: str | None) -> list[str]:
     return [t.strip() for t in raw.replace("\n", ",").split(",") if t.strip()]
 
 
-def check(snapshot: Path, declared: list[str], threshold: int = DEFAULT_THRESHOLD_BYTES) -> dict:
-    """核查单个快照的备份范围，返回结果 dict（含 verdict / reason / 明细）。"""
+def check(snapshot: Path, declared: list[str], threshold: int = DEFAULT_THRESHOLD_BYTES,
+          write_op: bool = False) -> dict:
+    """核查单个快照的备份范围，返回结果 dict（含 verdict / reason / 明细）。
+
+    - write_op：派单是否为**写库单**（将修改库内数据）。True 时 `full` 模式直接 FAIL
+      ——规格第 3 条「写库单禁止整库复制」，须改用表级模式 `snapshot_tables()`。
+      该判据优先于「full 无 full_db_reason」判据（DS-QA-368 §三-2 阻断项返工）。
+    """
     res: dict = {
         "snapshot": str(snapshot),
         "verdict": "FAIL",
@@ -58,6 +67,7 @@ def check(snapshot: Path, declared: list[str], threshold: int = DEFAULT_THRESHOL
         "bytes": None,
         "full_db_reason": None,
         "threshold_bytes": threshold,
+        "write_op": write_op,
     }
 
     if not snapshot.exists():
@@ -109,6 +119,12 @@ def check(snapshot: Path, declared: list[str], threshold: int = DEFAULT_THRESHOL
     if mode == "full":
         reason = manifest.get("full_db_reason")
         res["full_db_reason"] = reason
+        # R1 闸门（DS-QA-368 §三-2 返工）：写库单禁止整库复制，与理由是否填写无关，一律 FAIL
+        if write_op:
+            res["reason"] = ("写库单 + full 模式：规格第 3 条「写库单禁止整库复制」，"
+                             "须改用表级模式 snapshot_tables()（db_snapshot.py --tables t1,t2）"
+                             + (f"；已填 full_db_reason={reason!r} 但不豁免" if reason else ""))
+            return res
         if not reason or not str(reason).strip():
             res["reason"] = "full 模式缺 `full_db_reason`（整库备份须显式声明理由）"
             return res
@@ -132,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--declared-file", help="派单声明的改动表清单文件（每行/逗号分隔）")
     ap.add_argument("--threshold-bytes", type=int, default=DEFAULT_THRESHOLD_BYTES,
                     help=f"full 模式体积告警阈值（字节，默认 {DEFAULT_THRESHOLD_BYTES} = 1 GiB）")
+    ap.add_argument("--write-op", action="store_true",
+                    help="派单为写库单（将修改库内数据）时必传：full 模式一律 FAIL（规格第 3 条）")
     ap.add_argument("--strict-warn", action="store_true", help="WARN 也返回非零退出码（1）")
     ap.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     args = ap.parse_args(argv)
@@ -140,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.declared_file:
         declared += _split_declared(Path(args.declared_file).read_text(encoding="utf-8"))
 
-    res = check(Path(args.snapshot), declared, args.threshold_bytes)
+    res = check(Path(args.snapshot), declared, args.threshold_bytes, write_op=args.write_op)
 
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
@@ -148,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"VERDICT: {res['verdict']}")
         print(f"  snapshot : {res['snapshot']}")
         print(f"  mode     : {res['mode']}")
+        print(f"  write_op : {res['write_op']}")
         print(f"  bytes    : {res['bytes']}")
         print(f"  reason   : {res['reason']}")
 

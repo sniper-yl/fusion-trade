@@ -62,13 +62,15 @@
 
 | 核查项 | 填写内容 | 判据 |
 |---|---|---|
-| **备份模式** | ☐ 表级（`--tables`）/ ☐ 整库（`--full-db-reason "<理由>"`） | 写库单**只准表级**；整库须给理由且经 PM 裁定 |
+| **备份模式** | ☐ 表级（`--tables`）/ ☐ 整库（`--full-db-reason "<理由>"`） | 写库单**只准表级**（整库即 FAIL，见下行核查命令）；非写库单整库须给理由且经 PM 裁定 |
 | **表清单** | `t1,t2,...`（将修改的表，逐张列明） | 与 `scripts/backup_scope_check.py --declared` 一致 |
 | **预估体积** | 约 ___ MB（目标表数据量估算） | 表级快照应 ≤ 源库 ×5%（参考，非硬线） |
 | **轮转 keep** | 默认 2（同族保留最新 2 份） | 不得放宽；红线三库永不清理 |
 
-> 粗评核查命令：`.venv/bin/python scripts/backup_scope_check.py --snapshot <快照.db> --declared <表清单>`
-> （PASS=0 / WARN=0 打印 VERDICT / FAIL=2）。
+> 粗评核查命令（**写库单必带 `--write-op`**）：
+> `.venv/bin/python scripts/backup_scope_check.py --snapshot <快照.db> --declared <表清单> [--write-op]`
+> （PASS=0 / WARN=0 打印 VERDICT / FAIL=2）。`--write-op` 语义：本单将修改库内数据 → `mode=full`
+> 一律 FAIL，**已填 `full_db_reason` 也不豁免**（规格第 3 条，DS-QA-368 §三-2 返工新增）。
 
 ## §三 验收门槛
 
@@ -87,7 +89,7 @@
 | R1 | ... | ... |
 | R2 | ... | ... |
 | R3 | ... | ... |
-| R4（示例·写库单） | 本单仅改 1 张表，却执行整库快照（`--full-db-reason` 缺省或未声明表清单） | 必须拒绝/告警：无理由 → `rc≠0` 且不产快照；有理由但范围不匹配 → `backup_scope_check.py` 报 FAIL/WARN，粗评打回 |
+| R4（示例·写库单） | 本单仅改 1 张表，却执行整库快照（`--full-db-reason` 缺省或未声明表清单） | 必须拒绝/告警：CLI 无理由 → `rc≠0` 且不产快照；已产快照经 `backup_scope_check.py --write-op` → **FAIL rc=2**（写库单 + `mode=full`，填了理由也不豁免）；表级模式缺声明表 → FAIL |
 
 **判定**：三条全过才算交付；任一未验 = 交付不完整，PM 不予入库。
 
@@ -99,7 +101,7 @@
 ## §五 执行约束
 
 - 🐍 **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
-- 📊 **证据矩阵 `解释器` 行（DS-DEV-729 起必填）**：交付件 `## Evidence Matrix`（E 表）须含一行 `解释器`（七列格式）：命令写 `.venv/bin/python -c 'import sys;print(sys.version.split()[0])'` 原文，输出摘要须写版本号 `3.14.x`（当前 `3.14.10`）；粗评机检 `.venv/bin/python scripts/interpreter_version_check.py <交付件路径>`，非 `3.14.x` / 缺行 / 格式非法一律 FAIL（打回）。
+- 📊 **证据矩阵 `解释器` 行（DS-DEV-729 起必填）**：交付件 `## Evidence Matrix`（E 表）须含一行 `解释器`（七列格式）：命令写 `.venv/bin/python -c 'import sys;print(sys.version.split()[0])'` 原文，输出摘要须写版本号 `3.14.x`（当前 `3.14.10`）；粗评机检 `.venv/bin/python scripts/interpreter_version_check.py <交付件路径>`，非 `3.14.x` / 缺行 / 格式非法按 `纲领/05-公共条款.md` §十二 处理：纯形式缺项由受理人补齐并台账登记（缺行/版本不符按 `.venv/bin/python` 实测版本补写，标题级别归一），不退回重投；**证据数字与实质内容不得代改**，实质不合格照常打回。
   - 行示例（七列）：
     ```
     | 解释器 | .venv/bin/python -c 'import sys;print(sys.version.split()[0])' | 3.14.10（须 3.14.x） | — | — | — | — |

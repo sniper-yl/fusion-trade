@@ -204,14 +204,16 @@ def snapshot(db_path: str | Path, out_dir: str | Path, prefix: str = "backup",
     - dest：可选——指定固定目标路径（如固定名 `store_sys_margin.db` 的跨 stage 契约备份）。
             提供时忽略 out_dir/prefix 的自动命名与轮转（固定名每次覆盖，无堆积；轮转家族为空）。
             用于「既存脚本用固定名备份、不可改文件名」的站点。返回该 dest Path。
-    - full_db_reason：整库模式必填理由（DS-DEV-728：写库单只准表级模式 snapshot_tables()）。
-            为空抛 ValueError，**不产快照**。
+    - full_db_reason：整库模式的理由说明（DS-DEV-728 返工后：**API 层不再强制**）。
+            API 层向后兼容——存量调用点（scripts/snapshot.py、dsde155_main、
+            model_freshness_guardian、risk_controllers/model_health、slde147/self_alarm 等
+            约 60 处）只传 db_path/out_dir/prefix，不传本参；为空时照常生成整库快照，
+            manifest 记 `full_db_reason=null`，不抛异常、不阻断 20:00/21:45 定时链路。
+            **CLI 层仍强制**（见 `_main()`）：`--tables` 为空且 `--full-db-reason` 缺省
+            即 rc=2 且不产快照。粗评侧由 `scripts/backup_scope_check.py --write-op`
+            对「写库单 + mode=full」判 FAIL（R1 闸门，见 DS-QA-368 §三-2）。
     返回：新快照 Path。
     """
-    if not full_db_reason or not str(full_db_reason).strip():
-        raise ValueError(
-            "整库模式必须显式声明 full_db_reason（写库单只准表级模式 snapshot_tables()）；拒绝生成整库快照"
-        )
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = Path(log_path) if log_path else None
@@ -254,7 +256,8 @@ def snapshot(db_path: str | Path, out_dir: str | Path, prefix: str = "backup",
         "tables": [],
         "bytes": dest_path.stat().st_size,
         "rows": rows,
-        "full_db_reason": str(full_db_reason).strip(),
+        # API 层不强制理由（向后兼容）：未传记 null，由粗评工具判 FAIL 提示补理由
+        "full_db_reason": str(full_db_reason).strip() if full_db_reason and str(full_db_reason).strip() else None,
         "source_db": str(src_path),
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "table_count": len(rows),
@@ -400,7 +403,7 @@ def restore(src_path: str | Path, db_path: str | Path) -> None:
 
 
 def _selftest() -> int:
-    """内置单测：整库/表级生成 → 轮转 → manifest → quick_check → 缺理由拒绝。"""
+    """内置单测：整库/表级生成 → 轮转 → manifest → quick_check → API 兼容/CLI 强制。"""
     import tempfile
     tmp = Path(tempfile.mkdtemp(prefix="dsde277_selftest_"))
     test_db = tmp / "live.db"
@@ -412,16 +415,22 @@ def _selftest() -> int:
     con.commit()
     con.close()
 
-    # R3：整库模式缺 full_db_reason → 拒绝且不产快照
+    # R3a（DS-QA-368 返工）：API 层缺 full_db_reason **不再拒绝**——存量 ~60 调用点向后兼容
     before = len(_family_glob(tmp, "selftest"))
-    try:
-        snapshot(test_db, tmp, prefix="selftest", keep=2, verify=True)
-        print("  ❌ R3 缺 full_db_reason 未拒绝")
-        raise SystemExit(1)
-    except ValueError as e:
-        after = len(_family_glob(tmp, "selftest"))
-        print(f"  R3 缺 full_db_reason 拒绝 ✅（{e}；快照数 {before}→{after} 未增）")
-        assert after == before, "R3 缺理由竟产出快照"
+    p_api = snapshot(test_db, tmp, prefix="selftest", keep=2, verify=True)
+    after = len(_family_glob(tmp, "selftest"))
+    m_api = json.loads(_manifest_path(p_api).read_text(encoding="utf-8"))
+    print(f"  R3a API 缺 full_db_reason 向后兼容 ✅（快照数 {before}→{after}；"
+          f"manifest.full_db_reason={m_api['full_db_reason']!r}）")
+    assert after == before + 1, "R3a API 层应产出快照（存量调用点兼容）"
+    assert m_api["full_db_reason"] is None, "R3a manifest 应记 null（未传理由）"
+
+    # R3b：CLI 层缺 --full-db-reason → rc=2 且不产快照（强制点只在 CLI）
+    before_cli = len(_family_glob(tmp, "selftest_cli"))
+    rc_cli = _main(["--db", str(test_db), "--out-dir", str(tmp), "--prefix", "selftest_cli"])
+    after_cli = len(_family_glob(tmp, "selftest_cli"))
+    print(f"  R3b CLI 缺 --full-db-reason rc={rc_cli}（应 2）；快照数 {before_cli}→{after_cli}（应不增）")
+    assert rc_cli == 2 and after_cli == before_cli, "R3b CLI 强制未生效"
 
     # R1/R2：整库模式 + full_db_reason，连续 4 份验证轮转
     paths = []
