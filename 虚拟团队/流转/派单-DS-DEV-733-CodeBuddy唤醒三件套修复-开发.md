@@ -163,3 +163,14 @@ PASS / PASS_WITH_CAVEAT / FAIL；R11 独立复核后由 PM 结案评审。
 | `orchestrator/v1/adapters/codebuddy_oneshot.py` | 18734 | `b6abbb559275e5f53fe348f2bf95ac02` |
 
 *PM 派单 · 2026-12-29 · DS-DEV-733 · 索引 #752*
+
+## §十五 补正说明（PM-1747 · 2026-12-30）
+
+- **裁定**：用户 2026-12-30 选 a —— 733.1 补交件被值班员机械退件（`_queue/bad/DS-DEV-733.1.md`），且其 patch 已整份应用在主仓工作区未提交。PM 已回退（diff 备份 `虚拟团队/流转/_evidence/PM-1747-733回退备份/`），`verify-dispatch --tid DS-DEV-733` 恢复 **3/3 PASS**。
+- **attempt 2 只补形式两项**（实质不动）：
+  1. Evidence Matrix 标题必须**精确** `## Evidence Matrix`（H2，无括号、无前缀、无后缀）；
+  2. 补三必答声明三字段：`数据口径声明` / `指标来源声明` / `未成交·未执行记录声明`。
+- **代码以原 patch 为准重新应用**：PM 已核 `git apply --check` rc=0，原 `_queue/outbox/DS-DEV-733.1/patch-DS-DEV-733-CodeBuddy唤醒三件套修复.patch` 可原样应用；实质判据 C1–C6 与反例 R1–R5 不变。
+- 补正后重 seal 为 **attempt 2**，重新走受理→粗评→R11（新开 DS-QA-369 不预占，待粗评放行后派）。
+
+*PM · 2026-12-30 · PM-1747*
