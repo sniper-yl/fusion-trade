@@ -1,0 +1,8 @@
+ orchestrator/v1/tests/test_context_budget_check.py | 119 +++++++
+ orchestrator/v1/tests/test_form_precheck.py        | 234 ++++++++++++++
+ orchestrator/v1/tests/test_token_usage_report.py   | 130 ++++++++
+ scripts/context_budget_check.py                    | 128 ++++++++
+ scripts/form_precheck.py                           | 342 +++++++++++++++++++++
+ scripts/token_usage_report.py                      | 188 +++++++++++
+ .../agents/tester.md"                              | 112 +------
+ 7 files changed, 1158 insertions(+), 95 deletions(-)
