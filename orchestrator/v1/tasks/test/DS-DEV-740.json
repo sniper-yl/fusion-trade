@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "骨架噪音治本（三读读③命名兼容 + 待转发清单 action_for）",
-  "state": "pm-review",
+  "state": "test",
   "created_at": "2026-12-30T14:19:21Z",
   "history": [
     {
@@ -37,6 +37,14 @@
       "who": "pm",
       "reason": "粗评 PASS：patch 对基线 953a4c45 git apply rc=0（范围 2 源+1 测试）；隔离 worktree 复跑 84 passed/4 subtests 与交付证据一致；read_artifacts(SL-AR-041) reports=1 复现 C1 修复；证据自检：证据文件含实际 pytest 输出（未附命令/rc 行，受理人备注不作退件，实质已复跑确认）",
       "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T15:51:36Z",
+      "who": "pm",
+      "reason": "派 R11：DS-QA-377（#770）已派单建卡发票（G-4 8/8 PASS）",
+      "back_to": null
     }
   ],
   "last_check": {
@@ -47,7 +55,8 @@
     "index_word": "待复核"
   },
   "pending_at": {
-    "check": 1798640374.012164
+    "check": 1798640374.012164,
+    "test": 1798645896.6796227
   },
-  "pm_step": "r11"
+  "pm_step": null
 }
