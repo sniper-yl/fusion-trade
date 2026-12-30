@@ -1,0 +1,55 @@
+# DS-DEV-737 · magpie 同步契约：敏感内容外发路由（三档机器把关）
+# 权威清单见 虚拟团队/纲领/05-公共条款.md §十三；本文件由 magpie 配置层消费，
+# 仓库内仅产出裁决与规则，不发起任何网络请求、不物理切换通道（派单 §九）。
+# 加载器 scripts/outbound_guard.load_route 做 schema 校验，缺字段/非法值 fail-closed。
+
+trusted_channels:
+  # 可信组第一顺位（派单 §一/§三/C4 写死）
+  first_priority: kaggle-ollama
+  channels:
+    - kaggle-ollama
+    - magpie 主力组
+    - 魔搭
+  # 档 1 兜底：magpie 主力组/魔搭（离线自动落同一可信组）
+  fallback:
+    - magpie 主力组
+    - 魔搭
+
+forbidden_channels:
+  - freecode-bridge
+  - Pirten
+
+# 档 3「整段命门内容」判据：命中档 1 关键词 >= min_keywords 且显著比例 >= significant_ratio
+# 显著比例 = 命门关键词命中字符跨度（合并重叠）/ 去空白后文本字符数
+tier3:
+  min_keywords: 2
+  significant_ratio: 0.35
+
+# 档 2 打码规则：不可逆替换成默认掩码，不保留原文、不落原文到日志；
+# 四类标识（Key/账号/路径/人名）各至少一条规则。
+tier2_mask:
+  default_mask: "***"
+  known_names: []
+  rules:
+    api_key:
+      - pattern: '(?i)\bsk-[A-Za-z0-9_\-]+'
+        replacement: 'sk-***'
+      - pattern: '(?i)\bBearer\s+[A-Za-z0-9._\-]+'
+        replacement: 'Bearer ***'
+      - pattern: '(?i)(?<![A-Za-z0-9_])([A-Za-z0-9_]*(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?token|auth[_-]?token|refresh[_-]?token|token)[A-Za-z0-9_]*)(?:\s*[:=：]\s*[^\s，。；,;]+|\s+[A-Za-z0-9._\-@/+=]+)'
+        replacement: '\1=***'
+    account:
+      - pattern: '(?i)\b(user|username|account|login)\s*[:=]\s*[A-Za-z0-9._\-@]+'
+        replacement: '\1=***'
+      - pattern: '(账号|用户)\s*[:：]?\s*[A-Za-z0-9._\-@]+'
+        replacement: '\1=***'
+      - pattern: '(?i)\b[A-Za-z0-9._\-]+@[A-Za-z0-9._\-]+'
+        replacement: '***'
+    path:
+      - pattern: '(?i)(?:[A-Za-z]:[\\/]|/)(?:Users|home|opt|srv|var|tmp|workspace|mnt|data)[\\/][^\s\u3000]+'
+        replacement: '***'
+      - pattern: '\b(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?::\d+)?\b'
+        replacement: '***'
+    person:
+      - pattern: '(姓名|联系人|负责人|提交人|作者)\s*[:：]\s*[\u4e00-\u9fff]{2,4}'
+        replacement: '\1:***'
