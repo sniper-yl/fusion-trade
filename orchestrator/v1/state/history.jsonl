@@ -26044,3 +26044,114 @@
 {"at": "2026-12-30T12:35:04Z", "task": "DS-DEV-733", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1741 · 2026-12-29 · DS-DEV-733 受理检查不通过（未 seal 与形式件缺项）· 保持已派发）"]}
 {"at": "2026-12-30T12:35:04Z", "task": "DS-DEV-734", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1757 · 2026-12-30 · DS-DEV-734 R11 打回退回执行中派 attempt 3 返工；DS-QA-3）"]}
 {"at": "2026-12-30T12:35:04Z", "task": "DS-DEV-737", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1771 · 2026-12-30 · DS-DEV-735 受理粗评通过转 R11 DS-QA-373（#764）→ 待复核；）"]}
+{"at": "2026-12-30T12:36:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:36:24Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:36:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:40:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:40:02Z", "task": "DS-QA-363", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"]}
+{"at": "2026-12-30T12:40:02Z", "task": "SL-QA-164", "event": "hold_resolved"}
+{"at": "2026-12-30T12:40:03Z", "task": "SL-QA-164", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T12:40:03Z", "task": "DS-DEV-727", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 0（末判回合：回合 PM-1725 · 2026-12-29 · DS-DEV-727打回·暂缓待裁定（粗评 FAIL，代码修复全过，C1/C2/C3/C）"]}
+{"at": "2026-12-30T12:40:03Z", "task": "SL-DEV-066", "event": "hold_resolved"}
+{"at": "2026-12-30T12:40:03Z", "task": "SL-DEV-066", "event": "index_view_hint", "card_state": "pm-review", "index_word": "待复核", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T12:40:03Z", "task": "SL-DEV-066", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-30T12:40:04Z", "task": "DS-DEV-733", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1741 · 2026-12-29 · DS-DEV-733 受理检查不通过（未 seal 与形式件缺项）· 保持已派发）"]}
+{"at": "2026-12-30T12:40:04Z", "task": "DS-DEV-734", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1757 · 2026-12-30 · DS-DEV-734 R11 打回退回执行中派 attempt 3 返工；DS-QA-3）"]}
+{"at": "2026-12-30T12:40:04Z", "task": "DS-DEV-737", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1771 · 2026-12-30 · DS-DEV-735 受理粗评通过转 R11 DS-QA-373（#764）→ 待复核；）"]}
+{"at": "2026-12-30T12:41:06Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:41:11Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:41:16Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:45:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:45:02Z", "task": "DS-QA-363", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"]}
+{"at": "2026-12-30T12:45:03Z", "task": "SL-QA-164", "event": "hold_resolved"}
+{"at": "2026-12-30T12:45:03Z", "task": "SL-QA-164", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T12:45:03Z", "task": "DS-DEV-727", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 0（末判回合：回合 PM-1725 · 2026-12-29 · DS-DEV-727打回·暂缓待裁定（粗评 FAIL，代码修复全过，C1/C2/C3/C）"]}
+{"at": "2026-12-30T12:45:04Z", "task": "SL-DEV-066", "event": "hold_resolved"}
+{"at": "2026-12-30T12:45:04Z", "task": "SL-DEV-066", "event": "index_view_hint", "card_state": "pm-review", "index_word": "待复核", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T12:45:04Z", "task": "SL-DEV-066", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-30T12:45:04Z", "task": "DS-DEV-733", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1741 · 2026-12-29 · DS-DEV-733 受理检查不通过（未 seal 与形式件缺项）· 保持已派发）"]}
+{"at": "2026-12-30T12:45:05Z", "task": "DS-DEV-734", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1757 · 2026-12-30 · DS-DEV-734 R11 打回退回执行中派 attempt 3 返工；DS-QA-3）"]}
+{"at": "2026-12-30T12:45:05Z", "task": "DS-DEV-737", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1771 · 2026-12-30 · DS-DEV-735 受理粗评通过转 R11 DS-QA-373（#764）→ 待复核；）"]}
+{"at": "2026-12-30T12:46:16Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:46:21Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:46:26Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:50:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:50:02Z", "task": "DS-QA-363", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"]}
+{"at": "2026-12-30T12:50:03Z", "task": "SL-QA-164", "event": "hold_resolved"}
+{"at": "2026-12-30T12:50:03Z", "task": "SL-QA-164", "event": "hold", "kind": "receipt_no_artifact", "reasons": ["交付件缺失或 ≤200B（落盘闸门 C-6）：DONE 不能证明交付"]}
+{"at": "2026-12-30T12:50:03Z", "task": "DS-DEV-727", "event": "hold_resolved"}
+{"at": "2026-12-30T12:50:03Z", "task": "DS-DEV-727", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-727-CodeBuddy唤醒通道qa灰度-开发.md", "pending_epoch": null, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T12:50:03Z", "task": "DS-DEV-727", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-30T12:50:03Z", "task": "DS-DEV-727", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T12:50:04Z", "task": "SL-DEV-066", "event": "hold_resolved"}
+{"at": "2026-12-30T12:50:04Z", "task": "SL-DEV-066", "event": "index_view_hint", "card_state": "pm-review", "index_word": "待复核", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T12:50:04Z", "task": "SL-DEV-066", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-30T12:50:04Z", "task": "DS-DEV-733", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1741 · 2026-12-29 · DS-DEV-733 受理检查不通过（未 seal 与形式件缺项）· 保持已派发）"]}
+{"at": "2026-12-30T12:50:05Z", "task": "DS-DEV-734", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1757 · 2026-12-30 · DS-DEV-734 R11 打回退回执行中派 attempt 3 返工；DS-QA-3）"]}
+{"at": "2026-12-30T12:50:05Z", "task": "DS-DEV-737", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1771 · 2026-12-30 · DS-DEV-735 受理粗评通过转 R11 DS-QA-373（#764）→ 待复核；）"]}
+{"at": "2026-12-30T12:51:14Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:51:19Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:51:24Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:55:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T12:55:02Z", "task": "DS-QA-363", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"]}
+{"at": "2026-12-30T12:55:02Z", "task": "SL-QA-164", "event": "hold_resolved"}
+{"at": "2026-12-30T12:55:03Z", "task": "SL-QA-164", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T12:55:03Z", "task": "DS-DEV-727", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-727-CodeBuddy唤醒通道qa灰度-开发.md", "pending_epoch": 1798635003.5175707, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T12:55:03Z", "task": "DS-DEV-727", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 5, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T12:55:04Z", "task": "SL-DEV-066", "event": "hold_resolved"}
+{"at": "2026-12-30T12:55:04Z", "task": "SL-DEV-066", "event": "index_view_hint", "card_state": "pm-review", "index_word": "待复核", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T12:55:04Z", "task": "SL-DEV-066", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-30T12:55:04Z", "task": "DS-DEV-733", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1741 · 2026-12-29 · DS-DEV-733 受理检查不通过（未 seal 与形式件缺项）· 保持已派发）"]}
+{"at": "2026-12-30T12:55:04Z", "task": "DS-DEV-734", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1757 · 2026-12-30 · DS-DEV-734 R11 打回退回执行中派 attempt 3 返工；DS-QA-3）"]}
+{"at": "2026-12-30T12:55:05Z", "task": "DS-DEV-737", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1771 · 2026-12-30 · DS-DEV-735 受理粗评通过转 R11 DS-QA-373（#764）→ 待复核；）"]}
+{"at": "2026-12-30T12:56:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:56:27Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T12:56:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:00:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:00:02Z", "task": "DS-QA-363", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"]}
+{"at": "2026-12-30T13:00:03Z", "task": "SL-QA-164", "event": "hold_resolved"}
+{"at": "2026-12-30T13:00:03Z", "task": "SL-QA-164", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T13:00:03Z", "task": "DS-DEV-727", "event": "hold_resolved"}
+{"at": "2026-12-30T13:00:03Z", "task": "DS-DEV-727", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 5, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T13:00:04Z", "task": "SL-DEV-066", "event": "hold_resolved"}
+{"at": "2026-12-30T13:00:04Z", "task": "SL-DEV-066", "event": "index_view_hint", "card_state": "pm-review", "index_word": "待复核", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T13:00:04Z", "task": "SL-DEV-066", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-30T13:00:04Z", "task": "DS-DEV-733", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1741 · 2026-12-29 · DS-DEV-733 受理检查不通过（未 seal 与形式件缺项）· 保持已派发）"]}
+{"at": "2026-12-30T13:00:04Z", "task": "DS-DEV-734", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1757 · 2026-12-30 · DS-DEV-734 R11 打回退回执行中派 attempt 3 返工；DS-QA-3）"]}
+{"at": "2026-12-30T13:00:05Z", "task": "DS-DEV-737", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1771 · 2026-12-30 · DS-DEV-735 受理粗评通过转 R11 DS-QA-373（#764）→ 待复核；）"]}
+{"at": "2026-12-30T13:01:12Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T13:01:17Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T13:01:22Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:03:23Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:03:24Z", "task": "SL-QA-164", "event": "hold_resolved"}
+{"at": "2026-12-30T13:03:24Z", "task": "SL-QA-164", "event": "receipt_recovered", "rejected_at": "2026-12-30T12:50:03Z", "archived": "tasks/rejected/DONE_SL-QA-164.md"}
+{"at": "2026-12-30T13:03:24Z", "task": "SL-QA-164", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-30T13:03:24Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:03:33Z", "task": "SL-QA-164", "event": "reject_back_to_dev", "to": "dev", "who": "gk", "reason": "受理 SL-QA-164 复核报告（3,426 B / MD5 94115726ac33de30da1dfeae6b6183a3，outbox SL-QA-164.1 封章件已按原样导出 虚拟团队/流转/）：首行/三必答/Evidence Matrix 七列/解释器行齐备，受理形式通过；形式瑕疵（矩阵产物路径省略号、E5 派单件 size/mtime 误填 E4 值、附第二张证据表）记入粗评", "back_to": null}
+{"at": "2026-12-30T13:03:33Z", "task": "SL-QA-164", "event": "rejected", "kind": "accept_failed", "reasons": ["受理检查不过（复核报告-SL-QA-164-R11独立复核-SL-DEV-066-SL3止血承接-SLAR043口径契约修复-测试质量.md）：QA 复核报告缺「结论」（无法判 PASS/FAIL）", "→ 打回 dev（派单 §三 E5）"]}
+{"at": "2026-12-30T13:03:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:03:34Z", "task": "SL-QA-164", "event": "index_view_hint", "card_state": "dev", "index_word": "已派发", "hint": "刷新为 执行中 视图"}
+{"at": "2026-12-30T13:03:35Z", "task": "SL-QA-164", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "复核报告-SL-QA-164-R11独立复核-SL-DEV-066-SL3止血承接-SLAR043口径契约修复-测试质量.md", "pending_epoch": null, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T13:03:35Z", "task": "SL-QA-164", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-30T13:03:35Z", "task": "SL-QA-164", "event": "ticket_bridge", "stage": "dev", "role": "qa", "issued": true, "attempt": 2, "status": "issued", "reason": "可出票"}
+{"at": "2026-12-30T13:03:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:05:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:05:02Z", "task": "DS-QA-363", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"]}
+{"at": "2026-12-30T13:05:03Z", "task": "DS-DEV-727", "event": "hold_resolved"}
+{"at": "2026-12-30T13:05:03Z", "task": "DS-DEV-727", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 5, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T13:05:03Z", "task": "SL-QA-164", "event": "index_view_hint", "card_state": "dev", "index_word": "已派发", "hint": "刷新为 执行中 视图"}
+{"at": "2026-12-30T13:05:03Z", "task": "SL-QA-164", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "复核报告-SL-QA-164-R11独立复核-SL-DEV-066-SL3止血承接-SLAR043口径契约修复-测试质量.md", "pending_epoch": 1798635815.1058273, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T13:05:03Z", "task": "SL-QA-164", "event": "ticket_bridge", "stage": "dev", "role": "qa", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T13:05:03Z", "task": "SL-DEV-066", "event": "hold_resolved"}
+{"at": "2026-12-30T13:05:03Z", "task": "SL-DEV-066", "event": "index_view_hint", "card_state": "pm-review", "index_word": "待复核", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T13:05:03Z", "task": "SL-DEV-066", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2026-12-30T13:05:04Z", "task": "DS-DEV-733", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 PM-1741 · 2026-12-29 · DS-DEV-733 受理检查不通过（未 seal 与形式件缺项）· 保持已派发）"]}
+{"at": "2026-12-30T13:05:04Z", "task": "DS-DEV-734", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1757 · 2026-12-30 · DS-DEV-734 R11 打回退回执行中派 attempt 3 返工；DS-QA-3）"]}
+{"at": "2026-12-30T13:05:05Z", "task": "DS-DEV-737", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1771 · 2026-12-30 · DS-DEV-735 受理粗评通过转 R11 DS-QA-373（#764）→ 待复核；）"]}
+{"at": "2026-12-30T13:06:05Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T13:06:10Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T13:06:15Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:09:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T13:09:31Z", "task": "SL-QA-164", "event": "hold_resolved"}
+{"at": "2026-12-30T13:09:31Z", "task": "SL-QA-164", "event": "ticket_bridge", "stage": "dev", "role": "qa", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T13:09:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
