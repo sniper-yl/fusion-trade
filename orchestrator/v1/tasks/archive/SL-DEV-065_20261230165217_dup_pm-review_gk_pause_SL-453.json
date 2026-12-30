@@ -65,11 +65,11 @@
     }
   ],
   "last_check": {
-    "at": "2026-12-30T08:20:04Z",
+    "at": "2026-12-30T08:50:28Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "执行中"
+    "index_word": "暂缓"
   },
   "pending_at": {
     "check": 1798564503.3140595,
