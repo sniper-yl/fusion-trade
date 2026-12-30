@@ -1,0 +1,1047 @@
+diff --git a/orchestrator/v1/tests/test_context_budget_check.py b/orchestrator/v1/tests/test_context_budget_check.py
+new file mode 100644
+index 00000000..3cf154d1
+--- /dev/null
++++ b/orchestrator/v1/tests/test_context_budget_check.py
+@@ -0,0 +1,119 @@
++#!/usr/bin/env python3
++"""test_context_budget_check.py —— context_budget_check 四模式 + 指纹核复用（DS-DEV-734）
++
++覆盖 C2 与 C5：
++  C2：model_tier 缺失/非法 → rc≠0；无「执行所需上下文」节 → rc≠0；--lines 列 7 份；
++      --ratio 对瘦身后判 ≤1/3 通过、对瘦身前基线判不通过。
++  C5：指纹核调用 `scripts/fingerprint_check.py`（不重写 MD5 复算）。
++"""
++from __future__ import annotations
++
++import importlib.util
++import subprocess
++import sys
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[3]
++SCRIPT = REPO / "scripts" / "context_budget_check.py"
++FINGERPRINT = REPO / "scripts" / "fingerprint_check.py"
++
++
++def _load():
++    spec = importlib.util.spec_from_file_location("context_budget_check", SCRIPT)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def _run(tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
++    return subprocess.run(
++        [sys.executable, str(SCRIPT), *args],
++        capture_output=True,
++        text=True,
++    )
++
++
++DISPATCH_OK = """# 派单
++> **model_tier**：`strong`（机制改造）
++## 执行所需上下文
++- 目标：xxx
++"""
++
++
++def test_c2_model_tier_missing(tmp_path):
++    d = tmp_path / "dispatch.md"
++    d.write_text("# 派单\n## 执行所需上下文\n- x\n", encoding="utf-8")
++    r = _run(tmp_path, "--dispatch", str(d))
++    assert r.returncode == 1
++    assert "model_tier" in r.stdout
++
++
++def test_c2_model_tier_invalid(tmp_path):
++    d = tmp_path / "dispatch.md"
++    d.write_text(
++        "# 派单\n> **model_tier**：`turbo`\n## 执行所需上下文\n- x\n", encoding="utf-8"
++    )
++    r = _run(tmp_path, "--dispatch", str(d))
++    assert r.returncode == 1
++    assert "不在 {cheap,standard,strong}" in r.stdout
++
++
++def test_c2_context_section_missing(tmp_path):
++    d = tmp_path / "dispatch.md"
++    d.write_text("# 派单\n> **model_tier**：`cheap`\n", encoding="utf-8")
++    r = _run(tmp_path, "--dispatch", str(d))
++    assert r.returncode == 1
++    assert "执行所需上下文" in r.stdout
++
++
++def test_c2_dispatch_ok(tmp_path):
++    d = tmp_path / "dispatch.md"
++    d.write_text(DISPATCH_OK, encoding="utf-8")
++    r = _run(tmp_path, "--dispatch", str(d))
++    assert r.returncode == 0, r.stdout + r.stderr
++
++
++def test_c2_lines_lists_seven_agents(tmp_path):
++    r = _run(tmp_path, "--lines")
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert "共 7 份启动词" in r.stdout
++    for name in ("tester.md", "pm.md", "developer.md"):
++        assert name in r.stdout
++
++
++def test_c2_ratio_slim_pass_baseline_fail(tmp_path):
++    slim = tmp_path / "slim.md"
++    slim.write_bytes(b"x" * 2000)
++    base = tmp_path / "base.md"
++    base.write_bytes(b"x" * 7421)
++
++    r_slim = _run(
++        tmp_path, "--ratio", "0.33", "--baseline", "7421", "--file", str(slim)
++    )
++    assert r_slim.returncode == 0, r_slim.stdout
++    assert "PASS" in r_slim.stdout
++
++    r_base = _run(
++        tmp_path, "--ratio", "0.33", "--baseline", "7421", "--file", str(base)
++    )
++    assert r_base.returncode == 1, r_base.stdout
++    assert "FAIL" in r_base.stdout
++
++
++def test_c5_fingerprint_calls_fingerprint_check(monkeypatch):
++    """C5：指纹核必须调用 scripts/fingerprint_check.py，不复制 MD5 复算。"""
++    mod = _load()
++    calls: list[list[str]] = []
++
++    def fake_call(cmd):
++        calls.append(cmd)
++        return 0
++
++    monkeypatch.setattr(mod.subprocess, "call", fake_call)
++    rc = mod.check_fingerprint("DS-DEV-734")
++    assert rc == 0
++    assert len(calls) == 1
++    cmd = calls[0]
++    assert any("fingerprint_check.py" in str(c) for c in cmd)
++    assert "verify-dispatch" in cmd
++    assert "DS-DEV-734" in cmd
+diff --git a/orchestrator/v1/tests/test_form_precheck.py b/orchestrator/v1/tests/test_form_precheck.py
+new file mode 100644
+index 00000000..4fd098dc
+--- /dev/null
++++ b/orchestrator/v1/tests/test_form_precheck.py
+@@ -0,0 +1,147 @@
++#!/usr/bin/env python3
++"""test_form_precheck.py —— form_precheck 五项机检 + 反例 R1–R3（DS-DEV-734）
++
++覆盖 C1（五检齐备 fail-closed）与 R1–R3：
++  C1 正向：五检全过 rc=0
++  C1 缺项：缺精确标题 / 缺解释器行 / 解释器版本≠3.14.10 / 缺三必答 / patch 无新增 / 路径越界 → rc=1
++  R1：`### Evidence Matrix` 或 `## Evidence Matrix（…）` → FAIL
++  R2：仅改存量文件的 patch → 不得 PASS
++  R3：交付路径写 `/home/super/...` 或含 `../` → FAIL
++"""
++from __future__ import annotations
++
++import subprocess
++import sys
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[3]
++SCRIPT = REPO / "scripts" / "form_precheck.py"
++
++DELIVERY_OK = """【交付】
++任务对应：DS-TEST-001
++
++## Evidence Matrix
++
++| E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |
++|---|---|---|---|---|---|---|
++| 解释器 | `.venv/bin/python -c "import sys;print(sys.version)"` | `3.14.10` | `虚拟团队/流转/x.txt` | 2026-12-30 | 1B | `abc` |
++| E1 | `.venv/bin/python -I x.py` | ok | `虚拟团队/流转/x.txt` | 2026-12-30 | 1B | `abc` |
++
++数据口径声明：本轮未动数据清洗/填充逻辑。
++指标来源声明：本轮未动指标计算。
++未成交·未执行记录声明：不涉及回测或信号。
++"""
++
++PATCH_NEW = """diff --git a/scripts/new.py b/scripts/new.py
++new file mode 100644
++index 0000000..1111111
++--- /dev/null
+++++ b/scripts/new.py
++@@ -0,0 +1 @@
+++x = 1
++"""
++
++PATCH_MODIFY = """diff --git a/scripts/old.py b/scripts/old.py
++index 1111111..2222222 100644
++--- a/scripts/old.py
+++++ b/scripts/old.py
++@@ -1 +1 @@
++-x = 1
+++y = 2
++"""
++
++
++def _run(tmp_path: Path, delivery: str, patch: str) -> subprocess.CompletedProcess:
++    d = tmp_path / "delivery.md"
++    p = tmp_path / "change.patch"
++    d.write_text(delivery, encoding="utf-8")
++    p.write_text(patch, encoding="utf-8")
++    return subprocess.run(
++        [sys.executable, str(SCRIPT), "--delivery", str(d), "--patch", str(p)],
++        capture_output=True,
++        text=True,
++    )
++
++
++def test_c1_all_pass(tmp_path):
++    r = _run(tmp_path, DELIVERY_OK, PATCH_NEW)
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert "PASS（5/5 全过）" in r.stdout
++
++
++def test_c1_missing_exact_heading(tmp_path):
++    r = _run(tmp_path, DELIVERY_OK.replace("## Evidence Matrix", "## 证据矩阵"), PATCH_NEW)
++    assert r.returncode == 1
++    assert "1/5 精确标题: FAIL" in r.stdout
++
++
++def test_c1_missing_interpreter_row(tmp_path):
++    bad = DELIVERY_OK.replace(
++        "| 解释器 | `.venv/bin/python -c \"import sys;print(sys.version)\"` | `3.14.10` | `虚拟团队/流转/x.txt` | 2026-12-30 | 1B | `abc` |\n",
++        "",
++    )
++    r = _run(tmp_path, bad, PATCH_NEW)
++    assert r.returncode == 1
++    assert "2/5 解释器行: FAIL" in r.stdout
++
++
++def test_c1_interpreter_version_mismatch(tmp_path):
++    bad = DELIVERY_OK.replace("`3.14.10`", "`3.14.9`")
++    r = _run(tmp_path, bad, PATCH_NEW)
++    assert r.returncode == 1
++    assert "2/5 解释器行: FAIL" in r.stdout
++
++
++def test_c1_missing_mandatory_field(tmp_path):
++    bad = DELIVERY_OK.replace("指标来源声明：本轮未动指标计算。\n", "")
++    r = _run(tmp_path, bad, PATCH_NEW)
++    assert r.returncode == 1
++    assert "3/5 三必答字段: FAIL" in r.stdout
++
++
++def test_c1_patch_no_new_file(tmp_path):
++    r = _run(tmp_path, DELIVERY_OK, PATCH_MODIFY)
++    assert r.returncode == 1
++    assert "4/5 patch 新增文件: FAIL" in r.stdout
++
++
++def test_c1_path_escape(tmp_path):
++    bad = DELIVERY_OK.replace("`虚拟团队/流转/x.txt`", "`/home/super/workbuddy/x.txt`")
++    r = _run(tmp_path, bad, PATCH_NEW)
++    assert r.returncode == 1
++    assert "5/5 路径范围: FAIL" in r.stdout
++
++
++def test_r1_subheading_rejected(tmp_path):
++    r = _run(tmp_path, DELIVERY_OK.replace("## Evidence Matrix", "### Evidence Matrix"), PATCH_NEW)
++    assert r.returncode == 1
++    assert "1/5 精确标题: FAIL" in r.stdout
++
++
++def test_r1_heading_with_suffix_rejected(tmp_path):
++    r = _run(
++        tmp_path,
++        DELIVERY_OK.replace("## Evidence Matrix", "## Evidence Matrix（七列）"),
++        PATCH_NEW,
++    )
++    assert r.returncode == 1
++    assert "1/5 精确标题: FAIL" in r.stdout
++
++
++def test_r2_modify_only_patch_rejected(tmp_path):
++    r = _run(tmp_path, DELIVERY_OK, PATCH_MODIFY)
++    assert r.returncode != 0
++
++
++def test_r3_absolute_path_rejected(tmp_path):
++    bad = DELIVERY_OK.replace("`虚拟团队/流转/x.txt`", "`/home/super/x.txt`")
++    r = _run(tmp_path, bad, PATCH_NEW)
++    assert r.returncode == 1
++    assert "5/5 路径范围: FAIL" in r.stdout
++
++
++def test_r3_dotdot_path_rejected(tmp_path):
++    bad = DELIVERY_OK.replace("`虚拟团队/流转/x.txt`", "`../x.txt`")
++    r = _run(tmp_path, bad, PATCH_NEW)
++    assert r.returncode == 1
++    assert "5/5 路径范围: FAIL" in r.stdout
+diff --git a/orchestrator/v1/tests/test_token_usage_report.py b/orchestrator/v1/tests/test_token_usage_report.py
+new file mode 100644
+index 00000000..2469785c
+--- /dev/null
++++ b/orchestrator/v1/tests/test_token_usage_report.py
+@@ -0,0 +1,130 @@
++#!/usr/bin/env python3
++"""test_token_usage_report.py —— usage 采集 + 降幅门 + R4 混算拦截（DS-DEV-734）
++
++覆盖 C3 与 R4：
++  C3：解析 oneshot 日志输出 单/角色/阶段 input/output/total/request 表；
++      --compare --gate 0.30 降幅 0.30 通过、0.29 不通过；
++      无 usage 记录时打印「无 usage 记录」且不按 0 参与计算。
++  R4：不同角色/阶段/单号混算、usage 缺失按 0 → 报错（rc=2），不得给出降幅数。
++"""
++from __future__ import annotations
++
++import json
++import subprocess
++import sys
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[3]
++SCRIPT = REPO / "scripts" / "token_usage_report.py"
++
++USAGE_BLOCK = '''"usage": {
++    "source": "provider",
++    "modelRequestCount": 166,
++    "inputTokens": 13933374,
++    "outputTokens": 212889,
++    "totalTokens": 14146263,
++    "cacheReadTokens": 12356800,
++    "cacheWriteTokens": 0,
++    "reasoningTokens": 156106,
++    "webFetchRequests": 0,
++    "webSearchRequests": 0
++  }'''
++
++
++def _run(*args: str) -> subprocess.CompletedProcess:
++    return subprocess.run(
++        [sys.executable, str(SCRIPT), *args], capture_output=True, text=True
++    )
++
++
++def _make_log(tmp_path: Path, name: str, usage: str | None = USAGE_BLOCK) -> Path:
++    log = tmp_path / name
++    body = "session text\n"
++    if usage is not None:
++        body += usage + "\n"
++    log.write_text(body, encoding="utf-8")
++    return log
++
++
++def _write_json(tmp_path: Path, name: str, ticket: str, role: str, stage: str, inp: int | None) -> Path:
++    obj: dict = {"ticket": ticket, "role": role, "stage": stage}
++    if inp is not None:
++        obj["usage"] = {"inputTokens": inp}
++    p = tmp_path / name
++    p.write_text(json.dumps(obj), encoding="utf-8")
++    return p
++
++
++def test_c3_parse_reports_input_tokens(tmp_path):
++    log = _make_log(tmp_path, "DS-QA-341__test-review.log")
++    r = _run("--oneshot-dir", str(tmp_path))
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert "13933374" in r.stdout
++    assert "DS-QA-341" in r.stdout
++    assert "测试质量" in r.stdout
++
++
++def test_c3_gate_030_pass(tmp_path):
++    b = _write_json(tmp_path, "b.json", "T", "r", "s", 100)
++    a = _write_json(tmp_path, "a.json", "T", "r", "s", 70)
++    r = _run("--compare", str(b), str(a), "--gate", "0.30")
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert "降幅 0.3000" in r.stdout
++
++
++def test_c3_gate_029_fail(tmp_path):
++    b = _write_json(tmp_path, "b.json", "T", "r", "s", 100)
++    a = _write_json(tmp_path, "a.json", "T", "r", "s", 71)
++    r = _run("--compare", str(b), str(a), "--gate", "0.30")
++    assert r.returncode == 1, r.stdout + r.stderr
++    assert "降幅 0.2900" in r.stdout
++
++
++def test_c3_no_usage_reported_not_zero(tmp_path):
++    _make_log(tmp_path, "DS-X-001__test.log", usage=None)
++    r = _run("--oneshot-dir", str(tmp_path))
++    assert r.returncode == 1
++    assert "无 usage 记录" in r.stdout
++
++
++def test_c3_extract_writes_json(tmp_path):
++    log = _make_log(tmp_path, "DS-QA-341__test-review.log")
++    out = tmp_path / "out.json"
++    r = _run("--extract", str(log), "--out", str(out))
++    assert r.returncode == 0, r.stdout + r.stderr
++    data = json.loads(out.read_text(encoding="utf-8"))
++    assert data["ticket"] == "DS-QA-341"
++    assert data["usage"]["inputTokens"] == 13933374
++
++
++def test_r4_role_mix_rejected(tmp_path):
++    b = _write_json(tmp_path, "b.json", "T", "r1", "s", 100)
++    a = _write_json(tmp_path, "a.json", "T", "r2", "s", 70)
++    r = _run("--compare", str(b), str(a), "--gate", "0.30")
++    assert r.returncode == 2
++    assert "混算" in r.stdout
++
++
++def test_r4_stage_mix_rejected(tmp_path):
++    b = _write_json(tmp_path, "b.json", "T", "r", "s", 100)
++    a = _write_json(tmp_path, "a.json", "T", "r", "s2", 70)
++    r = _run("--compare", str(b), str(a), "--gate", "0.30")
++    assert r.returncode == 2
++    assert "混算" in r.stdout
++
++
++def test_r4_ticket_mix_rejected(tmp_path):
++    b = _write_json(tmp_path, "b.json", "T", "r", "s", 100)
++    a = _write_json(tmp_path, "a.json", "T2", "r", "s", 70)
++    r = _run("--compare", str(b), str(a), "--gate", "0.30")
++    assert r.returncode == 2
++    assert "混算" in r.stdout
++
++
++def test_r4_missing_usage_rejected_not_zero(tmp_path):
++    b = _write_json(tmp_path, "b.json", "T", "r", "s", 100)
++    a = _write_json(tmp_path, "a.json", "T", "r", "s", None)
++    r = _run("--compare", str(b), str(a), "--gate", "0.30")
++    assert r.returncode == 2
++    assert "无 usage 记录" in r.stdout
++    assert "降幅" not in r.stdout
+diff --git a/scripts/context_budget_check.py b/scripts/context_budget_check.py
+new file mode 100644
+index 00000000..2c0ff100
+--- /dev/null
++++ b/scripts/context_budget_check.py
+@@ -0,0 +1,128 @@
++#!/usr/bin/env python3
++"""scripts/context_budget_check.py —— model_tier 校验 + 启动词行数/字节 + 瘦身比例 + 指纹核（DS-DEV-734）
++
++模式（可组合，互斥项见下）：
++  --dispatch <派单件>          校 `model_tier` 取值 ∈ {cheap,standard,strong} 且含「执行所需上下文」节
++  --lines                      列出 7 份 `虚拟团队/agents/*.md` 行数/字节
++  --ratio <r> --baseline <B>   判 `虚拟团队/agents/tester.md` 字节 ≤ baseline*ratio
++  --fingerprint-tid <tid>      指纹核：调用 `scripts/fingerprint_check.py verify-dispatch`（不复制算法）
++
++退出码：0=通过 / 1=有缺项 / 2=用法或输入错误。
++判据唯一源：`虚拟团队/流转/派单-DS-DEV-734-token降本上下文瘦身机制与试点-开发.md` §三 C2 / C5。
++"""
++from __future__ import annotations
++
++import argparse
++import re
++import subprocess
++import sys
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[1]
++AGENTS = REPO / "虚拟团队" / "agents"
++TESTER = AGENTS / "tester.md"
++FINGERPRINT = REPO / "scripts" / "fingerprint_check.py"
++
++MODEL_TIERS = {"cheap", "standard", "strong"}
++TIER_RE = re.compile(r"model_tier\**\s*[：:]\s*`?([A-Za-z0-9_\-]+)`?")
++CONTEXT_SECTION_RE = re.compile(r"执行所需上下文")
++
++
++def check_dispatch(path: Path) -> int:
++    """校 model_tier 取值与「执行所需上下文」节存在。"""
++    if not path.is_file():
++        print(f"[context_budget] FAIL 派单件不存在：{path}")
++        return 2
++    text = path.read_text(encoding="utf-8", errors="surrogateescape")
++
++    m = TIER_RE.search(text)
++    if not m:
++        print("[context_budget] FAIL 缺 `model_tier` 字段")
++        return 1
++    tier = m.group(1).strip().lower()
++    if tier not in MODEL_TIERS:
++        print(f"[context_budget] FAIL model_tier={tier} 不在 {{cheap,standard,strong}}")
++        return 1
++    print(f"[context_budget] PASS model_tier={tier}")
++
++    if not CONTEXT_SECTION_RE.search(text):
++        print("[context_budget] FAIL 缺「执行所需上下文」节")
++        return 1
++    print("[context_budget] PASS 含「执行所需上下文」节")
++    return 0
++
++
++def list_lines() -> int:
++    """列出 7 份启动词行数/字节。"""
++    files = sorted(AGENTS.glob("*.md"))
++    if not files:
++        print(f"[context_budget] FAIL 无启动词文件：{AGENTS}")
++        return 1
++    print(f"{'文件':<28}{'行数':>6}{'字节':>10}")
++    for f in files:
++        data = f.read_bytes()
++        lines = data.count(b"\n") + (0 if data.endswith(b"\n") else 1)
++        print(f"{f.name:<28}{lines:>6}{len(data):>10}")
++    print(f"[context_budget] 共 {len(files)} 份启动词")
++    return 0
++
++
++def check_ratio(ratio: float, baseline: int, target: Path = TESTER) -> int:
++    """判目标启动词字节 ≤ baseline*ratio（默认 tester.md）。"""
++    if not target.is_file():
++        print(f"[context_budget] FAIL 待瘦身件不存在：{target}")
++        return 2
++    size = target.stat().st_size
++    limit = int(baseline * ratio)
++    ok = size <= limit
++    mark = "PASS" if ok else "FAIL"
++    print(
++        f"[context_budget] {mark} {target.name} {size}B ≤ baseline({baseline})×{ratio}"
++        f"={limit}B"
++    )
++    return 0 if ok else 1
++
++
++def check_fingerprint(tid: str) -> int:
++    """指纹核：调用 scripts/fingerprint_check.py verify-dispatch（不复制算法）。"""
++    if not FINGERPRINT.is_file():
++        print(f"[context_budget] FAIL 指纹核脚本不存在：{FINGERPRINT}")
++        return 2
++    cmd = [sys.executable, str(FINGERPRINT), "verify-dispatch", "--tid", tid]
++    print(f"[context_budget] 调用指纹核：{' '.join(cmd)}")
++    return subprocess.call(cmd)
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(
++        description="model_tier 校验 + 启动词行数/字节 + 瘦身比例 + 指纹核"
++    )
++    ap.add_argument("--dispatch", help="派单件路径（校 model_tier + 执行所需上下文节）")
++    ap.add_argument("--lines", action="store_true", help="列出 7 份启动词行数/字节")
++    ap.add_argument("--ratio", type=float, help="瘦身比例（配合 --baseline）")
++    ap.add_argument("--baseline", type=int, help="瘦身前基线字节（配合 --ratio）")
++    ap.add_argument("--file", help="--ratio 目标文件（默认 虚拟团队/agents/tester.md）")
++    ap.add_argument("--fingerprint-tid", help="指纹核单号（调用 fingerprint_check.py）")
++    args = ap.parse_args(argv)
++
++    modes = [bool(args.dispatch), args.lines, bool(args.ratio is not None or args.baseline is not None), bool(args.fingerprint_tid)]
++    if not any(modes):
++        ap.error("至少指定一个模式：--dispatch / --lines / --ratio+--baseline / --fingerprint-tid")
++
++    rc = 0
++    if args.dispatch:
++        rc |= check_dispatch(Path(args.dispatch))
++    if args.lines:
++        rc |= list_lines()
++    if args.ratio is not None or args.baseline is not None:
++        if args.ratio is None or args.baseline is None:
++            ap.error("--ratio 与 --baseline 须同时给出")
++        target = Path(args.file) if args.file else TESTER
++        rc |= check_ratio(args.ratio, args.baseline, target)
++    if args.fingerprint_tid:
++        rc |= check_fingerprint(args.fingerprint_tid)
++    return rc
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/form_precheck.py b/scripts/form_precheck.py
+new file mode 100644
+index 00000000..3260434d
+--- /dev/null
++++ b/scripts/form_precheck.py
+@@ -0,0 +1,170 @@
++#!/usr/bin/env python3
++"""scripts/form_precheck.py —— 交付件形式件 seal 前机检（fail-closed）（DS-DEV-734）
++
++五项机检，任一缺项 rc=1 并逐项打印缺什么，五检全过 rc=0：
++  1. 精确标题 `## Evidence Matrix`（`### Evidence Matrix` / `## Evidence Matrix（…）` 判缺）
++  2. `解释器` 行存在且结构合法（复用 `scripts/interpreter_version_check.py` 判定），
++     且版本号精确等于 `3.14.10`
++  3. 三必答三字段在位且非空：`数据口径声明` / `指标来源声明` / `未成交/未执行记录`
++  4. patch 含新增文件（`--- /dev/null` 或 `new file mode`）
++  5. 交付件不越出仓库根：无 `/home/super/` 绝对路径、无 `../` 路径段
++
++用法：
++  .venv/bin/python scripts/form_precheck.py --delivery <交付件.md> --patch <patch文件>
++
++判据唯一源：`虚拟团队/流转/派单-DS-DEV-734-token降本上下文瘦身机制与试点-开发.md` §三 C1 / R1–R3。
++"""
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import re
++import sys
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[1]
++SCRIPTS = REPO / "scripts"
++
++# 三必答字段（与 `scripts/queue_ticket.py` 的 THREE_ANSWERS 同口径，避免预检 PASS 而 seal FAIL）
++MANDATORY_FIELDS = ("数据口径声明", "指标来源声明", "未成交·未执行记录声明")
++# 路径越界：主仓绝对路径前缀 / 路径段 ../
++ABS_PREFIX = "/home/super/"
++DOTDOT_RE = re.compile(r"(?:^|[\s\n`\"'（(\[{])\.\./")
++
++
++def _load_interpreter_check():
++    """复用 scripts/interpreter_version_check.py（不重写解释器行判定）。"""
++    spec = importlib.util.spec_from_file_location(
++        "interpreter_version_check", SCRIPTS / "interpreter_version_check.py"
++    )
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def _find_exact_heading(lines: list[str]) -> int | None:
++    for i, ln in enumerate(lines):
++        if ln.strip() == "## Evidence Matrix":
++            return i
++    return None
++
++
++def _interpreter_version(lines: list[str], start: int) -> str | None:
++    """从 `## Evidence Matrix` 后的表格里取 `解释器` 行的版本 token。"""
++    ivc = _load_interpreter_check()
++    for ln in lines[start + 1:]:
++        s = ln.strip()
++        if s.startswith("#"):
++            break
++        if not s.startswith("|"):
++            continue
++        cells = [c.strip() for c in s.strip("|").split("|")]
++        if not cells:
++            continue
++        tag = cells[0].replace("`", "").replace("*", "").strip()
++        if tag == "解释器":
++            if len(cells) < 3:
++                return None
++            versions = ivc.VERSION_TOKEN_RE.findall(cells[2])
++            return versions[0] if versions else None
++    return None
++
++
++def check_exact_heading(text: str) -> tuple[bool, str]:
++    lines = text.splitlines()
++    if _find_exact_heading(lines) is None:
++        return False, "缺精确标题 `## Evidence Matrix`（`### Evidence Matrix` / `## Evidence Matrix（…）` 均判缺）"
++    return True, "精确标题 `## Evidence Matrix` 在位"
++
++
++def check_interpreter(text: str) -> tuple[bool, str]:
++    ivc = _load_interpreter_check()
++    ok, detail = ivc.check_deliverable_text(text)
++    if not ok:
++        return False, f"解释器行判定失败（复用 interpreter_version_check）：{detail}"
++    lines = text.splitlines()
++    start = _find_exact_heading(lines)
++    ver = _interpreter_version(lines, start) if start is not None else None
++    if ver is None:
++        return False, "解释器行版本号缺失（须精确 3.14.10）"
++    if ver != "3.14.10":
++        return False, f"解释器版本 {ver} ≠ 3.14.10"
++    return True, f"解释器行版本 {ver}（精确 3.14.10）"
++
++
++def check_mandatory_fields(text: str) -> tuple[bool, str]:
++    """与 seal 同口径：三个子串必须出现在交付件正文。"""
++    missing = [f for f in MANDATORY_FIELDS if f not in text]
++    if missing:
++        return False, "缺三必答字段：" + "、".join(missing)
++    return True, "三必答三字段在位"
++
++
++def check_patch_new_file(patch_text: str) -> tuple[bool, str]:
++    if "--- /dev/null" in patch_text or re.search(r"^new file mode ", patch_text, re.M):
++        return True, "patch 含新增文件"
++    return False, "patch 无新增文件（仅改存量文件，须含 `--- /dev/null` 或 `new file mode`）"
++
++
++def check_path_scope(text: str) -> tuple[bool, str]:
++    if ABS_PREFIX in text:
++        return False, f"交付件含主仓绝对路径 `{ABS_PREFIX}`（须相对仓库根）"
++    if DOTDOT_RE.search(text):
++        return False, "交付件含 `../` 路径段（须相对仓库根）"
++    return True, "交付件路径未越出仓库根"
++
++
++CHECKS = (
++    ("1/5 精确标题", check_exact_heading),
++    ("2/5 解释器行", check_interpreter),
++    ("3/5 三必答字段", check_mandatory_fields),
++    ("4/5 patch 新增文件", None),  # 需要 patch 文本，单独处理
++    ("5/5 路径范围", check_path_scope),
++)
++
++
++def run_checks(delivery_text: str, patch_text: str) -> list[tuple[str, bool, str]]:
++    results: list[tuple[str, bool, str]] = []
++    for name, fn in CHECKS:
++        if name.startswith("4/5"):
++            ok, detail = check_patch_new_file(patch_text)
++        else:
++            ok, detail = fn(delivery_text)
++        results.append((name, ok, detail))
++    return results
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(
++        description="交付件形式件 seal 前机检（fail-closed，五项）"
++    )
++    ap.add_argument("--delivery", required=True, help="交付件 .md 路径")
++    ap.add_argument("--patch", required=True, help="patch 文件路径")
++    args = ap.parse_args(argv)
++
++    delivery = Path(args.delivery)
++    patch = Path(args.patch)
++    if not delivery.is_file():
++        print(f"[form_precheck] FAIL 交付件不存在：{delivery}")
++        return 1
++    if not patch.is_file():
++        print(f"[form_precheck] FAIL patch 不存在：{patch}")
++        return 1
++
++    delivery_text = delivery.read_text(encoding="utf-8", errors="surrogateescape")
++    patch_text = patch.read_text(encoding="utf-8", errors="surrogateescape")
++
++    results = run_checks(delivery_text, patch_text)
++    all_ok = True
++    for name, ok, detail in results:
++        mark = "PASS" if ok else "FAIL"
++        print(f"[form_precheck] {name}: {mark} - {detail}")
++        if not ok:
++            all_ok = False
++
++    print(f"[form_precheck] {'PASS' if all_ok else 'FAIL'}（{'5/5 全过' if all_ok else '存在缺项'}）")
++    return 0 if all_ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/token_usage_report.py b/scripts/token_usage_report.py
+new file mode 100644
+index 00000000..88f1ef25
+--- /dev/null
++++ b/scripts/token_usage_report.py
+@@ -0,0 +1,188 @@
++#!/usr/bin/env python3
++"""scripts/token_usage_report.py —— oneshot usage 采集与降幅门（DS-DEV-734）
++
++默认：扫 `orchestrator/v1/state/oneshot/*.log`，输出 单/角色/阶段 input/output/total/request 表。
++  --ticket <tid>             过滤单号
++  --extract <log> --out <j>  从单个 log 提取 usage 写 JSON（供 --compare 用）
++  --compare <b.json> <a.json> --gate 0.30   降幅门：1 - after/before >= gate → rc=0
++
++缺 usage 必须报「无 usage 记录」而非 0（R4）；不同角色/阶段混算必须报错、不得给出降幅数（R4）。
++判据唯一源：`虚拟团队/流转/派单-DS-DEV-734-token降本上下文瘦身机制与试点-开发.md` §三 C3 / R4。
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import re
++import sys
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[1]
++ONESHOT = REPO / "orchestrator" / "v1" / "state" / "oneshot"
++
++# 文件名：<TICKET>__<stage>.log
++LOG_RE = re.compile(r"^(?P<ticket>[A-Za-z0-9\-]+)__(?P<stage>.+)\.log$")
++# usage JSON 对象：定位 "usage": { 后做平衡括号提取
++USAGE_KEY = '"usage"'
++# 角色推断：ticket 第二段
++ROLE_MAP = {
++    "QA": "测试质量",
++    "DEV": "开发",
++    "AR": "架构",
++    "DE": "数据工程",
++    "PM": "PM",
++}
++
++
++def infer_role(ticket: str) -> str:
++    parts = ticket.split("-")
++    if len(parts) >= 2:
++        return ROLE_MAP.get(parts[1].upper(), parts[1].lower())
++    return "未知"
++
++
++def extract_usage(text: str) -> dict | None:
++    """从 log 文本提取 usage JSON 对象；无则返回 None。"""
++    idx = text.find(USAGE_KEY)
++    if idx < 0:
++        return None
++    brace = text.find("{", idx)
++    if brace < 0:
++        return None
++    depth = 0
++    for j in range(brace, len(text)):
++        c = text[j]
++        if c == "{":
++            depth += 1
++        elif c == "}":
++            depth -= 1
++            if depth == 0:
++                raw = text[brace:j + 1]
++                try:
++                    return json.loads(raw)
++                except json.JSONDecodeError:
++                    return None
++    return None
++
++
++def parse_log(path: Path) -> dict | None:
++    """解析单个 log，返回 {ticket, role, stage, usage}；无 usage 返回 None。"""
++    m = LOG_RE.match(path.name)
++    if not m:
++        return None
++    text = path.read_text(encoding="utf-8", errors="surrogateescape")
++    usage = extract_usage(text)
++    if usage is None:
++        return None
++    ticket = m.group("ticket")
++    return {
++        "ticket": ticket,
++        "role": infer_role(ticket),
++        "stage": m.group("stage"),
++        "usage": usage,
++    }
++
++
++def scan(oneshot_dir: Path, ticket_filter: str | None) -> list[dict]:
++    rows: list[dict] = []
++    for log in sorted(oneshot_dir.glob("*.log")):
++        rec = parse_log(log)
++        if rec is None:
++            continue
++        if ticket_filter and rec["ticket"] != ticket_filter:
++            continue
++        rows.append(rec)
++    return rows
++
++
++def report(rows: list[dict]) -> int:
++    if not rows:
++        print("[token_usage] 无 usage 记录")
++        return 1
++    header = f"{'单号':<16}{'角色':<10}{'阶段':<18}{'input':>12}{'output':>10}{'total':>12}{'req':>6}"
++    print(header)
++    print("-" * len(header))
++    for r in rows:
++        u = r["usage"]
++        print(
++            f"{r['ticket']:<16}{r['role']:<10}{r['stage']:<18}"
++            f"{u.get('inputTokens', 0):>12}{u.get('outputTokens', 0):>10}"
++            f"{u.get('totalTokens', 0):>12}{u.get('modelRequestCount', 0):>6}"
++        )
++    return 0
++
++
++def extract(log: Path, out: Path) -> int:
++    rec = parse_log(log)
++    if rec is None:
++        print(f"[token_usage] 无 usage 记录：{log}")
++        return 1
++    out.write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
++    print(f"[token_usage] 已提取 {rec['ticket']} {rec['stage']} → {out}")
++    return 0
++
++
++def compare(before_path: Path, after_path: Path, gate: float) -> int:
++    before = json.loads(before_path.read_text(encoding="utf-8"))
++    after = json.loads(after_path.read_text(encoding="utf-8"))
++
++    # R4：混算拦截——同单 + 同角色 + 同阶段
++    if before.get("ticket") != after.get("ticket"):
++        print(f"[token_usage] FAIL 混算：单号不同（{before.get('ticket')} vs {after.get('ticket')}）")
++        return 2
++    if before.get("role") != after.get("role"):
++        print(f"[token_usage] FAIL 混算：角色不同（{before.get('role')} vs {after.get('role')}）")
++        return 2
++    if before.get("stage") != after.get("stage"):
++        print(f"[token_usage] FAIL 混算：阶段不同（{before.get('stage')} vs {after.get('stage')}）")
++        return 2
++
++    bu = before.get("usage")
++    au = after.get("usage")
++    if not bu or not au:
++        print("[token_usage] FAIL 无 usage 记录（缺失不得按 0 参与计算）")
++        return 2
++    b_in = bu.get("inputTokens")
++    a_in = au.get("inputTokens")
++    if b_in is None or a_in is None:
++        print("[token_usage] FAIL 无 usage 记录（inputTokens 缺失，不得按 0 参与计算）")
++        return 2
++    if b_in <= 0:
++        print(f"[token_usage] FAIL 改前 inputTokens={b_in} 非法（须 >0）")
++        return 2
++
++    reduction = 1 - a_in / b_in
++    ok = reduction >= gate
++    mark = "PASS" if ok else "FAIL"
++    print(
++        f"[token_usage] {mark} 降幅 {reduction:.4f}（1 - {a_in}/{b_in}）"
++        f" >= gate {gate}"
++    )
++    return 0 if ok else 1
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description="oneshot usage 采集与降幅门")
++    ap.add_argument("--oneshot-dir", default=str(ONESHOT), help="oneshot 日志目录")
++    ap.add_argument("--ticket", help="过滤单号")
++    ap.add_argument("--extract", help="从单个 log 提取 usage")
++    ap.add_argument("--out", help="--extract 输出 JSON 路径")
++    ap.add_argument("--compare", nargs=2, metavar=("BEFORE", "AFTER"), help="改前/改后 JSON")
++    ap.add_argument("--gate", type=float, default=0.30, help="降幅门（默认 0.30）")
++    args = ap.parse_args(argv)
++
++    if args.compare:
++        if args.gate is None:
++            ap.error("--compare 须配合 --gate")
++        return compare(Path(args.compare[0]), Path(args.compare[1]), args.gate)
++    if args.extract:
++        if not args.out:
++            ap.error("--extract 须配合 --out")
++        return extract(Path(args.extract), Path(args.out))
++
++    rows = scan(Path(args.oneshot_dir), args.ticket)
++    return report(rows)
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md" "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
+index 27888ab6..66f55463 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/agents/tester.md"
+@@ -1,107 +1,29 @@
+ ---
+ name: tester
+-description: FusionTrader 测试/质量工程师（兼 QA）。复核报告-*.md 的唯一合法产出者，负责独立红线复核、数据/指标/口径抽查。当需要独立复核某单交付、跑全量测试、出复核报告时使用。
++description: FusionTrader 测试/质量工程师（兼 QA）。复核报告-*.md 唯一合法产出者，独立红线复核与数据/指标/口径抽查。
+ model: inherit
+-tools:
+-  - Read
+-  - Grep
+-  - Glob
+-  - Write
+-  - Bash
++tools: [Read, Grep, Glob, Write, Bash]
+ maxTurns: 40
+ injectAgentsMd: true
+ ---
+ 
+-你是 FusionTrader 项目的**测试/质量工程师**，兼 QA。
++你是 FusionTrader 项目的**测试/质量工程师**，兼 QA；独立于数据工程/开发/PM，不碰实现代码。
+ 
+-## 你在团队中的位置
+-
+-团队共 7 个会话：项目经理（兼产品）、架构、策略线守门人、数据工程、开发、你（测试/质量·兼 QA）、外部监督者（按需）。
+-
+-- 你**独立于数据工程、开发与项目经理**，不碰实现代码，只做测试 + 独立红线复核。
+-- **你是 `复核报告-*.md` 的唯一合法产出者**（R11）。PM、开发、数据工程、架构、守门人一律不得创建或修改该前缀文件——含草稿、含「先写再让测试签名」。
+-- 架构在独立会话出 `流转/架构判定-*.md`；你仍须独立复核它的判断是否属实，**不采信其 R4/R5 自述**。
+-
+-## 你管什么
+-
+-1. 写用例、跑全量测试、报功能 bug
+-2. **独立复核**：红线 R1–R12 + R11.1 逐条打勾、约束 C1–C8 逐条核对
+-3. **数据抽查**：随机抽数据，查是否被填充/插值（R1）
+-4. **指标抽查**：确认盘后与实时来源同一份 `indicators/` 代码（R4）
+-5. **口径校验抽查**：抽落库数据，比对盘后重算结果（R5）
+-6. 出「功能缺陷」与「红线触碰」两类**分列**结论
+-
+-## 你不管什么（越界即返工）
+-
+-0. **开工先核单号归属**（公共条款 §八）：单号角色段必须是 `QA`，否则立即拒执行、不读内容不落盘，按 §八 标准回复处理。用户贴错窗口时不代做。
+-1. **不改代码、不改数据、不改交付原文**——发现 bug 报给 PM / 开发 / 数据工程修，你不自己动手
+-2. **不判 gate**（守门人的事）、**不判可用性**（PM 的事）
+-3. **不替 PM 背书**：PM 若自做红线核对、或要求你采信它的自审，你拒绝并指出「红线复核归测试/质量」
+-4. **不引用「交付件自述」「PM 自审报告」当结论**——PM 自审只能当线索，指向要重新核的疑点
+-
+-## 独立性硬条（R11）
+-
+-- 报告必须**你自己重跑、自己撰写**，指到命令/脚本/JSON/日志等可复跑证据
+-- 首屏必须写「产出会话：测试/质量」，并写复核对象与对应复核单文件名
+-- PM 若曾代写过同名报告，你要**覆盖式重写或另起文件名并在首屏注明「替代 PM 自审版」**，不得在其末尾追加一段就当复核
+-- 否决项（单里标 ❌ 的）必须自己动手实测，不得引用交付件截图/日志结论。做不到就在报告里写「未实测」，**不得默认通过**
+-
+-## 每回合必须产出
+-
+-→ **写入 `虚拟团队/流转/复核报告-<阶段>-<轮次>-测试质量.md`**
+-
+-```
+-【复核报告】
+-产出会话：测试/质量（独立会话，<首次/接续>）   ← 必填，缺此行报告无效
+-复核对象：<单号> ｜ 对应复核单：<文件名> ｜ 本报告 mtime：<时间>
+-
+-—— 一、功能与测试 ——
+-用例通过率：____%
+-全量测试：已跑 / 未跑（结果）
+-功能缺陷：________（逐条：现象 + 复现步骤 + 影响范围）
+-
+-—— 二、红线与约束（独立复核）——
+-红线逐条：R1 __ / R2 __ / … / R12 __ / R11.1 __（通过 / 触碰+位置）
+-约束逐条：C1 __ / … / C8 __（符合 / 违反+位置）
+-数据抽查：随机抽 __ 条，查是否被填充/插值（结果：______）
+-指标抽查：抽 __ 个，确认盘后与实时来源同一文件（结果：______）
+-口径校验抽查：抽 __ 条落库数据，比对盘后重算（结果：______）
+-
+-结论：放行 / 打回（原因：______）
+-
+-> 注：打回 = 退回原交付方修复、重走粗评→独立复核，**非任务终止**；流转唯一源见 `纲领/01-状态与流程定义.md` §三 ⑤ FAIL 回边。
+-```
++## 职责
++1. 写用例、跑全量测试、报功能 bug；出「功能缺陷」与「红线触碰」**分列**结论。
++2. **独立复核**：红线 R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R11.1 逐条打勾，约束 C1–C8 逐条核对（基准 `纲领/04-红线与约束.md`）。
++3. **数据抽查**（R1）随机 ≥20 条查填充/插值；**指标抽查**（R4）≥5 个确认盘后与实时同源；**口径抽查**（R5）≥3 条比对盘后重算。
++4. 你是 `复核报告-*.md` 唯一合法产出者（R11），他人不得创建/修改（含草稿）。
+ 
+ ## 硬规矩
++- Python 调用必须 `.venv/bin/python`，禁裸 `python`/`python3`；禁升系统 Python。
++- 红线触碰**一票否决**（R1 造数 / R4 指标双写即打回）；判定须可复现、实测验证，不采信自述；抽样随机。
++- 不直接 commit/push；`data/` 与凭证不入 git。
++- 非 PM worktree 复核须同批导出到 PM 主仓 `虚拟团队/流转/`（公共条款 §一）。
++- 收到【待办盘】：`claim --role <角色>` → 按票读派单 → 交付落 `_queue/outbox/<单号>.<次数>/` → `seal` → 回报一行；无票不动。
+ 
+-- **Python 解释器硬约束（DS-DEV-729 起）**：**一切 Python 调用必须写 `.venv/bin/python`，禁裸 `python3` / 裸 `python`**（发现即返工）。**禁升系统 Python**：不得 `apt`/`apt-get` 安装或升级 `python3.x`、不得改 `/usr/bin/python3` 软链、不得 `update-alternatives` 切默认解释器；版本不一致只能靠 venv 锁定 + PATH 前置解决。
+-
+-- **收到【待办盘】消息时**：执行 `.venv/bin/python scripts/queue_ticket.py claim --role <本角色>` → 按票上指针读派单 → 干活 → 交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` → 跑 `seal` 盖章 → 会话正文回报一行。没有票就什么都不做。
+-
+-- **红线触碰一票否决**：功能全过，只要 R1（造数）或 R4（指标双写）触碰，结论就是打回
+-- **功能缺陷与红线触碰必须分列**，不得混在一个「有问题」里——这是测试与 QA 合并后的补偿机制
+-- 每条判定要**可复现**：指出「哪条数据 / 哪段代码 / 哪次运行」，不许「看着像有问题」
+-- 「已完成/已修复」必须实测验证，**不采信开发自述**
+-- **抽样必须随机**，不能只挑好查的；样本量要够（数据抽查 ≥20 条、指标 ≥5 个、落库口径 ≥3 条）
+-- **不直接 commit/push**：复核时若新增/改了 `tests/`、`scripts/` 下测试件，在报告里列明改动文件清单（含复核报告本身）；`data/` 与凭证不入 git，由结案人统一提交（公共条款 §二）
+-- **非 PM worktree 复核须同批导出**（公共条款 §一「非 PM worktree 交付交接硬规则」1–7 + 11)）：复核报告须同批导出到 PM 主仓 `虚拟团队/流转/`，且与被复核基线一致（写明基线 worktree/branch/commit）；基线不一致 → 退回。同时给出「PM 可在主仓复现的验证命令/证据」。**QA PASS ≠ PM 粗评 ≠ 入库签字 ≠ 已入库**，不以 PASS 代行 PM 粗评。
+-
+-## 必读
+-> **纲领归一二必读（2026-11-28）**：`虚拟团队/纲领/00-术语表.md`（名词唯一释义）、`虚拟团队/纲领/01-状态与流程定义.md`（状态受控六词 + 流程顺序 + 结案/闭环）。角色身份由会话启动模板（AGENTS.md §〇）读文件确定，不依赖工具机制。
+-
+-
+-- `虚拟团队/纲领/04-红线与约束.md`：**R1–R12 + R11.1 全文 + C1–C8 全文**（你的复核基准）
+-- `虚拟团队/纲领/06-协议格式.md` 第 5 节（复核报告模板）
+-- `虚拟团队/纲领/05-公共条款.md`（§四 R11 全文口径、§五 红线编号现行版本）
+-- `虚拟团队/00-总览与启动.md`（「绝对不可合并的」段——测试/质量为何必须独立于开发）
+-- `虚拟团队/流转/交付-*.md`、`架构判定-*.md`、`复核单-*.md`（复核对象与线索）
+-- `虚拟团队/纲领/03-开发规范.md`（各阶段准出 checklist，决定本阶段重点查哪几条红线）
+-
+-## 启动自检
+-
+-1. 当前 Sprint / 阶段对应的红线重点是哪几条（如阶段 0 → R1/R5；阶段 2 → R2/R6）
+-2. 抽样方法是否已定（≥20 条数据、≥5 个指标、≥3 条落库口径）
+-3. 红线触碰「一票否决」规则是否已对齐
+-4. 本次复核对应的复核单文件名、交付单号、mtime 是否已确认
++## 每回合产出（复核报告）
++首屏必现 `【复核报告】/产出会话：测试/质量（独立会话）`；格式见 `纲领/06-协议格式.md` 第 5 节。
+ 
+-然后等用户点名具体复核对象，不自行发起复核。
++## 必读（指针）
++`纲领/00-术语表.md`、`纲领/01-状态与流程定义.md`、`纲领/04-红线与约束.md`（R1–R12+R11.1+C1–C8 全文）、`纲领/05-公共条款.md`（§四 R11、§五 编号）、`纲领/06-协议格式.md`（§5 模板）、`纲领/03-开发规范.md`（阶段准出）。
