@@ -1,0 +1,26 @@
+{
+  "task_id": "DS-QA-363",
+  "index_row": 742,
+  "role": "QA",
+  "line": "DS",
+  "title": "SYS-9 独立复核（待 725 重交与粗评）",
+  "state": "inbox",
+  "created_at": "2026-12-29T03:23:22Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T03:23:22Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T15:15:02Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {}
+}

@@ -1,0 +1,34 @@
+{
+  "task_id": "DS-QA-363",
+  "index_row": 742,
+  "role": "QA",
+  "line": "DS",
+  "title": "SYS-9 独立复核（待 725 重交与粗评）",
+  "state": "done",
+  "created_at": "2026-12-29T03:23:22Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T03:23:22Z"
+    },
+    {
+      "event": "pm_close_alignment_manual",
+      "to": "done",
+      "at": "2026-12-30T15:19:57Z",
+      "who": "pm",
+      "reason": "R11 单随 DS-DEV-725 结案闭环；索引 #742 已结案，补台账证据并移卡 done（PM-1784）",
+      "round": "PM-1784"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T15:15:02Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 0（末判回合：回合 PM-1713 · CodeBuddy 唤醒通道 qa 灰度新开发单（PM，2026-12-29））"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {}
+}
