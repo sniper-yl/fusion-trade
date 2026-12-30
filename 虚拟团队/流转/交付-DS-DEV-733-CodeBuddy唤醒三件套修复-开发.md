@@ -108,7 +108,7 @@
 | 4 | `虚拟团队/流转/_queue/outbox/DS-DEV-733.2/patch-DS-DEV-733-CodeBuddy唤醒三件套修复.patch` | 新增 | ☑ 属本单 |
 | 5 | `虚拟团队/流转/交付-DS-DEV-733-*.md` 与 `patch-DS-DEV-733-*.patch` | 新增 | ☑ 属本单 |
 
-## 八、Evidence Matrix
+## Evidence Matrix
 
 | E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |
 |---|---|---|---|---|---|---|
