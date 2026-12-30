@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-30T17:05:02Z",
+  "task": "DS-QA-377",
+  "stage": "check",
+  "verdict": "rejected_no_artifact",
+  "reasons": [
+    "交付件缺失或 ≤200B（落盘闸门 C-6）：DONE 不能证明交付"
+  ],
+  "archived": "tasks/rejected/DONE_DS-QA-377.md",
+  "meta": {
+    "task_id": "DS-QA-377",
+    "stage": "check",
+    "role_dir": "qa",
+    "fm_role": "qa",
+    "fm": {
+      "task_id": "DS-QA-377",
+      "role": "qa",
+      "stage": "check",
+      "status": "done",
+      "created_at": "2026-12-31T01:02:07+08:00",
+      "done_at": "2026-12-31T01:02:07+08:00"
+    },
+    "warnings": [],
+    "done_mtime": "2026-12-30T17:02:07Z"
+  }
+}

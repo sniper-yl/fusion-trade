@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "骨架噪音治本（三读读③命名兼容 + 待转发清单 action_for）",
-  "state": "test",
+  "state": "done",
   "created_at": "2026-12-30T14:19:21Z",
   "history": [
     {
@@ -45,14 +45,30 @@
       "who": "pm",
       "reason": "派 R11：DS-QA-377（#770）已派单建卡发票（G-4 8/8 PASS）",
       "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-30T18:13:24Z",
+      "who": "pm",
+      "reason": "PM-1789 结案评审前置：R11 DS-QA-377 报告已受理（PASS_WITH_CAVEAT，C1–C4 达成、C5 部分达成、R1–R4 零越界），按 PM-1757/1773/1776/1780 先例手工移卡 test→test-review（不改 QA 产物）",
+      "back_to": null
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-30T18:15:38Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 DS-QA-377 结论 PASS_WITH_CAVEAT 采信（C1–C4 达成、C5 部分达成、R1–R4 零越界、反例 ≥3 条消除）；patch 对 HEAD 应用干净（2 源 + 1 新增测试，16 passed），交付链与源码已入库（8a02f89d），worktree 已清理；遗留 R11.1 亚秒时序倒挂按粗评裁定另立单修",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-30T15:50:04Z",
+    "at": "2026-12-30T18:17:47Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "待复核"
+    "index_word": "结案"
   },
   "pending_at": {
     "check": 1798640374.012164,
