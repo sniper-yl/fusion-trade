@@ -144,3 +144,19 @@ seal → PM 受理检查 → 粗评（PM 亲跑 C1–C7 + R1–R5）→ R11 独�
 | `虚拟团队/agents/tester.md` | 7421 | `1a88110b0a4d1bb07fed0691b502eacd` |
 | `scripts/interpreter_version_check.py` | 15517 | `a3e63a30eeccee40b9f0a1b45bee9d70` |
 | `scripts/fingerprint_check.py` | 8527 | `131acaad791f853f9c915889c9f32395` |
+
+## §十六 返工指令（attempt 3 · PM-1757）
+
+R11（DS-QA-369，#756）结论 **FAIL / 打回**，1 项阻断：**C3 / R1** — `scripts/form_precheck.py` 未实现 2026-12-30 新口径的三档（`纲领/05-公共条款.md` §十二）。
+
+实测（PM 复算复现，worktree 内）：反例 `### Evidence Matrix` / 缺 `解释器` 行 / 版本 `3.13.0` 均 rc=1、文件未改——仍按 fail-closed 阻断，属旧口径。
+
+返工要求（只改 `form_precheck.py` 及其测试，其余 6 件不动）：
+
+1. **可自动补正档**：`### Evidence Matrix` 级别归一为精确 `## Evidence Matrix`；缺 `解释器` 行或版本不符 → 以 `.venv/bin/python` 实测版本补写该行；**自动改写交付件副本并打印「补正项 + 改前/改后」**，五检继续往下跑（补正后该项判 PASS）。
+2. **提示不阻断档**：三必答缺、patch 无新增文件、路径越界等——打印「提示受理人补正」清单，**不改 rc、不阻断**（rc 仍 0），不进退回重投循环。
+3. **红线**：证据数字与实质内容不得自动改写；patch/证据件不自动改。
+4. 测试相应更新（新增「自动补正后 PASS + 改前/改后回显」「不可自动补正 → 非阻断提示」用例），`pytest` 全过。
+5. 交付件 Evidence Matrix 仍须精确标题 + `解释器` 行 + 三必答；patch 范围同 §二。
+
+完成后落 outbox `DS-DEV-734.3/`，票 `inbox/DS-DEV-734.3.md`。
