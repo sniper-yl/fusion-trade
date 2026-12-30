@@ -281,6 +281,53 @@ def stage_carryover(task: dict, done: Path, fm_stage: str | None,
     return True, note
 
 
+def try_recover_receipt(task: dict) -> tuple[Path | None, dict | None]:
+    """DS-DEV-735 C1/D1：`rejected_no_artifact` 归档回执的条件恢复（逐字节移动，不改写）。
+
+    仅当：
+      1) `state/rejected_<tid>.json` 的 verdict == `rejected_no_artifact` 且归档回执在场；
+      2) **仍过 C-6**——交付件按现有判据在场（min_size=200）；不因「恢复」放宽；
+      3) 回执 front-matter 的 `task_id/role/stage` 与本卡一致；
+      4) 目标 `sessions/<role>/DONE_<tid>.md` 无同名冲突。
+    满足时以 `_move_keep`（guard_move + rename，字节原样）恢复到 sessions，交 collect
+    走正常 front-matter/mtime/C-6 校验与归档；否则返回 (None, None)，现场不动。
+    """
+    tid = task["task_id"]
+    stage = task["state"]
+    rec_path = STATE / f"rejected_{tid}.json"
+    try:
+        rec = json.loads(rec_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, None
+    if rec.get("verdict") != "rejected_no_artifact" or not rec.get("at") or not rec.get("archived"):
+        return None, None
+    arch = V1_ROOT / str(rec["archived"])
+    try:
+        arch, _ = guard_move(arch, SESSIONS / expected_role(task, stage))
+    except Exception:  # noqa: BLE001 —— 越界/不可移动即不恢复
+        return None, None
+    if not arch.is_file():
+        return None, None
+    # R1/C1：恢复仍必须过 C-6（交付件在场，判据与 collect 完全一致）
+    art = find_role_artifact(tid, sm.role_segment(tid), min_size=200,
+                             flow_override=task.get("flow_override"))
+    if art is None:
+        return None, None
+    try:
+        fm = parse_front(arch.read_text(encoding="utf-8", errors="ignore"))
+    except OSError:
+        return None, None
+    if (str(fm.get("task_id") or "").strip() != tid
+            or str(fm.get("role") or "").strip() != expected_role(task, stage)
+            or str(fm.get("stage") or "").strip() != stage):
+        return None, None
+    target = SESSIONS / expected_role(task, stage) / f"DONE_{tid}.md"
+    if target.exists():
+        return None, None
+    restored = _move_keep(arch, target.parent)
+    return (restored if restored == target else None), rec
+
+
 def collect(task: dict) -> tuple[str, dict]:
     """收取一张 DONE：none | rejected | accepted。绝不写 DONE 内容。"""
     stage = task["state"]

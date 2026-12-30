@@ -127,6 +127,22 @@ def resolve_step(state: str, pm_step: str | None, step: str | None) -> tuple[boo
     return True, "", given
 
 
+# DS-DEV-735 C2/D2：结论字段行首锚定正则——允许引用块（>）与列表前缀（-/*/+）及其组合、
+# 行首空白与加粗；禁止全文 re.search（R2：正文段落中的「本节结论如下」不得误识别）。
+_CONCLUSION_LINE_RE = re.compile(
+    r"^[ \t]*(?:(?:[-*+][ \t]+|>[ \t]*))*(?:\*\*)?结论(?:\*\*)?[ \t]*[:：][ \t]*(?P<value>.*)$"
+)
+
+
+def conclusion_line(text: str) -> tuple[int, str, str] | None:
+    """返回 (1 起行号, 原文行, 结论值)；仅行首锚定识别结论字段，供输出侧打印复核。"""
+    for lineno, line in enumerate(text.splitlines(), 1):
+        m = _CONCLUSION_LINE_RE.match(line.rstrip("\r"))
+        if m:
+            return lineno, line.rstrip("\r"), m.group("value").strip()
+    return None
+
+
 def _conclusion_value(text: str) -> str:
     """取约定结论字段/段落中的结论值；不读取其余正文。"""
     lines = text.splitlines()
@@ -148,11 +164,8 @@ def _conclusion_value(text: str) -> str:
                 return following.strip()
         return ""
 
-    field = re.search(
-        r"(?m)^\s*(?:\*\*)?结论(?:\*\*)?\s*[:：]\s*(?P<value>.*)$",
-        text,
-    )
-    return field.group("value").strip() if field else ""
+    info = conclusion_line(text)
+    return info[2] if info else ""
 
 
 def has_blocking_verdict(text: str) -> bool:
@@ -178,7 +191,10 @@ def _qa_report_has_conclusion(text: str) -> bool:
     if _conclusion_value(text).strip():
         return True
     head = text.splitlines()[:15]
-    return any(re.search(r"结论\s*[:：]\s*\**\s*(PASS|FAIL|BLOCK)", ln) for ln in head)
+    return any(
+        re.match(r"[ \t]*(?:(?:[-*+][ \t]+|>[ \t]*))*(?:\*\*)?结论(?:\*\*)?[ \t]*[:：][ \t]*\**\s*(PASS|FAIL|BLOCK)", ln)
+        for ln in head
+    )
 
 
 def _qa_report_fails(text: str) -> list[str]:

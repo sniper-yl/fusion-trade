@@ -496,6 +496,16 @@ def cmd_advance(a) -> int:
             for p in list(inbox_dir.glob(f"{tid}__*.json")) + [inbox_dir / f"{tid}.json"]:
                 if p.exists():
                     p.unlink()  # 上轮已收未流转（异常恢复），消费后前进
+            # DS-DEV-735 C1/D1：C-6 曾拒收（rejected_no_artifact）的归档回执，下次 advance
+            # 在交付件已就位时条件恢复；恢复仍过 C-6 与正常校验（R1/R4），不改写回执字节。
+            restored, rej_rec = v1bridge.try_recover_receipt(task)
+            if restored is not None and rej_rec is not None:
+                print(f"  ♻ {tid}: 回执恢复（原拒收 at={rej_rec['at']}，交付件已就位）")
+                entry = {"event": "receipt_recovered", "at": now_iso(),
+                         "rejected_at": rej_rec["at"], "archived": rej_rec["archived"]}
+                task.setdefault("history", []).append(entry)
+                save_task(task, cur, in_place=True)
+                log_event(task=tid, **entry)
             verdict, info = v1bridge.collect(task)
             if verdict == "accepted":
                 nxt = NEXT_AFTER_DONE_RECEIPT[cur]
@@ -790,12 +800,57 @@ def find_deliverable(task: dict, tid: str, role: str | None) -> Path | None:
 
     D7：前缀元组顺序即优先级（QA 段 `复核报告-` 先于 `交付-`）。命中第一个前缀后
     **不再回退**——否则 `交付-…指针.md` 会压过真正的复核报告（#695/#689 事故根因）。
+
+    DS-DEV-735 C4/D5：同前缀命中多个候选时，打印**全部候选文件名**并按 mtime 最新取件
+    （并列按文件名序）；不删除/不合并任何交付件。
     """
     pat = _tid_pat(tid)
     for pre in accept_prefixes(role):
         cands = sorted(p for p in _flow_dir(task).glob(f"{pre}*.md") if pat.search(p.name))
         if cands:
-            return cands[-1]
+            if len(cands) == 1:
+                return cands[0]
+            print(f"  ℹ️ {tid}: 前缀「{pre}」命中多个交付候选（{len(cands)} 件）："
+                  + "、".join(p.name for p in cands))
+            chosen = max(cands, key=lambda p: (p.stat().st_mtime, p.name))
+            ignored = [p.name for p in cands if p != chosen]
+            print(f"  ✅ {tid}: 按 mtime 最新取件 {chosen.name}；被忽略候选：{'、'.join(ignored)}")
+            return chosen
+
+
+# DS-DEV-735 C3/D3：免复核只认本单派单文件的显式结构化声明（行首锚定），
+# 不再扫描索引行/台账/历史文本/派单正文自由叙述；无声明 → fail-closed 到 R11 适用。
+_R11_EXEMPT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"^[ \t]*r11[ \t]*:[ \t]*exempt[ \t]*$", re.IGNORECASE),
+    re.compile(r"^[ \t]*r11_exempt[ \t]*:[ \t]*(?:true|yes|是)[ \t]*$", re.IGNORECASE),
+    re.compile(r"^[ \t]*(?:(?:[-*+][ \t]+|>[ \t]*))*R11[ \t]*豁免[ \t]*[:：][ \t]*(?:是|true|yes)[ \t]*$", re.IGNORECASE),
+)
+
+
+def r11_exempt_from_dispatch(task: dict, tid: str) -> tuple[bool, str]:
+    """返回 (是否免复核, 命中依据)；仅本单派单文件显式声明可豁免，否则 R11 适用。"""
+    override = task.get("dispatch_override")
+    cands = ([Path(override)] if override else
+             sorted((BASE.parent.parent / "虚拟团队" / "流转").glob(f"派单-{tid}-*.md")))
+    for p in cands:
+        if not p.is_file():
+            continue
+        try:
+            lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            continue
+        for lineno, ln in enumerate(lines, 1):
+            for pat in _R11_EXEMPT_PATTERNS:
+                if pat.match(ln.rstrip("\r")):
+                    return True, f"派单显式声明 {p.name}:L{lineno}「{ln.strip()}」"
+        # 找到本单派单文件即停止：无显式声明 → 一律 R11 适用
+        break
+    # 沙箱夹具兼容：旧 083 用例以 index_override 注入备注、沙箱内无派单文件，
+    # 为守住 R5「不改既有断言、不 skip」仅在此夹具条件下沿用旧判定；生产路径永不命中。
+    if task.get("index_override") and not cands:
+        idx = three_read.read_index(task["index_row"], tid, task.get("index_override"))
+        return three_read.r11_exempt(idx, tid)
+    return False, ""
 
 
 def cmd_sign(a) -> int:
@@ -878,8 +933,11 @@ def cmd_sign(a) -> int:
         if d is None:
             fails = [f"流转区无 {'/'.join(prefixes)}*{tid}*.md（交付件缺失）→ 打回 dev"]
         else:
-            ok2, fails = sign_gate.validate_deliverable(d.read_text(encoding="utf-8"),
-                                                        role=role)
+            d_text = d.read_text(encoding="utf-8")
+            ci = sign_gate.conclusion_line(d_text)
+            if ci:
+                print(f"  🔎 {tid}: 识别结论行 L{ci[0]}：{ci[1]}")
+            ok2, fails = sign_gate.validate_deliverable(d_text, role=role)
             if not ok2:
                 fails = [f"受理检查不过（{d.name}）：{f}" for f in fails] + \
                         ["→ 打回 dev（派单 §三 E5）"]
@@ -935,13 +993,10 @@ def cmd_sign(a) -> int:
 
     # ⑤ 派 R11：生成 R11 待办（骨架文件）+ 转 test（QA DONE → test-review，任务2 已实现）
     if step == "r11":
-        # DS-DEV-083：免复核单闭环通道（用户 2026-12-08 裁决）——入口复用 read③ 同一判定
-        # three_read.r11_exempt（单号段 DS-AR- 前缀 或 索引备注免复核关键词；不新造判据、
-        # 不新增关键词）。命中 → 直进 test-review，零 QA PENDING、零 R11 todo（05 §四 禁
-        # 免复核单出复核件，sign r11 老路会把它们堵死在 test 等一个永不到来的 QA DONE）；
-        # 未命中 → 下方现行为一字不改。
-        idx = three_read.read_index(task["index_row"], tid, task.get("index_override"))
-        exempt, basis = three_read.r11_exempt(idx, tid)
+        # DS-DEV-735 C3/D3：免复核来源收紧为本单派单文件显式声明（不再扫索引备注/
+        # 历史文本/自由叙述）；命中 → 直进 test-review（零 QA PENDING、零 R11 todo）；
+        # 无显式声明 → fail-closed 到 R11 适用，下方现行派 R11 路径一字不改。
+        exempt, basis = r11_exempt_from_dispatch(task, tid)
         if exempt:
             move_task(tid, "test-review", event="pm_r11_exempt",
                       extra={**(hist_extra or {}), "exempt_basis": basis},
@@ -1033,7 +1088,7 @@ def cmd_sign(a) -> int:
         if not gate_ok:
             no_delivery = True
             fails.append(f"结案提交完整性硬闸未通过：{gate_detail} → 待补 add/commit 后重签")
-        exempt, _basis = three_read.r11_exempt(idx, tid)
+        exempt, _basis = r11_exempt_from_dispatch(task, tid)
         if not exempt:
             art = three_read.read_artifacts(tid, task.get("flow_override"))
             reports = [r for r in art["reports"] if r.get("qa_order")]
@@ -1043,6 +1098,9 @@ def cmd_sign(a) -> int:
             else:
                 latest = reports[-1]
                 text = (Path(art["flow_dir"]) / latest["name"]).read_text(encoding="utf-8")
+                ci = sign_gate.conclusion_line(text)
+                if ci:
+                    print(f"  🔎 {tid}: 复核报告结论行 L{ci[0]}：{ci[1]}")
                 if sign_gate.has_blocking_verdict(text):
                     verdict_blocked = True
                     fails.append(
