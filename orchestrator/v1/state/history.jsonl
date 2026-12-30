@@ -23745,3 +23745,146 @@
 {"at": "2026-12-30T03:48:13Z", "task": "DS-DEV-734", "event": "pending_feed", "stage": "dev"}
 {"at": "2026-12-30T03:48:13Z", "task": "DS-DEV-734", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": true, "attempt": 4, "status": "issued", "reason": "可出票"}
 {"at": "2026-12-30T03:48:13Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:06Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:06Z", "task": "DS-DEV-734", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-734-token降本上下文瘦身机制与试点工具-开发.md", "pending_epoch": 1798602493.1950018, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T03:49:06Z", "task": "DS-DEV-734", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 4, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:49:06Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:35Z", "task": "DS-QA-370", "event": "hold_resolved"}
+{"at": "2026-12-30T03:49:35Z", "task": "DS-QA-370", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2026-12-30T03:49:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:36Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:49:36Z", "task": "DS-DEV-728", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2026-12-30T03:49:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:41Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:41Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:49:41Z", "task": "DS-DEV-728", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2026-12-30T03:49:41Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:42Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:42Z", "task": "DS-QA-370", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-30T03:49:42Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:52Z", "task": "DS-QA-370", "event": "reject_back_to_dev", "to": "dev", "who": "pm", "reason": "R11 报告受理：复核报告 8,397 B/（MD5 见 manifest），结论 PASS_WITH_CAVEAT（C1–C6 全过）；证据 E1–E6 在 outbox .2", "back_to": null}
+{"at": "2026-12-30T03:49:52Z", "task": "DS-QA-370", "event": "hold_resolved"}
+{"at": "2026-12-30T03:49:52Z", "task": "DS-QA-370", "event": "rejected", "kind": "accept_failed", "reasons": ["受理检查不过（复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md）：QA 复核报告缺「结论」（无法判 PASS/FAIL）", "→ 打回 dev（派单 §三 E5）"]}
+{"at": "2026-12-30T03:49:53Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:49:53Z", "task": "DS-QA-370", "event": "index_view_hint", "card_state": "dev", "index_word": "已派发", "hint": "刷新为 执行中 视图"}
+{"at": "2026-12-30T03:49:53Z", "task": "DS-QA-370", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md", "pending_epoch": null, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T03:49:53Z", "task": "DS-QA-370", "event": "pending_feed", "stage": "dev"}
+{"at": "2026-12-30T03:49:53Z", "task": "DS-QA-370", "event": "ticket_bridge", "stage": "dev", "role": "qa", "issued": true, "attempt": 3, "status": "issued", "reason": "可出票"}
+{"at": "2026-12-30T03:49:53Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:50:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:50:03Z", "task": "DS-DEV-725", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:03Z", "task": "DS-DEV-725", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 3, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:50:03Z", "task": "DS-DEV-733", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:03Z", "task": "DS-DEV-733", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:50:03Z", "task": "DS-QA-371", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:03Z", "task": "DS-QA-371", "event": "hold", "kind": "receipt_no_artifact", "reasons": ["交付件缺失或 ≤200B（落盘闸门 C-6）：DONE 不能证明交付"]}
+{"at": "2026-12-30T03:50:04Z", "task": "DS-DEV-734", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:04Z", "task": "DS-DEV-734", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 4, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:50:04Z", "task": "DS-QA-370", "event": "index_view_hint", "card_state": "dev", "index_word": "已派发", "hint": "刷新为 执行中 视图"}
+{"at": "2026-12-30T03:50:04Z", "task": "DS-QA-370", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md", "pending_epoch": 1798602593.7672555, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T03:50:04Z", "task": "DS-QA-370", "event": "ticket_bridge", "stage": "dev", "role": "qa", "issued": false, "attempt": 3, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:50:04Z", "task": "SL-DEV-065", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:04Z", "task": "SL-DEV-065", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-SL-DEV-065-SL3主链评分止血-开发.md", "pending_epoch": 1798597504.2187295, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T03:50:04Z", "task": "SL-DEV-065", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 3, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:50:05Z", "task": "DS-DEV-727", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:05Z", "task": "DS-DEV-727", "event": "index_view_hint", "card_state": "pm-review", "index_word": "暂缓", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T03:50:05Z", "task": "DS-DEV-727", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-30T03:50:05Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:05Z", "task": "DS-DEV-728", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2026-12-30T03:50:05Z", "task": "DS-DEV-732", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:05Z", "task": "DS-DEV-732", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2026-12-30T03:50:25Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:50:25Z", "task": "DS-QA-370", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:25Z", "task": "DS-QA-370", "event": "index_view_hint", "card_state": "dev", "index_word": "已派发", "hint": "刷新为 执行中 视图"}
+{"at": "2026-12-30T03:50:26Z", "task": "DS-QA-370", "event": "ticket_bridge", "stage": "dev", "role": "qa", "issued": false, "attempt": 3, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:50:26Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:50:42Z", "task": "DS-QA-370", "event": "pm_audit_revert", "kind": "pm", "what": "撤销 reject_back_to_dev（结论行引用块前缀误判），卡 dev→pm-review；报告按 05 §十二 补行首结论行"}
+{"at": "2026-12-30T03:50:47Z", "task": "DS-QA-370", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "R11 报告受理：结论 PASS_WITH_CAVEAT（C1–C6 全过）；结论行原在引用块，按 05 §十二 补行首结论行（实证文字未改）；证据 E1–E6 outbox .2", "back_to": null}
+{"at": "2026-12-30T03:50:47Z", "task": "DS-QA-370", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:47Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:50:48Z", "task": "DS-QA-370", "event": "gate_hold", "kind": "await_sign", "step": "review"}
+{"at": "2026-12-30T03:50:48Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:50:52Z", "task": "DS-QA-370", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "R11 报告收评：结论 PASS_WITH_CAVEAT（C1–C6 全过，保留 2 条 CAVEAT）；报告 8,397 B；证据 E1–E6 在场", "back_to": null}
+{"at": "2026-12-30T03:50:52Z", "task": "DS-QA-370", "event": "hold_resolved"}
+{"at": "2026-12-30T03:50:52Z", "task": "DS-QA-370", "event": "pm_r11_qa_card_wait", "to": "test", "who": "pm", "reason": "R11 复核完成（PASS_WITH_CAVEAT），无新 R11 需派", "back_to": null, "wait": "QA 报告（test 段 DONE，不派票）"}
+{"at": "2026-12-30T03:50:52Z", "task": "DS-QA-370", "event": "pending_feed", "stage": "test"}
+{"at": "2026-12-30T03:50:56Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:50:57Z", "task": "DS-QA-370", "event": "index_view_hint", "card_state": "test", "index_word": "已派发", "hint": "刷新为 待复核 视图"}
+{"at": "2026-12-30T03:50:57Z", "task": "DS-QA-370", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md", "pending_epoch": 1798602652.8058977, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T03:50:57Z", "task": "DS-QA-370", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": true, "attempt": 4, "status": "issued", "reason": "可出票"}
+{"at": "2026-12-30T03:50:57Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:51:05Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T03:51:09Z", "task": "DS-QA-369", "event": "hold_resolved"}
+{"at": "2026-12-30T03:51:10Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T03:51:13Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:51:13Z", "task": "DS-QA-370", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 PM-1755 · 2026-12-30 · DS-DEV-728 attempt 7 返工受理粗评通过移交待复核；DS-QA-370）"]}
+{"at": "2026-12-30T03:51:13Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:51:13Z", "task": "DS-QA-370", "event": "ticket_void_offstate", "state": "test", "count": 1}
+{"at": "2026-12-30T03:51:14Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:51:46Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:51:47Z", "task": "DS-QA-370", "event": "hold_resolved"}
+{"at": "2026-12-30T03:51:47Z", "task": "DS-QA-370", "event": "sync_from_index[结案]", "to": "done"}
+{"at": "2026-12-30T03:51:47Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:51:59Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:52:00Z", "task": "DS-DEV-728", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 5（末判回合：回合 PM-1758 · 2026-12-30 · DS-QA-370 复核通过结案；DS-DEV-728 复核通过待结案（PM））"]}
+{"at": "2026-12-30T03:52:00Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:52:10Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:52:10Z", "task": "DS-DEV-728", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 5（末判回合：回合 PM-1758 · 2026-12-30 · DS-QA-370 复核通过结案；DS-DEV-728 复核通过待结案（PM））"]}
+{"at": "2026-12-30T03:52:10Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:52:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:52:35Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:52:35Z", "task": "DS-DEV-728", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-30T03:52:35Z", "task": "DS-DEV-728", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-30T03:52:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:52:42Z", "task": "DS-DEV-728", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "结案评审通过：R11 DS-QA-370 结论 PASS_WITH_CAVEAT（C1–C6 全过，2 条 CAVEAT 已登记）；交付 patch + 证据 E1–E5 在场；三件待入库", "back_to": null}
+{"at": "2026-12-30T03:52:42Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:52:42Z", "task": "DS-DEV-728", "event": "rejected", "kind": "close_no_delivery", "reasons": ["结案提交完整性硬闸未通过： 'orchestrator/v1/config/versioning_policy.md', 'orchestrator/v1/tests/test_adapters.py', 'orchestrator/v1/tests/test_dev715_matrix_gate.py', 'orchestrator/v1/tests/test_done_stage_352.py', 'orchestrator/v1/tests/test_zcode_adapters.py', 'scripts/backup_scope_check.py', 'scripts/commit_release.py', 'scripts/db_snapshot.py', 'scripts/dispatch_template.md', 'scripts/model_health.py', 'scripts/queue_monitor.py', 'scripts/queue_ticket.py']\n\n❌ 未通过（共 2 项漏项）：\n   - 交付链文件未 tracked（git ls-files 找不到）：patch-DS-DEV-728-api-compat-scope-gate.patch\n   - 交付链文件未 tracked（git ls-files 找不到）：虚拟团队/流转/复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md\n\n人工补救（点名 add，禁 -A）：\n   git add -- orchestrator/v1/adapters/codebuddy_oneshot.py orchestrator/v1/tests/test_codebuddy_oneshot.py orchestrator/v1/tests/test_codebuddy_wakeup_hardening.py patch-DS-DEV-728-api-compat-scope-gate.patch scripts/hooks/pre-commit scripts/hooks/pre-push scripts/slde143_build_pit_universe.py scripts/weekly_backup_cleanup.py 虚拟团队/流转/复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md\n   git commit -m \"PM-xxxx <单号> 结案：...\"\n   重跑本脚本至退出码 0，再执行 sign close\n\n===== worktree 结案清理核查 =====\n[worktree-check] PASS：DS-DEV-728 无对应 worktree 登记（已清理） → 待补 add/commit 后重签"]}
+{"at": "2026-12-30T03:53:28Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:53:28Z", "task": "DS-DEV-728", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-30T03:53:28Z", "task": "DS-DEV-728", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-30T03:53:28Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:53:37Z", "task": "DS-DEV-728", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "结案评审通过：R11 DS-QA-370 PASS_WITH_CAVEAT（C1–C6 全过，2 条 CAVEAT 登记）；三件已入库 02043d50；dispatch_template.md:104 同步 05 §十二（734 C7 第三处闭合）", "back_to": null}
+{"at": "2026-12-30T03:53:37Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:53:37Z", "task": "DS-DEV-728", "event": "rejected", "kind": "close_no_delivery", "reasons": ["结案提交完整性硬闸未通过：-DS-DEV-728-attempt7返工-测试质量.md']\ngit diff HEAD 源码改动: ['orchestrator/v1/config/agents.yaml', 'orchestrator/v1/config/versioning_policy.md', 'orchestrator/v1/tests/test_adapters.py', 'orchestrator/v1/tests/test_dev715_matrix_gate.py', 'orchestrator/v1/tests/test_done_stage_352.py', 'orchestrator/v1/tests/test_zcode_adapters.py', 'scripts/commit_release.py', 'scripts/model_health.py', 'scripts/queue_monitor.py', 'scripts/queue_ticket.py']\n\n❌ 未通过（共 2 项漏项）：\n   - 交付链文件未 tracked（git ls-files 找不到）：patch-DS-DEV-728-api-compat-scope-gate.patch\n   - 交付链文件未 tracked（git ls-files 找不到）：虚拟团队/流转/复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md\n\n人工补救（点名 add，禁 -A）：\n   git add -- orchestrator/v1/adapters/codebuddy_oneshot.py orchestrator/v1/tests/test_codebuddy_oneshot.py orchestrator/v1/tests/test_codebuddy_wakeup_hardening.py patch-DS-DEV-728-api-compat-scope-gate.patch scripts/hooks/pre-commit scripts/hooks/pre-push scripts/slde143_build_pit_universe.py scripts/weekly_backup_cleanup.py 虚拟团队/流转/复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md\n   git commit -m \"PM-xxxx <单号> 结案：...\"\n   重跑本脚本至退出码 0，再执行 sign close\n\n===== worktree 结案清理核查 =====\n[worktree-check] PASS：DS-DEV-728 无对应 worktree 登记（已清理） → 待补 add/commit 后重签"]}
+{"at": "2026-12-30T03:53:41Z", "task": "DS-DEV-728", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-30T03:53:47Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:53:47Z", "task": "DS-DEV-728", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-30T03:53:47Z", "task": "DS-DEV-728", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-30T03:53:47Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:55:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:55:02Z", "task": "DS-DEV-725", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:02Z", "task": "DS-DEV-725", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 3, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:55:03Z", "task": "DS-DEV-733", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:03Z", "task": "DS-DEV-733", "stage": "check", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-733-CodeBuddy唤醒三件套修复-开发.md", "pending_epoch": 1798550583.0771298, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2026-12-30T03:55:03Z", "task": "DS-DEV-733", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:55:03Z", "task": "DS-QA-371", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:03Z", "task": "DS-QA-371", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:55:04Z", "task": "DS-DEV-734", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:04Z", "task": "DS-DEV-734", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 4, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:55:04Z", "task": "SL-DEV-065", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:04Z", "task": "SL-DEV-065", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 3, "status": "exists", "reason": "可出票"}
+{"at": "2026-12-30T03:55:04Z", "task": "DS-DEV-727", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:04Z", "task": "DS-DEV-727", "event": "index_view_hint", "card_state": "pm-review", "index_word": "暂缓", "hint": "刷新为 pm-review 视图"}
+{"at": "2026-12-30T03:55:04Z", "task": "DS-DEV-727", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2026-12-30T03:55:05Z", "task": "DS-DEV-732", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:05Z", "task": "DS-DEV-732", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2026-12-30T03:55:05Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:55:05Z", "task": "DS-DEV-728", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-30T03:56:02Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T03:56:07Z", "task": "SL-AR-041", "event": "hold", "kind": "drift", "reasons": ["读③ 索引「结案」但无 复核报告-*SL-AR-041*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2026-12-30T03:56:09Z", "task": "DS-DEV-728", "event": "close_rejected_no_delivery", "to": "test", "who": "pm", "reason": "结案评审通过：R11 DS-QA-370 PASS_WITH_CAVEAT；三件已入库 02043d50；template:104 三处一致闭合", "back_to": null}
+{"at": "2026-12-30T03:56:09Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:56:09Z", "task": "DS-DEV-728", "event": "rejected", "kind": "close_no_delivery", "reasons": ["结案提交完整性硬闸未通过：-DS-DEV-728-attempt7返工-测试质量.md']\ngit diff HEAD 源码改动: ['orchestrator/v1/config/agents.yaml', 'orchestrator/v1/config/versioning_policy.md', 'orchestrator/v1/tests/test_adapters.py', 'orchestrator/v1/tests/test_dev715_matrix_gate.py', 'orchestrator/v1/tests/test_done_stage_352.py', 'orchestrator/v1/tests/test_zcode_adapters.py', 'scripts/commit_release.py', 'scripts/model_health.py', 'scripts/queue_monitor.py', 'scripts/queue_ticket.py']\n\n❌ 未通过（共 2 项漏项）：\n   - 交付链文件未 tracked（git ls-files 找不到）：patch-DS-DEV-728-api-compat-scope-gate.patch\n   - 交付链文件未 tracked（git ls-files 找不到）：虚拟团队/流转/复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md\n\n人工补救（点名 add，禁 -A）：\n   git add -- orchestrator/v1/adapters/codebuddy_oneshot.py orchestrator/v1/tests/test_codebuddy_oneshot.py orchestrator/v1/tests/test_codebuddy_wakeup_hardening.py patch-DS-DEV-728-api-compat-scope-gate.patch scripts/hooks/pre-commit scripts/hooks/pre-push scripts/slde143_build_pit_universe.py scripts/weekly_backup_cleanup.py 虚拟团队/流转/复核报告-DS-QA-370-R11独立复核-DS-DEV-728-attempt7返工-测试质量.md\n   git commit -m \"PM-xxxx <单号> 结案：...\"\n   重跑本脚本至退出码 0，再执行 sign close\n\n===== worktree 结案清理核查 =====\n[worktree-check] PASS：DS-DEV-728 无对应 worktree 登记（已清理） → 待补 add/commit 后重签"]}
+{"at": "2026-12-30T03:56:13Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:57:44Z", "task": "DS-DEV-728", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 test；闸门态=pm-review/test-review）"}
+{"at": "2026-12-30T03:57:50Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:57:50Z", "task": "DS-DEV-728", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-30T03:57:50Z", "task": "DS-DEV-728", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-30T03:57:50Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:57:56Z", "task": "DS-DEV-728", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "结案评审通过：R11 DS-QA-370 PASS_WITH_CAVEAT；三件已入库 02043d50；close_release 硬闸全过", "back_to": null}
+{"at": "2026-12-30T03:57:56Z", "task": "DS-DEV-728", "event": "hold_resolved"}
+{"at": "2026-12-30T03:57:56Z", "task": "DS-DEV-728", "event": "writeback_state[结案]", "index_row": 745, "who": "pm", "round_label": "state-writeback/pm@2026-12-30T03:57:56Z", "note": ""}
+{"at": "2026-12-30T03:58:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-30T03:58:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}

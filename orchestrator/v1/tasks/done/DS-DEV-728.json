@@ -1,0 +1,141 @@
+{
+  "task_id": "DS-DEV-728",
+  "index_row": 745,
+  "role": "DEV",
+  "line": "DS",
+  "title": "写库备份改表级快照 + 派单模板与粗评核查同步（DS-DEV-728，PM-1715）",
+  "state": "done",
+  "created_at": "2026-12-29T08:47:59Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T08:47:59Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T08:48:31Z"
+    },
+    {
+      "event": "sync_from_index[待复核]",
+      "to": "test",
+      "at": "2026-12-29T16:05:03Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T16:57:28Z",
+      "who": "qa",
+      "reason": "R11 DS-QA-368 FAIL：snapshot() API 层强制 full_db_reason 致存量约60调用点抛 ValueError（P0）；backup_scope_check 写库整库闸门未实现。按纲领01§二⑥回边，原交付方返工。",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-29T17:10:03Z"
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-29T17:29:20Z",
+      "who": "pm",
+      "reason": "受理检查不通过（形式件缺项）：Evidence Matrix 标题须精确 ## Evidence Matrix（当前 ## 四、Evidence Matrix）、缺解释器行 3.14.10；实质修复（API 兼容 + CLI 强制 + write-op 闸门）PM 已独立复算通过、patch 干净 HEAD apply--check rc=0，补正形式件后重 seal attempt 6，不改代码。",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-30T02:45:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T03:31:23Z",
+      "who": "pm",
+      "reason": "返工 .7 受理通过：交付 8,589 B/ce23bde2（流转根与 outbox .7 一致）、patch 12,220 B/57f42bfa（root=utbox 一致）；Evidence Matrix 精确标题 + 解释器行 3.14.10 + 三必答齐全（形式两项已补，实质未动）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T03:32:11Z",
+      "who": "pm",
+      "reason": "粗评通过（粗评-DS-DEV-728-attempt7返工-PM.md：E1 selftest rc=0、E3 9 passed、R1–R5 沙箱复现、patch 干净 HEAD apply 一致；受理补正项：无）；派 DS-QA-370 R11",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T03:35:52Z",
+      "who": "pm",
+      "reason": "R11 派单：DS-QA-370（#757），票 inbox/DS-QA-370.2.md（.1 pointer 笔误已 void），G-4 PASS",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-30T03:52:35Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-30T03:52:42Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 DS-QA-370 结论 PASS_WITH_CAVEAT（C1–C6 全过，2 条 CAVEAT 已登记）；交付 patch + 证据 E1–E5 在场；三件待入库",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-30T03:53:28Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-30T03:53:37Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 DS-QA-370 PASS_WITH_CAVEAT（C1–C6 全过，2 条 CAVEAT 登记）；三件已入库 02043d50；dispatch_template.md:104 同步 05 §十二（734 C7 第三处闭合）",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-30T03:53:47Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-30T03:56:09Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 DS-QA-370 PASS_WITH_CAVEAT；三件已入库 02043d50；template:104 三处一致闭合",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-30T03:57:50Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-30T03:57:56Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 DS-QA-370 PASS_WITH_CAVEAT；三件已入库 02043d50；close_release 硬闸全过",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T03:58:34Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798534111.8347607,
+    "test": 1798601752.4225743,
+    "dev": 1798565406.8114164
+  },
+  "pm_step": null
+}
