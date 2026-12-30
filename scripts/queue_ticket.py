@@ -555,10 +555,26 @@ def _check_patch(outbox_dir: Path, tid: str, role: str,
                 return False, f"tar -x rc={tar.returncode}：{tar.stderr.decode('utf-8', 'replace')[:200]}"
             proc = subprocess.run(["git", "apply", "--check", "--whitespace=nowarn", str(patch)],
                                   cwd=tmp, capture_output=True, text=True, timeout=60)
+            applied = proc.returncode == 0
+            already_applied = False
+            if not applied:
+                # DS-DEV-732：正向不可应用时补跑 --reverse —— rc=0 说明 patch 内容已
+                # 完整存在于 HEAD（形式补正票的合法已应用形态），判 PASS 不再死锁空转；
+                # rc≠0（坏 patch / 部分应用 / 内容与 HEAD 无关）维持 fail-closed。
+                rev = subprocess.run(
+                    ["git", "apply", "--check", "--reverse", "--whitespace=nowarn", str(patch)],
+                    cwd=tmp, capture_output=True, text=True, timeout=60)
+                applied = rev.returncode == 0
+                already_applied = applied
+                if not applied:
+                    return False, (
+                        f"git apply --check（clean HEAD 归档）rc={proc.returncode}："
+                        f"{proc.stderr.strip()[:200]}（--reverse 亦不可应用，内容未完整落 HEAD）"
+                    )
     except Exception as e:  # noqa: BLE001
         return False, f"clean HEAD 归档校验异常：{e}"
-    if proc.returncode != 0:
-        return False, f"git apply --check（clean HEAD 归档）rc={proc.returncode}：{proc.stderr.strip()[:200]}"
+    if already_applied:
+        return True, f"git apply --check（clean HEAD 归档）rc=0（patch 内容已在 HEAD 中·已应用）{head_note}（{patch.name}）"
     return True, f"git apply --check（clean HEAD 归档）rc=0{head_note}（{patch.name}）"
 
 
