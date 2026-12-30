@@ -1,0 +1,68 @@
+{
+  "task_id": "DS-DEV-737",
+  "index_row": 761,
+  "role": "DEV",
+  "line": "DS",
+  "title": "敏感内容外发路由：三档机器把关（改道/打码/拦截）+ 纲领05清单 + magpie路由契约",
+  "state": "dev",
+  "created_at": "2026-12-30T04:28:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T04:28:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T04:28:29Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T05:45:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T07:03:10Z",
+      "who": "pm",
+      "reason": "PM-1768 受理：outbox DS-DEV-737.2 交付件+patch+DONE 齐、封章在位；粗评通过（worktree 11 passed、APPLY_OK、§十三逐字一致）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T07:03:13Z",
+      "who": "pm",
+      "reason": "PM-1768 粗评通过：粗评-DS-DEV-737-敏感内容外发路由-PM.md，转 R11 DS-QA-372",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T08:11:58Z",
+      "who": "pm",
+      "reason": "PM-1771 R11 报告已收（DS-QA-372，PASS_WITH_CAVEAT）；PM 裁定 C-1 为实质缺口，待结案评审打回",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_return",
+      "to": "dev",
+      "at": "2026-12-30T08:15:58Z",
+      "reason": "DS-QA-372 R11 PASS_WITH_CAVEAT，PM 裁定 C-1（P1）实质缺口：档 2 打码漏判 password=/api_key=/账号/反斜杠路径 → 原文直发 forbidden 通道；C-3 角色名裁定修订条款；派 attempt 3 返工"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T08:15:05Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798604909.301396,
+    "test": 1798618318.8894372
+  },
+  "pm_step": null
+}

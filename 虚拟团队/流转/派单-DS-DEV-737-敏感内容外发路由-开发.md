@@ -53,7 +53,8 @@ conflict:
 1. **命门关键词**：因子名（逐票核对 `config/factor_catalog.json` 的 factor 名单）、`IC/ICIR`、
    `α`（alpha）、`m_cum`、`admitted`、`席位 uid`（龙虎榜席位标识）、`龙虎榜`、`评分权重`、`仓位规则`。
 2. **命门路径**：`strategy/`、`scoring/`、`factor/`、`panel/`、`lhb/`、`纲领/`、`台账`（含 `虚拟团队/` 前缀与 `data/` 下同名子路径）。
-3. **标识信息**：API Key/令牌/密钥（`sk-`、`Bearer`、`token=` 等形态）、账号名、内网/本地绝对路径、人名（角色名与真实姓名）。
+3. **标识信息**：API Key/令牌/密钥（`sk-`、`Bearer`、`token=` 等形态）、账号名、内网/本地绝对路径、人名（真实姓名）。
+   > 第 3 次返工（PM-1771 裁定，C-3）：原文「人名（角色名与真实姓名）」改为「人名（真实姓名）」——角色名（PM/开发/守门人）属常用词，打码会误伤正常文本；条款与实现同步改字，VERSION.md 指纹登记由 PM 结案入库时做。
 
 **三档处理**（命中即裁决，优先级档 3 > 档 2 > 档 1）：
 - **档 1（命门关键词/路径）**：请求自动改走可信通道（magpie 主力组/魔搭；可信组第一顺位 `kaggle-ollama`），
@@ -124,3 +125,23 @@ PYTHONPATH=scripts .venv/bin/python -m pytest orchestrator/v1/tests/test_outboun
 | patch | `虚拟团队/流转/patch-DS-DEV-737-敏感内容外发路由.patch` |
 | 基线 | `master@17ece60a` |
 | 提交 | 仅本单文件（含 `纲领/05` 与 `config/outbound_route.yaml`），逐一点名；提交信息前缀 `PM-1764`；不夹带 733 在途改动 |
+
+## §十六 返工指令（attempt 3 · PM-1771 · R11 DS-QA-372 打回）
+
+**R11 结论**：`DS-QA-372` PASS_WITH_CAVEAT（报告 `复核报告-DS-QA-372-R11独立复核-DS-DEV-737-测试质量.md`）。PM 裁定 **C-1（P1）为实质缺口**，违反用户「命中标识信息（Key、账号、路径、人名）→脱敏打码后照常发」要求，打回返工；其余为同批修正。
+
+**必改（C-1，档 2 打码补全）**——以下漏判输入必须判档 2 `mask`（当前 tier 0 / `allow` / 原文直发 forbidden 通道 `freecode-bridge`）：
+1. 键值形态密钥：`password=hunter2`、`db_password: hunter2`、`secret=abc`、`AWS_SECRET_ACCESS_KEY=xxx`、`api_key=abcd1234`、`APIKEY:...`、`apikey=...`、`access_token=...`（键名大小写不敏感，`=`/`:`/中文冒号/空格分隔均可）。
+2. 账号：`账号 alice`、`账号：alice`、`用户 xxx` 等中文标注式账号。
+3. Windows 反斜杠绝对路径：`C:\Users\q\a.txt`（当前仅 `C:/` 混写生效）。
+4. 档 1 命门路径关键词：`scoring 模块的权重`、`factor 目录下的配置`（中文「模块/目录/下的」上下文里的命门路径词也应判档 1 改道）。
+5. 为上述每条补单测（正例 + 反例不误伤）。
+
+**同批修正**：
+- **C-3（PM 裁定）**：`纲领/05 §十三.3` 改字为「人名（真实姓名）」（见 §三 原文块 PM-1771 注）；worktree `虚拟团队/纲领/05-公共条款.md` 同步改字。
+- **C-4（P3）**：交付件「纯函数」措辞改为「无副作用、无网络（每次调用重读 yaml+catalog）」。
+- **C-5（P3）**：交付件行数口径改 609 行（20+53+339+197）、字符 914。
+- **C-6（P0，PM 动作）**：`纲领/VERSION.md` §十三 指纹登记由 PM 在结案入库时做，dev 不动 VERSION.md。
+- C-2（档 3 误伤无二次放行）不在本单返工范围，登记为后续改进。
+
+**施工与交付**：仍在 `.worktrees/DS-DEV-737`（基线 `17ece60a`）改，交付出 `_queue/outbox/DS-DEV-737.3/`（交付件 + patch + DONE，Evidence Matrix 七列含解释器行 + 三必答），seal 后交 PM 粗评 → R11 复核。
