@@ -45,10 +45,12 @@ conflict:
 
 ## §二 基线指纹（施工前逐件核对，不一致即停报 PM）
 
+> **PM-1748 更正注记（2026-12-30）**：728 修复 patch 已落 PM 主仓工作树（未提交），原基线 2 行 MD5 已过期；本表已按主仓工作树现值重出（`db_snapshot.py` 26527B / `b531fd0c…`、`dispatch_template.md` 18157B / `530f5e40…`）。attempt 6 为形式补正票，不改代码，基线以现值登记。
+
 | 文件 | size | MD5 |
 |---|---|---|
-| `scripts/db_snapshot.py` | 25290 | `f6602442fbce88a6baee20386e8d4cf5` |
-| `scripts/dispatch_template.md` | 17788 | `89ef3a67cd15a5c8d2004cd65a15c463` |
+| `scripts/db_snapshot.py` | 26527 | `b531fd0c10409a0a8cf7d94653796a9b` |
+| `scripts/dispatch_template.md` | 18157 | `530f5e40543a1c309027768124919fd2` |
 | `scripts/data_copy_sweep.py`（只读参照，不改） | 12561 | `9867999902cf5b38ae4d0405c18d92a8` |
 
 ## §三 验收门槛
