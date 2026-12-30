@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-QA-163",
+  "index_row": 5092,
+  "role": "QA",
+  "line": "SL",
+  "title": "独立复核 SL-AR-043 SL3 止血二次补交不达标止损与口径裁定（R11）",
+  "state": "pm-review",
+  "created_at": "2026-12-30T07:01:59Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T07:01:59Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T07:02:00Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T08:11:26Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T08:11:35Z",
+      "who": "gk",
+      "reason": "受理检查：复核报告在流转根，首行类型与章节齐全",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T08:11:26Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798614120.536242
+  },
+  "pm_step": "review"
+}

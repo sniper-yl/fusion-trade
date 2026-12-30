@@ -1,0 +1,17 @@
+{
+  "task": "SL-QA-163",
+  "stage": "test",
+  "role": "qa",
+  "at": "2026-12-30T08:12:13Z",
+  "receipt_archived": "state/receipts/DONE_SL-QA-163_20261230081213.md",
+  "fm": {
+    "task_id": "SL-QA-163",
+    "tid": "SL-QA-163",
+    "role": "qa",
+    "stage": "check",
+    "attempt": "1",
+    "status": "done",
+    "created_at": "2026-12-30T15:20:00+08:00",
+    "done_at": "2026-12-30T15:20:00+08:00"
+  }
+}
