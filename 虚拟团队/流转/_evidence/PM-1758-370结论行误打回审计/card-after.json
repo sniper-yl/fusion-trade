@@ -1,0 +1,43 @@
+{
+  "task_id": "DS-QA-370",
+  "index_row": 757,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-QA-370 R11独立复核 DS-DEV-728 attempt7 返工（PM-1755）",
+  "state": "pm-review",
+  "created_at": "2026-12-30T03:33:39Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T03:33:39Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T03:36:07Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T03:49:35Z"
+    },
+    {
+      "event": "pm_audit_revert",
+      "to": "pm-review",
+      "at": "2026-12-30T03:50:42Z",
+      "reason": "PM-1758：QA-370 报告结论写在引用块行（> **结论**）不被 sign_gate 行首正则识别 → 误 reject_back_to_dev；报告已按 05 §十二 补行首结论行（文字未改），撤销打回，卡回 pm-review 重签 accept"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T03:50:25Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798601767.972037
+  },
+  "pm_step": null
+}

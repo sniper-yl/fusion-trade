@@ -1,0 +1,46 @@
+{
+  "task_id": "DS-QA-370",
+  "index_row": 757,
+  "role": "QA",
+  "line": "DS",
+  "title": "DS-QA-370 R11独立复核 DS-DEV-728 attempt7 返工（PM-1755）",
+  "state": "dev",
+  "created_at": "2026-12-30T03:33:39Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T03:33:39Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T03:36:07Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T03:49:35Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-30T03:49:52Z",
+      "who": "pm",
+      "reason": "R11 报告受理：复核报告 8,397 B/（MD5 见 manifest），结论 PASS_WITH_CAVEAT（C1–C6 全过）；证据 E1–E6 在 outbox .2",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T03:50:25Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798601767.972037,
+    "dev": 1798602593.7672555
+  },
+  "pm_step": null
+}
