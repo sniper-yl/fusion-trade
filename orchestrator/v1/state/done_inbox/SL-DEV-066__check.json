@@ -1,0 +1,15 @@
+{
+  "task": "SL-DEV-066",
+  "stage": "check",
+  "role": "dev",
+  "at": "2026-12-30T10:25:03Z",
+  "receipt_archived": "state/receipts/DONE_SL-DEV-066.md",
+  "fm": {
+    "task_id": "SL-DEV-066",
+    "role": "dev",
+    "stage": "check",
+    "status": "done",
+    "created_at": "2026-12-30T18:21:59+08:00",
+    "done_at": "2026-12-30T18:21:59+08:00"
+  }
+}

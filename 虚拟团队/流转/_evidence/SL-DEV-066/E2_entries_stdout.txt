@@ -1,0 +1,38 @@
+=== E2-1 engine.__main__ (admitted fixture, --as-of 20261126) ===
+verification_status: 未校准，仅供研究
+batch: S3-20261230181748593440
+label: admitted
+weights: {'rsi_14': 1.0}
+  rank=1 code=sz.000001 score=1.0000 factor_status=admitted
+  rank=2 code=sh.600000 score=0.0000 factor_status=admitted
+
+=== E2-2 pipeline (admitted fixture, --as-of 20261126) ===
+verification_status: 未校准，仅供研究
+batch: S3-20261230181750543455
+label: admitted
+weights: {'rsi_14': 1.0}
+  rank=1 code=sz.000001 score=1.0000 factor_status=admitted
+  rank=2 code=sh.600000 score=0.0000 factor_status=admitted
+--- signals ---
+  sz.000001 buy conf=1.00 pos=1.00
+  sh.600000 hold conf=0.00 pos=0.50
+
+=== E2-3 pipeline (pending fixture: caveat not calibrated) ===
+verification_status: 未校准，仅供研究
+batch: None
+label: factor library pending admission (all factors uncalibrated)
+weights: {}
+--- signals ---
+
+=== E2-4 grep level_tag in runtime sources (expect only SQL WHERE in engine.py) ===
+  src/selection/engine.py:41:    AND level_tag = 'advice'
+  src/selection/engine.py:108:      6 level_tag = 'advice'；7 window_end 非空且 window_end <= :as_of；
+  src/signals/generator.py:118:    # 门禁（SL-AR-043 §3.3）：读 res["label"] 与行 factor_status（不读 level_tag）；
+  web/server.py:1536:                      f.source, f.evaluation_method, f.level_tag, f.holding_period, f.passed
+  web/server.py:1566:        "level_tag": r["level_tag"],
+--- res.get('level_tag') count: 0
+
+=== E2-5 generator gate (N5-3: caller ignores label / missing factor_status) ===
+pending res -> []
+admitted res missing factor_status -> []
+admitted res positive control -> [{'code': 'A', 'signal_type': 'buy', 'confidence': 1.0, 'trigger_factor': 'score_threshold', 'position_suggestion': 1.0}]

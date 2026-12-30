@@ -1,0 +1,16 @@
+=== E5-1 等价原式对照（数值恒等探针）===
+ma_20 vs boll_mid max|diff| = 0.0
+vol_ratio vs turnover_anomaly max|diff| = 0.0
+ma_20 disposition = exclude_level | boll_mid disposition = exclude_level
+vol_ratio disposition = keep | turnover_anomaly disposition = exclude_dup
+
+=== E5-2 权重与贡献探针（隔离夹具：5 因子全部登记且合规）===
+label = admitted
+weights = {"rsi_14": 0.5, "vol_ratio": 0.5}
+excluded weights present? -> {'ma_20': False, 'boll_mid': False, 'turnover_anomaly': False}
+contributions = {"sh.600000": {"rsi_14": 0.65, "vol_ratio": 0.6}, "sz.000001": {"rsi_14": 1.15, "vol_ratio": 1.1}}
+excluded contribution sum = 0.0
+
+SCORING_FACTORS = ['ma_bias_20', 'macd_dif', 'macd_dea', 'macd_hist', 'rsi_14', 'boll_width', 'boll_pctb', 'amount_ratio', 'vol_ratio', 'flow_proxy', 'limit_up_flag', 'limit_streak']
+SCORING_EXCLUDE = ['amount_ma5', 'boll_lower', 'boll_mid', 'boll_upper', 'dollar_volume_proxy', 'ma_10', 'ma_20', 'ma_5', 'ma_60', 'turnover_anomaly', 'vol_ma5']
+DUP_GROUPS = {'MA20_BOLLMID': ('ma_20', 'boll_mid'), 'VOLRATIO_TURNOVER': ('vol_ratio', 'turnover_anomaly')}

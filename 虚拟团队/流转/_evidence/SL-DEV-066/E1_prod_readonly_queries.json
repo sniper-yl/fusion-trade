@@ -1,0 +1,33 @@
+{
+  "registry_names": [
+    "gtja191_171"
+  ],
+  "five_filter_count": 23,
+  "five_filter_window_end_null": 23,
+  "latest_caveat": "IC method not calibrated: single-stock time-series correlation, n=2 stocks; cross-sectional thresholds (0.03/0.5/2.0) not recalibrated; not a valid admission basis (D-9). Pending universe expansion.",
+  "max_rebalance_date": "2026-11-20",
+  "window_end_distinct": [
+    null,
+    "2026-10-14",
+    "2026-11-04",
+    "2026-09-29",
+    "2026-09-07"
+  ],
+  "signed_opposite_sample": [
+    [
+      "boll_width",
+      0.00395754780652834,
+      -0.02788160061021896
+    ],
+    [
+      "limit_streak",
+      0.03605351513758118,
+      -0.001074240195781852
+    ],
+    [
+      "limit_up_flag",
+      0.02914346912116799,
+      -0.0010118427339736939
+    ]
+  ]
+}

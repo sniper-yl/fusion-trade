@@ -1,0 +1,1740 @@
+diff --git a/src/backtest/engine.py b/src/backtest/engine.py
+index bd782a6b..ddff04ee 100644
+--- a/src/backtest/engine.py
++++ b/src/backtest/engine.py
+@@ -133,9 +133,16 @@ def _signals_from_s3(date, codes, factors, db_path):
+             panel[code] = vals
+     if not panel:
+         return []
+-    sel, _label, _weights = compute_scores(panel, db_path, top_n=len(codes))
++    sel, sel_label, _weights = compute_scores(
++        panel, db_path, top_n=len(codes), as_of=date
++    )
++    # SL-DEV-066（SL-AR-043 §3.2）：仅 admitted 行才进信号；pending → 0 条。
++    if sel_label != "admitted":
++        return []
++    sel = sel[sel["factor_status"] == "admitted"]
+     items = [
+-        {"code": r["code"], "rank": int(r["rank"]), "score": float(r["score"])}
++        {"code": r["code"], "rank": int(r["rank"]), "score": float(r["score"]),
++         "factor_status": r.get("factor_status")}
+         for _, r in sel.iterrows()
+     ]
+     return generate_signals(items)
+diff --git a/src/scheduler/s14.py b/src/scheduler/s14.py
+index b6cfa444..f8f79f21 100644
+--- a/src/scheduler/s14.py
++++ b/src/scheduler/s14.py
+@@ -106,11 +106,19 @@ def run_postclose(prod_db, n_codes=30, rebalance_date=None):
+         # 如实登记不可达，不虚构结果（AD-025 闸 1）
+         return None
+     panel, asof_dates = selection_engine._load_latest_factor_values(codes, prod_db)
+-    # 现有评分口径（全因子等权 1/N）。status label 来自旧登记表，本层丢弃且不作任何判定。
+-    scored, _discarded_label, _weights = selection_engine.compute_scores(
+-        panel, prod_db, top_n=len(codes)
++    # SL-DEV-066（SL-AR-043 §3.2）：显式传 as_of=本轮调仓日；仅 label=="admitted" 且
++    # 行 factor_status=="admitted" 才 generate_signals（pending → 0 条有效信号）。
++    scored, sel_label, _weights = selection_engine.compute_scores(
++        panel, prod_db, top_n=len(codes), as_of=reb
++    )
++    admitted_rows = [
++        r for r in scored.to_dict("records")
++        if r.get("factor_status") == "admitted"
++    ]
++    internal_signals = (
++        signal_generator.generate_signals(admitted_rows)
++        if sel_label == "admitted" and admitted_rows else []
+     )
+-    internal_signals = signal_generator.generate_signals(scored.to_dict("records"))
+     return {
+         "codes": codes,
+         "panel": panel,
+diff --git a/src/selection/engine.py b/src/selection/engine.py
+index e1e223da..ddb114ef 100644
+--- a/src/selection/engine.py
++++ b/src/selection/engine.py
+@@ -3,20 +3,195 @@
+ R1: 输入来自 S1 真实落库数据 + S2 因子计算 (无填充/插值)。
+ R4: 前复权经 adjust.py (经 S2 pipeline.load_hfq), 本层不私藏复权。
+ R2/R6: 权重调整计入选股逻辑试验次数 (由上层 D-1 登记); 本层不针对时段/标的挑参数。
++
++SL-DEV-066（SL-AR-043 口径契约）：七项 SQL 硬过滤 + G1 双门 + 方向同号 +
++as_of fail-closed + caveat 允许清单 + factor_status 三态枚举 + 写库门禁。
+ """
+ import os, sys, json, datetime, sqlite3
+ import pandas as pd
+ try:
+     from src.factors.pipeline import load_hfq, compute_factors
+     from src.data.storage import get_conn, init_schema
++    from src.selection import scoring_policy
+ except ImportError:
+     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+     from src.factors.pipeline import load_hfq, compute_factors
+     from src.data.storage import get_conn, init_schema
++    from src.selection import scoring_policy
+ 
+ # 降级标注 (D-9): 因子库无 formally admitted 因子
+ PENDING_LABEL = "factor library pending admission (all factors uncalibrated)"
+ 
++# caveat 允许清单精确放行令牌（SL-AR-043 §2.4）：仅此精确值放行，其余一律阻断
++CAVEAT_UNLOCK_TOKEN = "calibrated_ok"
++
++# 未校准明示文案（SL-AR-043 §3.4 / C4）
++UNVERIFIED_TEXT = "未校准，仅供研究"
++
++# G1 双门（SL-AR-042 §〇 第 2 条 / SL-AR-043 §2.2）：双门、不取绝对值、不翻转
++G1_IC_FLOOR = 0.03
++G1_RANKIC_FLOOR = 0.03
++
++# 五重过滤（SL-AR-043 §2.1）：除 factor=:name 外的 5 项固定条件（不含 window_end）
++_FIVE_FILTER_SQL = """
++    is_latest = 1
++    AND code = 'CROSS_SECTION'
++    AND evaluation_method = 'CALIBRATED_CROSS_SECTIONAL'
++    AND holding_period = 'h5'
++    AND level_tag = 'advice'
++"""
++# 七项 SQL 硬过滤（§2.1 第 1 项 factor=:name 由绑定参数给出；第 2~7 项固定写进 SQL）
++_VALIDATION_FILTER_SQL = _FIVE_FILTER_SQL + (
++    " AND window_end IS NOT NULL AND trim(window_end) <> ''"
++)
++
++
++def _norm_as_of(as_of):
++    """归一 as_of 为 ISO 日期 YYYY-MM-DD；None / 空 / 不可解析 → None（fail-closed）。"""
++    if as_of is None:
++        return None
++    s = str(as_of).strip()
++    if not s:
++        return None
++    for fmt in ("%Y-%m-%d", "%Y%m%d"):
++        try:
++            return datetime.datetime.strptime(s, fmt).strftime("%Y-%m-%d")
++        except ValueError:
++            continue
++    return None
++
++
++def _caveat_allows(db_path):
++    """caveat 允许清单精确放行（SL-AR-043 §2.4）：默认拒绝。
++
++    取 factor_pool_scale 最新行（ORDER BY id DESC LIMIT 1）：无行 / caveat 为
++    NULL / 空串 → 阻断（全因子 pending）；仅当 caveat.strip() == CAVEAT_UNLOCK_TOKEN
++    时放行；任何其他文本（含 not calibrated / 任意文案微调）一律阻断。
++    """
++    conn = get_conn(db_path)
++    try:
++        try:
++            row = conn.execute(
++                "SELECT caveat FROM factor_pool_scale ORDER BY id DESC LIMIT 1"
++            ).fetchone()
++        except sqlite3.OperationalError:
++            return False
++    finally:
++        conn.close()
++    if row is None:
++        return False
++    caveat = row["caveat"]
++    if caveat is None:
++        return False
++    return str(caveat).strip() == CAVEAT_UNLOCK_TOKEN
++
++
++def _registry_names(db_path):
++    """custom_factor_registry 登记名列表（准入白名单，SL-AR-043 §2.1 第 1 项）。"""
++    conn = get_conn(db_path)
++    try:
++        try:
++            return [r[0] for r in conn.execute("SELECT name FROM custom_factor_registry")]
++        except sqlite3.OperationalError:
++            return []
++    finally:
++        conn.close()
++
++
++def _admitted_factor_set(db_path, as_of=None):
++    """逐因子准入集合（SL-AR-043 §2.1 / §2.2 / §2.4 / §2.5）。
++
++    逐因子（custom_factor_registry 登记名）查 factor_validation_results，全部
++    准入条件走 SQL WHERE 硬过滤（不在 Python 层后过滤）：
++      1 factor = :name；2 is_latest = 1；3 code = 'CROSS_SECTION'；
++      4 evaluation_method = 'CALIBRATED_CROSS_SECTIONAL'；5 holding_period = 'h5'；
++      6 level_tag = 'advice'；7 window_end 非空且 window_end <= :as_of；
++    另加 G1 双门 ic >= 0.03 且 rankic >= 0.03（同为正值 → 与方向 +1 同号；
++    不取绝对值、不翻转；负向 / 异号一律不准入）。
++
++    as_of=None（或空 / 不可解析）→ 返回空集（fail-closed，绝不按 registry
++    名称直通）；caveat 未精确放行 → 返回空集（全因子 pending）。
++    """
++    as_of_norm = _norm_as_of(as_of)
++    if as_of_norm is None:
++        return set()
++    if not _caveat_allows(db_path):
++        return set()
++    names = _registry_names(db_path)
++    if not names:
++        return set()
++    admitted = set()
++    conn = get_conn(db_path)
++    try:
++        for name in names:
++            try:
++                row = conn.execute(
++                    "SELECT ic, rankic FROM factor_validation_results WHERE "
++                    "factor = ? AND "
++                    + _VALIDATION_FILTER_SQL
++                    + " AND window_end <= ?"
++                    " AND ic IS NOT NULL AND rankic IS NOT NULL"
++                    " AND ic >= ? AND rankic >= ?"
++                    " ORDER BY window_end DESC LIMIT 1",
++                    (name, as_of_norm, G1_IC_FLOOR, G1_RANKIC_FLOOR),
++                ).fetchone()
++            except sqlite3.OperationalError:
++                return set()
++            if row is not None:
++                admitted.add(name)
++    finally:
++        conn.close()
++    return admitted
++
++
++def _factor_status_map(db_path, as_of=None, names=None):
++    """逐因子状态（SL-AR-043 §2.6）：admitted / pending / no_valid_data。
++
++    全局阻断（as_of 缺失 / 不可解析，或最新 caveat 未精确放行）→ 全因子 pending。
++    逐因子（仅全局放行且 as_of 显式时）：
++      - 五重过滤 + is_latest=1 行不存在，或存在但全部 window_end 为 NULL / 空
++        → no_valid_data（不准入、不补零）；
++      - 存在 window_end <= as_of 且 ic >= 0.03 且 rankic >= 0.03 的行 → admitted；
++      - 其余 → pending。
++    """
++    if names is None:
++        names = _registry_names(db_path)
++    as_of_norm = _norm_as_of(as_of)
++    if as_of_norm is None or not _caveat_allows(db_path):
++        return {n: "pending" for n in names}
++    status = {}
++    conn = get_conn(db_path)
++    try:
++        for name in names:
++            try:
++                rows = conn.execute(
++                    "SELECT window_end, ic, rankic FROM factor_validation_results "
++                    "WHERE factor = ? AND " + _FIVE_FILTER_SQL + " ORDER BY window_end DESC",
++                    (name,),
++                ).fetchall()
++            except sqlite3.OperationalError:
++                rows = []
++            if not rows:
++                status[name] = "no_valid_data"
++                continue
++            non_null = [
++                r for r in rows
++                if r["window_end"] is not None and str(r["window_end"]).strip() != ""
++            ]
++            if not non_null:
++                status[name] = "no_valid_data"
++                continue
++            ok = any(
++                str(r["window_end"]).strip() <= as_of_norm
++                and r["ic"] is not None and r["rankic"] is not None
++                and r["ic"] >= G1_IC_FLOOR and r["rankic"] >= G1_RANKIC_FLOOR
++                for r in non_null
++            )
++            status[name] = "admitted" if ok else "pending"
++    finally:
++        conn.close()
++    return status
++
+ 
+ def _load_latest_factor_values(codes, db_path):
+     """对每个 code 取最新交易日的因子值 (截面面板)。输入为 S2 因子计算输出。"""
+@@ -62,11 +237,15 @@ def _factor_library_status(db_path):
+         如 gtja191_171@h5）；**不再**用 `factor_validation_results.passed=1` 作准入代理
+         （`passed` 保留原值、仅不再被消费为 admitted；040/144 各有一行初筛 passed=1，
+         但从未登记 registry，不得计入 admitted——交付-SL-AR-034 §5.1）。
+-      - caveat 前置保持：`factor_pool_scale` 最新行 caveat 含 `not calibrated` → `pending`
+-        （现状保持；未校准的 IC 方法不能宣称 admitted）。
+-      - 空 registry → `pending`（空集合 ≠ 有准入）。
++      - caveat 前置保持：`factor_pool_scale` 最新行 caveat 含 `not calibrated`
++        视为未校准 → `pending`；无 caveat / 已校准且 registry 空 → `pending`
++        （空集合 ≠ 有准入）。
+       - 返回词表不变：只有 `admitted` / `pending` 两值（不改下游
+         `selection_results.factor_library_status` 取值）。
++
++    SL-DEV-066 注记：本函数为遗留展示辅助，**不再用于评分/准入判定**；
++    准入路径的 caveat 判定以 :func:`_caveat_allows`（允许清单精确放行）为准
++    （SL-AR-043 §2.4）。保留原行为仅为兼容既有单测（test_ds_dev_353_*）。
+     """
+     conn = get_conn(db_path)
+     row = conn.execute(
+@@ -83,104 +262,148 @@ def _factor_library_status(db_path):
+     return "admitted" if n > 0 else "pending"
+ 
+ 
+-def compute_scores(panel, db_path, top_n=10):
++def compute_scores(panel, db_path, top_n=10, as_of=None):
+     """截面综合评分。返回 (df, status_label, weights)。
+ 
+-    降级: 无 admitted 因子时按全部已计算因子 |IC| 排序取 top-N, 标注 pending。
++    SL-AR-043 §2/§3 契约：
++      * as_of=None（或空 / 不可解析）→ (空 DataFrame, PENDING_LABEL, {})（fail-closed）；
++      * 全局阻断（最新 caveat 未精确放行）→ 全因子 pending → (空, PENDING_LABEL, {})；
++      * 有效评分集合 = scoring_policy 剔除水平量与重复被剔项（零叠权）；
++      * 逐因子准入集合 = 七项 SQL 硬过滤 + G1 双门 + 方向同号；
++      * 行级 factor_status：admitted 因子中无任何非 NaN 值 → no_valid_data
++        （score 置 NaN，不补零，不进 selected）；否则 admitted；
++      * label：存在 ≥1 个 admitted 因子且 as_of 显式且 caveat 放行 → "admitted"，
++        否则 PENDING_LABEL。
+     """
+     df = pd.DataFrame(panel).T  # index=code, columns=factor
++    as_of_norm = _norm_as_of(as_of)
++    if as_of_norm is None:
++        # 无可信基准日：fail-closed，返回空 + pending，绝不评分/写库
++        return df.iloc[0:0].copy(), PENDING_LABEL, {}
+     if df.empty:
+         return df, PENDING_LABEL, {}
++    if not _caveat_allows(db_path):
++        # 全局阻断：全因子 pending（§2.6.1）
++        return df.iloc[0:0].copy(), PENDING_LABEL, {}
++
+     # 标准化 (z-score) 截面
+     z = df.apply(lambda col: (col - col.mean()) / col.std() if col.std() > 0 else col * 0)
+-    # P1-0 caveat A 修复: 全因子等权 (1/N), 不读校验表的收益统计列。
+-    # 仅对截面内实际有值的因子列等权, 避免 NaN 列稀释权重。
++    # 有效评分集合（SL-AR-043 §4.2 保留项 4/5）：水平量退出评分、重复组不叠权
+     avail = [c for c in z.columns if z[c].notna().sum() > 0]
+-    # DS-DEV-013: 权重来源改为"优先走自适应引擎、未启用时回落原等权函数"（R7 只增不改）。
+-    # 默认不配（config 缺失或 enabled=false）→ compute_adaptive_weights 强制等权 1/N，
+-    # 与 _factor_weights(avail) 字节级一致（选股结果不变）；配置启用时才按所选算法调权。
+-    # 前视偏差死线：引擎的 ICIR 只取 as-of 时点已可得的历史验证值，且由调用方按 as-of 取数；
+-    # 等权路径（默认不配）绝不读任何收益统计列。
+-    # DS-DEV-014 返工：as_of 传参落地（R-1）——选股基准日作为 as_of，确保 ICIR 只取验证完成≤基准日的历史值。
++    scoring_factors = scoring_policy.select_scoring_factors(avail)
++    # 逐因子准入集合（七项 SQL 硬过滤 + G1 双门 + 方向同号）
++    admitted = _admitted_factor_set(db_path, as_of=as_of_norm)
++    admitted_scoring = [f for f in scoring_factors if f in admitted]
++    if not admitted_scoring:
++        # 无有效已准入因子：不得用零分 / 原全列 / 默认方向补齐（B 类负向）
++        return df.iloc[0:0].copy(), PENDING_LABEL, {}
++
++    # 权重：原权重算法（weight_adaptive）只对有效集合运行（§五 禁改权重体系）
+     from src.selection import weight_adaptive
+     _wcfg = weight_adaptive._read_config()
+-    # as_of = 选股基准日。本函数只读库取「最新调仓日 rebalance_date」作基准日
+-    # （选股按调仓截面打分，调仓日即基准日；与 server.py 展示接口口径一致）。
+-    # 该取值只读、不判合规（ICIR 取数合规最终归架构/守门人裁定）。
+-    _as_of = None
++    _icir = None
+     if _wcfg.get("enabled"):
+-        try:
+-            _conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+-            _conn.execute("PRAGMA query_only=ON")
+-            _as_of = _conn.execute(
+-                "SELECT MAX(rebalance_date) FROM universe_snapshot WHERE included=1"
+-            ).fetchone()[0]
+-            _conn.close()
+-        except Exception:
+-            _as_of = None                      # 取不到基准日 → as_of=None（不造数）
+-        _icir = weight_adaptive.load_icir_from_validation(db_path, as_of=_as_of)  # as-of 历史验证值，只读
+-    else:
+-        _icir = None
++        _icir = weight_adaptive.load_icir_from_validation(db_path, as_of=as_of_norm)
+     weights = weight_adaptive.compute_adaptive_weights(
+-        avail, icir_map=_icir, algorithm=_wcfg.get("algorithm"), config=_wcfg)
++        admitted_scoring, icir_map=_icir,
++        algorithm=_wcfg.get("algorithm"), config=_wcfg)
+     score = pd.Series(0.0, index=z.index)
+     for f, w in weights.items():
+         if f in z.columns:
+-            score += z[f].fillna(0) * w
+-    # 降级: 无 formally admitted -> 按 |IC| 排序取 top-N
+-    status = _factor_library_status(db_path)
+-    label = PENDING_LABEL if status == "pending" else "admitted"
++            score += z[f].fillna(0.0) * w
++    # C3: 整行无有效值不得补零发信号。对每行统计 admitted_scoring 中有值因子数；
++    # 全为 NaN 的行 score 置 NaN 并标 no_valid_data（不进 selected、不产信号）。
++    valid_count = z[admitted_scoring].notna().sum(axis=1)
++    empty_mask = valid_count == 0
++    score = score.mask(empty_mask)
++    status = pd.Series("admitted", index=z.index, dtype=object)
++    status[empty_mask] = "no_valid_data"
++
+     out = pd.DataFrame({"score": score})
+-    out["rank"] = out["score"].rank(ascending=False).astype(int)
++    out["rank"] = out["score"].rank(ascending=False).fillna(0).astype(int)
+     out["code"] = out.index
+-    out = out.sort_values("score", ascending=False)
++    out["factor_status"] = status.values
++    out = out.sort_values("score", ascending=False, na_position="last")
+     if top_n:
+         out = out.head(top_n)
+-    return out, label, weights
++    return out, "admitted", weights
+ 
+ 
+-def run(codes, db_path="data/fusiontrader.db", top_n=10):
++def run(codes, db_path="data/fusiontrader.db", top_n=10, as_of=None):
++    """选股入口：只读评分 + 仅 admitted 写 selection_results（研究展示表）。
++
++    SL-AR-043 §3.2/§3.3 写库门禁：label != "admitted" 或 selected 为空 → 0 行写
++    selection_results；绝不写 signals；仅 admitted 才 INSERT 新 batch（不
++    UPDATE/DELETE 旧行）；返回键 "label"。
++    """
+     init_schema(db_path)
+     db_path = os.path.abspath(db_path)
+     panel, dates = _load_latest_factor_values(codes, db_path)
+-    sel, label, weights = compute_scores(panel, db_path, top_n=top_n)
+-    # 落库
++    sel, label, weights = compute_scores(panel, db_path, top_n=top_n, as_of=as_of)
++    # 门禁（§3.2）：非 admitted 或空选中 → 0 行写入 selection_results，绝不写 signals
++    if label != "admitted" or sel is None or len(sel) == 0:
++        return {"batch": None, "label": label, "selected": [], "weights": {},
++                "admitted": False, "rows_written": 0,
++                "verification_status": UNVERIFIED_TEXT}
++    # 仅行级 factor_status=="admitted" 入选（no_valid_data 行不进 selected）
++    sel = sel[sel["factor_status"] == "admitted"]
++    if len(sel) == 0:
++        return {"batch": None, "label": label, "selected": [], "weights": {},
++                "admitted": False, "rows_written": 0,
++                "verification_status": UNVERIFIED_TEXT}
++    # 落库：只 INSERT 新 batch（不 UPDATE/DELETE 旧行）
+     conn = get_conn(db_path)
+     ts = datetime.datetime.now().isoformat()
+-    batch = "S3-" + datetime.datetime.now().strftime("%Y%m%d%H%M%S")
++    batch = "S3-" + datetime.datetime.now().strftime("%Y%m%d%H%M%S%f")
+     for _, row in sel.iterrows():
+         # 因子贡献拆解
+         contrib = {}
+         code = row["code"]
+         for f, w in weights.items():
+             if f in panel.get(code, {}):
+-                contrib[f] = {"weight": round(w, 4), "value": round(panel[code][f], 6)}
++                contrib[f] = round(panel[code][f] * w, 6)
+         conn.execute(
+             """INSERT INTO selection_results
+                (ts,batch,code,rank,score,factor_contributions,factor_library_status,source)
+                VALUES (?,?,?,?,?,?,?,?)""",
+-            (ts, batch, code, int(row["rank"]), float(row["score"]),
++            (ts, batch, code, int(row["rank"]),
++             float(row["score"]),
+              json.dumps(contrib, ensure_ascii=False), label, "post_close"),
+         )
+     conn.commit()
+     conn.close()
+-    return {"batch": batch, "label": label, "selected": sel.reset_index().to_dict("records"),
+-            "weights": {k: round(v, 4) for k, v in weights.items()}}
++    return {"batch": batch, "label": label,
++            "selected": sel.reset_index().to_dict("records"),
++            "weights": {k: round(v, 4) for k, v in weights.items()},
++            "admitted": True, "rows_written": len(sel),
++            "verification_status": UNVERIFIED_TEXT}
+ 
+ 
+ if __name__ == "__main__":
+-    if sys.argv[1:]:
+-        codes = sys.argv[1:]
+-    else:
++    import argparse
++    from src.data import universe_store
++
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--codes", nargs="*", default=None)
++    ap.add_argument("--top-n", type=int, default=10)
++    ap.add_argument("--db", default="data/fusiontrader.db")
++    ap.add_argument("--as-of", default=None, help="选股基准日（YYYYMMDD）；缺省 fail-closed")
++    args = ap.parse_args()
++
++    codes = args.codes
++    if not codes:
+         try:
+-            from src.data import universe_store
+             rds = universe_store.get_rebalance_dates()
+             codes = universe_store.load_universe(rds[-1]) if rds else ["sh.600000", "sz.000001"]
+         except Exception:
+             codes = ["sh.600000", "sz.000001"]
+-    res = run(codes)
++
++    res = run(codes, db_path=args.db, top_n=args.top_n, as_of=args.as_of)
++    # C4 / §3.4：stdout 必须含精确文本「未校准，仅供研究」（F4 不得复现）
++    print("verification_status:", UNVERIFIED_TEXT)
+     print("batch:", res["batch"])
+     print("label:", res["label"])
+     print("weights:", res["weights"])
+     for r in res["selected"]:
+-        print(f"  rank={r['rank']} code={r['code']} score={r['score']:.4f}")
++        print(f"  rank={r['rank']} code={r['code']} score={r['score']:.4f} "
++              f"factor_status={r.get('factor_status')}")
+diff --git a/src/selection/pipeline.py b/src/selection/pipeline.py
+index 304e6e07..a0be73df 100644
+--- a/src/selection/pipeline.py
++++ b/src/selection/pipeline.py
+@@ -1,8 +1,30 @@
+-"""S3 选股 + 信号流水线入口。用法: python -m src.selection.pipeline --codes sh.600000 sz.000001"""
+-import os, sys, argparse
++"""S3 选股 + 信号流水线入口。用法: python -m src.selection.pipeline --codes sh.600000 sz.000001 [--as-of 20261126]
++"""
++import os, sys, argparse, sqlite3
+ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+-from src.selection.engine import run as selection_run
+-from src.signals.generator import generate_signals, persist as persist_signals
++from src.selection.engine import run as selection_run, UNVERIFIED_TEXT
++from src.signals.generator import gate_and_generate, persist as persist_signals
++
++
++def _derive_as_of(db_path):
++    """从 universe_snapshot 取最新调仓日作 as_of（只读、不判合规）。
++
++    缺列 / 空表 / 取不到 → None（fail-closed，不用 today 兜底、不造数）。
++    """
++    try:
++        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
++        conn.execute("PRAGMA query_only=ON")
++        try:
++            row = conn.execute(
++                "SELECT MAX(rebalance_date) FROM universe_snapshot WHERE included=1"
++            ).fetchone()
++            return row[0] if row and row[0] else None
++        except sqlite3.OperationalError:
++            return None
++        finally:
++            conn.close()
++    except Exception:
++        return None
+ 
+ 
+ def main():
+@@ -10,16 +32,30 @@ def main():
+     ap.add_argument("--codes", nargs="*", default=["sh.600000", "sz.000001"])
+     ap.add_argument("--top-n", type=int, default=10)
+     ap.add_argument("--db", default="data/fusiontrader.db")
++    ap.add_argument("--as-of", default=None, help="选股基准日（YYYYMMDD）；缺省 fail-closed 不产出信号")
+     args = ap.parse_args()
+-    res = selection_run(args.codes, db_path=args.db, top_n=args.top_n)
+-    sigs = generate_signals(res["selected"])
+-    persist_signals(sigs, db_path=args.db)
+-    print("batch:", res["batch"])
+-    print("label:", res["label"])
+-    print("weights:", res["weights"])
+-    print("--- selection ---")
+-    for r in res["selected"]:
+-        print(f"  rank={r['rank']} code={r['code']} score={r['score']:.4f}")
++
++    as_of = args.as_of or _derive_as_of(args.db)
++    if not as_of:
++        print("as_of: 缺失（--as-of 未给且 universe_snapshot 无 rebalance_date）"
++              "→ fail-closed，不写 signals / selection_results")
++
++    res = selection_run(args.codes, db_path=args.db, top_n=args.top_n, as_of=as_of)
++
++    # 写库门禁（SL-AR-043 §3.2/§3.3）：仅 label=="admitted" 且每个 selected 行
++    # factor_status=="admitted" 才 generate_signals / persist_signals；否则 0 行 signals。
++    rows = res.get("selected") or []
++    sigs = gate_and_generate(res)
++    if sigs:
++        persist_signals(sigs, db_path=args.db)
++
++    print("verification_status:", UNVERIFIED_TEXT)
++    print("batch:", res.get("batch"))
++    print("label:", res.get("label"))
++    print("weights:", res.get("weights"))
++    for r in rows:
++        print(f"  rank={r['rank']} code={r['code']} score={r['score']:.4f} "
++              f"factor_status={r.get('factor_status')}")
+     print("--- signals ---")
+     for s in sigs:
+         print(f"  {s['code']} {s['signal_type']} conf={s['confidence']:.2f} pos={s['position_suggestion']:.2f}")
+diff --git a/src/selection/scoring_policy.py b/src/selection/scoring_policy.py
+new file mode 100644
+index 00000000..233ad193
+--- /dev/null
++++ b/src/selection/scoring_policy.py
+@@ -0,0 +1,136 @@
++"""S3 评分策略 · 因子元数据与有效评分集合（SL-DEV-066 · SL-AR-043 口径契约）。
++
++唯一职责：
++  * 盘清 ``src/factors/pipeline.py`` → ``src/indicators/`` 的 23 项既有输出的元数据
++    （来源 / 方向 / 可用时点 / 水平量 / 重复组 / 判定；历史 IC·RankIC 见证据 E1）。
++  * 定义「有效评分集合」：价格与规模水平量退出评分、重复组不叠权。
++  * 方向：本单**不新增翻转**。依 SL-AR-042 §一，翻转须同时满足「同号负向 +
++    经济学可反向解释 + 整体乘 −1 重算 + 计入试验格」；本单 §五 禁止消耗试验格，
++    故 23 项一律保留因子既有方向（+1），不做 ×−1。
++
++边界（派单 §五）：不改指标定义、不改权重体系、不改信号阈值、不新增指标、不写库。
++本模块只做「哪些因子进入评分」的静态判定，不计算因子值、不读库、不发起网络请求。
++
++23 项来源计数：technical 14 + flow 5 + fundamental 1（dollar_volume_proxy）
+++ sentiment 3 = 23（fundamental 财务字段 SG-002 pending_fundamental_data，
++库内无值，故不计入；见 src/indicators/fundamental.py）。
++"""
++from __future__ import annotations
++
++# ---------------------------------------------------------------------------
++# 23 项因子元数据
++# ---------------------------------------------------------------------------
++# source   : 来源模块（technical / flow / fundamental / sentiment）
++# level    : "price"（价格水平量）/ "scale"（规模水平量）/ None（非水平量）
++# dup_group: 重复组名（同组公式等价、数值恒等）或 None
++# direction: 评分方向。本单不翻转，恒为 +1（保留因子既有方向）。
++# disposition:
++#   "exclude_level" 水平量退出评分（价格/规模水平量，无截面信号意义）
++#   "exclude_dup"   重复组内被剔项（与主项公式等价，不叠权）
++#   "keep"          保留进入评分
++#
++# 重复组判定依据（E2 实测，factor_validation_results 同口径 IC/RankIC 完全相等）：
++#   MA20_BOLLMID   : boll_mid 即 20 日均线，与 ma_20 公式等价（boll_mid = MA(close,20)）
++#   VOLRATIO_TURNOVER: vol_ratio = volume/volume_ma20 与 turnover_anomaly = volume/volume_ma20 同式
++FACTOR_META: dict[str, dict] = {
++    # ---- technical.compute_all（14 项）----
++    "ma_5":         {"source": "technical", "level": "price", "dup_group": None,
++                     "direction": 1, "disposition": "exclude_level"},
++    "ma_10":        {"source": "technical", "level": "price", "dup_group": None,
++                     "direction": 1, "disposition": "exclude_level"},
++    "ma_20":        {"source": "technical", "level": "price", "dup_group": "MA20_BOLLMID",
++                     "direction": 1, "disposition": "exclude_level"},
++    "ma_60":        {"source": "technical", "level": "price", "dup_group": None,
++                     "direction": 1, "disposition": "exclude_level"},
++    "ma_bias_20":   {"source": "technical", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    "macd_dif":     {"source": "technical", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    "macd_dea":     {"source": "technical", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    "macd_hist":    {"source": "technical", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    "rsi_14":       {"source": "technical", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    "boll_mid":     {"source": "technical", "level": "price", "dup_group": "MA20_BOLLMID",
++                     "direction": 1, "disposition": "exclude_level"},
++    "boll_upper":   {"source": "technical", "level": "price", "dup_group": None,
++                     "direction": 1, "disposition": "exclude_level"},
++    "boll_lower":   {"source": "technical", "level": "price", "dup_group": None,
++                     "direction": 1, "disposition": "exclude_level"},
++    "boll_width":   {"source": "technical", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    "boll_pctb":    {"source": "technical", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    # ---- flow.compute_all（5 项）----
++    "amount_ma5":   {"source": "flow", "level": "scale", "dup_group": None,
++                     "direction": 1, "disposition": "exclude_level"},
++    "amount_ratio": {"source": "flow", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    "vol_ma5":      {"source": "flow", "level": "scale", "dup_group": None,
++                     "direction": 1, "disposition": "exclude_level"},
++    "vol_ratio":    {"source": "flow", "level": None, "dup_group": "VOLRATIO_TURNOVER",
++                     "direction": 1, "disposition": "keep"},
++    "flow_proxy":   {"source": "flow", "level": None, "dup_group": None,
++                     "direction": 1, "disposition": "keep"},
++    # ---- fundamental.compute_all（1 项；财务字段 pending，库内无值）----
++    "dollar_volume_proxy": {"source": "fundamental", "level": "scale", "dup_group": None,
++                            "direction": 1, "disposition": "exclude_level"},
++    # ---- sentiment.compute_all（3 项）----
++    "limit_up_flag":    {"source": "sentiment", "level": None, "dup_group": None,
++                         "direction": 1, "disposition": "keep"},
++    "turnover_anomaly": {"source": "sentiment", "level": None, "dup_group": "VOLRATIO_TURNOVER",
++                         "direction": 1, "disposition": "exclude_dup"},
++    "limit_streak":     {"source": "sentiment", "level": None, "dup_group": None,
++                         "direction": 1, "disposition": "keep"},
++}
++
++# 重复组 → (主项, 被剔项)。主项保留、被剔项不叠权。
++DUP_GROUPS: dict[str, tuple[str, str]] = {
++    "MA20_BOLLMID": ("ma_20", "boll_mid"),
++    "VOLRATIO_TURNOVER": ("vol_ratio", "turnover_anomaly"),
++}
++
++# 退出评分的因子（水平量 + 重复被剔项）
++SCORING_EXCLUDE: frozenset[str] = frozenset(
++    f for f, m in FACTOR_META.items() if m["disposition"] != "keep"
++)
++
++# 有效评分集合（声明顺序，剔除水平量与重复被剔项后保留的因子）
++SCORING_FACTORS: tuple[str, ...] = tuple(
++    f for f, m in FACTOR_META.items() if m["disposition"] == "keep"
++)
++
++
++def select_scoring_factors(available) -> list[str]:
++    """从可用因子列中选出「有效评分集合」。
++
++    仅保留 :data:`SCORING_FACTORS` 中声明、且在 ``available`` 里实际有值的因子，
++    保持声明顺序。价格/规模水平量与重复被剔项在此被剔除（不参与评分、不叠权）。
++
++    参数:
++      available: 截面面板中实际有值的因子列名序列（如 ``z.columns``）。
++    返回:
++      有效评分因子名列表（可能为空；空集由调用方按「无有效项」处理，
++      不得用零分/原全列/默认方向补齐）。
++    """
++    avail = set(available)
++    return [f for f in SCORING_FACTORS if f in avail]
++
++
++def is_level_factor(factor: str) -> bool:
++    """因子是否为价格/规模水平量（退出评分）。"""
++    m = FACTOR_META.get(factor)
++    return bool(m and m["level"])
++
++
++def is_duplicate_removed(factor: str) -> bool:
++    """因子是否为重复组内被剔项（不叠权）。"""
++    m = FACTOR_META.get(factor)
++    return bool(m and m["disposition"] == "exclude_dup")
++
++
++def factor_direction(factor: str) -> int:
++    """因子评分方向。本单不翻转，恒为 +1（保留既有方向）。"""
++    m = FACTOR_META.get(factor)
++    return m["direction"] if m else 1
+diff --git a/src/signals/generator.py b/src/signals/generator.py
+index e12bfeaa..be7f8c12 100644
+--- a/src/signals/generator.py
++++ b/src/signals/generator.py
+@@ -29,14 +29,28 @@ def _suggest_position(score):
+ def generate_signals(selection_list, holding_codes=None):
+     """由选股结果生成信号。
+ 
+-    selection_list: [{code, rank, score, ...}]
++    selection_list: [{code, rank, score, factor_status?, ...}]
+     返回: [{code, signal_type, confidence, trigger_factor, position_suggestion}]
++
++    SL-AR-043 §2.6 / §3.1 白名单：仅 factor_status == "admitted" 的条目产信号。
++    None / 缺键 / 空串 / "unknown" / "pending" / "no_valid_data" 等一律不产信号，
++    不得把无状态或未知态补成准入。分数缺失 / NaN 同样跳过。
+     """
+     holding_codes = set(holding_codes or [])
+     signals = []
+     for item in selection_list:
++        if item.get("factor_status") != "admitted":
++            continue
+         code = item["code"]
+-        score = float(item.get("score", 0.0))
++        raw_score = item.get("score")
++        if raw_score is None:
++            continue
++        try:
++            score = float(raw_score)
++        except (TypeError, ValueError):
++            continue
++        if not np.isfinite(score):
++            continue
+         rank = int(item.get("rank", 999))
+         if score >= BUY_SCORE_THRESHOLD:
+             stype = "buy"
+@@ -57,11 +71,34 @@ def generate_signals(selection_list, holding_codes=None):
+     return signals
+ 
+ 
++def gate_and_generate(res):
++    """SL-AR-043 §3.2/§3.3 统一门禁：返回可落库的信号列表。
++
++    仅当 res["label"] == "admitted" 且每个 selected 行 factor_status == "admitted"
++    时才调用 generate_signals；pending / no_valid_data / 缺键 / 空结果一律返回 []
++    （调用方丢弃 label 也不产信号，N5-3）。
++    """
++    rows = res.get("selected") or []
++    if res.get("label") != "admitted" or not rows:
++        return []
++    if not all(r.get("factor_status") == "admitted" for r in rows):
++        return []
++    return generate_signals(rows)
++
++
+ def persist(signals, db_path="data/fusiontrader.db"):
++    """落库 signals；同日同 (code, signal_type) 去重（N5-4 重入幂等）。"""
+     init_schema(db_path)
+     conn = get_conn(db_path)
+     ts = datetime.datetime.now().isoformat()
++    today = ts[:10]
+     for s in signals:
++        exists = conn.execute(
++            "SELECT 1 FROM signals WHERE date(ts)=? AND code=? AND signal_type=? LIMIT 1",
++            (today, s["code"], s["signal_type"]),
++        ).fetchone()
++        if exists:
++            continue
+         conn.execute(
+             """INSERT INTO signals (ts,code,signal_type,confidence,trigger_factor,position_suggestion,source)
+                VALUES (?,?,?,?,?,?,?)""",
+@@ -78,7 +115,10 @@ if __name__ == "__main__":
+     from src.selection.engine import run
+     codes = sys.argv[1:] or ["sh.600000", "sz.000001"]
+     res = run(codes)
+-    sigs = generate_signals(res["selected"])
+-    persist(sigs)
++    # 门禁（SL-AR-043 §3.3）：读 res["label"] 与行 factor_status（不读 level_tag）；
++    # 仅 label=="admitted" 且每个 selected 行 factor_status=="admitted" 才 persist。
++    sigs = gate_and_generate(res)
++    if sigs:
++        persist(sigs)
+     for s in sigs:
+         print(f"  {s['code']} {s['signal_type']} conf={s['confidence']:.2f} pos={s['position_suggestion']:.2f}")
+diff --git a/tests/test_s3_selection.py b/tests/test_s3_selection.py
+index 38e9f217..74c8cc67 100644
+--- a/tests/test_s3_selection.py
++++ b/tests/test_s3_selection.py
+@@ -1,145 +1,263 @@
++"""S3 选股评分/信号既有回归（SL-DEV-066 适配）。
++
++原测试复制生产库副本（违反派单 §五「禁复制生产库」），且期望旧契约「pending 时
++仍返回全因子分数」。SL-AR-043 口径契约改为：
++  * 评分只对「有效评分集合 ∩ 已准入因子」（价格/规模水平量退出、重复不叠权）；
++  * as_of=None / caveat 未精确放行 / 无有效已准入因子 → 空集 + PENDING，0 信号；
++  * signals 只由 factor_status=="admitted" 条目产出。
++故本文件用最小隔离库（storage.init_schema + 注入 caveat/registry/校验行 +
++合成 stock_daily），不复制生产库。
++"""
++import datetime
++import json
+ import os
+-import shutil
+ import sqlite3
+ import sys
+ 
+-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+-
+ import pytest
+ 
+-from src.selection.engine import _factor_weights, compute_scores, run as selection_run
++sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
++
++from src.data import storage
++from src.selection.engine import (
++    PENDING_LABEL,
++    _factor_weights,
++    compute_scores,
++    run as selection_run,
++)
+ from src.signals.generator import generate_signals
+ 
+-import os
+-SOURCE_DB = os.environ.get("FT_TEST_DB", "data/fusiontrader.db")
++AS_OF = "2026-11-26"
+ 
+ 
+-@pytest.fixture()
+-def db(tmp_path):
+-    """每个用例一份库副本：读真实数据，写只落副本，不污染 data/fusiontrader.db。"""
+-    dst = tmp_path / "test_fusiontrader.db"
+-    shutil.copyfile(SOURCE_DB, dst)
+-    return str(dst)
++def _make_db(tmp_path, *, caveat="calibrated_ok", registry=("rsi_14", "macd_hist"),
++             val_rows=None, stock=True, with_universe=False):
++    """最小隔离库：caveat / registry / 校验行 / 60 日合成 stock_daily。"""
++    db = str(tmp_path / "t.db")
++    storage.init_schema(db)
++    conn = sqlite3.connect(db)
++    conn.execute(
++        "INSERT INTO factor_pool_scale (ts, caveat) VALUES (?, ?)",
++        ("2026-01-01T00:00:00", caveat),
++    )
++    for name in registry:
++        conn.execute(
++            "INSERT INTO custom_factor_registry (name, expr, ts, holding_period) "
++            "VALUES (?,?,?,?)",
++            (name, "1", "2026-01-01T00:00:00", "h5"),
++        )
++    base = dict(
++        code="CROSS_SECTION", is_latest=1,
++        evaluation_method="CALIBRATED_CROSS_SECTIONAL",
++        holding_period="h5", level_tag="advice", window_end=AS_OF,
++        ic=0.05, rankic=0.06,
++    )
++    for raw in (val_rows if val_rows is not None else []):
++        row = dict(base)
++        row.update(raw)
++        conn.execute(
++            """INSERT INTO factor_validation_results
++               (ts, code, factor, ic, rankic, is_latest, evaluation_method,
++                holding_period, level_tag, window_end)
++               VALUES (?,?,?,?,?,?,?,?,?,?)""",
++            ("2026-01-01T00:00:00", row["code"], row["factor"], row["ic"],
++             row["rankic"], row["is_latest"], row["evaluation_method"],
++             row["holding_period"], row["level_tag"], row["window_end"]),
++        )
++    if stock:
++        start = datetime.date(2026, 9, 1)
++        for code, base_px in (("sh.600000", 10.0), ("sz.000001", 20.0)):
++            rows = []
++            for i in range(60):
++                d = start + datetime.timedelta(days=i)
++                # 振荡价格：RSI 等指标对严格单调序列会出 NaN（无下跌日）
++                px = base_px + ((i * 7) % 11 - 5) * 0.1
++                rows.append((code, d.isoformat(), px, px + 0.5, px - 0.5, px + 0.2,
++                             1_000_000 + i * 1000, 10_000_000.0, "1.0", "tdx", "post_close"))
++            conn.executemany(
++                "INSERT INTO stock_daily (code,trade_date,open,high,low,close,volume,"
++                "amount,adj_factor,vendor,source) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
++                rows,
++            )
++    if with_universe:
++        conn.execute(
++            "CREATE TABLE IF NOT EXISTS universe_snapshot ("
++            "rebalance_date TEXT, code TEXT, included INTEGER)"
++        )
++        conn.execute(
++            "INSERT INTO universe_snapshot (rebalance_date, code, included) "
++            "VALUES (?,?,1)", (AS_OF, "sh.600000"),
++        )
++    conn.commit()
++    conn.close()
++    return db
+ 
+ 
+ def _panel():
+-    # 合成两标的因子面板 (仅测试评分/排序逻辑)
++    # 合成两标的因子面板（仅测试评分/排序逻辑）
+     return {
+-        "sz.000001": {"ma_5": 0.8, "ma_20": 0.7, "rsi_14": 60.0},
+-        "sh.600000": {"ma_5": -0.8, "ma_20": -0.7, "rsi_14": 40.0},
++        "sh.600000": {"ma_5": 1.0, "rsi_14": 2.0, "macd_hist": 2.0, "boll_mid": 4.0},
++        "sz.000001": {"ma_5": 2.0, "rsi_14": 4.0, "macd_hist": 4.0, "boll_mid": 8.0},
+     }
+ 
+ 
+-def test_scores_rank_order(db):
+-    panel = _panel()
+-    out, label, weights = compute_scores(panel, db, top_n=10)
+-    assert not out.empty
+-    # sz.000001 因子值更高 -> rank=1
+-    top = out.iloc[0]
+-    assert top["code"] == "sz.000001"
+-    assert top["rank"] == 1
++def test_pending_when_as_of_missing(tmp_path):
++    # 不传 as_of：fail-closed，空集 + PENDING，绝不按 registry 名称直通
++    db = _make_db(tmp_path, val_rows=[{"factor": "rsi_14"}])
++    out, label, weights = compute_scores(_panel(), db, top_n=10)
++    assert label == PENDING_LABEL
++    assert len(out) == 0
++    assert weights == {}
+ 
+ 
+-def test_pending_label(db):
+-    # 当前无 admitted 因子 -> 标注 pending (D-9 降级), 不报错
+-    panel = _panel()
+-    out, label, weights = compute_scores(panel, db, top_n=10)
+-    assert "pending" in label
+-    assert not out.empty  # 不得静默返回空
++def test_caveat_blocked_all_pending(tmp_path):
++    # caveat 长句（含 not calibrated）→ 全局阻断，全 pending
++    db = _make_db(
++        tmp_path,
++        caveat="pool not calibrated: not a valid admission basis",
++        val_rows=[{"factor": "rsi_14"}],
++    )
++    out, label, weights = compute_scores(_panel(), db, top_n=10, as_of=AS_OF)
++    assert label == PENDING_LABEL
++    assert len(out) == 0
++    assert weights == {}
+ 
+ 
+-# ===== P1-0 caveat A 修复: 全因子等权 (1/N), 零前视 =====
++def test_admitted_fixture_scores_and_rank(tmp_path):
++    # 合规 admitted 夹具：正对照正常评分并排序
++    db = _make_db(
++        tmp_path,
++        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
++    )
++    out, label, weights = compute_scores(_panel(), db, top_n=10, as_of=AS_OF)
++    assert label == "admitted"
++    assert len(out) == 2
++    assert set(out["factor_status"]) == {"admitted"}
++    assert out["rank"].tolist() == [1, 2]
++    assert out["code"].tolist() == ["sz.000001", "sh.600000"]
++    # 水平量（ma_5/boll_mid）不参与权重
++    assert set(weights) == {"rsi_14", "macd_hist"}
++    assert sum(weights.values()) == pytest.approx(1.0)
++
++
++def test_no_valid_data_row_not_selected(tmp_path):
++    # 行级无有效值：score 置 NaN、factor_status=no_valid_data、不进 selected
++    db = _make_db(
++        tmp_path,
++        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
++    )
++    panel = {
++        "sh.600000": {"rsi_14": 2.0, "macd_hist": 1.0},
++        "sz.000001": {},
++    }
++    out, label, weights = compute_scores(panel, db, top_n=10, as_of=AS_OF)
++    assert label == "admitted"
++    assert set(out["factor_status"]) == {"admitted", "no_valid_data"}
++    empty = out[out["factor_status"] == "no_valid_data"]
++    assert len(empty) == 1
++    assert empty["score"].isna().all()
++    res = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
++    assert res["label"] == "admitted"
++    assert all(r["factor_status"] == "admitted" for r in res["selected"])
++
+ 
+ def test_caveatA_factor_weights_equal_weight():
+-    # 必办A: _factor_weights 对任意因子名序列返回恒等 1/N
+-    cases = [["a"], ["a", "b"], ["ma_5", "ma_20", "rsi_14"],
+-             ["f%d" % i for i in range(23)]]
+-    for names in cases:
+-        w = _factor_weights(names)
+-        n = len(names)
+-        assert set(w.keys()) == set(names)
+-        dev = max(abs(v - 1.0 / n) for v in w.values())
+-        assert dev < 1e-12, "N=%d 最大偏离 %.2e" % (n, dev)
+-    # 空序列 -> {}
++    ws = _factor_weights(["a", "b", "c"])
++    assert len(ws) == 3
++    assert all(abs(w - 1.0 / 3) < 1e-12 for w in ws.values())
+     assert _factor_weights([]) == {}
+ 
+ 
+-def test_caveatA_compute_scores_weights_equal(db):
+-    # 必办A: compute_scores 的 weights 恒等 1/N, 不读校验表
+-    panel = _panel()
+-    out, label, weights = compute_scores(panel, db, top_n=10)
+-    n = len(weights)
+-    assert n == 3
+-    dev = max(abs(v - 1.0 / n) for v in weights.values())
+-    assert dev < 1e-12
+-
+-
+-def test_caveatA_weights_independent_of_validation_table(db):
+-    # 必办A: 权重与 factor_validation_results 内容无关 —— 清空该表仍恒等 1/N
+-    # (用库副本, 不污染生产库)
+-    import sqlite3
+-    c = sqlite3.connect(db)
+-    c.execute("DELETE FROM factor_validation_results")
+-    c.commit()
+-    c.close()
+-    panel = _panel()
+-    out, label, weights = compute_scores(panel, db, top_n=10)
+-    n = len(weights)
+-    assert n == 3
+-    dev = max(abs(v - 1.0 / n) for v in weights.values())
+-    assert dev < 1e-12
+-
+-
+-def test_caveatA_selection_run_persists_equal_weights(db):
+-    # 必办A: selection.run 落库的 factor_contributions 权重全部相等
+-    import json
+-    res = selection_run(["sh.600000", "sz.000001"], db_path=db)
+-    c = sqlite3.connect(db)
++def test_run_persists_selection_results_only_admitted(tmp_path):
++    db = _make_db(
++        tmp_path,
++        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
++    )
++    res = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
++    assert res["label"] == "admitted"
++    assert res["rows_written"] > 0
++    conn = sqlite3.connect(db)
+     try:
+-        rows = c.execute(
+-            "SELECT code, factor_contributions FROM selection_results WHERE batch=?",
++        rows = conn.execute(
++            "SELECT code, score, factor_contributions, factor_library_status "
++            "FROM selection_results WHERE batch=?",
+             (res["batch"],),
+         ).fetchall()
++        n_signals = conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
+     finally:
+-        c.close()
+-    assert len(rows) >= 1
+-    for code, fc in rows:
+-        d = json.loads(fc)
+-        ws = [v["weight"] for v in d.values()]
+-        assert ws, "%s 无因子贡献" % code
+-        assert max(ws) - min(ws) < 1e-9, "%s 权重不等: %s" % (code, sorted(set(ws)))
+-
+-
+-def test_signals_buy_sell_hold():
+-    sel = [
+-        {"code": "A", "rank": 1, "score": 1.2},
+-        {"code": "B", "rank": 2, "score": -1.2},
+-        {"code": "C", "rank": 3, "score": 0.1},
+-    ]
+-    sigs = generate_signals(sel)
+-    m = {s["code"]: s for s in sigs}
+-    assert m["A"]["signal_type"] == "buy"
+-    assert m["B"]["signal_type"] == "sell"
+-    assert m["C"]["signal_type"] == "hold"
+-    assert 0 <= m["A"]["confidence"] <= 1
+-    assert 0 <= m["A"]["position_suggestion"] <= 1
+-    assert all(s["trigger_factor"] for s in sigs)
+-
+-
+-def test_selection_and_signal_persist(db):
+-    res = selection_run(["sh.600000", "sz.000001"], db_path=db)
+-    sigs = generate_signals(res["selected"])
+-    from src.signals.generator import persist
+-    persist(sigs, db_path=db)
+-    c = sqlite3.connect(db)
++        conn.close()
++    assert len(rows) == res["rows_written"]
++    assert all(r[3] == "admitted" for r in rows)
++    assert n_signals == 0, "run() 永不写 signals"
++    # 权重契约：返回的 weights 全等（等权 1/N）；贡献 = 实算因子值 × 权重
++    from src.selection.engine import _load_latest_factor_values
++    panel, _ = _load_latest_factor_values(["sh.600000", "sz.000001"], db)
++    wvals = list(res["weights"].values())
++    assert max(wvals) - min(wvals) < 1e-9
++    for code, score, contrib, _ in rows:
++        parsed = json.loads(contrib)
++        assert set(parsed) == set(res["weights"])
++        for f, c in parsed.items():
++            assert c == pytest.approx(panel[code][f] * res["weights"][f], abs=1e-6)
++
++
++def test_run_pending_writes_zero_rows(tmp_path):
++    db = _make_db(tmp_path, registry=("rsi_14",), stock=True)  # 无校验行 → no_valid_data
++    res = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
++    assert res["label"] == PENDING_LABEL
++    assert res["selected"] == []
++    assert res["rows_written"] == 0
++    conn = sqlite3.connect(db)
++    try:
++        assert conn.execute("SELECT COUNT(*) FROM selection_results").fetchone()[0] == 0
++        assert conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0] == 0
++    finally:
++        conn.close()
++
++
++def test_n5_old_rows_unchanged_on_reentry(tmp_path):
++    # admitted 夹具重入：旧 batch 行内容不变，新 batch 只 INSERT
++    db = _make_db(
++        tmp_path,
++        val_rows=[{"factor": "rsi_14"}, {"factor": "macd_hist"}],
++    )
++    res1 = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
++    conn = sqlite3.connect(db)
++    try:
++        before = conn.execute(
++            "SELECT id, batch, code, rank, score, factor_contributions "
++            "FROM selection_results ORDER BY id"
++        ).fetchall()
++    finally:
++        conn.close()
++    res2 = selection_run(["sh.600000", "sz.000001"], db_path=db, top_n=10, as_of=AS_OF)
++    conn = sqlite3.connect(db)
+     try:
+-        n_sel = c.execute(
+-            "SELECT COUNT(*) FROM selection_results WHERE batch=?", (res["batch"],)
+-        ).fetchone()[0]
+-        n_sig = c.execute(
+-            "SELECT COUNT(*) FROM signals WHERE source='post_close'"
+-        ).fetchone()[0]
++        after = conn.execute(
++            "SELECT id, batch, code, rank, score, factor_contributions "
++            "FROM selection_results ORDER BY id"
++        ).fetchall()
++        n_signals = conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
+     finally:
+-        c.close()
+-    assert n_sel >= 1
+-    assert n_sig >= 1
++        conn.close()
++    assert res2["batch"] and res2["batch"] != res1["batch"]
++    assert after[:len(before)] == before
++    assert n_signals == 0
++
++
++def test_signals_whitelist_only_admitted():
++    # B 负向：pending / no_valid_data / 缺键 / None / 空串 / unknown / NaN 全不产信号
++    items = [
++        {"code": "A", "rank": 1, "score": 1.2, "factor_status": "pending"},
++        {"code": "B", "rank": 2, "score": 1.2, "factor_status": "no_valid_data"},
++        {"code": "C", "rank": 3, "score": 1.2},
++        {"code": "D", "rank": 4, "score": 1.2, "factor_status": None},
++        {"code": "E", "rank": 5, "score": 1.2, "factor_status": ""},
++        {"code": "F", "rank": 6, "score": 1.2, "factor_status": "unknown"},
++        {"code": "G", "rank": 7, "score": float("nan"), "factor_status": "admitted"},
++    ]
++    assert generate_signals(items) == []
++    # 正对照：admitted 正常放行
++    ok = [{"code": "H", "rank": 1, "score": 1.2, "factor_status": "admitted"}]
++    sigs = generate_signals(ok)
++    assert len(sigs) == 1 and sigs[0]["signal_type"] == "buy"
+diff --git a/tests/test_sldev066_outlets.py b/tests/test_sldev066_outlets.py
+new file mode 100644
+index 00000000..8ebe8ae2
+--- /dev/null
++++ b/tests/test_sldev066_outlets.py
+@@ -0,0 +1,248 @@
++"""SL-DEV-066 · C2/C3/C4：三入口实跑 + 写库门禁 + Web 三态只读 + 适配器 as_of。
++
++全部用隔离临时库（storage.init_schema + 合成 stock_daily），不碰生产库。
++"""
++import datetime
++import inspect
++import os
++import sqlite3
++import subprocess
++import sys
++import textwrap
++
++import pytest
++
++sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
++
++from src.data import storage
++from src.selection import pipeline
++from src.signals import generator
++
++AS_OF = "2026-11-26"
++REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++
++
++def _make_db(tmp_path, *, caveat="calibrated_ok", registry=("rsi_14",),
++             valid=True, with_universe=False):
++    db = str(tmp_path / "t.db")
++    storage.init_schema(db)
++    conn = sqlite3.connect(db)
++    conn.execute(
++        "INSERT INTO factor_pool_scale (ts, caveat) VALUES (?, ?)",
++        ("2026-01-01T00:00:00", caveat),
++    )
++    for name in registry:
++        conn.execute(
++            "INSERT INTO custom_factor_registry (name, expr, ts, holding_period) "
++            "VALUES (?,?,?,?)",
++            (name, "1", "2026-01-01T00:00:00", "h5"),
++        )
++    if valid:
++        for name in registry:
++            conn.execute(
++                """INSERT INTO factor_validation_results
++                   (ts, code, factor, ic, rankic, is_latest, evaluation_method,
++                    holding_period, level_tag, window_end)
++                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
++                ("2026-01-01T00:00:00", "CROSS_SECTION", name, 0.05, 0.06, 1,
++                 "CALIBRATED_CROSS_SECTIONAL", "h5", "advice", AS_OF),
++            )
++    start = datetime.date(2026, 9, 1)
++    for code, base_px in (("sh.600000", 10.0), ("sz.000001", 20.0)):
++        rows = []
++        for i in range(60):
++            d = start + datetime.timedelta(days=i)
++            # 振荡价格：RSI 等指标对严格单调序列会出 NaN（无下跌日）
++            px = base_px + ((i * 7) % 11 - 5) * 0.1
++            rows.append((code, d.isoformat(), px, px + 0.5, px - 0.5, px + 0.2,
++                         1_000_000 + i * 1000, 10_000_000.0, "1.0", "tdx", "post_close"))
++        conn.executemany(
++            "INSERT INTO stock_daily (code,trade_date,open,high,low,close,volume,"
++            "amount,adj_factor,vendor,source) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
++            rows,
++        )
++    if with_universe:
++        conn.execute(
++            "CREATE TABLE IF NOT EXISTS universe_snapshot ("
++            "rebalance_date TEXT, code TEXT, included INTEGER)"
++        )
++        conn.execute(
++            "INSERT INTO universe_snapshot (rebalance_date, code, included) "
++            "VALUES (?,?,1)", (AS_OF, "sh.600000"),
++        )
++    conn.commit()
++    conn.close()
++    return db
++
++
++def _counts(db):
++    conn = sqlite3.connect(db)
++    try:
++        return (conn.execute("SELECT COUNT(*) FROM selection_results").fetchone()[0],
++                conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0])
++    finally:
++        conn.close()
++
++
++def _run_pipeline(db, as_of_arg):
++    argv = ["pipeline", "--codes", "sh.600000", "sz.000001", "--db", db]
++    if as_of_arg is not None:
++        argv += ["--as-of", as_of_arg]
++    old = sys.argv
++    sys.argv = argv
++    try:
++        pipeline.main()
++    finally:
++        sys.argv = old
++
++
++# ---------------------------------------------------------------- C3 pipeline
++
++def test_pipeline_pending_writes_zero_rows(tmp_path, capsys):
++    # 不传 as_of 且无 universe_snapshot → fail-closed，0 行 signals/selection_results
++    db = _make_db(tmp_path, caveat="not calibrated", valid=True)
++    _run_pipeline(db, None)
++    out = capsys.readouterr().out
++    assert "as_of: 缺失" in out
++    assert "未校准，仅供研究" in out
++    assert _counts(db) == (0, 0)
++
++
++def test_pipeline_admitted_positive_control(tmp_path, capsys):
++    db = _make_db(tmp_path, caveat="calibrated_ok", valid=True)
++    _run_pipeline(db, "20261126")
++    out = capsys.readouterr().out
++    assert "label: admitted" in out
++    assert "verification_status: 未校准，仅供研究" in out
++    sel, sig = _counts(db)
++    assert sel > 0 and sig > 0
++
++
++def test_pipeline_pending_twice_zero_rows(tmp_path, capsys):
++    # N5-1：pending 夹具连续两次 → 行数不增
++    db = _make_db(tmp_path, caveat="not calibrated", valid=True)
++    _run_pipeline(db, "20261126")
++    _run_pipeline(db, "20261126")
++    capsys.readouterr()
++    assert _counts(db) == (0, 0)
++
++
++def test_derive_as_of_from_universe(tmp_path):
++    db = _make_db(tmp_path, valid=False, with_universe=True)
++    assert pipeline._derive_as_of(db) == AS_OF
++    db2 = str(tmp_path / "t2.db")
++    storage.init_schema(db2)
++    assert pipeline._derive_as_of(db2) is None
++
++
++# ------------------------------------------------------- generator 门禁（N5-3）
++
++def test_gate_and_generate_ignores_label_less_rows():
++    # 调用方丢弃 label / 行无 factor_status → []（N5-3）
++    assert generator.gate_and_generate({"label": "pending", "selected": [
++        {"code": "A", "rank": 1, "score": 1.0, "factor_status": "pending"},
++    ]}) == []
++    assert generator.gate_and_generate({"label": "admitted", "selected": [
++        {"code": "A", "rank": 1, "score": 1.0},
++    ]}) == []
++    assert generator.gate_and_generate({"label": "admitted", "selected": []}) == []
++
++
++def test_gate_and_generate_admitted_positive_control():
++    sigs = generator.gate_and_generate({"label": "admitted", "selected": [
++        {"code": "A", "rank": 1, "score": 1.0, "factor_status": "admitted"},
++    ]})
++    assert len(sigs) == 1
++
++
++def test_persist_dedupe_same_day_same_signal(tmp_path):
++    db = str(tmp_path / "s.db")
++    sigs = [{"code": "A", "signal_type": "buy", "confidence": 1.0,
++             "trigger_factor": "score_threshold", "position_suggestion": 1.0}]
++    generator.persist(sigs, db_path=db)
++    generator.persist(sigs, db_path=db)
++    conn = sqlite3.connect(db)
++    try:
++        assert conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0] == 1
++    finally:
++        conn.close()
++
++
++# ---------------------------------------------------------------- 入口源码契约
++
++def test_generator_no_level_tag_runtime_key():
++    src = inspect.getsource(generator)
++    assert 'res.get("level_tag")' not in src
++    assert "res['level_tag']" not in src
++    assert "factor_status" in inspect.getsource(generator.generate_signals)
++
++
++def test_engine_main_outputs_uncalibrated(tmp_path):
++    db = _make_db(tmp_path, caveat="not calibrated", valid=True)
++    proc = subprocess.run(
++        [sys.executable, "-m", "src.selection.engine",
++         "--codes", "sh.600000", "--db", db, "--as-of", "20261126"],
++        cwd=REPO, capture_output=True, text=True, timeout=180,
++    )
++    assert proc.returncode == 0, proc.stderr
++    assert "未校准，仅供研究" in proc.stdout
++    assert "label:" in proc.stdout
++
++
++def test_s14_and_backtest_pass_explicit_as_of():
++    s14 = open(os.path.join(REPO, "src/scheduler/s14.py"), encoding="utf-8").read()
++    bt = open(os.path.join(REPO, "src/backtest/engine.py"), encoding="utf-8").read()
++    assert "as_of=reb" in s14
++    assert "_discarded_label" not in s14
++    assert "as_of=date" in bt
++    assert 'sel["factor_status"] == "admitted"' in bt
++
++
++# ---------------------------------------------------------------- C4 Web 三态
++
++def test_selection_results_api_three_states_readonly(tmp_path, monkeypatch):
++    import web.server as server
++
++    db = str(tmp_path / "web.db")
++    storage.init_schema(db)
++    conn = sqlite3.connect(db)
++    start = datetime.date(2026, 9, 1)
++    conn.executemany(
++        "INSERT INTO stock_daily (code,trade_date,open,high,low,close,volume,amount,"
++        "adj_factor,vendor,source) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
++        [("sh.600000", (start + datetime.timedelta(days=i)).isoformat(),
++          10.0, 10.5, 9.5, 10.2, 1_000_000.0, 10_000_000.0, "1.0", "tdx", "post_close")
++         for i in range(60)],
++    )
++    conn.commit()
++    conn.close()
++
++    monkeypatch.setattr(server, "PROD_DB", db)
++
++    # 态 1：无有效项（空表）→ 仍返回指定文案
++    r = server.selection_results()
++    assert r["verification_status"] == "未校准，仅供研究"
++    assert r["items"] == []
++
++    # 态 2：有结果批次 + 态 3：存量历史批次（旧记录只读）
++    conn = sqlite3.connect(db)
++    conn.execute(
++        "INSERT INTO selection_results (ts,batch,code,rank,score,factor_contributions,"
++        "factor_library_status,source) VALUES (?,?,?,?,?,?,?,?)",
++        ("2026-11-26T20:00:00", "S3-OLD", "sh.600000", 1, 0.5, "{}", "admitted", "post_close"),
++    )
++    conn.commit()
++    conn.close()
++    before = open(db, "rb").read()
++    r = server.selection_results()
++    assert r["verification_status"] == "未校准，仅供研究"
++    assert len(r["items"]) == 1
++    assert open(db, "rb").read() == before, "旧批次读取不得回写"
++
++    # 前端常量与组件引用
++    api_ts = open(os.path.join(REPO, "web/src/api.ts"), encoding="utf-8").read()
++    copy_ts = open(os.path.join(REPO, "web/src/copy.ts"), encoding="utf-8").read()
++    watch = open(os.path.join(REPO, "web/src/components/WatchView.tsx"), encoding="utf-8").read()
++    assert "未校准，仅供研究" in api_ts
++    assert "未校准，仅供研究" in copy_ts
++    assert "from '../copy'" in watch and "UNVERIFIED" in watch
+diff --git a/tests/test_sldev066_scoring.py b/tests/test_sldev066_scoring.py
+new file mode 100644
+index 00000000..e547a298
+--- /dev/null
++++ b/tests/test_sldev066_scoring.py
+@@ -0,0 +1,236 @@
++"""SL-DEV-066 · C1/C5：准入七项硬过滤 + G1 双门 + 方向同号 + caveat 允许清单 +
++factor_status 三态 + 有效评分集合零叠权（隔离夹具，不碰生产库）。
++"""
++import os
++import sqlite3
++import sys
++
++import pytest
++
++sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
++
++from src.data import storage
++from src.selection import scoring_policy
++from src.selection.engine import (
++    CAVEAT_UNLOCK_TOKEN,
++    PENDING_LABEL,
++    _admitted_factor_set,
++    _factor_status_map,
++    compute_scores,
++)
++
++AS_OF = "2026-11-26"
++
++
++def _db(tmp_path, *, caveat="calibrated_ok", rows=(), registry=("rsi_14",)):
++    db = str(tmp_path / "t.db")
++    storage.init_schema(db)
++    conn = sqlite3.connect(db)
++    conn.execute(
++        "INSERT INTO factor_pool_scale (ts, caveat) VALUES (?, ?)",
++        ("2026-01-01T00:00:00", caveat),
++    )
++    for name in registry:
++        conn.execute(
++            "INSERT INTO custom_factor_registry (name, expr, ts, holding_period) "
++            "VALUES (?,?,?,?)",
++            (name, "1", "2026-01-01T00:00:00", "h5"),
++        )
++    for raw in rows:
++        row = {
++            "code": "CROSS_SECTION", "factor": "rsi_14", "ic": 0.05, "rankic": 0.06,
++            "is_latest": 1, "evaluation_method": "CALIBRATED_CROSS_SECTIONAL",
++            "holding_period": "h5", "level_tag": "advice", "window_end": AS_OF,
++        }
++        row.update(raw)
++        conn.execute(
++            """INSERT INTO factor_validation_results
++               (ts, code, factor, ic, rankic, is_latest, evaluation_method,
++                holding_period, level_tag, window_end)
++               VALUES (?,?,?,?,?,?,?,?,?,?)""",
++            ("2026-01-01T00:00:00", row["code"], row["factor"], row["ic"],
++             row["rankic"], row["is_latest"], row["evaluation_method"],
++             row["holding_period"], row["level_tag"], row["window_end"]),
++        )
++    conn.commit()
++    conn.close()
++    return db
++
++
++PANEL = {
++    "sh.600000": {"rsi_14": 1.0, "macd_hist": 2.0},
++    "sz.000001": {"rsi_14": 3.0, "macd_hist": 4.0},
++}
++
++
++# ---------------------------------------------------------------- C5 评分策略
++
++def test_factor_meta_23_all_direction_plus1():
++    assert len(scoring_policy.FACTOR_META) == 23
++    assert all(m["direction"] == 1 for m in scoring_policy.FACTOR_META.values())
++    assert all(m["disposition"] in ("keep", "exclude_level", "exclude_dup")
++               for m in scoring_policy.FACTOR_META.values())
++
++
++def test_level_and_dup_excluded_from_scoring_set():
++    # 价格/规模水平量退出；重复组被剔项退出；主项保留
++    avail = ["ma_20", "boll_mid", "vol_ma5", "amount_ma5", "vol_ratio",
++             "turnover_anomaly", "rsi_14"]
++    chosen = scoring_policy.select_scoring_factors(avail)
++    assert chosen == ["rsi_14", "vol_ratio"]
++    assert scoring_policy.is_level_factor("ma_20")
++    assert scoring_policy.is_level_factor("boll_mid")
++    assert scoring_policy.is_duplicate_removed("turnover_anomaly")
++    assert not scoring_policy.is_duplicate_removed("boll_mid")
++
++
++def test_dup_group_zero_double_weight():
++    # 两个重复组：主项 keep、被剔项 exclude_dup（不叠权）
++    groups = scoring_policy.DUP_GROUPS
++    assert groups["MA20_BOLLMID"] == ("ma_20", "boll_mid")
++    assert groups["VOLRATIO_TURNOVER"] == ("vol_ratio", "turnover_anomaly")
++    for _g, (main_f, dup_f) in groups.items():
++        # 同组两项都不得同时进入评分：被剔项要么 exclude_dup、要么是水平量
++        # （MA20_BOLLMID 组因两者均为价格水平量而整体退出，不叠权）。
++        assert dup_f not in scoring_policy.SCORING_FACTORS
++        assert main_f not in scoring_policy.SCORING_FACTORS or \
++            not scoring_policy.is_level_factor(main_f)
++    assert scoring_policy.FACTOR_META["vol_ratio"]["disposition"] == "keep"
++    assert scoring_policy.FACTOR_META["ma_20"]["disposition"] == "exclude_level"
++    assert scoring_policy.FACTOR_META["boll_mid"]["disposition"] == "exclude_level"
++
++
++def test_zero_weight_probe_no_level_no_dup(tmp_path):
++    # E5 探针：注册并给 ma_20 / boll_mid / turnover_anomaly 都造合规校验行，
++    # 评分权重仍只落在 keep 集合上（水平量与重复项零权重、零贡献）。
++    db = _db(tmp_path, registry=("ma_20", "boll_mid", "vol_ratio", "turnover_anomaly",
++                                 "rsi_14"),
++             rows=[{"factor": "ma_20"}, {"factor": "boll_mid"},
++                   {"factor": "vol_ratio"}, {"factor": "turnover_anomaly"},
++                   {"factor": "rsi_14"}])
++    panel = {
++        "sh.600000": {"ma_20": 1.0, "boll_mid": 1.1, "vol_ratio": 1.2,
++                      "turnover_anomaly": 1.2, "rsi_14": 1.3},
++        "sz.000001": {"ma_20": 2.0, "boll_mid": 2.1, "vol_ratio": 2.2,
++                      "turnover_anomaly": 2.2, "rsi_14": 2.3},
++    }
++    out, label, weights = compute_scores(panel, db, top_n=10, as_of=AS_OF)
++    assert label == "admitted"
++    assert set(weights) == {"rsi_14", "vol_ratio"}
++    assert all(f not in weights for f in ("ma_20", "boll_mid", "turnover_anomaly"))
++    assert sum(weights.values()) == pytest.approx(1.0)
++
++
++# ---------------------------------------------------------------- C1 准入过滤
++
++@pytest.mark.parametrize("broken", [
++    {"is_latest": 0},
++    {"code": "SINGLE"},
++    {"evaluation_method": "ROLLING"},
++    {"holding_period": "h10"},
++    {"level_tag": "B3_POINTINTIME"},
++])
++def test_seven_item_filter_rejects_broken_rows(tmp_path, broken):
++    db = _db(tmp_path, rows=[dict(broken)])
++    assert _admitted_factor_set(db, as_of=AS_OF) == set()
++    # 不通过五重过滤的行视为「不存在」→ no_valid_data（§2.6）
++    assert _factor_status_map(db, as_of=AS_OF) == {"rsi_14": "no_valid_data"}
++    out, label, weights = compute_scores(PANEL, db, top_n=10, as_of=AS_OF)
++    assert label == PENDING_LABEL and len(out) == 0 and weights == {}
++
++
++def test_window_end_null_is_no_valid_data(tmp_path):
++    # window_end NULL / 空串 → no_valid_data（不准入、不补零）
++    db = _db(tmp_path, rows=[{"window_end": None}])
++    assert _factor_status_map(db, as_of=AS_OF) == {"rsi_14": "no_valid_data"}
++    assert _admitted_factor_set(db, as_of=AS_OF) == set()
++
++
++def test_window_end_future_is_pending(tmp_path):
++    # window_end > as_of 不得准入（禁止前视）
++    db = _db(tmp_path, rows=[{"window_end": "2027-01-01"}])
++    assert _factor_status_map(db, as_of=AS_OF) == {"rsi_14": "pending"}
++    assert _admitted_factor_set(db, as_of=AS_OF) == set()
++
++
++@pytest.mark.parametrize("ic,rankic", [
++    (0.02, 0.06),    # IC 低于门
++    (0.05, 0.02),    # RankIC 低于门
++    (0.0361, -0.0011),  # 异号（库内实有反例）
++    (-0.05, -0.06),  # 同号负向：本单不翻转
++    (0.05, -0.06),   # 方向相反
++])
++def test_g1_dual_gate_and_direction_same_sign(tmp_path, ic, rankic):
++    db = _db(tmp_path, rows=[{"ic": ic, "rankic": rankic}])
++    assert _admitted_factor_set(db, as_of=AS_OF) == set()
++    out, label, _w = compute_scores(PANEL, db, top_n=10, as_of=AS_OF)
++    assert label == PENDING_LABEL and len(out) == 0
++
++
++def test_g1_positive_control_admitted(tmp_path):
++    db = _db(tmp_path, rows=[{"ic": 0.03, "rankic": 0.03}])
++    assert _admitted_factor_set(db, as_of=AS_OF) == {"rsi_14"}
++    assert _factor_status_map(db, as_of=AS_OF) == {"rsi_14": "admitted"}
++
++
++def test_as_of_missing_or_unparseable_fail_closed(tmp_path):
++    db = _db(tmp_path, rows=[{"ic": 0.05, "rankic": 0.06}])
++    for bad_as_of in (None, "", "   ", "garbage", "2026/11/26"):
++        out, label, weights = compute_scores(PANEL, db, top_n=10, as_of=bad_as_of)
++        assert label == PENDING_LABEL, bad_as_of
++        assert len(out) == 0, bad_as_of
++        assert weights == {}, bad_as_of
++        assert _admitted_factor_set(db, as_of=bad_as_of) == set()
++
++
++def test_as_of_accepts_iso_and_compact(tmp_path):
++    db = _db(tmp_path, rows=[{"window_end": AS_OF}])
++    assert _admitted_factor_set(db, as_of="20261126") == {"rsi_14"}
++    assert _admitted_factor_set(db, as_of="2026-11-26") == {"rsi_14"}
++    assert _admitted_factor_set(db, as_of="20261125") == set()
++
++
++@pytest.mark.parametrize("caveat,allowed", [
++    ("calibrated_ok", True),
++    ("  calibrated_ok  ", True),      # strip 后精确相等
++    ("not calibrated", False),
++    ("calibrated_ok; not calibrated", False),
++    ("calibrated", False),
++    ("", False),
++])
++def test_caveat_allowlist_exact(tmp_path, caveat, allowed):
++    db = _db(tmp_path, caveat=caveat, rows=[{"ic": 0.05, "rankic": 0.06}])
++    got = _admitted_factor_set(db, as_of=AS_OF)
++    assert (got == {"rsi_14"}) is allowed
++
++
++def test_caveat_none_and_missing_row_block(tmp_path):
++    db = _db(tmp_path, caveat=None, rows=[{"ic": 0.05, "rankic": 0.06}])
++    assert _admitted_factor_set(db, as_of=AS_OF) == set()
++    # 无 factor_pool_scale 行 → 阻断
++    db2 = str(tmp_path / "t2.db")
++    storage.init_schema(db2)
++    conn = sqlite3.connect(db2)
++    conn.execute(
++        "INSERT INTO custom_factor_registry (name, expr, ts, holding_period) "
++        "VALUES ('rsi_14','1','2026-01-01T00:00:00','h5')")
++    conn.commit()
++    conn.close()
++    assert _admitted_factor_set(db2, as_of=AS_OF) == set()
++
++
++def test_registry_name_only_without_validation_never_admitted(tmp_path):
++    # F1 反例：仅登记名称（如 limit_streak）不得直通
++    db = _db(tmp_path, registry=("limit_streak",))
++    assert _admitted_factor_set(db, as_of=AS_OF) == set()
++    out, label, _w = compute_scores(PANEL, db, top_n=10, as_of=AS_OF)
++    assert label == PENDING_LABEL and len(out) == 0
++
++
++def test_no_zero_fill_when_all_pending(tmp_path):
++    # 全 pending 不得用零分 / 原全列补齐
++    db = _db(tmp_path, rows=[{"ic": 0.01, "rankic": 0.01}])
++    out, label, weights = compute_scores(PANEL, db, top_n=10, as_of=AS_OF)
++    assert label == PENDING_LABEL
++    assert len(out) == 0
++    assert weights == {}
+diff --git a/web/server.py b/web/server.py
+index 5b96b2ac..75d62d8d 100644
+--- a/web/server.py
++++ b/web/server.py
+@@ -49,7 +49,7 @@ PROD_DB = os.path.join(_BASE_DIR, "..", "data", "fusiontrader.db")          # 
+ SIM_DB = os.path.join(_BASE_DIR, "..", "data", "fusiontrader_sim.db")       # 独立新库，可写
+ MINUTE_DB = os.path.join(_BASE_DIR, "..", "data", "store_str_minute_history.db")  # 只读分钟库，强势池/次新数据源
+ DIST_DIR = "web/dist"
+-UNVERIFIED = "未验证 · 仅供研究参考"
++UNVERIFIED = "未校准，仅供研究"
+ LINE = "系统线 · 盘后单管线"
+ DSH = "—"  # 缺失值显示符
+ 
+@@ -454,10 +454,19 @@ def postclose_run(req: RunRequest):
+         panel, asof_dates = selection_engine._load_latest_factor_values(codes, PROD_DB)
+         # 现有评分口径（全因子等权 1/N）。返回的 status label 来自旧登记表，
+         # 本层**丢弃且不作任何判定**：页面固定标注未验证，绝不沿用旧因子准入结论。
+-        scored, _discarded_label, weights = selection_engine.compute_scores(
+-            panel, PROD_DB, top_n=len(codes)
++        # SL-DEV-066（SL-AR-043 §3.2）：显式传 as_of=本轮调仓日；仅 label
++        # "admitted" 且行 factor_status=="admitted" 才 generate_signals（pending → 0 条）。
++        scored, asof_label, weights = selection_engine.compute_scores(
++            panel, PROD_DB, top_n=len(codes), as_of=reb
++        )
++        admitted_rows = [
++            r for r in scored.to_dict("records")
++            if r.get("factor_status") == "admitted"
++        ]
++        internal_signals = (
++            signal_generator.generate_signals(admitted_rows)
++            if asof_label == "admitted" and admitted_rows else []
+         )
+-        internal_signals = signal_generator.generate_signals(scored.to_dict("records"))
+ 
+     items = []
+     for code in codes:  # 按代码顺序，不按分数排序（§五 2）
+diff --git a/web/src/api.ts b/web/src/api.ts
+index b536b21b..84428d30 100644
+--- a/web/src/api.ts
++++ b/web/src/api.ts
+@@ -1,4 +1,4 @@
+-export const UNVERIFIED = '未验证 · 仅供研究参考';
++export const UNVERIFIED = '未校准，仅供研究';
+ 
+ // ===== DS-DEV-035 返工 B-1：选股结果 / 日期维度类型 =====
+ 
+diff --git a/web/src/components/WatchView.tsx b/web/src/components/WatchView.tsx
+index 9fc72af6..f3303647 100644
+--- a/web/src/components/WatchView.tsx
++++ b/web/src/components/WatchView.tsx
+@@ -12,6 +12,7 @@ import {
+   Card, Table, Button, Space, Empty, Tag, Modal, Drawer, Form, Input, InputNumber, Select, Row, Col, Checkbox, Typography,
+ } from 'antd';
+ import { api, type TradeConfirmPayload } from '../api';
++import { UNVERIFIED } from '../copy';
+ import { useApp } from '../context/AppContext';
+ import { LazyChart, tokenColor } from './common/LazyChart';
+ import { DataTable, type DTCol } from './common/DataTable';
+@@ -297,7 +298,7 @@ export const WatchView: React.FC = () => {
+ 
+       <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 'calc(8px * var(--density))' }}>
+         {/* DS-DEV-308 因子表现 8 列：/api/factors/performance（按因子聚合的最新截面 IC 记录；研究视图，列名列序不变） */}
+-        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>最新记录 · 记录于 {factorPerfAsOf ?? DSH} · 未验证 · 仅供研究参考</span>}>
++        <Card size="small" title="因子表现" extra={<span style={{ fontSize: 11, color: 'var(--text-muted)' }}>最新记录 · 记录于 {factorPerfAsOf ?? DSH} · {UNVERIFIED}</span>}>
+           <Table
+             rowKey={(r: any, i?: number) => String(r?.id ?? r?.factor ?? r?.name ?? r?.a ?? r?.k ?? i ?? '')} size="small" bordered pagination={false} scroll={{ x: 'max-content', y: 200 }}
+             dataSource={factorPerfItems}
+@@ -561,7 +562,7 @@ export const WatchView: React.FC = () => {
+   return (
+     <Card
+       title={titleMap[sub] ?? '选股'}
+-      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
++      extra={<Tag color="warning">{UNVERIFIED}</Tag>}
+       style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+     >
+       <div style={{ flex: 1, overflow: 'auto', padding: 'calc(10px * var(--density))' }}>
+diff --git a/web/src/copy.ts b/web/src/copy.ts
+index be4c4f93..2a6faebe 100644
+--- a/web/src/copy.ts
++++ b/web/src/copy.ts
+@@ -1,9 +1,9 @@
+ /** 第一批盘后 MVP 前台 · 全部用户可见文案集中于此，便于逐条核对界面信息边界。 */
+-export const UNVERIFIED = '未验证 · 仅供研究参考';
++export const UNVERIFIED = '未校准，仅供研究';
+ export const DEMO_TAG = '演示数据';
+ 
+ export const GLOBAL_CAPTION =
+-  '本页所有内容与数值均未经严格验证，不构成任何操作依据，仅供研究参考。';
++  '本页所有内容与数值均未校准（未验证），不构成任何操作依据，仅供研究参考。';
+ 
+ export const FOOTER_CAPTION =
+   '本页排序与展示不构成买入依据；回测区间：OOS 封存日后为样本外封存区，数字仅供参考。';

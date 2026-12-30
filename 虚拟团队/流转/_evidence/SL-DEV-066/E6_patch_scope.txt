@@ -1,0 +1,45 @@
+=== E6-1 git diff --stat (baseline a33bde69 -> worktree) ===
+ src/backtest/engine.py           |  11 +-
+ src/scheduler/s14.py             |  16 +-
+ src/selection/engine.py          | 325 ++++++++++++++++++++++++++++++------
+ src/selection/pipeline.py        |  62 +++++--
+ src/selection/scoring_policy.py  | 136 ++++++++++++++++
+ src/signals/generator.py         |  48 +++++-
+ tests/test_s3_selection.py       | 344 ++++++++++++++++++++++++++-------------
+ tests/test_sldev066_outlets.py   | 248 ++++++++++++++++++++++++++++
+ tests/test_sldev066_scoring.py   | 236 +++++++++++++++++++++++++++
+ web/server.py                    |  17 +-
+ web/src/api.ts                   |   2 +-
+ web/src/components/WatchView.tsx |   5 +-
+ web/src/copy.ts                  |   4 +-
+ 13 files changed, 1258 insertions(+), 196 deletions(-)
+
+=== E6-2 changed paths (13) ===
+src/backtest/engine.py
+src/scheduler/s14.py
+src/selection/engine.py
+src/selection/pipeline.py
+src/selection/scoring_policy.py
+src/signals/generator.py
+tests/test_s3_selection.py
+tests/test_sldev066_outlets.py
+tests/test_sldev066_scoring.py
+web/server.py
+web/src/api.ts
+web/src/components/WatchView.tsx
+web/src/copy.ts
+
+=== E6-3 baseline ===
+worktree base commit: a33bde694fcf2506f901f36a2afecb8a3f06bc75
+a33bde69 exists: a33bde694fcf2506f901f36a2afecb8a3f06bc75
+
+=== E6-4 git apply --check on clean baseline (detached worktree at a33bde69) ===
+git apply --check 虚拟团队/流转/SL-DEV-066.patch -> rc=0 (PASS)
+git apply (on clean a33bde69) + pytest 3 test files -> 48 passed
+
+=== E6-5 patch file ===
+-rw-rw-r-- 1 super super 78087 12月 30 18:18 虚拟团队/流转/SL-DEV-066.patch
+07044be9680d695a3d0abb804fedc0d4  虚拟团队/流转/SL-DEV-066.patch
+
+=== E6-6 web/dist untouched ===
+drwxrwxr-x 3 super super 4096 12月 19 01:45 web/dist

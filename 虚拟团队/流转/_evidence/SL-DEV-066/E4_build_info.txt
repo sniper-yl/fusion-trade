@@ -1,0 +1,21 @@
+=== E4 build info ===
+build cmd: cd .worktrees/SL-DEV-066/web && ./node_modules/.bin/vite build --outDir dist-verify --emptyOutDir
+output dir: .worktrees/SL-DEV-066/web/dist-verify (isolated; web/dist NOT touched)
+built at: 2026-12-30T18:18:34+08:00
+
+dist-verify:
+总计 8
+drwxrwxr-x 2 super super 4096 12月 30 18:14 assets
+-rw-rw-r-- 1 super super  425 12月 30 18:14 index.html
+
+dist-verify/assets:
+总计 2316
+-rw-rw-r-- 1 super super 2349491 12月 30 18:14 index-BOB8X-z2.js
+-rw-rw-r-- 1 super super   18567 12月 30 18:14 index-zyhyE8xQ.css
+
+a20162031af3bd28babb171d2361d0687b1fea66ece13ee048d070b256f799b3  dist-verify/index.html
+811d56d75281e155493b2c94f779d70b95e0e797cdceba26ef9aaeb08db7d31a  dist-verify/assets/index-BOB8X-z2.js
+112241d5ee42a622dd86074b21072d309182209d27ede47d1fb2807098b3db86  dist-verify/assets/index-zyhyE8xQ.css
+
+=== web/dist mtime (untouched) ===
+drwxrwxr-x 3 super super 4096 12月 19 01:45 /home/super/workbuddy/fusion-trade/web/dist

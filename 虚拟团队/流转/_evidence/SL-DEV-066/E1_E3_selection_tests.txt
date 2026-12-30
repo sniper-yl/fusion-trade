@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/super/workbuddy/fusion-trade/.venv/bin/python
+rootdir: /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-066
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 9 items
+
+tests/test_s3_selection.py::test_pending_when_as_of_missing PASSED       [ 11%]
+tests/test_s3_selection.py::test_caveat_blocked_all_pending PASSED       [ 22%]
+tests/test_s3_selection.py::test_admitted_fixture_scores_and_rank PASSED [ 33%]
+tests/test_s3_selection.py::test_no_valid_data_row_not_selected PASSED   [ 44%]
+tests/test_s3_selection.py::test_caveatA_factor_weights_equal_weight PASSED [ 55%]
+tests/test_s3_selection.py::test_run_persists_selection_results_only_admitted PASSED [ 66%]
+tests/test_s3_selection.py::test_run_pending_writes_zero_rows PASSED     [ 77%]
+tests/test_s3_selection.py::test_n5_old_rows_unchanged_on_reentry PASSED [ 88%]
+tests/test_s3_selection.py::test_signals_whitelist_only_admitted PASSED  [100%]
+
+============================== 9 passed in 2.62s ===============================

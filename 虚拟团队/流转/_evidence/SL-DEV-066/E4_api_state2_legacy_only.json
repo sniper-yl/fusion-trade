@@ -1,0 +1,21 @@
+{
+  "data_date": "2026-10-30",
+  "requested_date": "2026-10-30",
+  "last_trade_date": "2026-10-30",
+  "data_date_lag": 0,
+  "count": 1,
+  "items": [
+    {
+      "id": 1,
+      "ts": "2026-10-30T20:00:00",
+      "data_date": "2026-10-30",
+      "batch": "S3-LEGACY",
+      "code": "sh.600000",
+      "rank": 9,
+      "score": 0.11,
+      "main_net_inflow_pct": null,
+      "source": "post_close"
+    }
+  ],
+  "verification_status": "未校准，仅供研究"
+}
