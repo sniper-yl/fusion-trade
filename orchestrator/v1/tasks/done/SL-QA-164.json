@@ -1,0 +1,96 @@
+{
+  "task_id": "SL-QA-164",
+  "index_row": 5094,
+  "role": "QA",
+  "line": "SL",
+  "title": "独立复核 SL-DEV-066 SL3 止血承接（SL-AR-043 口径契约修复）",
+  "state": "done",
+  "created_at": "2026-12-30T12:33:17Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T12:33:17Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T12:34:58Z"
+    },
+    {
+      "event": "receipt_recovered",
+      "at": "2026-12-30T13:03:24Z",
+      "rejected_at": "2026-12-30T12:50:03Z",
+      "archived": "tasks/rejected/DONE_SL-QA-164.md"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T13:03:24Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-30T13:03:33Z",
+      "who": "gk",
+      "reason": "受理 SL-QA-164 复核报告（3,426 B / MD5 94115726ac33de30da1dfeae6b6183a3，outbox SL-QA-164.1 封章件已按原样导出 虚拟团队/流转/）：首行/三必答/Evidence Matrix 七列/解释器行齐备，受理形式通过；形式瑕疵（矩阵产物路径省略号、E5 派单件 size/mtime 误填 E4 值、附第二张证据表）记入粗评",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-30T13:25:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T15:20:19Z",
+      "who": "gk",
+      "reason": "受理 SL-QA-164 复核报告 attempt 2（16,520 B / MD5 366a0ff84582e0b264c6810005d06044，形式补正后）：按 05 §十二 补齐结论行（改前缺可识别结论行 → 改后 §七 加「结论：PASS_WITH_CAVEAT（附条件通过）」；封章原件 outbox SL-QA-164.2 MD5 bc9c79db8c77ba6e5858ff322200b90a）；三必答齐、Matrix 七列齐、解释器 3.14.10",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T15:20:32Z",
+      "who": "gk",
+      "reason": "粗评 PASS：复核报告结论 PASS_WITH_CAVEAT；C1–C3/C5/C6 PASS，C4 PASS_WITH_CAVEAT（C-1：s14.py:38 UNVERIFIED 旧文案常量残留）；独立复现 32 例探针、生产只读 0 行命中、E0–E5 六件指纹复算一致、E2 回归新增失败 0/修复 6；裁定件指纹数字误写（实为 24,502 B/1798611454/d5f91713…，与 SL-460 G-4 一致）记台账 SL-465 勘误、不代改；C-1 另立结案后小改单；C-2/C-3/C-5 知悉项",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2026-12-30T15:20:41Z",
+      "who": "gk",
+      "reason": "R11 结论 PASS_WITH_CAVEAT 签收：本卡即 R11 复核单，报告已到账（复核报告-SL-QA-164-…-测试质量.md，16,520 B/MD5 366a0ff8…）",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "stage_done[test]",
+      "to": "test-review",
+      "at": "2026-12-30T16:08:54Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-30T16:09:04Z",
+      "who": "gk",
+      "reason": "结案评审通过：R11 复核报告结论 PASS_WITH_CAVEAT（C1–C3/C5/C6 PASS，C4 PASS_WITH_CAVEAT，C-1 另立小改单、C-2/C-3/C-5 知悉项）；受理补正/粗评/r11/结案四签齐；索引 #5094 结案，被复核单 SL-DEV-066（#5093）复核通过",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T16:16:28Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798634098.23341,
+    "dev": 1798635815.1058273,
+    "test": 1798644042.0439723
+  },
+  "pm_step": null
+}

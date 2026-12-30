@@ -1,0 +1,88 @@
+{
+  "task_id": "SL-DEV-066",
+  "index_row": 5093,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL3 止血承接（SL-AR-043 口径契约修复）",
+  "state": "done",
+  "created_at": "2026-12-30T08:46:02Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T08:46:02Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T08:50:02Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T10:25:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T12:14:47Z",
+      "who": "gk",
+      "reason": "SL-459 受理检查通过（9/9）：交付件首行/三必答/Evidence Matrix 七列齐；7 件证据 size/mtime/MD5 全对；patch 78,087 B MD5 07044be9… 对 clean HEAD a33bde69 git apply --check 通过；3 测试文件 48 passed；卡 pm-review/accept 为骨架闸门态，未签收前禁推进",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T12:29:06Z",
+      "who": "gk",
+      "reason": "SL-459 粗评 PASS：C1–C6 全满足、B 类 5 条负向全拦住（亲跑隔离夹具复测）、E 表七列 14/14 指纹一致、patch 对 clean HEAD a33bde69 可应用、生产只读核全 pending/0 信号；详见 虚拟团队/流转/粗评-SL-DEV-066-SL3止血承接-SLAR043口径契约修复-守门人.md",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T16:10:23Z",
+      "who": "gk",
+      "reason": "R11 复核通过：SL-QA-164（#5094）复核报告结论 PASS_WITH_CAVEAT（C1–C3/C5/C6 PASS，C4 PASS_WITH_CAVEAT，C-1 另立小改单、C-2/C-3/C-5 知悉项）；R11 单已结案",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-30T16:13:03Z"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-30T16:13:15Z",
+      "who": "gk",
+      "reason": "结案评审通过：R11 SL-QA-164 结论 PASS_WITH_CAVEAT（C1–C3/C5/C6 PASS，C4 PASS_WITH_CAVEAT）；C-1 另立结案后小改单、C-2/C-3/C-5 知悉项；受理/粗评/r11/结案四签齐；索引 #5093 结案",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2026-12-30T16:15:05Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-30T16:16:43Z",
+      "who": "gk",
+      "reason": "结案评审通过：R11 SL-QA-164 结论 PASS_WITH_CAVEAT（C1–C3/C5/C6 PASS，C4 PASS_WITH_CAVEAT）；C-1 另立结案后小改单、C-2/C-3/C-5 知悉项；受理/粗评/r11/结案四签齐；索引 #5093 结案",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T16:17:27Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798620602.6421928,
+    "test": 1798647023.5811048
+  },
+  "pm_step": null
+}
