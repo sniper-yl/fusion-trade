@@ -1,0 +1,82 @@
+### E1 form_precheck 三档实测（新口径 2026-12-30）
+（PM-1776 受理时于 worktree .worktrees/DS-DEV-734 内重实跑，替换原证：原证 6 组全部 rc=2「can't open file .../fusion-trade/scripts/form_precheck.py」，脚本在主仓不存在、命令应在 worktree 内执行；改写后样例行由本次运行输出取代。证据数字以本次实跑为准。）
+--- 正向：精确标题+解释器3.14.10+三必答+patch新增+路径内 ---
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: 提示受理人补正 - 缺三必答字段：未成交·未执行记录声明
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] 提示受理人补正清单（不阻断，rc=0）:
+  - 3/5 三必答字段: 缺三必答字段：未成交·未执行记录声明
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+--- R1-1 ### 标题 → 自动补正+改前/改后+就地改写+该项PASS ---
+[form_precheck] 自动补正 1: Evidence Matrix 标题 [### Evidence Matrix] → [## Evidence Matrix]
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: 提示受理人补正 - 缺三必答字段：未成交·未执行记录声明
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] 提示受理人补正清单（不阻断，rc=0）:
+  - 3/5 三必答字段: 缺三必答字段：未成交·未执行记录声明
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+[补正后文件标题行]
+5:## Evidence Matrix
+--- R1-2 缺解释器行 → 补写（实测版本，产物列待补）---
+[form_precheck] 自动补正 1: 解释器行（缺） [缺 `解释器` 行] → [补写 `解释器` 行（版本 3.14.10，产物列待受理人补）]
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: 提示受理人补正 - 缺三必答字段：未成交·未执行记录声明
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] 提示受理人补正清单（不阻断，rc=0）:
+  - 3/5 三必答字段: 缺三必答字段：未成交·未执行记录声明
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+[补正后解释器行]
+9:| 解释器 | .venv/bin/python -c "import sys;print(sys.version)" | `3.14.10` | （待受理人补） | （待受理人补） | （待受理人补） | （待受理人补） |
+--- R1-3 版本 3.13.0 → 改写为实测 3.14.10 ---
+[form_precheck] 自动补正 1: 解释器行版本 [版本 3.13.0] → [版本 3.14.10（.venv/bin/python 实测）]
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: 提示受理人补正 - 缺三必答字段：未成交·未执行记录声明
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] 提示受理人补正清单（不阻断，rc=0）:
+  - 3/5 三必答字段: 缺三必答字段：未成交·未执行记录声明
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+[补正后解释器行]
+9:| 解释器 | `.venv/bin/python -c "import sys;print(sys.version)"` | `3.14.10` | `虚拟团队/流转/x.txt` | 1798600000 | 12 | abcdef0123456789abcdef0123456789 |
+--- 档2 三必答缺字段 → 提示受理人补正（不阻断 rc=0）---
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: 提示受理人补正 - 缺三必答字段：未成交·未执行记录声明
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] 提示受理人补正清单（不阻断，rc=0）:
+  - 3/5 三必答字段: 缺三必答字段：未成交·未执行记录声明
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+--- 档2 patch 无新增 → 提示受理人补正（不阻断 rc=0）---
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: 提示受理人补正 - 缺三必答字段：未成交·未执行记录声明
+[form_precheck] 4/5 patch 新增文件: 提示受理人补正 - patch 无新增文件（仅改存量文件，须含 `--- /dev/null` 或 `new file mode`）
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] 提示受理人补正清单（不阻断，rc=0）:
+  - 3/5 三必答字段: 缺三必答字段：未成交·未执行记录声明
+  - 4/5 patch 新增文件: patch 无新增文件（仅改存量文件，须含 `--- /dev/null` 或 `new file mode`）
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+--- 档2 路径越界（主仓绝对路径前缀）→ 提示不阻断 ---
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: 提示受理人补正 - 缺三必答字段：未成交·未执行记录声明
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] 提示受理人补正清单（不阻断，rc=0）:
+  - 3/5 三必答字段: 缺三必答字段：未成交·未执行记录声明
+[form_precheck] rc=0（不阻断，可受理）
+rc=0

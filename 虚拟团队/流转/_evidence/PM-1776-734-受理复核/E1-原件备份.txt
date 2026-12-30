@@ -1,0 +1,28 @@
+### E1 form_precheck 三档实测（新口径 2026-12-30）
+--- 正向：精确标题+解释器3.14.10+三必答+patch新增+路径内 → 5/5 PASS rc=0 ---
+.venv/bin/python: can't open file '/home/super/workbuddy/fusion-trade/scripts/form_precheck.py': [Errno 2] No such file or directory
+rc=2
+--- R1-1 ### 标题 → 自动补正+改前/改后+就地改写+该项PASS rc=0 ---
+.venv/bin/python: can't open file '/home/super/workbuddy/fusion-trade/scripts/form_precheck.py': [Errno 2] No such file or directory
+rc=2
+[改写后标题]
+## Evidence Matrix
+--- R1-2 缺解释器行 → 补写（实测版本，产物列待补）+2/5 PASS rc=0 ---
+.venv/bin/python: can't open file '/home/super/workbuddy/fusion-trade/scripts/form_precheck.py': [Errno 2] No such file or directory
+rc=2
+[改写后解释器行]
+| 解释器 | .venv/bin/python -c "import sys;print(sys.version)" | `3.14.10` | （待受理人补） | （待受理人补） | （待受理人补） | （待受理人补） |
+--- R1-3 版本3.13.0 → 改写为3.14.10+改前/改后 rc=0 ---
+.venv/bin/python: can't open file '/home/super/workbuddy/fusion-trade/scripts/form_precheck.py': [Errno 2] No such file or directory
+rc=2
+[改写后版本]
+| 解释器 | `.venv/bin/python -c "import sys;print(sys.version)"` | `3.14.10` | `虚拟团队/流转/x.txt` | 2026-12-30 | 1B | `abc` |
+--- R2 仅改存量patch → 提示受理人补正，rc=0，不改写 ---
+.venv/bin/python: can't open file '/home/super/workbuddy/fusion-trade/scripts/form_precheck.py': [Errno 2] No such file or directory
+rc=2
+--- R3 路径越界(/home/super/) → 提示受理人补正，rc=0，不改写 ---
+.venv/bin/python: can't open file '/home/super/workbuddy/fusion-trade/scripts/form_precheck.py': [Errno 2] No such file or directory
+rc=2
+--- 红线：E1证据数字(999B/e1md5)与patch不被自动改写 ---
+.venv/bin/python: can't open file '/home/super/workbuddy/fusion-trade/scripts/form_precheck.py': [Errno 2] No such file or directory
+E1行保留: | E1 | `.venv/bin/python -I x.py` | ok | `虚拟团队/流转/x.txt` | 2026-12-30 | 999B | `e1md5` |
