@@ -25,10 +25,11 @@
 - **本次补齐**：交付件同批导出到 PM 权威落点 `虚拟团队/流转/交付-DS-DEV-732-2.md`（C-6 闸门读点），并保留队列 outbox 副本供 seal；`seal` 盖章后自动写 `sessions/dev/DONE_DS-DEV-732.md`（stage=check），恢复骨架推进。
 - 代码本体（commit `233cebd3`）未改动；本次仅补交付落点，证据为 attempt 2 新跑。
 
-## 四、Evidence Matrix
+## Evidence Matrix
 
 | E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |
 |---|---|---|---|---|---|---|
+| 解释器 | `.venv/bin/python -m pytest` | Python 3.14.10 | — | — | — | — |
 | E1 | `python -m pytest orchestrator/v1/tests/test_seal_patch_applied.py -v`（worktree 233cebd3） | 8 passed in 1.08s | 虚拟团队/流转/_queue/outbox/DS-DEV-732.2/evidence/E1-new-test.log | 1798549468 | 1257 | 322b3a35a5fad1a00054a931b1ab38d9 |
 | E2 | `FT_ZCODE_MODE=inline python -m pytest -q`（基线 ca2fe4a0 vs 修复 233cebd3，各自 orchestrator/v1） | 基线 4 failed/803 passed；修复 4 failed/811 passed；失败集一致，+8 新增通过，零新增失败 | 虚拟团队/流转/_queue/outbox/DS-DEV-732.2/evidence/E2-suite-regression.txt | 1798549493 | 1519 | 85247923b624e2e01e40c6a3c6978a4c |
 | E3 | 临时库复现 SL-DE-152 场景（patch 已在 HEAD：正向 rc=1/反向 rc=0；0 字节 patch 正反均 rc=128） | 正向 rc=1、反向 rc=0、空 patch 正反 rc=128 | 虚拟团队/流转/_queue/outbox/DS-DEV-732.2/evidence/E3-slde152-repro.txt | 1798549485 | 346 | e084716b8981518b6bf05ebd0fdf4887 |
