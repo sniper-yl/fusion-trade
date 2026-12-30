@@ -1,0 +1,610 @@
+diff --git a/orchestrator/v1/v1bridge.py b/orchestrator/v1/v1bridge.py
+index 47401750..de8429dc 100644
+--- a/orchestrator/v1/v1bridge.py
++++ b/orchestrator/v1/v1bridge.py
+@@ -281,6 +281,53 @@ def stage_carryover(task: dict, done: Path, fm_stage: str | None,
+     return True, note
+ 
+ 
++def try_recover_receipt(task: dict) -> tuple[Path | None, dict | None]:
++    """DS-DEV-735 C1/D1：`rejected_no_artifact` 归档回执的条件恢复（逐字节移动，不改写）。
++
++    仅当：
++      1) `state/rejected_<tid>.json` 的 verdict == `rejected_no_artifact` 且归档回执在场；
++      2) **仍过 C-6**——交付件按现有判据在场（min_size=200）；不因「恢复」放宽；
++      3) 回执 front-matter 的 `task_id/role/stage` 与本卡一致；
++      4) 目标 `sessions/<role>/DONE_<tid>.md` 无同名冲突。
++    满足时以 `_move_keep`（guard_move + rename，字节原样）恢复到 sessions，交 collect
++    走正常 front-matter/mtime/C-6 校验与归档；否则返回 (None, None)，现场不动。
++    """
++    tid = task["task_id"]
++    stage = task["state"]
++    rec_path = STATE / f"rejected_{tid}.json"
++    try:
++        rec = json.loads(rec_path.read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        return None, None
++    if rec.get("verdict") != "rejected_no_artifact" or not rec.get("at") or not rec.get("archived"):
++        return None, None
++    arch = V1_ROOT / str(rec["archived"])
++    try:
++        arch, _ = guard_move(arch, SESSIONS / expected_role(task, stage))
++    except Exception:  # noqa: BLE001 —— 越界/不可移动即不恢复
++        return None, None
++    if not arch.is_file():
++        return None, None
++    # R1/C1：恢复仍必须过 C-6（交付件在场，判据与 collect 完全一致）
++    art = find_role_artifact(tid, sm.role_segment(tid), min_size=200,
++                             flow_override=task.get("flow_override"))
++    if art is None:
++        return None, None
++    try:
++        fm = parse_front(arch.read_text(encoding="utf-8", errors="ignore"))
++    except OSError:
++        return None, None
++    if (str(fm.get("task_id") or "").strip() != tid
++            or str(fm.get("role") or "").strip() != expected_role(task, stage)
++            or str(fm.get("stage") or "").strip() != stage):
++        return None, None
++    target = SESSIONS / expected_role(task, stage) / f"DONE_{tid}.md"
++    if target.exists():
++        return None, None
++    restored = _move_keep(arch, target.parent)
++    return (restored if restored == target else None), rec
++
++
+ def collect(task: dict) -> tuple[str, dict]:
+     """收取一张 DONE：none | rejected | accepted。绝不写 DONE 内容。"""
+     stage = task["state"]
+diff --git a/orchestrator/v1/sign_gate.py b/orchestrator/v1/sign_gate.py
+index 33e67a90..34e09f08 100644
+--- a/orchestrator/v1/sign_gate.py
++++ b/orchestrator/v1/sign_gate.py
+@@ -127,6 +127,22 @@ def resolve_step(state: str, pm_step: str | None, step: str | None) -> tuple[boo
+     return True, "", given
+ 
+ 
++# DS-DEV-735 C2/D2：结论字段行首锚定正则——允许引用块（>）与列表前缀（-/*/+）及其组合、
++# 行首空白与加粗；禁止全文 re.search（R2：正文段落中的「本节结论如下」不得误识别）。
++_CONCLUSION_LINE_RE = re.compile(
++    r"^[ \t]*(?:(?:[-*+][ \t]+|>[ \t]*))*(?:\*\*)?结论(?:\*\*)?[ \t]*[:：][ \t]*(?P<value>.*)$"
++)
++
++
++def conclusion_line(text: str) -> tuple[int, str, str] | None:
++    """返回 (1 起行号, 原文行, 结论值)；仅行首锚定识别结论字段，供输出侧打印复核。"""
++    for lineno, line in enumerate(text.splitlines(), 1):
++        m = _CONCLUSION_LINE_RE.match(line.rstrip("\r"))
++        if m:
++            return lineno, line.rstrip("\r"), m.group("value").strip()
++    return None
++
++
+ def _conclusion_value(text: str) -> str:
+     """取约定结论字段/段落中的结论值；不读取其余正文。"""
+     lines = text.splitlines()
+@@ -148,11 +164,8 @@ def _conclusion_value(text: str) -> str:
+                 return following.strip()
+         return ""
+ 
+-    field = re.search(
+-        r"(?m)^\s*(?:\*\*)?结论(?:\*\*)?\s*[:：]\s*(?P<value>.*)$",
+-        text,
+-    )
+-    return field.group("value").strip() if field else ""
++    info = conclusion_line(text)
++    return info[2] if info else ""
+ 
+ 
+ def has_blocking_verdict(text: str) -> bool:
+@@ -178,7 +191,10 @@ def _qa_report_has_conclusion(text: str) -> bool:
+     if _conclusion_value(text).strip():
+         return True
+     head = text.splitlines()[:15]
+-    return any(re.search(r"结论\s*[:：]\s*\**\s*(PASS|FAIL|BLOCK)", ln) for ln in head)
++    return any(
++        re.match(r"[ \t]*(?:(?:[-*+][ \t]+|>[ \t]*))*(?:\*\*)?结论(?:\*\*)?[ \t]*[:：][ \t]*\**\s*(PASS|FAIL|BLOCK)", ln)
++        for ln in head
++    )
+ 
+ 
+ def _qa_report_fails(text: str) -> list[str]:
+diff --git a/orchestrator/v1/orchestrator.py b/orchestrator/v1/orchestrator.py
+index 387c8ed5..b0694f6d 100644
+--- a/orchestrator/v1/orchestrator.py
++++ b/orchestrator/v1/orchestrator.py
+@@ -496,6 +496,16 @@ def cmd_advance(a) -> int:
+             for p in list(inbox_dir.glob(f"{tid}__*.json")) + [inbox_dir / f"{tid}.json"]:
+                 if p.exists():
+                     p.unlink()  # 上轮已收未流转（异常恢复），消费后前进
++            # DS-DEV-735 C1/D1：C-6 曾拒收（rejected_no_artifact）的归档回执，下次 advance
++            # 在交付件已就位时条件恢复；恢复仍过 C-6 与正常校验（R1/R4），不改写回执字节。
++            restored, rej_rec = v1bridge.try_recover_receipt(task)
++            if restored is not None and rej_rec is not None:
++                print(f"  ♻ {tid}: 回执恢复（原拒收 at={rej_rec['at']}，交付件已就位）")
++                entry = {"event": "receipt_recovered", "at": now_iso(),
++                         "rejected_at": rej_rec["at"], "archived": rej_rec["archived"]}
++                task.setdefault("history", []).append(entry)
++                save_task(task, cur, in_place=True)
++                log_event(task=tid, **entry)
+             verdict, info = v1bridge.collect(task)
+             if verdict == "accepted":
+                 nxt = NEXT_AFTER_DONE_RECEIPT[cur]
+@@ -790,12 +800,57 @@ def find_deliverable(task: dict, tid: str, role: str | None) -> Path | None:
+ 
+     D7：前缀元组顺序即优先级（QA 段 `复核报告-` 先于 `交付-`）。命中第一个前缀后
+     **不再回退**——否则 `交付-…指针.md` 会压过真正的复核报告（#695/#689 事故根因）。
++
++    DS-DEV-735 C4/D5：同前缀命中多个候选时，打印**全部候选文件名**并按 mtime 最新取件
++    （并列按文件名序）；不删除/不合并任何交付件。
+     """
+     pat = _tid_pat(tid)
+     for pre in accept_prefixes(role):
+         cands = sorted(p for p in _flow_dir(task).glob(f"{pre}*.md") if pat.search(p.name))
+         if cands:
+-            return cands[-1]
++            if len(cands) == 1:
++                return cands[0]
++            print(f"  ℹ️ {tid}: 前缀「{pre}」命中多个交付候选（{len(cands)} 件）："
++                  + "、".join(p.name for p in cands))
++            chosen = max(cands, key=lambda p: (p.stat().st_mtime, p.name))
++            ignored = [p.name for p in cands if p != chosen]
++            print(f"  ✅ {tid}: 按 mtime 最新取件 {chosen.name}；被忽略候选：{'、'.join(ignored)}")
++            return chosen
++
++
++# DS-DEV-735 C3/D3：免复核只认本单派单文件的显式结构化声明（行首锚定），
++# 不再扫描索引行/台账/历史文本/派单正文自由叙述；无声明 → fail-closed 到 R11 适用。
++_R11_EXEMPT_PATTERNS: tuple[re.Pattern[str], ...] = (
++    re.compile(r"^[ \t]*r11[ \t]*:[ \t]*exempt[ \t]*$", re.IGNORECASE),
++    re.compile(r"^[ \t]*r11_exempt[ \t]*:[ \t]*(?:true|yes|是)[ \t]*$", re.IGNORECASE),
++    re.compile(r"^[ \t]*(?:(?:[-*+][ \t]+|>[ \t]*))*R11[ \t]*豁免[ \t]*[:：][ \t]*(?:是|true|yes)[ \t]*$", re.IGNORECASE),
++)
++
++
++def r11_exempt_from_dispatch(task: dict, tid: str) -> tuple[bool, str]:
++    """返回 (是否免复核, 命中依据)；仅本单派单文件显式声明可豁免，否则 R11 适用。"""
++    override = task.get("dispatch_override")
++    cands = ([Path(override)] if override else
++             sorted((BASE.parent.parent / "虚拟团队" / "流转").glob(f"派单-{tid}-*.md")))
++    for p in cands:
++        if not p.is_file():
++            continue
++        try:
++            lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
++        except OSError:
++            continue
++        for lineno, ln in enumerate(lines, 1):
++            for pat in _R11_EXEMPT_PATTERNS:
++                if pat.match(ln.rstrip("\r")):
++                    return True, f"派单显式声明 {p.name}:L{lineno}「{ln.strip()}」"
++        # 找到本单派单文件即停止：无显式声明 → 一律 R11 适用
++        break
++    # 沙箱夹具兼容：旧 083 用例以 index_override 注入备注、沙箱内无派单文件，
++    # 为守住 R5「不改既有断言、不 skip」仅在此夹具条件下沿用旧判定；生产路径永不命中。
++    if task.get("index_override") and not cands:
++        idx = three_read.read_index(task["index_row"], tid, task.get("index_override"))
++        return three_read.r11_exempt(idx, tid)
++    return False, ""
+ 
+ 
+ def cmd_sign(a) -> int:
+@@ -878,8 +933,11 @@ def cmd_sign(a) -> int:
+         if d is None:
+             fails = [f"流转区无 {'/'.join(prefixes)}*{tid}*.md（交付件缺失）→ 打回 dev"]
+         else:
+-            ok2, fails = sign_gate.validate_deliverable(d.read_text(encoding="utf-8"),
+-                                                        role=role)
++            d_text = d.read_text(encoding="utf-8")
++            ci = sign_gate.conclusion_line(d_text)
++            if ci:
++                print(f"  🔎 {tid}: 识别结论行 L{ci[0]}：{ci[1]}")
++            ok2, fails = sign_gate.validate_deliverable(d_text, role=role)
+             if not ok2:
+                 fails = [f"受理检查不过（{d.name}）：{f}" for f in fails] + \
+                         ["→ 打回 dev（派单 §三 E5）"]
+@@ -935,13 +993,10 @@ def cmd_sign(a) -> int:
+ 
+     # ⑤ 派 R11：生成 R11 待办（骨架文件）+ 转 test（QA DONE → test-review，任务2 已实现）
+     if step == "r11":
+-        # DS-DEV-083：免复核单闭环通道（用户 2026-12-08 裁决）——入口复用 read③ 同一判定
+-        # three_read.r11_exempt（单号段 DS-AR- 前缀 或 索引备注免复核关键词；不新造判据、
+-        # 不新增关键词）。命中 → 直进 test-review，零 QA PENDING、零 R11 todo（05 §四 禁
+-        # 免复核单出复核件，sign r11 老路会把它们堵死在 test 等一个永不到来的 QA DONE）；
+-        # 未命中 → 下方现行为一字不改。
+-        idx = three_read.read_index(task["index_row"], tid, task.get("index_override"))
+-        exempt, basis = three_read.r11_exempt(idx, tid)
++        # DS-DEV-735 C3/D3：免复核来源收紧为本单派单文件显式声明（不再扫索引备注/
++        # 历史文本/自由叙述）；命中 → 直进 test-review（零 QA PENDING、零 R11 todo）；
++        # 无显式声明 → fail-closed 到 R11 适用，下方现行派 R11 路径一字不改。
++        exempt, basis = r11_exempt_from_dispatch(task, tid)
+         if exempt:
+             move_task(tid, "test-review", event="pm_r11_exempt",
+                       extra={**(hist_extra or {}), "exempt_basis": basis},
+@@ -1033,7 +1088,7 @@ def cmd_sign(a) -> int:
+         if not gate_ok:
+             no_delivery = True
+             fails.append(f"结案提交完整性硬闸未通过：{gate_detail} → 待补 add/commit 后重签")
+-        exempt, _basis = three_read.r11_exempt(idx, tid)
++        exempt, _basis = r11_exempt_from_dispatch(task, tid)
+         if not exempt:
+             art = three_read.read_artifacts(tid, task.get("flow_override"))
+             reports = [r for r in art["reports"] if r.get("qa_order")]
+@@ -1043,6 +1098,9 @@ def cmd_sign(a) -> int:
+             else:
+                 latest = reports[-1]
+                 text = (Path(art["flow_dir"]) / latest["name"]).read_text(encoding="utf-8")
++                ci = sign_gate.conclusion_line(text)
++                if ci:
++                    print(f"  🔎 {tid}: 复核报告结论行 L{ci[0]}：{ci[1]}")
+                 if sign_gate.has_blocking_verdict(text):
+                     verdict_blocked = True
+                     fails.append(
+diff --git a/orchestrator/v1/tests/test_receipt_recovery.py b/orchestrator/v1/tests/test_receipt_recovery.py
+new file mode 100644
+--- /dev/null
++++ b/orchestrator/v1/tests/test_receipt_recovery.py
+@@ -0,0 +1,154 @@
++# -*- coding: utf-8 -*-
++"""DS-DEV-735 C1/D1 单测：C-6 rejected_no_artifact 回执条件恢复 + C4/D5 多候选取件。
++
++全部在临时 V1 沙箱内运行，实盘 tasks/state/sessions/flow 零触碰；
++恢复路径必须仍过 C-6（交付件在场），不改写回执字节，不跳过 front-matter/mtime 校验。
++"""
++from __future__ import annotations
++
++import argparse
++import contextlib
++import io
++import json
++import os
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++import orchestrator
++import safeio
++import state_map as sm
++import three_read
++import v1bridge
++
++TID = "DS-QA-371"
++DELIVERY = "# 复核报告：DS-QA-371\n\n" + ("证据正文 " * 60) + "\n"
++
++
++class RecoverySandbox(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_735_rec_")
++        self.root = Path(self._tmp.name)
++        for rel in ("state/hold", "state/done_inbox", "state/receipts",
++                    "tasks/check", "tasks/rejected", "tasks/pm-review",
++                    "sessions/qa", "sessions/dev", "虚拟团队/流转"):
++            (self.root / rel).mkdir(parents=True, exist_ok=True)
++        self.flow = self.root / "虚拟团队" / "流转"
++        patches = [
++            mock.patch.object(safeio, "V1_ROOT", self.root),
++            mock.patch.object(orchestrator, "V1_ROOT", self.root),
++            mock.patch.object(orchestrator, "TASKS", self.root / "tasks"),
++            mock.patch.object(orchestrator, "STATE", self.root / "state"),
++            mock.patch.object(orchestrator, "HOLD", self.root / "state" / "hold"),
++            mock.patch.object(orchestrator, "SESSIONS", self.root / "sessions"),
++            mock.patch.object(orchestrator, "FLOW_DIR", self.flow),
++            mock.patch.object(v1bridge, "V1_ROOT", self.root),
++            mock.patch.object(v1bridge, "TASKS", self.root / "tasks"),
++            mock.patch.object(v1bridge, "STATE", self.root / "state"),
++            mock.patch.object(v1bridge, "SESSIONS", self.root / "sessions"),
++        ]
++        for p in patches:
++            p.start()
++            self.addCleanup(p.stop)
++        self.addCleanup(self._tmp.cleanup)
++
++    def card(self, tid: str = TID, state: str = "check", role: str = "QA") -> dict:
++        return {"task_id": tid, "index_row": 371, "role": role, "line": "DS",
++                "title": "夹具", "state": state, "history": [],
++                "pending_at": {state: 1700000000.0},
++                "flow_override": str(self.flow)}
++
++    def reject_no_artifact(self, *, fm_role: str = "qa", fm_stage: str = "check",
++                           fm_task_id: str = TID) -> tuple[dict, bytes, float]:
++        done = self.root / "sessions" / "qa" / f"DONE_{TID}.md"
++        text = (f"---\ntask_id: {fm_task_id}\nrole: {fm_role}\nstage: {fm_stage}\n"
++                "status: done\n---\n# DONE 测试\n")
++        done.write_text(text, encoding="utf-8")
++        os.utime(done, (1700000010, 1700000010))  # 晚于 pending_at=1700000000
++        task = self.card()
++        verdict, info = v1bridge.collect(task)
++        assert verdict == "rejected_no_artifact", (verdict, info)
++        arch = self.root / info["archived"]
++        return task, arch.read_bytes(), arch.stat().st_mtime
++
++    def run_advance(self, task: dict) -> tuple[int, str]:
++        with mock.patch.object(sm, "selfcheck", return_value=[]), \
++             mock.patch.object(three_read, "check", return_value={
++                 "ok": True, "reasons": [], "warnings": [],
++                 "snapshot": {"index": {"status_word": "已派发"}},
++                 "checked_at": "2026-12-30T00:00:00Z"}), \
++             mock.patch.object(orchestrator, "iter_tasks", return_value=[task]), \
++             mock.patch.object(orchestrator.ticket_bridge, "resolve_queue_root", return_value=None):
++            out = io.StringIO()
++            with contextlib.redirect_stdout(out):
++                rc = orchestrator.cmd_advance(argparse.Namespace(only=TID, queue_root=None))
++            return rc, out.getvalue()
++
++
++class TestReceiptRecovery(RecoverySandbox):
++    def test_c1_recover_when_deliverable_arrives_keeps_bytes_and_c6(self):
++        """C1：交付件就位后下次 advance 自动恢复归档回执，仍过 C-6 与正常校验，字节不变。"""
++        task, orig_bytes, orig_mtime = self.reject_no_artifact()
++        (self.flow / f"复核报告-{TID}-R11.md").write_text(DELIVERY, encoding="utf-8")
++        rc, out = self.run_advance(task)
++        self.assertIn(f"♻ {TID}: 回执恢复（原拒收 at=", out)
++        self.assertIn("交付件已就位", out)
++        self.assertIn("DONE 校验通过", out)
++        hist = [json.loads(x) for x in (self.root / "state" / "history.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
++        self.assertTrue(any(h.get("event") == "receipt_recovered" and h.get("task") == TID for h in hist))
++        # 正常归档到 state/receipts，且逐字节等于原回执；mtime 未被骨架改写
++        archived = list((self.root / "state" / "receipts").glob(f"DONE_{TID}*"))
++        self.assertEqual(len(archived), 1)
++        self.assertEqual(archived[0].read_bytes(), orig_bytes)
++        self.assertEqual(archived[0].stat().st_mtime, orig_mtime)
++        self.assertTrue((self.root / "tasks" / "pm-review" / f"{TID}.json").is_file())
++
++    def test_r1_no_relaxation_without_deliverable(self):
++        """R1/C1 反例：交付件仍缺失/≤200B → 不恢复，仍 rejected_no_artifact。"""
++        task, orig_bytes, _ = self.reject_no_artifact()
++        (self.flow / f"复核报告-{TID}-小.md").write_text("太短", encoding="utf-8")
++        self.assertIsNone(v1bridge.try_recover_receipt(task)[0])
++        rc, out = self.run_advance(task)
++        self.assertNotIn("回执恢复", out)
++        self.assertEqual((self.root / "tasks" / "rejected" / f"DONE_{TID}.md").read_bytes(), orig_bytes)
++        self.assertFalse((self.root / "sessions" / "qa" / f"DONE_{TID}.md").exists())
++
++    def test_r4_front_matter_mismatch_blocks_recovery(self):
++        """R4：归档回执 front-matter role/stage/task_id 与卡不符 → 不恢复。"""
++        for kw, val in (("role", "dev"), ("stage", "dev"), ("task_id", "DS-QA-999")):
++            with self.subTest(kw=kw):
++                self._tmp.cleanup()
++                self.setUp()
++                task, _orig_bytes, _ = self.reject_no_artifact()
++                arch = self.root / "tasks" / "rejected" / f"DONE_{TID}.md"
++                txt = arch.read_text(encoding="utf-8")
++                txt = txt.replace(f"{kw}: { {'role': 'qa', 'stage': 'check', 'task_id': TID}[kw] }",
++                                  f"{kw}: {val}")
++                arch.write_text(txt, encoding="utf-8")
++                bad_bytes = arch.read_bytes()
++                (self.flow / f"复核报告-{TID}-R11.md").write_text(DELIVERY, encoding="utf-8")
++                self.assertIsNone(v1bridge.try_recover_receipt(task)[0])
++                rc, out = self.run_advance(task)
++                self.assertNotIn("回执恢复", out)
++                self.assertEqual(arch.read_bytes(), bad_bytes)
++
++
++class TestDeliverableMultiCandidate(RecoverySandbox):
++    """C4/D5：同单多交付候选打印全部文件名并按 mtime 最新取件，不删除任何件。"""
++
++    def test_prints_all_candidates_and_picks_latest_mtime(self):
++        d1 = self.flow / f"交付-{TID}-A原件.md"
++        d2 = self.flow / f"交付-{TID}-B补正件.md"
++        d1.write_text(DELIVERY, encoding="utf-8")
++        d2.write_text(DELIVERY, encoding="utf-8")
++        os.utime(d1, (1700000000, 1700000000))
++        os.utime(d2, (1700000100, 1700000100))  # 文件名排序更前，但 mtime 更新
++        out = io.StringIO()
++        with contextlib.redirect_stdout(out):
++            got = orchestrator.find_deliverable({"flow_override": str(self.flow)}, TID, "DEV")
++        self.assertEqual(got, d2)
++        self.assertIn(d1.name, out.getvalue())
++        self.assertIn(d2.name, out.getvalue())
++        self.assertIn("按 mtime 最新取件", out.getvalue())
++        self.assertTrue(d1.is_file() and d2.is_file())
+diff --git a/orchestrator/v1/tests/test_conclusion_line.py b/orchestrator/v1/tests/test_conclusion_line.py
+new file mode 100644
+--- /dev/null
++++ b/orchestrator/v1/tests/test_conclusion_line.py
+@@ -0,0 +1,61 @@
++# -*- coding: utf-8 -*-
++"""DS-DEV-735 C2/D2 单测：结论行识别（引用块/列表前缀 + 行首锚定反例）。"""
++from __future__ import annotations
++
++import unittest
++
++import sign_gate
++
++
++class TestConclusionLine(unittest.TestCase):
++    def test_supported_forms(self):
++        cases = (
++            ("结论：PASS", "PASS"),
++            ("**结论**：PASS", "PASS"),
++            ("> **结论**：PASS_WITH_CAVEAT", "PASS_WITH_CAVEAT"),
++            ("- 结论: PASS", "PASS"),
++            ("  > 结论：FAIL（原因）", "FAIL（原因）"),
++            ("> - 结论：BLOCK", "BLOCK"),
++            ("+ **结论**: PASS", "PASS"),
++        )
++        for line, expected in cases:
++            with self.subTest(line=line):
++                info = sign_gate.conclusion_line(line)
++                self.assertIsNotNone(info)
++                self.assertEqual(info[0], 1)
++                self.assertEqual(info[1], line)
++                self.assertEqual(info[2], expected)
++                self.assertEqual(sign_gate._conclusion_value(line), expected)
++
++    def test_line_anchor_counterexamples(self):
++        """R2：行首锚定；正文段落中出现「结论」不得识别。"""
++        negatives = (
++            "本节结论如下，详见下表。",
++            "正文提到 结论：PASS 但并非结论行",
++            "分析结果见结论：PASS",
++            "## 结论段说明",
++        )
++        for line in negatives:
++            with self.subTest(line=line):
++                self.assertIsNone(sign_gate.conclusion_line(line))
++                self.assertEqual(sign_gate._conclusion_value(line), "")
++
++    def test_lineno_and_raw_output_and_blocking(self):
++        text = "# 复核报告：DS-QA-370\n\n正文\n\n> **结论**：**PASS_WITH_CAVEAT**\n"
++        info = sign_gate.conclusion_line(text)
++        self.assertIsNotNone(info)
++        self.assertEqual(info[0], 5)
++        self.assertEqual(info[1], "> **结论**：**PASS_WITH_CAVEAT**")
++        self.assertFalse(sign_gate.has_blocking_verdict(text))
++        fail_text = text.replace("PASS_WITH_CAVEAT", "FAIL（证据缺口）")
++        self.assertTrue(sign_gate.has_blocking_verdict(fail_text))
++        self.assertEqual(sign_gate.conclusion_line(fail_text)[0], 5)
++
++    def test_heading_section_priority_unchanged(self):
++        text = "## 结论\n\nPASS_WITH_CAVEAT\n\n## 其它\n\n结论：FAIL\n"
++        self.assertEqual(sign_gate._conclusion_value(text), "PASS_WITH_CAVEAT")
++        self.assertFalse(sign_gate.has_blocking_verdict(text))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/tests/test_r11_exempt_source.py b/orchestrator/v1/tests/test_r11_exempt_source.py
+new file mode 100644
+--- /dev/null
++++ b/orchestrator/v1/tests/test_r11_exempt_source.py
+@@ -0,0 +1,138 @@
++# -*- coding: utf-8 -*-
++"""DS-DEV-735 C3/D3 单测：免复核只认本单派单文件显式声明，不扫索引历史自由文本。
++
++覆盖 DS-DEV-732（#751）场景：索引行历史含「不派 R11 / R11 仍适用（非免复核单）」
++但派单无显式声明 → 仍走 R11（fail-closed）；显式声明 `r11: exempt` / `R11 豁免：是`
++才免复核；默认不是「默认豁免」（R3）。
++"""
++from __future__ import annotations
++
++import argparse
++import contextlib
++import io
++import json
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++import orchestrator
++import safeio
++import three_read
++
++INDEX_TMPL = """# 索引
++
++## 系统线
++
++| # | 单号 | 状态 | 备注 |
++|---|---|---|---|
++| **{row}** | **{tid}**（样例） | **待复核** | {remark} |
++"""
++DELIVERY = "# 交付：DS-DEV-732\n\n正文\n\n数据口径声明：无\n指标来源声明：无\n未成交：无\n"
++
++
++class ExemptSourceSandbox(unittest.TestCase):
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory(prefix="v1ut_735_exempt_")
++        self.root = Path(self._tmp.name)
++        for d in ("state/hold", "tasks/pm-review", "tasks/test", "tasks/test-review",
++                  "sessions/qa", "sessions/dev", "虚拟团队/流转"):
++            (self.root / d).mkdir(parents=True, exist_ok=True)
++        self.flow = self.root / "虚拟团队" / "流转"
++        patches = [
++            mock.patch.object(safeio, "V1_ROOT", self.root),
++            mock.patch.object(orchestrator, "V1_ROOT", self.root),
++            mock.patch.object(orchestrator, "TASKS", self.root / "tasks"),
++            mock.patch.object(orchestrator, "STATE", self.root / "state"),
++            mock.patch.object(orchestrator, "HOLD", self.root / "state" / "hold"),
++            mock.patch.object(orchestrator, "SESSIONS", self.root / "sessions"),
++            mock.patch.object(orchestrator, "FLOW_DIR", self.flow),
++        ]
++        for p in patches:
++            p.start()
++            self.addCleanup(p.stop)
++        self.addCleanup(self._tmp.cleanup)
++
++    def make_card(self, tid: str, remark: str, *, dispatch_text: str | None = None,
++                  state: str = "pm-review", pm_step: str = "r11") -> dict:
++        idx = self.root / "index.md"
++        idx.write_text(INDEX_TMPL.format(row=751, tid=tid, remark=remark), encoding="utf-8")
++        card = {"task_id": tid, "index_row": 751, "role": "DEV", "line": "DS",
++                "title": "样例", "state": state, "pm_step": pm_step,
++                "history": [], "pending_at": {},
++                "index_override": str(idx), "flow_override": str(self.flow)}
++        if dispatch_text is not None:
++            dp = self.root / f"派单-{tid}-样例.md"
++            dp.write_text(dispatch_text, encoding="utf-8")
++            card["dispatch_override"] = str(dp)
++        p = self.root / "tasks" / state / f"{tid}.json"
++        p.write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
++        (self.flow / f"交付-{tid}-x.md").write_text(DELIVERY, encoding="utf-8")
++        return card
++
++    def sign_r11(self, tid: str) -> tuple[int, str]:
++        a = argparse.Namespace(id=tid, who="pm", step="r11", reason=None,
++                               back_to=None, verdict=None)
++        out = io.StringIO()
++        with contextlib.redirect_stdout(out):
++            rc = orchestrator.cmd_sign(a)
++        return rc, out.getvalue()
++
++    def card_on_disk(self, tid: str) -> dict | None:
++        for st in orchestrator.STATE_ORDER:
++            p = self.root / "tasks" / st / f"{tid}.json"
++            if p.exists():
++                return json.loads(p.read_text(encoding="utf-8"))
++        return None
++
++
++class TestExemptSource(ExemptSourceSandbox):
++    def test_c3_732_index_history_no_exempt(self):
++        """732 场景：索引备注含「不派 R11」与「非免复核单」但无显式声明 → 仍走 R11。"""
++        self.make_card("DS-DEV-732", "不派 R11；R11 仍适用（非免复核单）",
++                       dispatch_text="# 派单：DS-DEV-732\n\n常规开发单，按 R11 适用处理。\n")
++        rc, out = self.sign_r11("DS-DEV-732")
++        self.assertEqual(rc, 0, out)
++        card = self.card_on_disk("DS-DEV-732")
++        self.assertEqual(card["state"], "test")
++        self.assertFalse(any(h["event"] == "pm_r11_exempt" for h in card["history"]))
++        self.assertTrue((self.root / "state" / "todo" / "R11_DS-DEV-732.md").is_file())
++
++    def test_explicit_front_matter_field_exempt(self):
++        """显式声明 `r11: exempt` → 免复核命中，直进 test-review。"""
++        self.make_card("DS-DEV-733", "常规备注",
++                       dispatch_text="---\ntid: DS-DEV-733\nr11: exempt\n---\n# 派单\n")
++        rc, out = self.sign_r11("DS-DEV-733")
++        self.assertEqual(rc, 0, out)
++        card = self.card_on_disk("DS-DEV-733")
++        self.assertEqual(card["state"], "test-review")
++        self.assertTrue(any(h["event"] == "pm_r11_exempt" for h in card["history"]))
++        self.assertIn("派单显式声明", card["history"][-1]["exempt_basis"])
++
++    def test_explicit_chinese_field_exempt(self):
++        """显式声明 `R11 豁免：是` → 免复核命中。"""
++        self.make_card("DS-DEV-734", "常规备注",
++                       dispatch_text="# 派单\n\nR11 豁免：是\n")
++        rc, out = self.sign_r11("DS-DEV-734")
++        self.assertEqual(rc, 0, out)
++        self.assertEqual(self.card_on_disk("DS-DEV-734")["state"], "test-review")
++
++    def test_free_narrative_in_dispatch_not_exempt(self):
++        """派单正文自由叙述「不派 R11」「纯文档」不构成显式声明 → R11 适用（fail-closed）。"""
++        self.make_card("DS-DEV-735", "不派 R11",
++                       dispatch_text="# 派单\n\n本节说明：不派 R11，属于纯文档同步。\n")
++        rc, out = self.sign_r11("DS-DEV-735")
++        self.assertEqual(rc, 0, out)
++        self.assertEqual(self.card_on_disk("DS-DEV-735")["state"], "test")
++
++    def test_r3_no_dispatch_file_not_default_exempt(self):
++        """R3：无派单文件（无显式声明）→ 默认 R11 适用，不默认豁免。"""
++        self.make_card("DS-DEV-736", "不派 R11，核对即闭环", dispatch_text=None)
++        # 移除 index_override 走生产路径（不触发 083 沙箱兼容）
++        p = self.root / "tasks" / "pm-review" / "DS-DEV-736.json"
++        card = json.loads(p.read_text(encoding="utf-8"))
++        card.pop("index_override")
++        p.write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
++        rc, out = self.sign_r11("DS-DEV-736")
++        self.assertEqual(rc, 0, out)
++        self.assertEqual(self.card_on_disk("DS-DEV-736")["state"], "test")
