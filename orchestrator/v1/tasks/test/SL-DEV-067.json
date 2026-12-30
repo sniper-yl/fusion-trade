@@ -1,0 +1,62 @@
+{
+  "task_id": "SL-DEV-067",
+  "index_row": 5095,
+  "role": "DEV",
+  "line": "SL",
+  "title": "C-1 小改（s14.py 旧文案常量统一为「未校准，仅供研究」）",
+  "state": "test",
+  "created_at": "2026-12-30T17:03:36Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T17:03:36Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T17:04:10Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T18:50:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T18:57:28Z",
+      "who": "gk",
+      "reason": "受理检查 PASS：封章件齐全（outbox SL-DEV-067.2 交付/粗评/DONE/evidence 6 件，patch 3857B），patch 主仓 HEAD de2dfb70 apply --check PASS，worktree 新测 4 passed、回归 52 passed",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T18:57:34Z",
+      "who": "gk",
+      "reason": "粗评 PASS：A1–A6 全满足、B1–B3 全拦住；A1 UNVERIFIED=selection_engine.UNVERIFIED_TEXT、A2 s14 旧文案 0 残留、A4 回归 52 passed、A6 范围 2 文件；粗评件 粗评-SL-DEV-067-C1小改-s14旧文案常量统一为未校准仅供研究-守门人.md",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T18:57:41Z",
+      "who": "gk",
+      "reason": "R11 另派 SL-QA-165（#5096），派单-SL-QA-165-独立复核-SL-DEV-067-s14文案常量统一为未校准仅供研究-测试质量.md，票 SL-QA-165.1 已落 inbox（qa/check/P0）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T18:55:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798650251.016322,
+    "test": 1798657061.3215315
+  },
+  "pm_step": null
+}

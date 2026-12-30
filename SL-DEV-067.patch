@@ -1,0 +1,22 @@
+diff --git a/src/scheduler/s14.py b/src/scheduler/s14.py
+index f8f79f21..80b12054 100644
+--- a/src/scheduler/s14.py
++++ b/src/scheduler/s14.py
+@@ -10,7 +10,7 @@
+   * 数据口径：仅用生产库只读行情（pipeline.load_hfq 单点）；entry=最新收盘、exit=其後第
+     EXIT_LOOKAHEAD 个交易日收盘（真实数据，不虚构）；数据不足时落 持仓 快照或 放弃 记录，
+     三种状态按「数据可得性」透明分流，不臆造方向、不造数。
+-  * 边界（验收 6 / 派单 §五）：模拟成交仅作研究参考占位（页面固定「未验证 · 仅供研究参考」），
++  * 边界（验收 6 / 派单 §五）：模拟成交仅作研究参考占位（页面固定「未校准，仅供研究」），
+     不得作为策略验证通过凭证；不输出买卖指令/信号方向/IC/门槛判定/通过率；不写生产库（只写模拟库）。
+ """
+ import os
+@@ -35,7 +35,7 @@ except ImportError:  # pragma: no cover
+ 
+ PROD_DB = "data/fusiontrader.db"          # 只读，零改动
+ SIM_DB = "data/fusiontrader_sim.db"       # 独立新库，可写
+-UNVERIFIED = "未验证 · 仅供研究参考"
++UNVERIFIED = selection_engine.UNVERIFIED_TEXT  # 「未校准，仅供研究」（engine.py:29 单一源）
+ 
+ # S14 自动模拟成交（研究参考占位，非买卖指令）
++
