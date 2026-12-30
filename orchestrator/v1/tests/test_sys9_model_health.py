@@ -274,3 +274,136 @@ def test_queue_monitor_loads_model_health():
     assert mod is not None
     assert hasattr(mod, "sweep_deaths")
     assert hasattr(mod, "trip_status")
+
+
+# ------------------------------------------------------------ 8. R7（PM-1710）冲突修复回归
+# C1-4b：已认领不能遮蔽本轮错误签名；无认领超窗或命中签名均记死；同次只计一次；
+#        普通/半开双路径、连续两次停投+告警、恢复、默认关对照。
+
+def _log_with(tmp_path: Path, text: str) -> Path:
+    p = tmp_path / "poll-de-1.log"
+    p.write_text(text, encoding="utf-8")
+    return p
+
+
+def test_r7_claimed_but_signature_counts_death_not_recover(tmp_path):
+    """C1-4b：已认领（claimed > ts）但本轮日志命中错误签名 → 记死亡，不 recover。"""
+    cfg = _cfg()
+    log = _log_with(tmp_path, "POST /v1/chat -> HTTP 400 Bad Request")
+    mh.write_poll_marker(tmp_path, "de", log=str(log), now=_now())
+    claimed = _now() + timedelta(seconds=10)
+    ev = mh.sweep_deaths(tmp_path, cfg, _now() + timedelta(seconds=200),
+                         claim_ts=lambda r: claimed, log_path=lambda r: str(log))
+    assert [e["kind"] for e in ev] == ["death"]
+    assert ev[0]["signature"] == "http 400"
+    assert mh.read_state(tmp_path, "de")["deaths"] == 1
+    assert mh.read_poll_marker(tmp_path, "de") is None
+
+
+def test_r7_claimed_no_signature_recovers_no_false_kill(tmp_path):
+    """已认领且无签名 → 正常 recover，不误杀、死亡计数清零。"""
+    cfg = _cfg()
+    log = _log_with(tmp_path, "poll spawned ok")
+    mh.write_poll_marker(tmp_path, "de", log=str(log), now=_now())
+    claimed = _now() + timedelta(seconds=10)
+    ev = mh.sweep_deaths(tmp_path, cfg, _now() + timedelta(seconds=200),
+                         claim_ts=lambda r: claimed, log_path=lambda r: str(log))
+    assert [e["kind"] for e in ev] == ["recover"]
+    st = mh.read_state(tmp_path, "de")
+    assert st["state"] == "closed" and st["deaths"] == 0
+
+
+def test_r7_single_poll_counts_once(tmp_path):
+    """同一次投递同时超窗+命中签名 → 只计一次死亡，不双重计数。"""
+    cfg = _cfg()
+    log = _log_with(tmp_path, "upstream error: 409 conflict")
+    mh.write_poll_marker(tmp_path, "de", log=str(log), now=_now())
+    ev = mh.sweep_deaths(tmp_path, cfg, _now() + timedelta(seconds=200),
+                         claim_ts=lambda r: None, log_path=lambda r: str(log))
+    assert len(ev) == 1 and ev[0]["kind"] == "death"
+    assert ev[0]["signature"] == "409 conflict"
+    assert mh.read_state(tmp_path, "de")["deaths"] == 1
+
+
+def test_r7_two_consecutive_signature_deaths_trip_and_alarm(tmp_path):
+    """连续 2 次（含已认领+错误签名）→ state=open、停投、alarm.jsonl 兼容格式 + 附加字段。"""
+    cfg = _cfg()
+    alarm = tmp_path / "alarm.jsonl"
+    log = _log_with(tmp_path, "model does not support function call")
+    t0 = _now()
+    mh.write_poll_marker(tmp_path, "de", log=str(log), now=t0)
+    ev1 = mh.sweep_deaths(tmp_path, cfg, t0 + timedelta(seconds=200),
+                          claim_ts=lambda r: t0 + timedelta(seconds=5),
+                          log_path=lambda r: str(log), alarm_path=alarm)
+    assert [e["kind"] for e in ev1] == ["death"]
+    t1 = t0 + timedelta(seconds=210)
+    mh.write_poll_marker(tmp_path, "de", log=str(log), now=t1)
+    ev2 = mh.sweep_deaths(tmp_path, cfg, t1 + timedelta(seconds=200),
+                          claim_ts=lambda r: t1 + timedelta(seconds=5),
+                          log_path=lambda r: str(log), alarm_path=alarm)
+    assert [e["kind"] for e in ev2] == ["trip"]
+    st = mh.read_state(tmp_path, "de")
+    assert st["state"] == "open" and st["deaths"] == 2
+    # apply_circuit 停投：票留 inbox，不投递
+    kept, skipped = _qm().apply_circuit(mh, tmp_path, cfg,
+                                        [{"role": "de", "inbox_count": 3}], t1 + timedelta(seconds=400))
+    assert kept == [] and skipped[0]["reason"] == "circuit_open"
+    rec = json.loads(alarm.read_text(encoding="utf-8").strip())
+    assert rec["kind"] == "model_circuit_trip"
+    for k in ("at", "task", "reasons", "role", "signature", "deaths"):
+        assert k in rec
+    assert rec["role"] == "de" and rec["deaths"] == 2 and rec["signature"] == "function call"
+
+
+def test_r7_half_open_probe_signature_rearms_open(tmp_path):
+    """半开探活：认领但命中签名 → 重新 open 并重新计时。"""
+    cfg = _cfg()
+    alarm = tmp_path / "alarm.jsonl"
+    t0 = _now()
+    mh.record_death(tmp_path, "de", "s", cfg, t0)
+    mh.record_death(tmp_path, "de", "s", cfg, t0)
+    t1 = t0 + timedelta(seconds=cfg["half_open_s"] + 1)
+    log = _log_with(tmp_path, "HTTP 400 Bad Request")
+    mh.write_poll_marker(tmp_path, "de", log=str(log), now=t1)
+    ev = mh.sweep_deaths(tmp_path, cfg, t1 + timedelta(seconds=200),
+                         claim_ts=lambda r: t1 + timedelta(seconds=5),
+                         log_path=lambda r: str(log), alarm_path=alarm)
+    assert [e["kind"] for e in ev] == ["trip"]
+    assert mh.trip_status(mh.read_state(tmp_path, "de"), cfg,
+                          t1 + timedelta(seconds=201)) == "open"
+    assert alarm.is_file()
+
+
+def test_r7_half_open_probe_clean_claim_recovers(tmp_path):
+    """半开探活：认领且无签名 → recover + 死亡清零。"""
+    cfg = _cfg()
+    t0 = _now()
+    mh.record_death(tmp_path, "de", "s", cfg, t0)
+    mh.record_death(tmp_path, "de", "s", cfg, t0)
+    t1 = t0 + timedelta(seconds=cfg["half_open_s"] + 1)
+    log = _log_with(tmp_path, "session alive ok")
+    mh.write_poll_marker(tmp_path, "de", log=str(log), now=t1)
+    ev = mh.sweep_deaths(tmp_path, cfg, t1 + timedelta(seconds=200),
+                         claim_ts=lambda r: t1 + timedelta(seconds=5),
+                         log_path=lambda r: str(log))
+    assert [e["kind"] for e in ev] == ["recover"]
+    st = mh.read_state(tmp_path, "de")
+    assert st["state"] == "closed" and st["deaths"] == 0
+
+
+def test_r7_default_off_zero_behavior_change(tmp_path, monkeypatch):
+    """默认关：enabled=false 时 run_round 不写 _state/、不改投递集合。"""
+    import queue_ticket as qt
+    qm = _qm()
+    qroot = tmp_path / "queue"
+    for sub in ("inbox", "claimed/dev", "claimed/qa", "claimed/de", "claimed/ar",
+                "outbox", "bad", "pm_inbox", "log", "state", "_state"):
+        (qroot / sub).mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(qt, "REPO_ROOT", qroot)
+    monkeypatch.delenv("FT_MODEL_HEALTH", raising=False)
+    summary = qm.run_round(qroot, spawn=True, dry_run=True)
+    assert summary["model_health"]["enabled"] is False
+    assert summary["model_health"]["deaths"] == []
+    assert summary["model_health"]["circuit_skipped"] == []
+    assert not list((qroot / "_state").glob("circuit_*.json"))
+    assert not list((qroot / "_state").glob("poll_*.json"))

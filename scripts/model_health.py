@@ -303,11 +303,16 @@ def sweep_deaths(queue_root: str | Path | None, cfg: dict[str, Any],
                  now: datetime | None = None,
                  claim_ts: Callable[[str], datetime | None] | None = None,
                  log_path: Callable[[str], str | None] | None = None,
+                 alarm_path: str | Path | None = None,
                  dry_run: bool = False) -> list[dict[str, Any]]:
     """扫所有角色的投递标记，判死亡 / 恢复。返回事件列表（供日志与告警）。
 
-    claim_ts(role) → 该角色最近一次认领时间（用于判定「投递后已认领=成功」）。
-    log_path(role) → 该角色最近一次投递日志路径（用于错误签名扫描）。
+    claim_ts(role) → 该角色最近一次认领时间。
+    log_path(role) → 该角色最近一次投递日志路径（只读尾部 8KB 错误签名扫描）。
+
+    R7（PM-1710）口径：无认领超窗 **或** 本次投递日志命中错误签名均记死亡；
+    错误签名优先于认领判定——已认领不能遮蔽本轮错误；同一次投递只计一次；
+    无签名且已认领才判 recover（不误杀）。
     """
     events: list[dict[str, Any]] = []
     now = _now(now)
@@ -325,18 +330,19 @@ def sweep_deaths(queue_root: str | Path | None, cfg: dict[str, Any],
             continue
         if now - ts < window:
             continue
+        # 签名扫描优先：已认领也不能遮蔽本轮投递日志中的错误签名
+        signature = None
+        if log_path:
+            signature = scan_log_for_signature(log_path(role), cfg)
         claimed = claim_ts(role) if claim_ts else None
-        if claimed is not None and claimed > ts:
+        if signature is None and claimed is not None and claimed > ts:
             if not dry_run:
                 clear_poll_marker(queue_root, role)
                 record_success(queue_root, role, now)
             events.append({"kind": "recover", "role": role, "ts": _iso(now)})
             continue
-        signature = "no_claim_within_window"
-        if log_path:
-            hit = scan_log_for_signature(log_path(role), cfg)
-            if hit:
-                signature = hit
+        if signature is None:
+            signature = "no_claim_within_window"
         if dry_run:
             events.append({"kind": "death", "role": role, "signature": signature,
                            "ts": _iso(now), "dry_run": True})
@@ -346,7 +352,7 @@ def sweep_deaths(queue_root: str | Path | None, cfg: dict[str, Any],
         events.append({"kind": "trip" if res["tripped"] else "death", "role": role,
                        "signature": signature, "deaths": res["deaths"], "ts": _iso(now)})
         if res["tripped"]:
-            append_alarm(role, signature, res["deaths"], now=now)
+            append_alarm(role, signature, res["deaths"], alarm_path=alarm_path, now=now)
     return events
 
 
