@@ -569,6 +569,30 @@ ARTIFACT_GLOBS: tuple[str, ...] = ("交付-*.md", "裁定-*.md", "架构判定-*
                                    "复核报告-*.md")
 
 
+def _report_entry(p: Path, qa: str | None, flow: Path) -> dict:
+    """组装单份复核报告的产物条目（qa 单号 + R11 时序对账 + 污染标记）。
+
+    DS-DEV-740 C1：把原 read_artifacts 内联的报告条目逻辑抽出，供「直接匹配」与
+    「QA 单号反解」两条路径复用，避免重复实现口径漂移。
+    """
+    item = _entry(p)
+    item["qa_order"] = qa
+    item["order_timing"] = None
+    if qa:
+        orders = [q for q in list(flow.glob(f"复核单-{qa}-*.md")) + list(flow.glob(f"派单-{qa}-*.md"))]
+        if orders:
+            o = max(orders, key=lambda q: q.stat().st_mtime)
+            item["order_file"] = o.name
+            item["order_timing"] = "ok" if item["epoch"] >= o.stat().st_mtime else "inverted"
+            if item["order_timing"] == "inverted":
+                # DS-DEV-351：倒挂才采污染证据（正常序零额外 git 开销）；
+                # 证据缺失 → polluted=False，check() 保持原两向（从严 hold）。
+                item["mtime_pollution"] = _mtime_pollution(p, o)
+        else:
+            item["order_timing"] = "no_order_file"
+    return item
+
+
 def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:
     flow = Path(flow_override) if flow_override else AUTHORITY["flow"]
     pat = _tid_pat(tid)
@@ -581,27 +605,29 @@ def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:
                 deliverables.append(item)
     deliverables.sort(key=lambda d: d["epoch"])
     reports = []
+    seen: set[str] = set()
     for p in sorted(flow.glob("复核报告-*.md")):
         if not pat.search(p.name):
             continue
         m = re.match(r"^复核报告-((?:DS|SL)-QA-\d+)-", p.name)
         qa = m.group(1) if m else None
-        item = _entry(p)
-        item["qa_order"] = qa
-        item["order_timing"] = None
-        if qa:
-            orders = [q for q in list(flow.glob(f"复核单-{qa}-*.md")) + list(flow.glob(f"派单-{qa}-*.md"))]
-            if orders:
-                o = max(orders, key=lambda q: q.stat().st_mtime)
-                item["order_file"] = o.name
-                item["order_timing"] = "ok" if item["epoch"] >= o.stat().st_mtime else "inverted"
-                if item["order_timing"] == "inverted":
-                    # DS-DEV-351：倒挂才采污染证据（正常序零额外 git 开销）；
-                    # 证据缺失 → polluted=False，check() 保持原两向（从严 hold）。
-                    item["mtime_pollution"] = _mtime_pollution(p, o)
-            else:
-                item["order_timing"] = "no_order_file"
-        reports.append(item)
+        seen.add(p.name)
+        reports.append(_report_entry(p, qa, flow))
+    # DS-DEV-740 C1：策略线 R11 报告按 QA 单号命名（`复核报告-SL-QA-147-*`），
+    # 被审单号（如 SL-AR-041）直接匹配不到 → 经 `派单-<QA号>-*<被审单号>*` 反解补入。
+    # 仅收「派单名同时含 QA 号与被审单号」的复核派单，避免误吞他单报告。
+    for p in sorted(flow.glob("派单-*.md")):
+        if not pat.search(p.name):
+            continue
+        m = re.match(r"^派单-((?:DS|SL)-QA-\d+)-", p.name)
+        if not m or m.group(1) == tid:
+            continue
+        qa = m.group(1)
+        for rp in sorted(flow.glob(f"复核报告-{qa}-*.md")):
+            if rp.name in seen:
+                continue
+            seen.add(rp.name)
+            reports.append(_report_entry(rp, qa, flow))
     return {"tid": tid, "deliverables": deliverables, "reports": reports,
             "flow_dir": str(flow)}
 

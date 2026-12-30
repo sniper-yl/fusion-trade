@@ -1,0 +1,70 @@
+{
+  "task_id": "DS-DEV-740",
+  "index_row": 769,
+  "role": "DEV",
+  "line": "DS",
+  "title": "骨架噪音治本（三读读③命名兼容 + 待转发清单 action_for）",
+  "state": "test-review",
+  "created_at": "2026-12-30T14:19:21Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T14:19:21Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T14:19:33Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T15:10:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T15:33:53Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件/DONE/patch/证据 4 件在位，patch 对基线 953a4c45 git apply rc=0，范围 2 源 +1 测试",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T15:34:34Z",
+      "who": "pm",
+      "reason": "粗评 PASS：patch 对基线 953a4c45 git apply rc=0（范围 2 源+1 测试）；隔离 worktree 复跑 84 passed/4 subtests 与交付证据一致；read_artifacts(SL-AR-041) reports=1 复现 C1 修复；证据自检：证据文件含实际 pytest 输出（未附命令/rc 行，受理人备注不作退件，实质已复跑确认）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T15:51:36Z",
+      "who": "pm",
+      "reason": "派 R11：DS-QA-377（#770）已派单建卡发票（G-4 8/8 PASS）",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-30T18:13:24Z",
+      "who": "pm",
+      "reason": "PM-1789 结案评审前置：R11 DS-QA-377 报告已受理（PASS_WITH_CAVEAT，C1–C4 达成、C5 部分达成、R1–R4 零越界），按 PM-1757/1773/1776/1780 先例手工移卡 test→test-review（不改 QA 产物）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T18:10:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798640374.012164,
+    "test": 1798645896.6796227
+  },
+  "pm_step": null
+}

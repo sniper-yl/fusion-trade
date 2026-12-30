@@ -25,6 +25,72 @@ INDEX = os.path.join(FLOW, "00-任务闭环索引.md")
 DIGEST = os.path.join(FLOW, "待转发清单.md")
 SEEN = os.path.join(ROOT, "data", ".digest_seen.json")
 
+# state_map 在 orchestrator/v1（与 scripts/ 不同级），运行期动态加入 sys.path。
+# 单测/隔离环境缺该模块时降级为「不做 inbox 兼容判定」，不影响其余逻辑。
+_V1_DIR = os.path.join(ROOT, "orchestrator", "v1")
+if _V1_DIR not in sys.path:
+    sys.path.insert(0, _V1_DIR)
+try:
+    import state_map  # noqa: E402
+except ImportError:  # pragma: no cover - 仅异常环境
+    state_map = None
+
+# 单号段 → 角色（DS-*/SL-* 第 2 段），供 check/dev 态按角色映射会话名（C2）。
+ROLE_BY_SEGMENT: dict[str, str] = {
+    "DE": "de", "DEV": "dev", "QA": "qa", "AR": "ar", "PM": "pm",
+}
+SESSION_LABEL: dict[str, str] = {
+    "dev": "开发会话", "qa": "测试/质量会话", "ar": "架构会话",
+    "de": "数据工程会话", "pm": "PM 会话",
+}
+_TID_RE = re.compile(r"^(?:DS|SL)-([A-Z]+)-\d+")
+
+
+def role_of(tid: str) -> str | None:
+    """从单号段推角色（SL-DEV-066→dev、SL-QA-147→qa）。"""
+    m = _TID_RE.match(tid)
+    return ROLE_BY_SEGMENT.get(m.group(1)) if m else None
+
+
+def session_label(role: str | None) -> str:
+    """角色 → 会话展示名（无硬编码；未知回「执行」）。"""
+    return SESSION_LABEL.get(role or "", "执行")
+
+
+def claimed_file(tid: str) -> str:
+    """已认领回执文件名（`_queue/claimed/<role>/<tid>.*.md`），无则空串（C3）。"""
+    role = role_of(tid)
+    if not role:
+        return ""
+    hits = sorted(glob.glob(os.path.join(FLOW, "_queue", "claimed", role, f"{tid}.*.md")))
+    return os.path.basename(hits[-1]) if hits else ""
+
+
+def index_word(tid: str) -> str:
+    """索引该单当前状态词（受控词表第 3 列），无则空串。"""
+    try:
+        txt = open(INDEX, encoding="utf-8").read()
+    except OSError:
+        return ""
+    for line in txt.splitlines():
+        # 索引表行形如 `| 序号 | 单号 | 状态词 | 描述 |`（cells[0] 行首空）
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) >= 4 and re.search(re.escape(tid) + r"(?!\d)", cells[2]):
+            return cells[3].strip("*").strip()
+    return ""
+
+
+def inbox_compatible(tid: str) -> bool:
+    """inbox 骨架态与索引词是否兼容（用 state_map 兼容词表，C4）。"""
+    word = index_word(tid)
+    if not word or state_map is None:
+        return False
+    compatible = set(state_map.STATE_COMPATIBLE_WORDS.get("inbox", set()))
+    expected = state_map.STATE_TO_WORD.get("inbox")
+    if expected:
+        compatible.add(expected)
+    return word in compatible
+
 
 def load_board() -> list[dict]:
     """扫 tasks/*/*.json，返回活跃单（未结案）。"""
@@ -97,24 +163,39 @@ def supervision_reports() -> list[str]:
 
 
 def action_for(item: dict) -> tuple[str, str]:
-    """返回（动作, 明细）。"""
+    """返回（动作, 明细）。
+
+    DS-DEV-740 骨架噪音治本：
+    - C2：check/dev 态按 role 映射会话名（不再硬编码「数据工程会话」）。
+    - C3：check/dev 态先查 `_queue/claimed/<role>/<tid>.*.md`，已认领改出「等 DONE」。
+    - C4：inbox 分支用 state_map 兼容词表判兼容，兼容则不列「注册推进」。
+    """
     tid = item["id"]
+    role = role_of(tid)
+    sess = session_label(role)
     pend = pending_files(tid)
     hold = hold_reason(tid)
+    claimed = claimed_file(tid)
     if item["state"] == "test" and r11_pending(tid):
-        return "转发 R11 复核报告任务", f"state/todo/R11_{tid}.md → 测试/质量会话"
+        return "转发 R11 复核报告任务", f"state/todo/R11_{tid}.md → {session_label('qa')}"
     if item["state"] == "check":
+        if claimed:
+            return "等 DONE", f"已认领 {claimed}，等执行方回执"
         if pend:
-            return "转发 PENDING", f"{pend[0]} → 数据工程会话"
-        return "转发派单提示词", "派单文件 §〇/§八 → 数据工程会话（执行后台账落回合）"
+            return "转发 PENDING", f"{pend[0]} → {sess}"
+        return "转发派单提示词", f"派单文件 §〇/§八 → {sess}（执行后台账落回合）"
     if item["state"] == "dev":
         if hold:
             return "处理 hold", hold or "await_done/drift"
+        if claimed and not pend:
+            return "等 DONE", f"已认领 {claimed}，等执行方回执"
         if pend:
             return "催 DONE 回执", f"{pend[0]} 已投，等执行方落盘"
-        return "推进/催办", "dev 态无 PENDING 无 hold，查台账回合"
+        return "推进/催办", "dev 态无 PENDING 无 hold → 查台账回合"
     if item["state"] == "inbox":
-        return "注册推进", "inbox 态未对齐索引，advance 对齐"
+        if inbox_compatible(tid):
+            return "—", ""
+        return "注册推进", "索引 → 骨架登记"
     return "—", ""
 
 

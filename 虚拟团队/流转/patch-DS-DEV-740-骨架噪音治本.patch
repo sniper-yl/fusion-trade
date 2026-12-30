@@ -1,0 +1,405 @@
+diff --git a/orchestrator/v1/tests/test_dev740_skeleton_noise.py b/orchestrator/v1/tests/test_dev740_skeleton_noise.py
+new file mode 100644
+index 00000000..5e465c72
+--- /dev/null
++++ b/orchestrator/v1/tests/test_dev740_skeleton_noise.py
+@@ -0,0 +1,195 @@
++#!/usr/bin/env python3
++"""orchestrator/v1 · test_dev740_skeleton_noise.py —— DS-DEV-740 骨架噪音治本单测
++
++覆盖派单 §三 验收 C1–C5 + 反例 R1–R4：
++  C1/R1 读③兼容 QA 单号命名：`派单-<QA号>-*<被审单号>*` 反解 QA 号计入 reports
++  C2    action_for role 映射会话名（dev/qa/ar/pm，无硬编码）
++  C3/R2 check 态已认领 → 等 DONE（不再列「转发 PENDING」）
++  C4/R3 inbox 态与索引兼容 → 不列「注册推进」
++  C5/R4 零回归：正常路径行为不变
++
++运行：cd <worktree> && <repo>/.venv/bin/python -m pytest orchestrator/v1/tests/test_dev740_skeleton_noise.py -q
++"""
++from __future__ import annotations
++
++import os
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++BASE = Path(__file__).resolve().parents[1]                     # orchestrator/v1
++SCRIPTS = BASE.parents[1] / "scripts"                          # <repo>/scripts
++for p in (str(BASE), str(SCRIPTS)):
++    if p not in sys.path:
++        sys.path.insert(0, p)
++
++import three_read  # noqa: E402
++import _pending_digest as pd  # noqa: E402
++
++
++def _mk(root: Path, name: str, content: str = "x\n") -> Path:
++    p = root / name
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text(content, encoding="utf-8")
++    return p
++
++
++class TestReadArtifactsQAReverse(unittest.TestCase):
++    """C1 + R1：读③ 兼容 QA 单号命名。"""
++
++    def test_qa_named_report_reverse_lookup(self):
++        with tempfile.TemporaryDirectory() as td:
++            flow = Path(td)
++            _mk(flow, "交付-SL-AR-041-架构裁定-架构.md")
++            _mk(flow, "派单-SL-QA-147-独立复核-SL-AR-041-架构-测试质量.md")
++            _mk(flow, "复核报告-SL-QA-147-龙虎榜席位历史回补口径裁定-测试质量.md")
++            art = three_read.read_artifacts("SL-AR-041", flow_override=td)
++            # R1：报告按 QA 单号命名也应计入 reports，不得因「无 复核报告-*SL-AR-041*」判空
++            self.assertGreaterEqual(len(art["reports"]), 1)
++            self.assertEqual(art["reports"][0]["qa_order"], "SL-QA-147")
++
++    def test_no_dispatch_no_reverse(self):
++        # 无对应复核派单时，他单 QA 命名报告不被误吞（反解需派单名同时含 QA 号与被审单号）
++        with tempfile.TemporaryDirectory() as td:
++            flow = Path(td)
++            _mk(flow, "复核报告-SL-QA-999-某某-测试质量.md")
++            art = three_read.read_artifacts("SL-AR-041", flow_override=td)
++            self.assertEqual(art["reports"], [])
++
++    def test_direct_name_still_matches(self):
++        # 零回归：报告名直接含被审单号时仍匹配（不依赖反解）
++        with tempfile.TemporaryDirectory() as td:
++            flow = Path(td)
++            _mk(flow, "复核报告-SL-AR-041-某某-测试质量.md")
++            art = three_read.read_artifacts("SL-AR-041", flow_override=td)
++            self.assertEqual(len(art["reports"]), 1)
++            self.assertIsNone(art["reports"][0]["qa_order"])
++
++
++class _BoardBase(unittest.TestCase):
++    """把 _pending_digest 的 FLOW/ORCH/INDEX 重定向到临时沙箱。"""
++
++    def setUp(self):
++        self._tmp = tempfile.TemporaryDirectory()
++        root = Path(self._tmp.name)
++        self.flow = root / "流转"
++        self.orch = root / "orchestrator" / "v1"
++        (self.flow / "_queue" / "claimed").mkdir(parents=True, exist_ok=True)
++        (self.orch / "sessions").mkdir(parents=True, exist_ok=True)
++        (self.orch / "state" / "hold").mkdir(parents=True, exist_ok=True)
++        self.index = self.flow / "00-任务闭环索引.md"
++        self.index.write_text(
++            "# 索引\n\n"
++            "| 序号 | 单号 | 状态词 | 描述 |\n"
++            "|---|---|---|---|\n"
++            "| **1** | **SL-DEV-065** | **暂缓** | inbox 已对齐（兼容） |\n"
++            "| **2** | **SL-DEV-099** | **已派发** | inbox 未对齐（不兼容） |\n",
++            encoding="utf-8",
++        )
++        self._saved = {k: getattr(pd, k) for k in ("FLOW", "ORCH", "INDEX")}
++        pd.FLOW = str(self.flow)
++        pd.ORCH = str(self.orch)
++        pd.INDEX = str(self.index)
++
++    def tearDown(self):
++        for k, v in self._saved.items():
++            setattr(pd, k, v)
++        self._tmp.cleanup()
++
++    def _pend(self, tid: str, role_dir: str = "dev") -> None:
++        _mk(self.orch / "sessions" / role_dir, f"PENDING_{tid}.md")
++
++    def _claim(self, role: str, name: str) -> None:
++        _mk(self.flow / "_queue" / "claimed" / role, name)
++
++
++class TestActionForRoleMapping(_BoardBase):
++    """C2：check 态按 role 映射会话名，无硬编码。"""
++
++    def test_dev_maps_dev_session(self):
++        self._pend("SL-DEV-066")
++        act, detail = pd.action_for({"id": "SL-DEV-066", "state": "check"})
++        self.assertEqual(act, "转发 PENDING")
++        self.assertIn("开发会话", detail)
++
++    def test_qa_maps_qa_session(self):
++        self._pend("SL-QA-147", "qa")
++        act, detail = pd.action_for({"id": "SL-QA-147", "state": "check"})
++        self.assertIn("测试/质量会话", detail)
++
++    def test_ar_maps_arch_session(self):
++        self._pend("SL-AR-041", "ar")
++        act, detail = pd.action_for({"id": "SL-AR-041", "state": "check"})
++        self.assertIn("架构会话", detail)
++
++    def test_no_pend_maps_session(self):
++        # 无 PENDING 时「转发派单提示词」也按 role 映射会话名
++        act, detail = pd.action_for({"id": "SL-AR-041", "state": "check"})
++        self.assertEqual(act, "转发派单提示词")
++        self.assertIn("架构会话", detail)
++
++
++class TestActionForClaimed(_BoardBase):
++    """C3 + R2：已认领不再出「转发 PENDING」。"""
++
++    def test_check_claimed_goes_wait_done(self):
++        self._pend("SL-DEV-066")
++        self._claim("dev", "SL-DEV-066.1.md")
++        act, detail = pd.action_for({"id": "SL-DEV-066", "state": "check"})
++        self.assertEqual(act, "等 DONE")
++        self.assertNotEqual(act, "转发 PENDING")
++        self.assertIn("SL-DEV-066.1.md", detail)
++
++    def test_dev_claimed_goes_wait_done(self):
++        self._claim("dev", "SL-DEV-066.2.md")
++        act, detail = pd.action_for({"id": "SL-DEV-066", "state": "dev"})
++        self.assertEqual(act, "等 DONE")
++
++    def test_check_unclaimed_still_forwards(self):
++        # R2 反例：未认领时仍应转发
++        self._pend("SL-DEV-066")
++        act, _ = pd.action_for({"id": "SL-DEV-066", "state": "check"})
++        self.assertEqual(act, "转发 PENDING")
++
++
++class TestActionForInbox(_BoardBase):
++    """C4 + R3：inbox 兼容则不列「注册推进」。"""
++
++    def test_inbox_compatible_silent(self):
++        act, detail = pd.action_for({"id": "SL-DEV-065", "state": "inbox"})
++        self.assertEqual(act, "—")
++        self.assertEqual(detail, "")
++
++    def test_inbox_incompatible_registers(self):
++        act, _ = pd.action_for({"id": "SL-DEV-099", "state": "inbox"})
++        self.assertEqual(act, "注册推进")
++
++    def test_inbox_unknown_word_registers(self):
++        # 索引无该单 → 视为未对齐，仍列注册推进（宁可多报，不漏）
++        act, _ = pd.action_for({"id": "SL-DEV-777", "state": "inbox"})
++        self.assertEqual(act, "注册推进")
++
++
++class TestZeroRegression(_BoardBase):
++    """R4：无缺陷场景行为不变。"""
++
++    def test_check_de_session_unchanged(self):
++        self._pend("DS-DE-276", "de")
++        act, detail = pd.action_for({"id": "DS-DE-276", "state": "check"})
++        self.assertEqual(act, "转发 PENDING")
++        self.assertIn("数据工程会话", detail)
++
++    def test_dev_pending_unchanged(self):
++        self._pend("SL-DEV-066")
++        act, _ = pd.action_for({"id": "SL-DEV-066", "state": "dev"})
++        self.assertEqual(act, "催 DONE 回执")
++
++    def test_dev_hold_unchanged(self):
++        _mk(self.orch / "state" / "hold", "SL-DEV-066.md", "await_done\n")
++        act, _ = pd.action_for({"id": "SL-DEV-066", "state": "dev"})
++        self.assertEqual(act, "处理 hold")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/orchestrator/v1/three_read.py b/orchestrator/v1/three_read.py
+index 35b70992..2a104027 100644
+--- a/orchestrator/v1/three_read.py
++++ b/orchestrator/v1/three_read.py
+@@ -569,6 +569,30 @@ ARTIFACT_GLOBS: tuple[str, ...] = ("交付-*.md", "裁定-*.md", "架构判定-*
+                                    "复核报告-*.md")
+ 
+ 
++def _report_entry(p: Path, qa: str | None, flow: Path) -> dict:
++    """组装单份复核报告的产物条目（qa 单号 + R11 时序对账 + 污染标记）。
++
++    DS-DEV-740 C1：把原 read_artifacts 内联的报告条目逻辑抽出，供「直接匹配」与
++    「QA 单号反解」两条路径复用，避免重复实现口径漂移。
++    """
++    item = _entry(p)
++    item["qa_order"] = qa
++    item["order_timing"] = None
++    if qa:
++        orders = [q for q in list(flow.glob(f"复核单-{qa}-*.md")) + list(flow.glob(f"派单-{qa}-*.md"))]
++        if orders:
++            o = max(orders, key=lambda q: q.stat().st_mtime)
++            item["order_file"] = o.name
++            item["order_timing"] = "ok" if item["epoch"] >= o.stat().st_mtime else "inverted"
++            if item["order_timing"] == "inverted":
++                # DS-DEV-351：倒挂才采污染证据（正常序零额外 git 开销）；
++                # 证据缺失 → polluted=False，check() 保持原两向（从严 hold）。
++                item["mtime_pollution"] = _mtime_pollution(p, o)
++        else:
++            item["order_timing"] = "no_order_file"
++    return item
++
++
+ def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:
+     flow = Path(flow_override) if flow_override else AUTHORITY["flow"]
+     pat = _tid_pat(tid)
+@@ -581,27 +605,29 @@ def read_artifacts(tid: str, flow_override: str | Path | None = None) -> dict:
+                 deliverables.append(item)
+     deliverables.sort(key=lambda d: d["epoch"])
+     reports = []
++    seen: set[str] = set()
+     for p in sorted(flow.glob("复核报告-*.md")):
+         if not pat.search(p.name):
+             continue
+         m = re.match(r"^复核报告-((?:DS|SL)-QA-\d+)-", p.name)
+         qa = m.group(1) if m else None
+-        item = _entry(p)
+-        item["qa_order"] = qa
+-        item["order_timing"] = None
+-        if qa:
+-            orders = [q for q in list(flow.glob(f"复核单-{qa}-*.md")) + list(flow.glob(f"派单-{qa}-*.md"))]
+-            if orders:
+-                o = max(orders, key=lambda q: q.stat().st_mtime)
+-                item["order_file"] = o.name
+-                item["order_timing"] = "ok" if item["epoch"] >= o.stat().st_mtime else "inverted"
+-                if item["order_timing"] == "inverted":
+-                    # DS-DEV-351：倒挂才采污染证据（正常序零额外 git 开销）；
+-                    # 证据缺失 → polluted=False，check() 保持原两向（从严 hold）。
+-                    item["mtime_pollution"] = _mtime_pollution(p, o)
+-            else:
+-                item["order_timing"] = "no_order_file"
+-        reports.append(item)
++        seen.add(p.name)
++        reports.append(_report_entry(p, qa, flow))
++    # DS-DEV-740 C1：策略线 R11 报告按 QA 单号命名（`复核报告-SL-QA-147-*`），
++    # 被审单号（如 SL-AR-041）直接匹配不到 → 经 `派单-<QA号>-*<被审单号>*` 反解补入。
++    # 仅收「派单名同时含 QA 号与被审单号」的复核派单，避免误吞他单报告。
++    for p in sorted(flow.glob("派单-*.md")):
++        if not pat.search(p.name):
++            continue
++        m = re.match(r"^派单-((?:DS|SL)-QA-\d+)-", p.name)
++        if not m or m.group(1) == tid:
++            continue
++        qa = m.group(1)
++        for rp in sorted(flow.glob(f"复核报告-{qa}-*.md")):
++            if rp.name in seen:
++                continue
++            seen.add(rp.name)
++            reports.append(_report_entry(rp, qa, flow))
+     return {"tid": tid, "deliverables": deliverables, "reports": reports,
+             "flow_dir": str(flow)}
+ 
+diff --git a/scripts/_pending_digest.py b/scripts/_pending_digest.py
+index 04191f54..9c025efe 100644
+--- a/scripts/_pending_digest.py
++++ b/scripts/_pending_digest.py
+@@ -25,6 +25,72 @@ INDEX = os.path.join(FLOW, "00-任务闭环索引.md")
+ DIGEST = os.path.join(FLOW, "待转发清单.md")
+ SEEN = os.path.join(ROOT, "data", ".digest_seen.json")
+ 
++# state_map 在 orchestrator/v1（与 scripts/ 不同级），运行期动态加入 sys.path。
++# 单测/隔离环境缺该模块时降级为「不做 inbox 兼容判定」，不影响其余逻辑。
++_V1_DIR = os.path.join(ROOT, "orchestrator", "v1")
++if _V1_DIR not in sys.path:
++    sys.path.insert(0, _V1_DIR)
++try:
++    import state_map  # noqa: E402
++except ImportError:  # pragma: no cover - 仅异常环境
++    state_map = None
++
++# 单号段 → 角色（DS-*/SL-* 第 2 段），供 check/dev 态按角色映射会话名（C2）。
++ROLE_BY_SEGMENT: dict[str, str] = {
++    "DE": "de", "DEV": "dev", "QA": "qa", "AR": "ar", "PM": "pm",
++}
++SESSION_LABEL: dict[str, str] = {
++    "dev": "开发会话", "qa": "测试/质量会话", "ar": "架构会话",
++    "de": "数据工程会话", "pm": "PM 会话",
++}
++_TID_RE = re.compile(r"^(?:DS|SL)-([A-Z]+)-\d+")
++
++
++def role_of(tid: str) -> str | None:
++    """从单号段推角色（SL-DEV-066→dev、SL-QA-147→qa）。"""
++    m = _TID_RE.match(tid)
++    return ROLE_BY_SEGMENT.get(m.group(1)) if m else None
++
++
++def session_label(role: str | None) -> str:
++    """角色 → 会话展示名（无硬编码；未知回「执行」）。"""
++    return SESSION_LABEL.get(role or "", "执行")
++
++
++def claimed_file(tid: str) -> str:
++    """已认领回执文件名（`_queue/claimed/<role>/<tid>.*.md`），无则空串（C3）。"""
++    role = role_of(tid)
++    if not role:
++        return ""
++    hits = sorted(glob.glob(os.path.join(FLOW, "_queue", "claimed", role, f"{tid}.*.md")))
++    return os.path.basename(hits[-1]) if hits else ""
++
++
++def index_word(tid: str) -> str:
++    """索引该单当前状态词（受控词表第 3 列），无则空串。"""
++    try:
++        txt = open(INDEX, encoding="utf-8").read()
++    except OSError:
++        return ""
++    for line in txt.splitlines():
++        # 索引表行形如 `| 序号 | 单号 | 状态词 | 描述 |`（cells[0] 行首空）
++        cells = [c.strip() for c in line.split("|")]
++        if len(cells) >= 4 and re.search(re.escape(tid) + r"(?!\d)", cells[2]):
++            return cells[3].strip("*").strip()
++    return ""
++
++
++def inbox_compatible(tid: str) -> bool:
++    """inbox 骨架态与索引词是否兼容（用 state_map 兼容词表，C4）。"""
++    word = index_word(tid)
++    if not word or state_map is None:
++        return False
++    compatible = set(state_map.STATE_COMPATIBLE_WORDS.get("inbox", set()))
++    expected = state_map.STATE_TO_WORD.get("inbox")
++    if expected:
++        compatible.add(expected)
++    return word in compatible
++
+ 
+ def load_board() -> list[dict]:
+     """扫 tasks/*/*.json，返回活跃单（未结案）。"""
+@@ -97,24 +163,39 @@ def supervision_reports() -> list[str]:
+ 
+ 
+ def action_for(item: dict) -> tuple[str, str]:
+-    """返回（动作, 明细）。"""
++    """返回（动作, 明细）。
++
++    DS-DEV-740 骨架噪音治本：
++    - C2：check/dev 态按 role 映射会话名（不再硬编码「数据工程会话」）。
++    - C3：check/dev 态先查 `_queue/claimed/<role>/<tid>.*.md`，已认领改出「等 DONE」。
++    - C4：inbox 分支用 state_map 兼容词表判兼容，兼容则不列「注册推进」。
++    """
+     tid = item["id"]
++    role = role_of(tid)
++    sess = session_label(role)
+     pend = pending_files(tid)
+     hold = hold_reason(tid)
++    claimed = claimed_file(tid)
+     if item["state"] == "test" and r11_pending(tid):
+-        return "转发 R11 复核报告任务", f"state/todo/R11_{tid}.md → 测试/质量会话"
++        return "转发 R11 复核报告任务", f"state/todo/R11_{tid}.md → {session_label('qa')}"
+     if item["state"] == "check":
++        if claimed:
++            return "等 DONE", f"已认领 {claimed}，等执行方回执"
+         if pend:
+-            return "转发 PENDING", f"{pend[0]} → 数据工程会话"
+-        return "转发派单提示词", "派单文件 §〇/§八 → 数据工程会话（执行后台账落回合）"
++            return "转发 PENDING", f"{pend[0]} → {sess}"
++        return "转发派单提示词", f"派单文件 §〇/§八 → {sess}（执行后台账落回合）"
+     if item["state"] == "dev":
+         if hold:
+             return "处理 hold", hold or "await_done/drift"
++        if claimed and not pend:
++            return "等 DONE", f"已认领 {claimed}，等执行方回执"
+         if pend:
+             return "催 DONE 回执", f"{pend[0]} 已投，等执行方落盘"
+-        return "推进/催办", "dev 态无 PENDING 无 hold，查台账回合"
++        return "推进/催办", "dev 态无 PENDING 无 hold → 查台账回合"
+     if item["state"] == "inbox":
+-        return "注册推进", "inbox 态未对齐索引，advance 对齐"
++        if inbox_compatible(tid):
++            return "—", ""
++        return "注册推进", "索引 → 骨架登记"
+     return "—", ""
+ 
+ 
