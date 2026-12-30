@@ -32,6 +32,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -1064,13 +1065,54 @@ def cmd_claim(args) -> int:
 
 
 SEAL_FAIL_NOTE_MAX = 200
+SEAL_FAIL_MAX_COUNT = 3  # C2：seal_fail 达上限 → 由 queue_monitor 隔离到 bad/
+SEAL_FAIL_BASE_S = 60  # C2：指数退避底时长（秒）1m / 2m / 4m
+
+
+def _seal_fail_backoff_s(count: int) -> int:
+    """C2（DS-DEV-733）：第 n 次 seal 失败的退避时长 = base * 2^(n-1)。
+
+    1 → 60s、2 → 120s、3 → 240s；n<=0 按 1 次算（不产生 0 退避）。
+    """
+    n = max(int(count or 0), 1)
+    return SEAL_FAIL_BASE_S * (2 ** (n - 1))
+
+
+def _seal_fail_at_epoch(fm: dict | None) -> float | None:
+    """读票面 `seal_fail_at`（epoch 秒，C2 退避起点）；缺失/坏值 → None。"""
+    if not fm:
+        return None
+    try:
+        return float(fm.get("seal_fail_at") or "")
+    except (TypeError, ValueError):
+        return None
+
+
+def seal_fail_backoff_remaining(fm: dict | None, now_epoch: float | None = None) -> float:
+    """C2：票面当前处于退避期的剩余秒数；不在退避期 → 0.0。"""
+    at = _seal_fail_at_epoch(fm)
+    if at is None:
+        return 0.0
+    try:
+        count = int(fm.get("seal_fail_count", "0") or 0)
+    except (TypeError, ValueError):
+        count = 0
+    if count <= 0:
+        return 0.0
+    now = time.time() if now_epoch is None else now_epoch
+    return max(0.0, at + _seal_fail_backoff_s(count) - now)
 
 
 def _note_seal_fail_on_ticket(ticket_path: Path, failed: list[str] | None) -> bool:
-    """T21-1/T21-2/T21-3：best-effort 把 seal 失败项回传 claimed 票 front-matter。
+    """T21-1/T21-2/T21-3 + C2：best-effort 把 seal 失败项回传 claimed 票 front-matter。
 
-    failed 非空 → seal_fail_count 累加、last_seal_fail 写 `; ` 连接的失败项（≤200 字符）；
-    failed=None → 归零（seal_fail_count=0、last_seal_fail 清空），无历史痕则免写。
+    failed 非空 → seal_fail_count 累加、last_seal_fail 写 `; ` 连接的失败项（≤200 字符）、
+                  seal_fail_at 写当前 epoch（C2 退避起点）；
+    failed=None → 归零（seal_fail_count=0、last_seal_fail 清空、seal_fail_at 移除），
+                  无历史痕则免写。
+    隔离（达 SEAL_FAIL_MAX_COUNT → `_queue/bad/`）由
+    `queue_monitor._seal_fail_isolate_round()` 执行，本函数只做「记账」——
+    保持 DS-DEV-721 单测口径不变（seal 本身不因隔离而失败）。
     票不存在/不可写/格式异常一律返回 False，不抛异常、不阻断 seal。
     """
     try:
@@ -1080,10 +1122,11 @@ def _note_seal_fail_on_ticket(ticket_path: Path, failed: list[str] | None) -> bo
         if not fm:
             return False
         if failed is None:
-            if "seal_fail_count" not in fm and "last_seal_fail" not in fm:
+            if not any(k in fm for k in ("seal_fail_count", "last_seal_fail", "seal_fail_at")):
                 return True
             fm["seal_fail_count"] = "0"
             fm["last_seal_fail"] = ""
+            fm.pop("seal_fail_at", None)
         else:
             try:
                 prev = int(fm.get("seal_fail_count", "0") or 0)
@@ -1091,6 +1134,7 @@ def _note_seal_fail_on_ticket(ticket_path: Path, failed: list[str] | None) -> bo
                 prev = 0
             fm["seal_fail_count"] = str(prev + 1)
             fm["last_seal_fail"] = "; ".join(failed)[:SEAL_FAIL_NOTE_MAX]
+            fm["seal_fail_at"] = f"{time.time():.6f}"
         write_ticket(ticket_path, fm, body)
         return True
     except Exception:

@@ -34,10 +34,15 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))  # scripts/（queue_ticket）
+sys.path.insert(0, str(_HERE.parent / "orchestrator" / "v1"))  # safeio
+
+import safeio  # noqa: E402
 
 import queue_ticket as qt  # noqa: E402
 
@@ -226,13 +231,22 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
             "detail": f"pid={proc.pid}", "log": str(outpath)}
 
 
-def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dict:
+def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path,
+                     *, tid: str | None = None, attempt: object = None) -> dict:
     """qa 灰度通道①（DS-DEV-731）：CodeBuddy 无头 CLI 投递 §二 模板。
 
     命令形态对齐 `codebuddy_oneshot` 适配器：
       `codebuddy -p <content> -y --model custom-local:never-stuck --session-id <sid>`
-    经 `setsid -f` + `timeout` 脱离值班员。session-id 用 `<role>-poll-<stamp>`
+    经 `setsid -f` + `timeout` 脱离值班员。session-id 用 `<role>-poll-<stamp>-<pid>`
     （字母开头，CLI 合法）。二进制缺失/不可执行 → ok=False 交链上 zcode（不误报成功）。
+
+    DS-DEV-733 C1/C4 增补：
+      · `FT_SESSION_ID=sid-<sid>` 注入子进程 env —— `queue_ticket claim` 认它写 claimant，
+        票面 claimant 才会是 `sid-<sid>`，与心跳文件同名（旧行为写 `pid-<claim 进程>`，
+        下一轮必被判死 → 每分钟「判死回盘 + 重唤醒」风暴）。
+      · 投递成功即写心跳（`_write_heartbeat`），退出/ seal 由 cleanup/reclaim 清除。
+      · 会话登记写 `sessions.jsonl`（session_id/tid/attempt/pid），供 C3 单飞与 C4 归档
+        精确定位，不靠 sid 字符串反推票号。
     """
     env = _spawn_env(repo_root)
     cbin = (env.get("CODEBUDDY_BIN") or "").strip()
@@ -250,7 +264,8 @@ def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> d
     except ValueError:
         timeout_s = ROLE_TIMEOUT.get(role, 3600)
     stamp = datetime.now(qt.TZ).strftime("%Y%m%dT%H%M%S")
-    sid = f"{role}-poll-{stamp}"
+    sid = f"{role}-poll-{stamp}-{os.getpid()}"
+    env["FT_SESSION_ID"] = f"sid-{sid}"
     argv = ["setsid", "-f", "timeout", str(timeout_s), cbin, "-p", content,
             "-y", "--model", "custom-local:never-stuck", "--session-id", sid]
     q.log.mkdir(parents=True, exist_ok=True)
@@ -263,8 +278,17 @@ def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> d
     except OSError as exc:  # 二进制缺失/不可执行 → 交链上 zcode
         return {"role": role, "ok": False, "channel": "codebuddy_oneshot",
                 "detail": f"spawn_failed: {exc!r}"}
+    # C1：投递成功立刻有心跳（不等会话首动作），避免「刚投就被判死」
+    _write_heartbeat(sid)
+    # C4：会话登记（tid/attempt 由调用方带入；无票轮询写 null）
+    _session_registry_append({
+        "ts": datetime.now(qt.TZ).isoformat(timespec="seconds"),
+        "session_id": sid, "role": role, "tid": tid, "attempt": attempt,
+        "pid": proc.pid, "channel": "codebuddy_oneshot", "log": str(outpath),
+    })
     return {"role": role, "ok": True, "channel": "codebuddy_oneshot",
-            "detail": f"pid={proc.pid}", "log": str(outpath)}
+            "detail": f"pid={proc.pid}", "log": str(outpath),
+            "session_id": sid}
 
 
 def _role_poll_head_type(role: str, repo_root: Path) -> str | None:
@@ -325,20 +349,22 @@ POLL_CHANNELS = ("zcode_oneshot", "zcode_app")
 POLL_CHANNELS_QA: tuple[str, ...] = ("codebuddy_oneshot", *POLL_CHANNELS)
 
 
-def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = None) -> dict:
+def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = None,
+              tid: str | None = None, attempt: object = None) -> dict:
     """向有票角色投一条 §二 模板消息（链式降级）。
 
     通道① oneshot（随用随建，worker 主渠道，AR-077 A6/A8）→ 通道② zcode_app
     （常驻宿主，可选兜底，M1 会话解析修复保留）→ 全链失败 ok=False。
     返回 {role, ok, channel, detail, attempts}；失败时 detail 取末通道原因（可辨识），
     attempts 留全链痕迹，由调用方据 ok 决定落 poll_sent / poll_failed（票留 inbox、不计 attempt）。
+    `tid`/`attempt` 只用于 CodeBuddy 会话登记（C3 单飞 / C4 归档），不改变消息内容。
     """
     if content is None:
         content = msg_poll(role)
     attempts: list[dict] = []
     # DS-DEV-731：qa 链首为 codebuddy_oneshot 时先走 CodeBuddy，失败回退 zcode 链。
     if _role_poll_head_type(role, repo_root) == "codebuddy_oneshot":
-        info = _codebuddy_spawn(role, content, q, repo_root)
+        info = _codebuddy_spawn(role, content, q, repo_root, tid=tid, attempt=attempt)
         attempts.append(info)
         if info["ok"]:
             return {**info, "attempts": attempts}
@@ -379,6 +405,30 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
             if not tickets:
                 continue  # 无票不打扰
             best = tickets[0]
+            # C2（DS-DEV-733）：seal 失败退避期内不唤醒、不重投（优先于单飞锁——
+            # 退避是「上一轮刚失败」的强信号，应比「有在飞会话」更安静）。
+            blocked, remain, btid = _seal_backoff_block(q, role, now.timestamp())
+            if blocked:
+                qt.log_line(q, "poll_seal_backoff", role=role, tid=btid,
+                            remain_s=int(remain),
+                            detail="seal 失败退避期内 → 本轮不唤醒")
+                continue
+            # C3（DS-DEV-733）：同角色已有「活 claimant 且未 seal」的票 → 单飞锁拒绝重投。
+            # 这是「同一票单飞」的可执行形态：唤醒消息按角色投递（协议 v2 §二 不带单号），
+            # 因此锁粒度落在角色——角色已有在飞会话时，不再起第二个会话。
+            live = _live_claimed_tickets(q, role)
+            if live:
+                # 713/361 合同：保留 poll_claimed_busy 事件（T2 断言）；
+                # 733 C3 单飞锁：同时留 poll_single_flight（R4 断言）。
+                qt.log_line(q, "poll_claimed_busy", role=role,
+                            tid=live[0].get("tid"), claimed_live=len(live),
+                            inbox_count=len(tickets),
+                            detail="同角色已有在飞会话（claimed 未 seal）→ 单飞锁拒绝唤醒")
+                qt.log_line(q, "poll_single_flight", role=role,
+                            tid=live[0].get("tid"), claimed_live=len(live),
+                            inbox_count=len(tickets),
+                            detail="同角色已有在飞会话（claimed 未 seal）→ 单飞锁拒绝唤醒")
+                continue
             # 冷却按角色粒度：同角色在同一 poll 冷却窗口内只投一次
             key = f"poll|{role}"
             last = qt.parse_iso(ledger.get(key))
@@ -405,6 +455,278 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
                                "inbox_count": len(tickets)})
     candidates.sort(key=lambda c: qt.order_key(c["ticket"]))
     return candidates, inbox_by_role
+
+
+# --------------------------------------------------------------------------- #
+# C3/C4（DS-DEV-733）：单飞锁 / seal 失败退避 / 会话登记与归档
+# --------------------------------------------------------------------------- #
+def _claimed_tickets(q: qt.Queue, role: str) -> list[dict]:
+    try:
+        return list(qt.iter_tickets(q.claimed_role(role)))
+    except OSError:
+        return []
+
+
+def _live_claimed_tickets(q: qt.Queue, role: str) -> list[dict]:
+    """C3：该角色 claimed/ 下「活 claimant 且未盖章」的票（单飞锁判据）。
+
+    claimant 为 `hand@*` 等不可判形态时按「在飞」处理（宁可不唤醒，也不重复起会话）；
+    只有明确判死（probe 返回 False）的票才允许重新唤醒。
+    """
+    live: list[dict] = []
+    for t in _claimed_tickets(q, role):
+        if _attempt_sealed(q, t.get("tid"), t.get("attempt")):
+            continue
+        if probe_claimant(t.get("claimant"), t.get("lease_until")) is False:
+            continue
+        live.append(t)
+    return live
+
+
+def _seal_backoff_block(q: qt.Queue, role: str,
+                        now_epoch: float | None = None) -> tuple[bool, float, str | None]:
+    """C2：该角色 claimed/ 是否有票处于 seal 失败退避期；返回 (blocked, 剩余秒, tid)。"""
+    now = time.time() if now_epoch is None else now_epoch
+    best = 0.0
+    tid: str | None = None
+    for t in _claimed_tickets(q, role):
+        rem = qt.seal_fail_backoff_remaining(t, now)
+        if rem > best:
+            best, tid = rem, t.get("tid")
+    return best > 0, best, tid
+
+
+def _registry_path() -> Path:
+    return _oneshot_state_dir() / "sessions.jsonl"
+
+
+def _manifest_path() -> Path:
+    return _oneshot_state_dir() / "archive_manifest.jsonl"
+
+
+def _session_registry_append(rec: dict) -> None:
+    try:
+        p = _registry_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _session_registry_entries() -> list[dict]:
+    p = _registry_path()
+    if not p.is_file():
+        return []
+    out: list[dict] = []
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(rec, dict) and rec.get("session_id"):
+            out.append(rec)
+    return out
+
+
+def _session_registry_find(session_id: str) -> dict | None:
+    for rec in reversed(_session_registry_entries()):
+        if rec.get("session_id") == session_id:
+            return rec
+    return None
+
+
+def _session_registry_remove(session_id: str) -> bool:
+    p = _registry_path()
+    if not p.is_file():
+        return False
+    keep = [r for r in _session_registry_entries() if r.get("session_id") != session_id]
+    try:
+        p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in keep),
+                     encoding="utf-8")
+        return True
+    except OSError:
+        return False
+
+
+def _codebuddy_session_files(session_id: str) -> list[Path]:
+    """best-effort 定位 `~/.codebuddy/projects/*/<session_id>.*`（仅精确匹配会话 id）。"""
+    home = (os.environ.get("FT_CODEBUDDY_HOME") or "").strip() or str(Path.home() / ".codebuddy")
+    found: list[Path] = []
+    proj = Path(home) / "projects"
+    if not proj.is_dir():
+        return found
+    for d in proj.iterdir():
+        if not d.is_dir():
+            continue
+        try:
+            for p in d.iterdir():
+                if p.is_file() and p.stem == session_id:
+                    found.append(p)
+        except OSError:
+            continue
+    return found
+
+
+def _pid_alive(pid: object) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (ProcessLookupError, ValueError, TypeError):
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _archive_session(session_id: str, *, tid: str | None, reason: str,
+                     role: str | None = None) -> dict | None:
+    """C4：归档已结束会话 —— 清心跳 + 摘登记 + 删会话记录 + manifest 留痕。
+
+    只处理 `session_id` 精确匹配的会话；重复归档（无心跳且无登记）幂等返回 None。
+    `removed` 记录被删的 CodeBuddy 会话记录文件（找不到则为空列表，不算失败）。
+    """
+    hb = _heartbeat_path(session_id)
+    reg = _session_registry_find(session_id)
+    if not hb.is_file() and reg is None:
+        return None
+    removed: list[str] = []
+    for f in _codebuddy_session_files(session_id):
+        try:
+            f.unlink()
+            removed.append(str(f))
+        except OSError:
+            pass
+    _clear_heartbeat(session_id)
+    _session_registry_remove(session_id)
+    entry = {
+        "ts": datetime.now(qt.TZ).isoformat(timespec="seconds"),
+        "session_id": session_id,
+        "tid": tid or (reg or {}).get("tid"),
+        "role": role or (reg or {}).get("role"),
+        "reason": reason,
+        "removed": removed,
+    }
+    try:
+        p = _manifest_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    return entry
+
+
+def _find_claimed_by_tid(q: qt.Queue, tid: str | None) -> list[dict]:
+    if not tid:
+        return []
+    out: list[dict] = []
+    for role in qt.ROLES:
+        for t in _claimed_tickets(q, role):
+            if t.get("tid") == tid:
+                out.append(t)
+    return out
+
+
+def _seal_fail_isolate_round(q: qt.Queue, dry_run: bool = False) -> list[dict]:
+    """C2：`seal_fail_count >= SEAL_FAIL_MAX_COUNT` 的 claimed 票 → `_queue/bad/`。
+
+    隔离后不再被任何轮询范围扫到（停止每分钟重投），并留 `seal_fail_isolated` +
+    `report_pm` 事件、归档对应会话。dry_run 只返回计划、不动盘。
+    """
+    out: list[dict] = []
+    for role in qt.ROLES:
+        for t in _claimed_tickets(q, role):
+            try:
+                cnt = int(t.get("seal_fail_count", "0") or 0)
+            except (TypeError, ValueError):
+                cnt = 0
+            if cnt < qt.SEAL_FAIL_MAX_COUNT:
+                continue
+            src = Path(t["_path"])
+            rec = {"role": role, "tid": t.get("tid"), "attempt": t.get("attempt"),
+                   "count": cnt, "to": f"bad/{src.name}"}
+            if dry_run:
+                out.append(rec)
+                continue
+            dst = q.bad / src.name
+            try:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(src, dst)
+            except OSError:
+                continue
+            qt.log_line(q, "seal_fail_isolated", tid=t.get("tid"), count=cnt,
+                        detail=f"seal_fail_count={cnt} 达上限 → bad/{src.name}")
+            qt.log_line(q, "report_pm", tid=t.get("tid"),
+                        detail=f"seal 连续失败 {cnt} 次，票已隔离 bad/，请 PM 处置")
+            sid = _session_id_of(t.get("claimant"))
+            if sid:
+                _archive_session(sid, tid=t.get("tid"), reason="seal_fail_isolated",
+                                 role=role)
+            out.append(rec)
+    return out
+
+
+def cleanup_round(q: qt.Queue, dry_run: bool = False,
+                  no_ticket_grace_s: int = 600) -> list[dict]:
+    """C4：清理已结束会话，只留「在飞」与「无票但仍在跑」的会话。
+
+    归档条件（任一）：
+      1. 有 tid 且该票已不在 claimed/ —— 已 seal / 已结案 / 已被判死回盘 / 已隔离；
+      2. 票仍在 claimed/ 但 claimant 已不是本会话 —— 被重投或接手（孤儿会话）；
+      3. 无 tid（无票轮询会话）且进程已退、心跳超过 grace —— 无票返回。
+    在飞（票在 claimed/ 且 claimant 仍是 `sid-<session>`）→ 跳过，不归档不删除。
+    """
+    out: list[dict] = []
+    d = _oneshot_state_dir()
+    if not d.is_dir():
+        return out
+    now = time.time()
+    for hpath in sorted(d.glob("*.heartbeat")):
+        sid = hpath.stem
+        reg = _session_registry_find(sid) or {}
+        tid = reg.get("tid")
+        reason: str | None = None
+        claimed = _find_claimed_by_tid(q, tid)
+        if tid and not claimed:
+            reason = "ticket_released"
+            if (q.bad / f"{tid}.{reg.get('attempt')}.md").is_file():
+                reason = "ticket_isolated"
+            elif (q.outbox / f"{tid}.{reg.get('attempt')}" /
+                  f"DONE_{tid}.md").is_file():
+                reason = "ticket_sealed"
+        elif tid and claimed:
+            cur = claimed[0]
+            if _attempt_sealed(q, tid, reg.get("attempt")):
+                reason = "ticket_sealed"
+            elif (cur.get("claimant") or "").strip() != f"sid-{sid}":
+                reason = "orphan_claimant"
+        elif not tid:
+            pid = reg.get("pid")
+            hb = _parse_heartbeat(sid) or 0.0
+            if not (pid and _pid_alive(pid)) and (now - hb) >= no_ticket_grace_s:
+                reason = "no_ticket_exit"
+        if not reason:
+            continue
+        # R5 硬约束：在飞会话一律不归档，唯一例外是「票已盖章」——已结案会话允许收尾。
+        # 判「在飞」= 登记 pid 仍活，或心跳仍在 grace 窗口内（`setsid -f` 的 pid 是
+        # 立即退出的父进程，不能单独作为存活信号，故以心跳兜底）。
+        pid = reg.get("pid")
+        alive = bool(pid) and _pid_alive(pid)
+        hb_age = now - (_parse_heartbeat(sid) or 0.0)
+        in_flight = alive or hb_age < no_ticket_grace_s
+        if in_flight and reason != "ticket_sealed":
+            continue
+        rec = {"session_id": sid, "tid": tid, "reason": reason, "role": reg.get("role")}
+        if not dry_run:
+            _archive_session(sid, tid=tid, reason=reason, role=reg.get("role"))
+        out.append(rec)
+    return out
+
 
 
 # --------------------------------------------------------------------------- #
@@ -545,36 +867,137 @@ def _proc_root() -> Path:
     return Path(os.environ.get("FT_QUEUE_PROC_ROOT", "/proc"))
 
 
-def probe_claimant(claimant: str | None) -> bool | None:
-    """探测 claimant 对应的会话进程是否存活（D-4 判据）。
+# --------------------------------------------------------------------------- #
+# C1（DS-DEV-733）：CodeBuddy oneshot 会话存活 = 心跳 + 租约（不再靠 cmdline 猜）
+# --------------------------------------------------------------------------- #
+HEARTBEAT_TTL_S = 3600  # 心跳新鲜度阈值：1h 内有心跳即视为在飞
+SESSION_CLAIMANT_RE = re.compile(r"^(?:sid|codebuddy)-(.+)$")
 
-    claimant 形如 `pid-<pid>`（`queue_ticket.cmd_claim` 写入；也可被 `--claimant` 覆盖）。
-    派单判据：`/proc/<pid>/cmdline` 含 `zcode` → 活。
 
-    返回三态（调用方只对 False 动手）：
-      True  = 活（含 pid 被别的 zcode 会话复用——lease/expire 仍兜底）；
-      False = 死（进程已退出，或进程还在但 cmdline 已不含 `zcode`）；
-      None  = 不可判（claimant 非 pid-N、`/proc` 不可见/不可读、cmdline 读失败）
-              → 保持原租约不误收。
+def _oneshot_state_dir() -> Path:
+    """CodeBuddy oneshot 状态目录（心跳 / 会话登记 / 归档清单）。
+
+    默认 `orchestrator/v1/state/codebuddy_oneshot`；`FT_CODEBUDDY_STATE_DIR`
+    仅供测试/沙箱注入，生产不设。
+    """
+    env = (os.environ.get("FT_CODEBUDDY_STATE_DIR") or "").strip()
+    if env:
+        return Path(env)
+    return Path(safeio.V1_ROOT) / "state" / "codebuddy_oneshot"
+
+
+def _heartbeat_path(session_id: str) -> Path:
+    return _oneshot_state_dir() / f"{session_id}.heartbeat"
+
+
+def _parse_heartbeat(session_id: str) -> float | None:
+    """读心跳文件，返回 epoch 秒；文件不存在/坏值 → None。"""
+    hpath = _heartbeat_path(session_id)
+    if not hpath.is_file():
+        return None
+    try:
+        txt = hpath.read_text(encoding="utf-8").strip()
+        if not txt:
+            return None
+        return float(txt)
+    except (ValueError, TypeError, OSError):
+        return None
+
+
+def _write_heartbeat(session_id: str, ts: float | None = None) -> Path | None:
+    """写心跳（epoch 秒）；失败返回 None，不抛。"""
+    try:
+        p = _heartbeat_path(session_id)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"{time.time() if ts is None else ts:.6f}\n", encoding="utf-8")
+        return p
+    except OSError:
+        return None
+
+
+def _clear_heartbeat(session_id: str) -> bool:
+    """清心跳（seal 完成 / 会话退出 / 判死回收后调用）；不存在视为 False。"""
+    try:
+        p = _heartbeat_path(session_id)
+        if p.is_file():
+            p.unlink()
+            return True
+        return False
+    except OSError:
+        return False
+
+
+def _lease_expired(lease_until_iso: str | None) -> bool:
+    """票面 `lease_until` 是否已过期（ISO 串）；缺失/坏值 → False（不误判过期）。"""
+    if not lease_until_iso:
+        return False
+    try:
+        return datetime.fromisoformat(str(lease_until_iso).strip()).timestamp() <= time.time()
+    except (TypeError, ValueError):
+        return False
+
+
+def _lease_active(lease_until_iso: str | None, heartbeat_ts: float | None) -> bool | None:
+    """心跳 + 租约联合判活（C1 判据，供调用方与单测直接引用）。
+
+    True = 活；False = 死；None = 不可判（无心跳且无租约 → 保留原租约）。
+    """
+    if _lease_expired(lease_until_iso):
+        return False
+    if heartbeat_ts is None:
+        return None
+    return (time.time() - heartbeat_ts) <= HEARTBEAT_TTL_S
+
+
+def _session_id_of(claimant: str | None) -> str | None:
+    m = SESSION_CLAIMANT_RE.match((claimant or "").strip())
+    return m.group(1) if m else None
+
+
+def probe_claimant(claimant: str | None, lease_until: str | None = None) -> bool | None:
+    """探测 claimant 会话存活（C1）。三态，调用方只对 False 动手。
+
+    - `hand@*`（手动 claimant）→ None（不可判，保留原租约，不回退）；
+    - `sid-*` / `codebuddy-*`（CodeBuddy oneshot）→ **心跳 + 租约**：
+        `lease_until` 已过期 → False；
+        心跳新鲜（≤ HEARTBEAT_TTL_S）→ True；
+        心跳缺失/过期 → False（心跳文件是会话在飞的唯一权威信号，不再看 cmdline）；
+    - `pid-*` → 旧 zcode 判据（`/proc/<pid>/cmdline` 含 `zcode`），保留不回退；
+    - 其它 claimant → 若存在同名心跳文件则按心跳判，否则 None（不可判→保留）。
     """
     s = (claimant or "").strip()
-    if not s.lower().startswith("pid-"):
+    if not s:
         return None
-    pid = s[4:]
-    if not pid.isdigit():
+    if s.startswith("hand@"):
         return None
-    root = _proc_root()
-    try:
-        os.listdir(root)  # 根不可见/不可读 → 不可判（不是「进程死了」）
-    except OSError:
+    sid = _session_id_of(s)
+    if sid:
+        if _lease_expired(lease_until):
+            return False
+        hb = _parse_heartbeat(sid)
+        if hb is None:
+            return False
+        return (time.time() - hb) <= HEARTBEAT_TTL_S
+    if s.lower().startswith("pid-"):
+        pid = s[4:]
+        if not pid.isdigit():
+            return None
+        root = _proc_root()
+        try:
+            os.listdir(root)  # 根不可见/不可读 → 不可判（不是「进程死了」）
+        except OSError:
+            return None
+        try:
+            raw = (root / pid / "cmdline").read_bytes()
+        except FileNotFoundError:
+            return False  # 根可读但 pid 不存在 → 进程已退出（保留 HEAD 行为）
+        except OSError:
+            return None   # 有 pid 但读不到 cmdline → 不可判，保留租约
+        return b"zcode" in raw.lower()
+    hb = _parse_heartbeat(s)
+    if hb is None:
         return None
-    try:
-        raw = (root / pid / "cmdline").read_bytes()
-    except FileNotFoundError:
-        return False  # 根可读但 pid 不存在 → 进程已退出
-    except OSError:
-        return None   # 有 pid 但读不到 cmdline → 不可判，保留租约
-    return b"zcode" in raw.lower()
+    return (time.time() - hb) <= HEARTBEAT_TTL_S
 
 
 def _attempt_sealed(q: qt.Queue, tid: str | None, attempt: object) -> bool:
@@ -608,7 +1031,7 @@ def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
             if t.get("role") != role:
                 continue
             claimant = t.get("claimant")
-            if probe_claimant(claimant) is not False:
+            if probe_claimant(claimant, t.get("lease_until")) is not False:
                 continue
             if _attempt_sealed(q, t.get("tid"), t.get("attempt")):
                 rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),
@@ -620,6 +1043,11 @@ def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
                 Path(t["_path"]).unlink(missing_ok=True)
                 qt.log_line(q, "release_sealed_claimant", tid=t.get("tid"), role=role,
                             attempt=t.get("attempt"), claimant=claimant)
+                # C4：已盖章 → 会话收尾，归档并留 session-id 清单
+                sid = _session_id_of(claimant)
+                if sid:
+                    _archive_session(sid, tid=t.get("tid"), reason="ticket_sealed",
+                                     role=role)
                 out.append(rec)
                 continue
             src = Path(t["_path"])
@@ -645,6 +1073,11 @@ def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
                 rec["to"] = f"inbox/{src.name}"
             qt.log_line(q, "return_dead_claimant", tid=t.get("tid"), role=role,
                         attempt=t.get("attempt"), claimant=claimant, to=rec["to"])
+            # C4：判死回盘 → 死会话归档（心跳/登记/会话记录），避免侧边栏堆积
+            sid = _session_id_of(claimant)
+            if sid:
+                _archive_session(sid, tid=t.get("tid"), reason="dead_claimant",
+                                 role=role)
             out.append(rec)
     return out
 
@@ -1111,8 +1544,12 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     q = qt.Queue(queue_root)
     now = datetime.now(qt.TZ)
     ledger = load_ledger(q)
+    # C2（DS-DEV-733）：先隔离 seal 失败达上限的票，再排本轮唤醒（避免同轮又投出去）
+    isolated = _seal_fail_isolate_round(q, dry_run) if q.claimed.is_dir() else []
     # D-4：先扫 claimed/ 收回死 claimant（attempt 不变），再排本轮唤醒候选
     reclaimed = reclaim_dead_round(q, dry_run) if q.claimed.is_dir() else []
+    # C4：清理已结束会话（已 seal / 已回盘 / 孤儿 claimant / 无票退出）
+    archived = cleanup_round(q, dry_run)
     candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now, no_spawn=not spawn)
 
     # SYS-9：模型健康熔断（默认关；开启后死亡判定 + 熔断停投 + 半开探活）
@@ -1145,7 +1582,9 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
             if dry_run:
                 would_poll.append({"role": c["role"], "inbox_count": c["inbox_count"]})
                 continue
-            info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT)
+            info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT,
+                             tid=c["ticket"].get("tid"),
+                             attempt=c["ticket"].get("attempt"))
             if info["ok"]:
                 ledger[c["key"]] = qt.now_iso()
                 if mh_enabled:
@@ -1207,6 +1646,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "expired": expired,
         "routed": routed,
         "reclaimed": reclaimed,
+        "seal_isolated": isolated,
+        "archived": archived,
         "pm_pending": pm_pending,
         "board": board,
         "model_health": {
