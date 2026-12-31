@@ -3,14 +3,16 @@
 # 投递判定：可投数 = min(上限 − 在手数, inbox 中与在手票不冲突的票数)。
 #   · 上限 = 0 → 该角色永不自动多开（只保留单飞串行）
 #   · enabled=false（默认）→ 零行为变化，与 SYS-11 前基线完全一致
-#   · 开启后仅 gray_roles 白名单内角色生效（先 qa），回滚 = enabled: false
+# 2026-12-31 用户指令开灰度：dev（上限 2，冲突判定照 SYS-10）+ qa（同步开观察）；de/ar 暂不开。
+#   · 开启后仅 gray_roles 白名单内角色生效，回滚 = enabled: false
 # 冲突判定调用 SYS-10 scripts/conflict_check.py pair_conflict（缺/非法块 fail-closed 不并行）。
 # 熔断联动沿用 SYS-9 model_health：open → 可投数=0；half_open → 只 1 条探活。
 
-enabled: false
+enabled: true
 
-# 灰度角色白名单（仅 enabled=true 时生效；先 qa 单角色灰度）
+# 灰度角色白名单（仅 enabled=true 时生效）：dev 灰度 + qa 观察；de/ar 暂不开（移出白名单即关）
 gray_roles:
+  - dev
   - qa
 
 # 角色并行上限（pm/guardian/supervisor 上限=0：制衡与单派单人原则，不自动多开）
@@ -24,4 +26,6 @@ limits:
   supervisor: 0
 
 # inbox 多开阈值：该角色 inbox 票数低于此值时不触发多开（走原单飞串行）
-inbox_multi_threshold: 2
+# 注（2026-12-31 用户指令）：742 与 069.2 并行推进。当前 dev inbox 仅 1 张票（742.1），若保持阈值 2 会落回单飞锁；
+# 临时调为 1（仅灰度角色生效，非灰度角色 de/ar 仍走原单飞）；并行扩围观察稳定后由用户/PM 决定是否调回 2。
+inbox_multi_threshold: 1
