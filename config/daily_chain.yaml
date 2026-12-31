@@ -99,6 +99,14 @@ steps:
       # min_bar 在 store_sys_realtime.db（非 PROD）；policy=detect_only，min_bar=0 是设计口径（info 不告警）
       - {table: "min_bar", check_type: "data_freshness", db: "data/store_sys_realtime.db", detect_only: true}
 
+  - id: "S3b_minute_archive"
+    desc: "分钟线归档进历史库（SL-DE-155，按 sync_state 缺口幂等追平；收盘后 20:00 链接线）"
+    type: "command"
+    # 幂等：--daily 从 sync_state.last_synced_date 之后首个交易日补起，无缺口 rc=0 净增 0；非交易日由 trade_calendar 跳过
+    # 历史库只写 min_bar/sync_state（INSERT OR REPLACE PK 幂等），实时库零写；源 = 本地全量 .lc1/.lc5（源选裁定见段1 precheck）
+    cmd: ".venv/bin/python scripts/slde155_archive_minute_history.py --daily"
+    depends_on: ["S1_daily_increment"]
+
   - id: "S7_market_judgement"
     desc: "大盘研判事实行（market_judgement，收敛为幂等日更入口，不重写研判逻辑）"
     type: "command"
@@ -220,7 +228,7 @@ steps:
   - id: "S4_health_report"
     desc: "体检单（读各表最新日/行数/滞后 → 红黄绿汇总表，失败也执行）"
     type: "builtin_health"
-    depends_on: ["S2b_market_snapshot", "S3_minute_detect", "S7_market_judgement", "S_sync_account_snapshot"]
+    depends_on: ["S2b_market_snapshot", "S3_minute_detect", "S3b_minute_archive", "S7_market_judgement", "S_sync_account_snapshot"]
     must_run: true
 
   - id: "S5_failure_alert"

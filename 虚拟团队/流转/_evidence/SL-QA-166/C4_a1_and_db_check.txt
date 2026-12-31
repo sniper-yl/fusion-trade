@@ -1,0 +1,20 @@
+== a1 summary fields ==
+target_count = 37
+est_rows_total = 59645184
+actual_rows_total = 59483987
+net_new_rows = 59483987
+hist_max_trade_date = 2026-11-09
+rt_max_trade_date = 2026-12-30
+rt_latest_day_codes = 600
+overlap_days = []
+source_choice = local_lc
+local_stock_files_1m = 5597
+local_stock_files_5m = 5599
+rebuild_note: 原写前预查报告 15:53 被单测 fixture 覆盖（do_precheck 未隔离输出路径，已修）。本文件基于不可变写前证据重建：写前切片快照(目标区间0行) + 写前 sync_state 快照(last=2026-11-09) + 实时库现状 + 本地源文件数 + postcheck 实际写入。不读当前写后生产库目标区间，避免写后状态冒充写前。
+== production DB bounded read-only checks (mode=ro&immutable=1) ==
+sync_state = [('1m','2026-12-30',49569688),('5m','2026-12-30',9914299)]
+max_all = 2026-12-30
+day counts verified: 2026-11-10 1m=1337760 5m=267843 | 2026-11-25 1m=1339923 5m=267987 | 2026-12-30 1m=1340883 5m=268179 (== postcheck.json day_stats)
+bad OHLC row present: bj899601 1m 1500 open=1318.6899 high=1318.6899 low=1318.6899 close=1318.6999 (== a5_bad_ohlc_rows.json)
+
+rc=0

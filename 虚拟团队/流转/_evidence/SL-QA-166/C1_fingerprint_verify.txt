@@ -1,0 +1,16 @@
+md5sum outbox 3件 + 派单/粗评 指纹复算
+6d89131f711f28ef0b044a06ea69e889  虚拟团队/流转/_queue/outbox/SL-DE-155.4/交付-SL-DE-155-分钟线历史库补归档与每日归档接线-数据工程.md
+6a95de325ee48b7fbdb610c3288f7f83  虚拟团队/流转/_queue/outbox/SL-DE-155.4/patch-SL-DE-155-4.patch
+e566b4c2c0ef5b9f47e02dc4d7921c1b  虚拟团队/流转/_queue/outbox/SL-DE-155.4/DONE_SL-DE-155.md
+44df6482e6e6b2aea5a0505d76342b63  虚拟团队/流转/派单-SL-DE-155-分钟线历史库补归档与每日归档接线-数据工程.md
+cee30cbe6daac0b0cee89468e75e7a83  虚拟团队/流转/粗评-SL-DE-155-分钟线历史库补归档与每日归档接线-守门人.md
+--- sizes/mtimes ---
+28854 1798710902 虚拟团队/流转/_queue/outbox/SL-DE-155.4/交付-SL-DE-155-分钟线历史库补归档与每日归档接线-数据工程.md
+43149 1798707693 虚拟团队/流转/_queue/outbox/SL-DE-155.4/patch-SL-DE-155-4.patch
+247 1798710936 虚拟团队/流转/_queue/outbox/SL-DE-155.4/DONE_SL-DE-155.md
+--- evidence count ---
+29
+--- root vs outbox evidence diff ---
+IN_SYNC
+
+rc=0

@@ -30407,3 +30407,8 @@
 {"at": "2026-12-31T12:46:46Z", "task": "SL-DEV-069", "event": "pm_r11_dispatched", "to": "test", "who": "gk", "reason": "SL-490 派 R11：另取 SL-QA-167（#5101）派 QA 独立复核，派单件落流转根，pre_dispatch_check PASS + G-4 6/6 + SYS-10 PASS，票 SL-QA-167.1（qa/check/P0/attempt=1）已落 inbox", "back_to": null}
 {"at": "2026-12-31T12:46:46Z", "task": "SL-DEV-069", "event": "pending_feed", "stage": "test"}
 {"at": "2026-12-31T12:46:46Z", "task": "SL-DEV-069", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2026-12-31T12:47:20Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-31T12:47:21Z", "task": "SL-DE-155", "event": "hold_resolved"}
+{"at": "2026-12-31T12:47:21Z", "task": "SL-DE-155", "event": "sync_from_index[复核通过]", "to": "test-review"}
+{"at": "2026-12-31T12:47:21Z", "task": "SL-DE-155", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2026-12-31T12:47:21Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}

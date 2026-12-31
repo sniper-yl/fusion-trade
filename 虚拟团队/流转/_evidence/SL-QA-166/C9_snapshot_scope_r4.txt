@@ -1,0 +1,18 @@
+== backup_scope_check rerun ==
+sync_state: PASS table 12288 table 模式，备份表 ['sync_state'] 与声明一致；bytes=12,288 rows={'sync_state': 2}
+rc=0
+min_bar: PASS table 16384 table 模式，备份表 ['min_bar'] 与声明一致；bytes=16,384 rows={'min_bar': 0}
+rc=0
+== quick_check ==
+snap_sync_state_20261231_115559_20261231_115559.db ok
+snap_minbar_slice_20261231_115559.db ok
+== data/slde155 snapshot files ==
+-rw-r--r-- 1 super super 16384 12月 31 11:55 data/slde155/snap_minbar_slice_20261231_115559.db
+-rw-rw-r-- 1 super super   288 12月 31 11:55 data/slde155/snap_minbar_slice_20261231_115559.db.manifest.json
+-rwxrwxr-x 1 super super 12288 12月 31 11:55 data/slde155/snap_sync_state_20261231_115559_20261231_115559.db
+-rw-rw-r-- 1 super super   303 12月 31 11:55 data/slde155/snap_sync_state_20261231_115559_20261231_115559.db.manifest.json
+== R4 rerun ==
+r4a rc=2
+r4b: FAIL 无 manifest: /tmp/slqa166_r4/fake_full.db.manifest.json（快照须由 DS-DEV-728 版 db_snapshot.py 生成）
+
+rc=0

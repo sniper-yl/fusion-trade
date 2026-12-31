@@ -1,0 +1,14 @@
+HEAD=0eadbbba9fd88321dec86fc3e24c9ca9a5f4d62f
+apply_check=OK apply=OK
+ config/daily_chain.yaml | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+--- status ---
+ M config/daily_chain.yaml
+?? scripts/slde155_archive_minute_history.py
+?? tests/test_slde155_minute_archive.py
+--- patch files ---
+diff --git a/config/daily_chain.yaml b/config/daily_chain.yaml
+diff --git a/scripts/slde155_archive_minute_history.py b/scripts/slde155_archive_minute_history.py
+diff --git a/tests/test_slde155_minute_archive.py b/tests/test_slde155_minute_archive.py
+
+rc=0

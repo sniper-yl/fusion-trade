@@ -1,0 +1,11 @@
+== main repo pytest ==
+$ .venv/bin/python -m pytest tests/test_slde155_minute_archive.py -q
+.........                                                                [100%]
+9 passed in 1.54s
+rc=0
+== worktree pytest ==
+$ cd .worktrees/SL-QA-166 && /home/super/workbuddy/fusion-trade/.venv/bin/python -m pytest tests/test_slde155_minute_archive.py -q
+FAILED tests/test_slde155_minute_archive.py::test_r2_overlap_snapshot_rollback
+1 failed, 8 passed in 1.23s
+rc=1
+# 注：worktree 无 .venv，测试硬编码 PROJECT_ROOT/.venv/bin/python（CAVEAT-1）

@@ -1,0 +1,12 @@
+== daily_chain.yaml parsed fields ==
+{'id': 'S1_daily_increment', 'type': 'command', 'cmd': 'python scripts/dsde155/dsde155_main.py --daily{backfill}', 'depends_on': ['S0_upstream_arrival', 'S0b_postclose_ready'], 'must_run': None}
+{'id': 'S3b_minute_archive', 'type': 'command', 'cmd': '.venv/bin/python scripts/slde155_archive_minute_history.py --daily', 'depends_on': ['S1_daily_increment'], 'must_run': None}
+{'id': 'S4_health_report', 'type': 'builtin_health', 'cmd': None, 'depends_on': ['S2b_market_snapshot', 'S3_minute_detect', 'S3b_minute_archive', 'S7_market_judgement', 'S_sync_account_snapshot'], 'must_run': True}
+{'id': 'S5_failure_alert', 'type': 'builtin_alert', 'cmd': None, 'depends_on': ['S4_health_report'], 'must_run': True}
+steps: 20
+== A7 run summaries ==
+a7_daily_chain_run.json done [('S3b_minute_archive', 'ok', 0), ('S4_health_report', 'ok', None), ('S5_failure_alert', 'ok', None)]
+a7_fault_inject_run.json done [('S3b_minute_archive', 'failed', 7), ('S4_health_report', 'ok', None), ('S5_failure_alert', 'ok', None)]
+alerts_lines=23 critical=21
+
+rc=0

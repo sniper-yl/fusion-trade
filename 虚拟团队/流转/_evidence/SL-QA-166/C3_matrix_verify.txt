@@ -1,0 +1,8 @@
+first_line: # 交付：SL-DE-155 · 分钟线历史库补归档与每日归档接线
+数据口径声明 present: True
+指标来源声明 present: True
+未成交·未执行记录声明 present: True
+E_rows: 22 bad: 0
+interpreter_row: True True
+
+rc=0

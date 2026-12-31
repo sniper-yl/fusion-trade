@@ -1,0 +1,3 @@
+$ .venv/bin/python scripts/interpreter_version_check.py <交付>
+VERDICT: PASS - 解释器行版本 3.14.10（3.14.x）
+rc=0
