@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-DEV-068",
+  "index_row": 5097,
+  "role": "DEV",
+  "line": "SL",
+  "title": "分钟线历史库补归档与每日归档接线",
+  "state": "check",
+  "created_at": "2026-12-31T02:44:40Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-31T02:44:40Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-31T02:44:41Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T02:45:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798685081.7171144
+  }
+}
