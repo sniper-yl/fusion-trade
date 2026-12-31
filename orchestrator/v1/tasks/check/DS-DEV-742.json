@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DEV-742",
+  "index_row": 775,
+  "role": "DEV",
+  "line": "DS",
+  "title": "qa 唤醒链模型切 CodeBuddy 内置 DeepSeek（至 2026-01-15，到期自动回落 magpie never-stuck）",
+  "state": "check",
+  "created_at": "2026-12-31T07:45:20Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-31T07:45:20Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-31T07:46:26Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T07:46:26Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798703186.792248
+  }
+}
