@@ -1,0 +1,11 @@
+$ .venv/bin/python - # resolve_m / resolve_m_total independent fail-closed tests
+ledger trial_cells= 170
+testing.resolve_m ok m_batch=6/frozen=6 -> 170 176 0.00028409090909090913
+testing.resolve_m m_batch=None RAISED CorrectionInputError
+testing.resolve_m 8>6 RAISED CorrectionInputError
+testing.resolve_m missing_ledger RAISED CorrectionInputError
+deflated_sharpe.resolve_m_total ok m_batch=6/frozen=6 -> 170 176 0.00028409090909090913
+deflated_sharpe.resolve_m_total m_batch=None RAISED ValueError
+deflated_sharpe.resolve_m_total 8>6 RAISED ValueError
+deflated_sharpe.resolve_m_total missing_ledger RAISED TrialCountNotRegistered
+rc=0

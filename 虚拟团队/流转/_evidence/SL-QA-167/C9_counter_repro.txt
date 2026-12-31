@@ -1,0 +1,78 @@
+$ .venv/bin/python scripts/sldev069_panel_screen.py counter
+{
+ "mode": "counter",
+ "results": {
+  "R1": {
+   "future_snapshot_rejected": true,
+   "result": "{'available': False, 'as_of': '2000-01-01', 'snapshot_date': None, 'industry': None, 'multi_rows': 0}"
+  },
+  "R2": {
+   "flip_allowed": false,
+   "rejected": true
+  },
+  "R3": {
+   "missing_ledger": "raised: 试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/t",
+   "no_prereg": "raised: m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。",
+   "over_frozen": "raised: m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。",
+   "ok_case": {
+    "m_cum": 170,
+    "m_batch": 6,
+    "m": 176,
+    "alpha_bonf": 0.00028409090909090913
+   }
+  },
+  "R4": {
+   "write_sql_hits": [],
+   "read_only_uri": true
+  },
+  "R5": {
+   "real_suspended_samples": [
+    {
+     "code": "sh.600807",
+     "trade_date": "2026-12-24"
+    },
+    {
+     "code": "sz.002382",
+     "trade_date": "2026-12-24"
+    },
+    {
+     "code": "sz.002689",
+     "trade_date": "2026-12-24"
+    }
+   ],
+   "synth_drop_case": {
+    "signal_date": "2026-12-22",
+    "entry_defer_days": 3,
+    "dropped": true,
+    "drop_reason": "入场日顺延 2 个交易日仍不可买入（逾期弃单）",
+    "exec_available": false,
+    "exec_dates": {
+     "entry_date": null,
+     "exit_date": null
+    }
+   },
+   "synth_defer_ok_case": {
+    "signal_date": "2026-12-22",
+    "entry_defer_days": 1,
+    "entry_deferred": true,
+    "exec_dates": {
+     "entry_date": "2026-12-24",
+     "exit_date": "2026-12-25"
+    },
+    "exec_available": true
+   },
+   "has_tradability_filter": true,
+   "pass": true
+  }
+ }
+}
+rc=0
+$ .venv/bin/python scripts/sldev069_panel_screen.py repro
+{
+ "mode": "repro",
+ "run1_md5": "b28f7bd44ac2c65f65eca65870951783",
+ "run2_md5": "b28f7bd44ac2c65f65eca65870951783",
+ "identical": true,
+ "all_match": true
+}
+rc=0

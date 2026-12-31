@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "SL",
   "title": "SL-2 panel 检验管线组装（面板引擎/检验成本校正/PIT 池/全量过筛/Dashboard 文案清理）",
-  "state": "test",
+  "state": "dev",
   "created_at": "2026-12-31T05:27:49Z",
   "history": [
     {
@@ -66,10 +66,25 @@
       "who": "gk",
       "reason": "SL-490 派 R11：另取 SL-QA-167（#5101）派 QA 独立复核，派单件落流转根，pre_dispatch_check PASS + G-4 6/6 + SYS-10 PASS，票 SL-QA-167.1（qa/check/P0/attempt=1）已落 inbox",
       "back_to": null
+    },
+    {
+      "event": "r11_fail_return",
+      "to": "dev",
+      "at": "2026-12-31T12:58:29Z",
+      "who": "gk",
+      "reason": "SL-493 R11 独立复核 SL-QA-167（#5101）结论 FAIL（复核报告 19,598 B / MD5 c6000eedc245200b533a72a73f63614c，C1–C5/C8–C11 PASS，C6/C7/C12 FAIL），3 条阻塞项 B1–B3 须开发返工：B1 A5 PIT 候选池双表取交未实现（universe_snapshot_pit∩universe_tradable_pit 0 命中、pin_universe 误查 stock_tradability∩stock_st_history 且无调用点、load_universe 仍非 PIT、零成交过滤/sz.000078 caveat/行业时点未落码）；B2 panel_engine._apply_adj 对累积 adj_factor 再 cumprod，引入第三套复权口径（实测退化至 1e-25，违反红线 11）；B3 validation.compute_exec_returns 统计标签锚定 t 收盘→t+1+H 收盘，与 SL-1 锁定口径（t+1 开盘→t+1+H 开盘）不符且单测固化错误预期。段 3 全量过筛维持另开不放行。",
+      "back_to": "dev",
+      "trigger": "QA FAIL 报告（R11 回边，纲领 01 §三 ⑤）",
+      "qa_report": "虚拟团队/流转/复核报告-SL-QA-167-R11独立复核-SL-DEV-069-SL2-panel检验管线组装-测试质量.md",
+      "blocking": [
+        "B1",
+        "B2",
+        "B3"
+      ]
     }
   ],
   "last_check": {
-    "at": "2026-12-31T12:45:03Z",
+    "at": "2026-12-31T12:58:49Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -77,7 +92,7 @@
   },
   "pending_at": {
     "check": 1798694927.6866972,
-    "dev": 1798705803.736452,
+    "dev": 1798721929.8756056,
     "test": 1798721206.6646197
   },
   "pm_step": null

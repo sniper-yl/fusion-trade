@@ -1,0 +1,24 @@
+$ git worktree add --detach .worktrees/SL-QA-167 HEAD (HEAD=0eadbbba)
+$ git apply --check 虚拟团队/流转/patch-SL-DEV-069-SL2-panel检验管线组装.patch
+APPLY_CHECK_OK (rc=0)
+$ git apply patch; git status --short; git diff --stat
+ M src/factors/deflated_sharpe.py
+ M src/factors/panel_engine.py
+ M src/factors/testing.py
+ M src/factors/validation.py
+ M web/server.py
+ M web/src/components/DashboardView.tsx
+?? data
+?? scripts/sldev069_panel_screen.py
+?? src/factors/cost_model.py
+?? src/factors/pit_filters.py
+?? tests/test_sl2_copy_gate.py
+?? tests/test_sl2_pipeline.py
+?? tests/test_sl2_sl1_wiring.py
+ src/factors/deflated_sharpe.py       |  37 ++++-
+ src/factors/panel_engine.py          | 125 +++++++++++++++--
+ src/factors/testing.py               | 105 +++++++++++++++
+ src/factors/validation.py            | 255 +++++++++++++++++++++++++++++++++++
+ web/server.py                        |   2 +-
+ web/src/components/DashboardView.tsx |   3 +-
+ 6 files changed, 512 insertions(+), 15 deletions(-)

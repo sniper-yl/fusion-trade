@@ -1,0 +1,90 @@
+$ .venv/bin/python scripts/sldev069_panel_screen.py sl1-regression
+{
+ "mode": "sl1-regression",
+ "rows": [
+  {
+   "factor_id": "F-1",
+   "factor": "m_intraday_rev_20d",
+   "source": "061_is_matrix.per_period",
+   "periods": 463,
+   "expected": {
+    "IC": 0.0357,
+    "RankIC": 0.0729,
+    "ICIR_ann": 1.72,
+    "t_eff": 2.34,
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G6": true
+   },
+   "actual": {
+    "IC": 0.0357,
+    "RankIC": 0.0729,
+    "ICIR_ann": 1.7222,
+    "t_eff": 2.3437,
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G6": true
+   },
+   "match": true,
+   "reason": "G1/G2/G3 全过（ICIR_ann=ICIR_period*sqrt(50)，t_eff=t/sqrt(5)）"
+  },
+  {
+   "factor_id": "F-6",
+   "factor": "m_amihud_20d",
+   "source": "061_is_matrix.per_period",
+   "periods": 463,
+   "expected": {
+    "IC": 0.0316,
+    "RankIC": 0.0527,
+    "ICIR_ann": 2.28,
+    "t_eff": 3.11,
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G6": true
+   },
+   "actual": {
+    "IC": 0.0316,
+    "RankIC": 0.0527,
+    "ICIR_ann": 2.2831,
+    "t_eff": 3.107,
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G6": true
+   },
+   "match": true,
+   "reason": "G1/G2/G3 全过（ICIR_ann=ICIR_period*sqrt(50)，t_eff=t/sqrt(5)）"
+  },
+  {
+   "factor_id": "limit_streak",
+   "factor": "limit_streak",
+   "source": "factor_validation_results is_latest=1 CROSS_SECTION",
+   "periods": 194,
+   "n_samples": 313984,
+   "expected": {
+    "IC": 0.0361,
+    "RankIC": -0.0011,
+    "G1": false,
+    "flip_allowed": false
+   },
+   "actual": {
+    "IC": 0.0361,
+    "RankIC": -0.0011,
+    "ICIR_ann": 1.39,
+    "G1": false,
+    "G2": true,
+    "G3": true,
+    "flip_allowed": false
+   },
+   "match": true,
+   "reason": "G1 RankIC 否决（异号且 <0.03）；G2/G3 过亦不得救活；翻转入口拒绝"
+  }
+ ],
+ "all_match": true
+}
+rc=0
+$ verify SL-1 locked is_matrix per_period periods
+{'m_intraday_rev_20d': 463, 'm_amihud_20d': 463}

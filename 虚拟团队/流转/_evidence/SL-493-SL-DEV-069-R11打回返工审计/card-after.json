@@ -1,0 +1,99 @@
+{
+  "task_id": "SL-DEV-069",
+  "index_row": 5099,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-2 panel 检验管线组装（面板引擎/检验成本校正/PIT 池/全量过筛/Dashboard 文案清理）",
+  "state": "dev",
+  "created_at": "2026-12-31T05:27:49Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-31T05:27:49Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-31T05:28:47Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T06:11:38Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T06:11:50Z",
+      "who": "gk",
+      "reason": "SL-483 受理：交付件 .1 已 seal 并导出至流转根，形式校验",
+      "back_to": null
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-31T06:12:36Z",
+      "who": "gk",
+      "reason": "SL-483 粗评 FAIL 打回：交付仅段1+段2(部分)+段4，§三-A A1–A9 未全过且 R1–R6 无证据（派单判定：任一未验=交付不完整）——①段2检验/校正接线未做：testing.py/validation.py/deflated_sharpe.py 仍只读 trial_cells=170、bonferroni alpha=0.05 写死，无 m=m_cum+m_batch、无 α_Bonf=0.05/m、无缺账本/超格数 fail-closed（A7/R3 未验）；②A1 未按 SL-1 锁定算例复跑：F-1/F-6 未跑（其构造源为 scripts/sldev061_minute_intraday_is.py 与 data/sldev061/is_matrix_20261224_085521.json，非\"不在因子库即不可跑\"），limit_streak 仅 3期×300票小样本（IC 0.0434/RankIC −0.0053 vs 预期 0.0361/−0.0011），无逐门预期/实值/原因对照表；③A2/A3/A4 与 R1–R5 无任何真实运行证据，scripts/sl2_panel_screen.py 未产出；④A8 未按派单\"改为引用统一新文案常量\"，DashboardView.tsx:685 仍为字面量「未校准，仅供研究参考」（未 import UNVERIFIED），且无文案门禁测试、无 web/dist 未变更与禁 npm run build 证明；⑤形式项：Evidence Matrix 缺「解释器」行，E1 摘要「6 passed in 0.91s」与 E1_pytest.txt 实际「0.82s」不一致，E2/E4 命令写裸 python 违 §五 解释器硬约束。注：段3全量过筛阻塞属守门人前置（预注册冻结 m_batch，须 B/C 验收及 R11 通过后出），不列入本次返工项；段3 待返工验收+R11 后另开。",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-31T12:30:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T12:46:45Z",
+      "who": "gk",
+      "reason": "SL-490 受理：交付 .3 已封章（outbox/SL-DEV-069.3，20:29 accepted）并落流转根，_evidence 10 件与 outbox 一致；受理人就地补齐解释器行（82847fee…→1d8581b6…，实质未改），interpreter_version_check PASS",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-31T12:46:46Z",
+      "who": "gk",
+      "reason": "SL-490 粗评 PASS：SL-483 五项返工全闭合——①testing.resolve_m/deflated_sharpe.resolve_m_total m=170+m_batch、alpha=0.05/m、缺账本/未冻结/超格 fail-closed（E9 m=176/α=0.05/176 三异常 raise）；②sl1-regression 亲跑 all_match=true（F-1 0.0357/0.0729、F-6 0.0316/0.0527 过；limit_streak IC+0.0361/RankIC−0.0011 被 G1 否决且 flip_allowed=false，预期读 SL-1 锁定原件未改）；③pytest 23 passed；counter R1–R5 全过、repro run1=run2 b28f7bd4…、align-a4 pass（stat/exec 分列、停牌顺延、弃单留痕）；④DashboardView import/用 UNVERIFIED、旧串 grep 0、web/dist 未动、copy gate 4 passed；⑤证据矩阵 10 行 MD5 10/10、解释器行补齐 PASS、全命令 .venv/bin/python；patch 对 clean HEAD 0eadbbba apply --check OK 12 文件在边界内（入口命名 sldev069_panel_screen.py 确认）；段 3 A2 按 SL-483 口径另开（screen rc=2 fail-closed 正常）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-31T12:46:46Z",
+      "who": "gk",
+      "reason": "SL-490 派 R11：另取 SL-QA-167（#5101）派 QA 独立复核，派单件落流转根，pre_dispatch_check PASS + G-4 6/6 + SYS-10 PASS，票 SL-QA-167.1（qa/check/P0/attempt=1）已落 inbox",
+      "back_to": null
+    },
+    {
+      "event": "r11_fail_return",
+      "to": "dev",
+      "at": "2026-12-31T12:58:29Z",
+      "who": "gk",
+      "reason": "SL-493 R11 独立复核 SL-QA-167（#5101）结论 FAIL（复核报告 19,598 B / MD5 c6000eedc245200b533a72a73f63614c，C1–C5/C8–C11 PASS，C6/C7/C12 FAIL），3 条阻塞项 B1–B3 须开发返工：B1 A5 PIT 候选池双表取交未实现（universe_snapshot_pit∩universe_tradable_pit 0 命中、pin_universe 误查 stock_tradability∩stock_st_history 且无调用点、load_universe 仍非 PIT、零成交过滤/sz.000078 caveat/行业时点未落码）；B2 panel_engine._apply_adj 对累积 adj_factor 再 cumprod，引入第三套复权口径（实测退化至 1e-25，违反红线 11）；B3 validation.compute_exec_returns 统计标签锚定 t 收盘→t+1+H 收盘，与 SL-1 锁定口径（t+1 开盘→t+1+H 开盘）不符且单测固化错误预期。段 3 全量过筛维持另开不放行。",
+      "back_to": "dev",
+      "trigger": "QA FAIL 报告（R11 回边，纲领 01 §三 ⑤）",
+      "qa_report": "虚拟团队/流转/复核报告-SL-QA-167-R11独立复核-SL-DEV-069-SL2-panel检验管线组装-测试质量.md",
+      "blocking": [
+        "B1",
+        "B2",
+        "B3"
+      ]
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T12:55:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798694927.6866972,
+    "dev": 1798705803.736452,
+    "test": 1798721206.6646197
+  },
+  "pm_step": null
+}

@@ -1,0 +1,4 @@
+$ .venv/bin/python -m pytest tests/test_sl2_pipeline.py tests/test_sl2_sl1_wiring.py tests/test_sl2_copy_gate.py -q
+.......................                                                  [100%]
+23 passed in 1.63s
+rc=0

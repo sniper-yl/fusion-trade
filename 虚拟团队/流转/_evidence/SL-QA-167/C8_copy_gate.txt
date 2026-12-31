@@ -1,0 +1,11 @@
+$ grep old copy string in src web/server.py web/src
+grep rc=1
+$ git status --short web/dist (worktree)
+rc=0 (empty=untouched)
+$ grep UNVERIFIED DashboardView.tsx
+12:import { UNVERIFIED } from '../copy';
+686:      extra={<Tag color="warning">{UNVERIFIED}</Tag>}
+$ pytest copy gate
+....                                                                     [100%]
+4 passed in 0.08s
+rc=0

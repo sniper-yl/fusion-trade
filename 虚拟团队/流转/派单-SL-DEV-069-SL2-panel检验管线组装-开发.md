@@ -235,3 +235,37 @@ conflict:
 ---
 
 *策略线守门人 派单 · 2026-12-31 · SL-DEV-069（#5099，台账立单回合 SL-479，暂缓·未派执行；等 DS-DEV-741 结案后用户通知再派）*
+
+---
+
+## §十六 返工指令（R11 FAIL 打回，SL-493 · 2026-12-31）
+
+> 触发：R11 独立复核 `SL-QA-167`（#5101）结论 **FAIL**（复核报告 19,598 B / MD5 `c6000eedc245200b533a72a73f63614c`，C1–C5/C8–C11 PASS，**C6/C7/C12 FAIL**）。本单 `SL-DEV-069` 回到「执行中」，原交付方（开发）重走 ④→⑤，返工交付 `attempt 4`。**必改项 3 条（阻塞，缺一不可结案）**：
+
+### B1（C7 / A5 PIT 候选池与可交易性口径未落地）——必改
+
+- 候选池必须实现派单 §四 A5 要求的双表取交：`universe_snapshot_pit(included=1)` ∩ `universe_tradable_pit(tradable=1)`（全 patch grep 0 命中）。
+- `src/factors/pit_filters.py::pit_universe` 现查 `stock_tradability` ∩ `stock_st_history`，与 A5 不符，且无任何管线/入口调用点（仅单测调用）→ 改为双表取交并接入 `panel_engine.load_universe` 真实路径；`load_universe` 不得再查非 PIT `universe_snapshot`。
+- 补齐：`stock_tradability` 零成交过滤落码；`sz.000078` caveat 由 docstring 改为代码级保留/标注；行业取数走 `pit_snapshot.py` 时点选择器（禁 `stock_industry` 全表无时点过滤）。
+- 必证：给出双表取交、零成交剔除、行业 as-of 的真实运行证据（命令+输出+rc），单测覆盖上述路径（现 23 项未覆盖）。
+
+### B2（C7 / A5 复权口径错误并引入第三套）——必改
+
+- `src/factors/panel_engine.py::_apply_adj` 现为 `np.cumprod(adj) / last`，对累积 `adj_factor` 再累乘 → 数值退化（22 日窗口实测 ~1e-25，正确 ~10.09），违反 AGENTS 红线 11「复权口径不得引入第三套」与 SL-1 裁定。
+- 改为唯一口径：与 `src/data/adjust.py::apply_hfq`（`close * adj_factor / base_factor` 比值语义）一致；不得新造第三套复权。
+- 必证：`sh.600000` 2026-11-01~12-01 22 日探针前后值 + 单测断言 adj 比值口径。
+
+### B3（C6 / A4 统计标签锚点错位）——必改
+
+- `src/factors/validation.py::compute_exec_returns` 现以 `sig = aligned["signal_date"]` 取 `close(sig)` 作统计标签入场（t 收盘 → t+1+H 收盘），与交付自称 stat 窗口 `t+1..t+1+H` 及 SL-1 锁定口径（`裁定-SL-AR-042` §5.1：统计标签 = **t+1 开盘 → t+1+H 开盘**）不符，属前视/窗口错位。
+- 改为 SL-1 锁定口径（统计标签 t+1 开盘 → t+1+H 开盘；可执行标签维持开盘入→开盘出、停牌顺延/弃单留痕不变），并修正 `tests/test_sl2_pipeline.py::test_a4_stat_vs_exec_returns_separated` 固化的错误预期、补 t+1 锚点用例。
+- 必证：align-a4 复跑输出 + 单测通过 + 与 SL-1 锁定原件 `data/sldev061/is_matrix_20261224_085521.json` 口径一致声明。
+
+### 形式与边界（附注 N1–N3，非阻塞但返工应一并清理）
+
+- N2：E9 证据命令含省略号 `...` 非完整可复现命令且缺分支输出 → 写完整命令并补全输出；counter R1/R4/R5 判据偏弱 → 补真实运行证据（R1 须验新管线接线、R4 扫全部新/改代码）。
+- N3：补双表取交、零成交过滤、`adj_factor` 比值、t+1 锚点四类单测。
+- 段 3 全量过筛（A2）**维持另开不放行**（预注册冻结 `m_batch` 待返工交付粗评 PASS 且 R11 复测通过后由守门人出）；本轮仅段 1+2+4 返工。
+- 交付仍按 §六/§十五 终封 `outbox/SL-DEV-069.4/`（`seal`），证据 Matrix 与三必答补齐。
+
+*守门人 · 2026-12-31 · SL-493 追加（R11 FAIL 返工，attempt 4）*

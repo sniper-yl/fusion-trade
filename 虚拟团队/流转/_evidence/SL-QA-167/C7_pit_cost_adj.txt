@@ -1,0 +1,22 @@
+$ grep -rn universe_snapshot_pit/universe_tradable_pit in patch & new files
+grep rc=1
+$ grep panel_engine universe table used by load_universe
+97:def load_universe(con, reb):
+98-    return [r[0] for r in con.execute(
+99-        "SELECT code FROM universe_snapshot "
+100-        "WHERE rebalance_date=? AND rule_version=? AND included=1",
+101-        (reb, RULE_VERSION))]
+102-
+103-
+$ grep 000078 in new files
+src/factors/pit_filters.py:5:- 默认排除北交所（代码 83/87/92 开头）；sz.000078 来源与价格行为差异 caveat 原样保留
+grep: src/factors/__pycache__/pit_filters.cpython-314.pyc: 匹配到二进制文件
+grep rc=0
+$ adj_factor probe: panel_engine._apply_adj (cumprod) vs canonical adjust.apply_hfq (ratio)
+n_rows= 22 adj_factor_unique= [17.391634200005885, 17.3916342]
+cumprod_hfq_first3= [9.025052623274582e-26, 1.5742848666454593e-24, 2.7379386527302875e-23]
+ratio_hfq_first3= [10.06, 10.09, 10.09]
+correct_close_first3= [10.06, 10.09, 10.09]
+$ cost model tests
+...                                                                      [100%]
+3 passed, 7 deselected in 2.18s

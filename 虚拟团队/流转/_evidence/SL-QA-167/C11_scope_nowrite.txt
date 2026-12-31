@@ -1,0 +1,27 @@
+$ git status --short (worktree after patch apply; 12 files)
+ M src/factors/deflated_sharpe.py
+ M src/factors/panel_engine.py
+ M src/factors/testing.py
+ M src/factors/validation.py
+ M web/server.py
+ M web/src/components/DashboardView.tsx
+?? data
+?? scripts/sldev069_panel_screen.py
+?? src/factors/cost_model.py
+?? src/factors/pit_filters.py
+?? tests/test_sl2_copy_gate.py
+?? tests/test_sl2_pipeline.py
+?? tests/test_sl2_sl1_wiring.py
+$ static scan write SQL in new/changed python files
+scripts/sldev069_panel_screen.py:12:- 只读 URI（file:...?mode=ro&immutable=1）；本脚本无任何 INSERT/UPDATE/DELETE/REPLACE；
+scripts/sldev069_panel_screen.py:190:        r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO)\b", src, re.I)]
+rc=0
+$ static scan write SQL across all 7 changed src/script files
+rc=1
+$ read-only URI occurrences
+scripts/sldev069_panel_screen.py:12:- 只读 URI（file:...?mode=ro&immutable=1）；本脚本无任何 INSERT/UPDATE/DELETE/REPLACE；
+scripts/sldev069_panel_screen.py:44:    return sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True)
+scripts/sldev069_panel_screen.py:191:    out["R4"] = {"write_sql_hits": hits, "read_only_uri": "mode=ro&immutable=1" in src}
+src/factors/pit_filters.py:19:    return sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True)
+src/factors/panel_engine.py:12:- 零越权：生产库 `mode=ro`，**不写生产库、不跑正式 gate1、不判 admitted、不触样本外**
+src/factors/panel_engine.py:94:    return sqlite3.connect(f"file:{DB}?mode=ro&query_only=1", uri=True)

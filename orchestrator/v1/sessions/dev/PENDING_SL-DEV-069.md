@@ -3,7 +3,7 @@ task_id: SL-DEV-069
 stage: dev
 role: dev
 pointer_path: 虚拟团队/流转/派单-SL-DEV-069-SL2-panel检验管线组装-开发.md
-created_at: 2026-12-31T08:30:03Z
+created_at: 2026-12-31T12:58:49Z
 ---
 
 # 待执行：SL-DEV-069（dev，角色 dev）
