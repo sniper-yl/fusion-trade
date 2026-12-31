@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "qa 唤醒链模型切 CodeBuddy 内置 DeepSeek（至 2027-01-15，到期自动回落 magpie never-stuck）",
-  "state": "check",
+  "state": "inbox",
   "created_at": "2026-12-31T07:45:20Z",
   "history": [
     {
@@ -16,16 +16,29 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-31T07:46:26Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T08:25:03Z"
+    },
+    {
+      "event": "external_takeover_ticket_void",
+      "to": "inbox",
+      "at": "2026-12-31T08:27:07Z",
+      "who": "pm",
+      "reason": "外部顾问准星已手工承接实现（model_resolve.py 等主仓改动为准星工作），dev 交付 742.1 虽 seal 但相关票作废不受理、不走内部粗评/R11，防双执行"
     }
   ],
   "last_check": {
-    "at": "2026-12-31T07:55:02Z",
+    "at": "2026-12-31T08:27:29Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "暂缓"
   },
   "pending_at": {
     "check": 1798703186.792248
-  }
+  },
+  "pm_step": null
 }

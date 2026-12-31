@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "回执生命周期治本（SL-443 两件尾项 + SL-446 机械退件绕过）",
-  "state": "check",
+  "state": "inbox",
   "created_at": "2026-12-31T08:13:04Z",
   "history": [
     {
@@ -16,16 +16,24 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-31T08:13:54Z"
+    },
+    {
+      "event": "external_takeover_ticket_void",
+      "to": "inbox",
+      "at": "2026-12-31T08:27:07Z",
+      "who": "pm",
+      "reason": "开发环境六件由外部顾问准星承接（用户 2026-12-31 指令），相关内部票作废：DS-DEV-736.1 已撤入 _state/void、进程组已停，防与准星双执行"
     }
   ],
   "last_check": {
-    "at": "2026-12-31T08:13:54Z",
+    "at": "2026-12-31T08:27:28Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "暂缓"
   },
   "pending_at": {
     "check": 1798704834.9000826
-  }
+  },
+  "pm_step": null
 }
