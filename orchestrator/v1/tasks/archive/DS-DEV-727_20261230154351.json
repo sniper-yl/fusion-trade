@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "CodeBuddy 唤醒通道 qa 灰度（DS-DEV-727，PM-1713）",
-  "state": "test",
+  "state": "pm-review",
   "created_at": "2026-12-29T07:25:44Z",
   "history": [
     {
@@ -50,35 +50,18 @@
       "who": "pm",
       "reason": "受理检查通过：交付件 6,749 B/DONE/patch 在位；patch 对基线 db4395e3 git apply rc=0（范围 4 改+2 新增）",
       "back_to": null
-    },
-    {
-      "event": "pm_reviewed",
-      "to": "pm-review",
-      "at": "2026-12-30T15:43:51Z",
-      "who": "pm",
-      "reason": "粗评 PASS：patch 对基线 db4395e3 git apply rc=0（4 改+2 新增：agents.yaml/test_adapters/test_zcode_adapters + 新增 codebuddy_oneshot.py/test_codebuddy_oneshot.py）；隔离 worktree 复跑 test_codebuddy_oneshot + test_adapters + test_zcode_adapters = 89 passed；C1–C5 证据链在 state/codebuddy_oneshot/sessions.jsonl + queue_monitor.log（codebuddy_oneshot 41 条）实核在位",
-      "back_to": null
-    },
-    {
-      "event": "pm_r11_dispatched",
-      "to": "test",
-      "at": "2026-12-30T15:51:37Z",
-      "who": "pm",
-      "reason": "派 R11：DS-QA-378（#771）已派单建卡发票（G-4 9/9 PASS）",
-      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-30T15:50:04Z",
+    "at": "2026-12-30T15:40:02Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "待复核"
+    "index_word": "执行中"
   },
   "pending_at": {
     "check": 1798529507.0359557,
-    "dev": 1798635003.5175707,
-    "test": 1798645897.1254432
+    "dev": 1798635003.5175707
   },
-  "pm_step": null
+  "pm_step": "review"
 }

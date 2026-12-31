@@ -1,0 +1,9 @@
+collected_at = 2026-12-31T11:36:18.689564+08:00
+source = orchestrator/v1/state/queue_monitor.log
+lines_total = 54041
+channel_codebuddy_oneshot_hits = 86
+first_hit =     + qa 票=1 channel=codebuddy_oneshot
+last_hit  =     + qa 票=2 channel=codebuddy_oneshot
+sessions_jsonl_entries = 2
+latest_session = {"ts": "2026-12-31T11:36:01+08:00", "session_id": "qa-poll-20261231T113601-878017", "role": "qa", "tid": "DS-QA-379", "attempt": "41", "pid": 878020, "channel": "codebuddy_oneshot", "log": "/home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/_log/poll-qa-20261231T113601.log"}
+roles = ['qa']

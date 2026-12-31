@@ -1,0 +1,10 @@
+drill_at = 2026-12-31T11:36:00.640239+08:00
+cfg_md5_before = 8de721afc7b81c0f672368abf164607f  orchestrator/v1/config/agents.yaml
+removed_line =       - {type: codebuddy_oneshot, binary: "${CODEBUDDY_BIN}"}
+removed_count = 1
+rc = 0
+chain_after_rollback = ['ZcodeOneshotAdapter', 'ZcodeAppAdapter', 'OrcaCliAdapter', 'FsQueueAdapter']
+warnings = []
+assert_chain_head_is_zcode_oneshot = OK
+tmp_removed = True
+cfg_md5_after = 8de721afc7b81c0f672368abf164607f  orchestrator/v1/config/agents.yaml

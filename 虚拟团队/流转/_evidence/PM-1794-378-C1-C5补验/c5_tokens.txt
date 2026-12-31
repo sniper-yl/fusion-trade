@@ -1,0 +1,7 @@
+collected_at = 2026-12-31T11:36:18.689564+08:00
+logs_with_usage = 38
+inputTokens_last_usage: min=29238 median=7047537 max=66876431
+top5 = [["DS-DEV-357__check.log", 66876431], ["DS-QA-335__pm-review.log", 35974359], ["DS-DEV-357__dev.log", 16017496], ["DS-DEV-353__pm-review.log", 14853203], ["DS-DEV-314__test.log", 14666779]]
+qa_ticket_logs = 17 median=4803837 max=35974359
+zcode_side_token_data = 仓库内无 inputTokens 落盘（state/zcode_app/* 仅 events/resp，无 token 字段）→ 对比不可得，按 codebuddy 单会话量级评估
+prompt_trim_assessment = inputTokens 量级主要来自 system/tool 上下文随会话累积（百万级），单会话裁剪收益有限；建议后续按单会话上限提示词阈值而非全量裁剪

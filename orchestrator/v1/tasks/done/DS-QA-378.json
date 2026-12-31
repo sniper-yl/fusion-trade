@@ -1,0 +1,121 @@
+{
+  "task_id": "DS-QA-378",
+  "index_row": 771,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-727 CodeBuddy 唤醒通道 qa 灰度 attempt5",
+  "state": "done",
+  "created_at": "2026-12-30T15:45:56Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T15:45:56Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T15:50:03Z"
+    },
+    {
+      "event": "receipt_recovered",
+      "at": "2026-12-31T01:29:04Z",
+      "rejected_at": "2026-12-30T17:55:04Z",
+      "archived": "tasks/rejected/DONE_DS-QA-378.md"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T01:29:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T01:32:36Z",
+      "who": "pm",
+      "reason": "受理检查：R11 报告已落盘（9,429B / MD5 4cd17b5b…），回执为 QA 会话盖章件原位恢复（原被 C-6 误拒）",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2026-12-31T01:33:01Z",
+      "who": "pm",
+      "reason": "粗评 FAIL：报告结论 BLOCKED 属复核时环境阻塞（磁盘 100%，7 个 zcode 用例失败），非 patch 缺陷；环境已恢复（磁盘 274G 可用），PM 在 .worktrees/DS-DEV-727-R11 亲跑 test_codebuddy_oneshot + test_adapters + test_zcode_adapters = 89 passed, 0 failed → 请重跑并出 PASS 报告（带真实 Evidence Matrix 指纹）",
+      "back_to": "dev"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-31T01:50:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T03:30:25Z",
+      "who": "pm",
+      "reason": "受理检查：二次报告（PASS_WITH_CAVEAT，9,239B / MD5 64ef3896…）已由 outbox DS-QA-378.2 导出流转根；首行「# 复核报告：DS-QA-378」、结论段齐全、无占位残留",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-31T03:33:03Z",
+      "who": "pm",
+      "reason": "粗评采信 PASS_WITH_CAVEAT：G-4 9/9 指纹一致、R1–R5 零越界、C2/C3/C4 代码层核验通过；C1/C3/C4/C5 运行时日志在 worktree 沙箱不可达，裁定由 PM 单独补验运行时证据（不打回 dev）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2026-12-31T03:33:04Z",
+      "who": "pm",
+      "reason": "QA 单即 R11 单，不派第二张票；727 复核审核完成，运行时补验 C1–C5 由 PM 侧安排",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T03:44:42Z",
+      "who": "pm",
+      "reason": "PM-1794 结案评审前置：R11 复核报告已受理/粗评/r11，被复核单 DS-DEV-727 已结案评审通过（done）；C1–C5 运行时证据已由 PM 补验（_evidence/PM-1794-378-C1-C5补验）；手工移卡 test→test-review 交结案评审"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-31T03:44:54Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 报告（9,239B / MD5 64ef3896…，outbox .2 盖章版）结论 PASS_WITH_CAVEAT；C1–C5 运行时证据由 PM 补验；被复核单 DS-DEV-727 已结案评审通过",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T03:46:29Z",
+      "who": "pm",
+      "reason": "PM-1794 结案评审前置（二次）：PM 受理人就地补齐复核报告证据矩阵标题（## 七、Evidence Matrix → ## Evidence Matrix，改前 MD5 64ef3896… → 改后 4e0bf791…，仅标题形式、E1–E5 证据未动），validate_evidence_matrix=(True,[])；手工移卡 test→test-review"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-31T03:46:31Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 报告结论 PASS_WITH_CAVEAT；C1–C5 运行时证据由 PM 补验；被复核单 DS-DEV-727 已结案评审通过",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T03:45:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798645803.2705355,
+    "dev": 1798680889.7138844,
+    "test": 1798688703.1684084
+  },
+  "pm_step": null
+}

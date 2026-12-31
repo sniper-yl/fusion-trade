@@ -424,7 +424,8 @@ class TestLoader(unittest.TestCase):
                              # DS-DEV-356 E1：dev 链按派单字面恢复为三项（PM-1519 实删三行含
                              # dev orca_cli；补不补第四行待 PM 裁定，本单不擅自扩范围）
                              ("dev", ["zcode_oneshot", "zcode_app", "fs_queue"]),
-                             ("qa", ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
+                             # DS-DEV-727：qa 链首插 codebuddy_oneshot（灰度，删本行即回滚）
+                             ("qa", ["codebuddy_oneshot", "zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]),
                              # DS-DEV-357 D9（PM-1569 R7）：ar/guardian/supervisor 补
                              # zcode_oneshot 兜底（[zcode_app, zcode_oneshot, fs_queue]）
                              # DS-DEV-361 M2（PM-1610 · AR-077 A6/A8）：ar 属 worker，

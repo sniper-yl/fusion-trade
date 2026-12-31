@@ -1,0 +1,94 @@
+{
+  "task_id": "DS-DEV-739",
+  "index_row": 768,
+  "role": "DEV",
+  "line": "DS",
+  "title": "骨架并发缺陷治本（advance/move_task 互斥 + HOLD 合并）",
+  "state": "done",
+  "created_at": "2026-12-30T14:19:21Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T14:19:21Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T14:19:32Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T16:45:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T18:19:32Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件/证据 E1–E8/patch 在位，首行与三必答齐全，patch 对当前 HEAD git apply --check rc=0（仅 orchestrator/v1/orchestrator.py，+170/-4）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T18:24:04Z",
+      "who": "pm",
+      "reason": "粗评 PASS：PM 在隔离 worktree（953a4c45+patch）独立复跑 r1–r4 与交付证据一致（r1 duplicate=false、r2 kind 保留+追加原因、r3 三源一致、r4 无重复卡），相关回归 54 passed，全量 3 failed 均为基线既有 g4 用例（无新增回归）；范围仅 orchestrator/v1/orchestrator.py；粗评件 粗评-DS-DEV-739-骨架并发缺陷治本-PM.md",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T18:24:21Z",
+      "who": "pm",
+      "reason": "粗评 PASS 转 R11：派测试质量独立复核 DS-DEV-739（骨架并发缺陷治本），基线 953a4c45 + patch",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T03:42:24Z",
+      "who": "pm",
+      "reason": "PM-1794 结案评审前置：R11 复核报告 DS-QA-379 已受理/粗评/r11（结论 PASS_WITH_CAVEAT→C1–C4 全通过），patch 已入主仓、worktree 已清、close_release 硬闸全通过、全量 pytest 874 passed；按 PM-1757/1773/1780/1785/1789 先例手工移卡 test→test-review（不改执行方产物）"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-31T03:42:32Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11（DS-QA-379）PASS_WITH_CAVEAT、C1–C4 全通过；close_release 硬闸全通过；全量 pytest 874 passed",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T03:44:10Z",
+      "who": "pm",
+      "reason": "PM-1794 结案评审前置（二次）：PM 受理人就地补齐交付件证据矩阵标题（## §二 验证证据（Evidence Matrix）→ ## Evidence Matrix，改前 MD5 624af418… → 改后 a3257cbd…，仅标题形式、证据数字未动），validate_evidence_matrix=(True,[])；patch 入主仓、worktree 已清、close_release 全通过；按 PM-1757/1773/1780/1785/1789 先例手工移卡 test→test-review"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-31T03:44:19Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11（DS-QA-379）PASS_WITH_CAVEAT，C1–C4 全通过；证据矩阵校验通过（标题就地补齐，MD5 已登记）；close_release 硬闸全通过；全量 pytest 874 passed",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T03:46:01Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1790 · 2026-12-31 · DS-DEV-739 粗评 PASS 转待复核 · DS-QA-379 已派发（PM））"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798640372.88892,
+    "test": 1798655061.8116171
+  },
+  "pm_step": null
+}

@@ -663,11 +663,17 @@ class TestLoaderWiring(_Tmp):
                     for r in ("pm", "dev", "qa")})
         env["ORCA_BIN"] = "orca-ide"
         from adapters.zcode_oneshot import ZcodeOneshotAdapter  # PM-1463 方案A 灰度
+        from adapters.codebuddy_oneshot import CodebuddyOneshotAdapter  # DS-DEV-727 灰度
         for role in ("pm", "dev", "qa", "ar", "de", "guardian", "supervisor"):
             # DS-DEV-352 Gap-1：zcode_oneshot 前置 dev/de/pm（qa 保持）；
             # DS-DEV-357 D9（PM-1569 R7）：ar/guardian/supervisor 补 zcode_oneshot 兜底
             # （[zcode_app, zcode_oneshot, fs_queue]；回滚=删该行）。
-            if role in ("qa", "pm"):
+            if role == "qa":
+                # DS-DEV-727：qa 链首随 CodeBuddy 灰度改为 codebuddy_oneshot（测试期望
+                #   随灰度更新，不是放宽守卫）；zcode_oneshot 仍在链内兜底。
+                expect = ["codebuddy_oneshot", "zcode_oneshot", "zcode_app",
+                          "orca_cli", "fs_queue"]
+            elif role == "pm":
                 expect = ["zcode_oneshot", "zcode_app", "orca_cli", "fs_queue"]
             elif role == "dev":
                 # DS-DEV-356 E1：dev 按派单字面恢复三项（PM-1519 实删三行含 dev orca_cli；
@@ -685,11 +691,23 @@ class TestLoaderWiring(_Tmp):
                                           runtime_path=self.reg, env=env)
             self.assertEqual([a.name for a in ch], expect, role)
             first = {"zcode_oneshot": ZcodeOneshotAdapter,
+                     "codebuddy_oneshot": CodebuddyOneshotAdapter,
                      "zcode_app": ZcodeAppAdapter}[ch[0].name]
             self.assertIsInstance(ch[0], first, role)
             self.assertEqual(warns, [], (role, warns))
-            self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
-            if role in ("qa", "pm"):
+            if role == "qa":
+                # DS-DEV-727 灰度：链首 codebuddy_oneshot（binary 透传 ${CODEBUDDY_BIN}），
+                #   zcode 链完整保留在后（zcode_oneshot → zcode_app → orca_cli）。
+                self.assertEqual(ch[0]._binary, "${CODEBUDDY_BIN}")
+                self.assertIsInstance(ch[1], ZcodeOneshotAdapter)
+                self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
+                self.assertIsInstance(ch[2], ZcodeAppAdapter)
+                self.assertEqual(ch[2]._binary, "${ZCODE_BIN}")
+                self.assertIsInstance(ch[3], OrcaCliAdapter)
+                self.assertEqual(ch[3]._binary, "${ORCA_BIN}")
+            else:
+                self.assertEqual(ch[0]._binary, "${ZCODE_BIN}")
+            if role == "pm":
                 self.assertIsInstance(ch[1], ZcodeAppAdapter)
                 self.assertEqual(ch[1]._binary, "${ZCODE_BIN}")
                 self.assertIsInstance(ch[2], OrcaCliAdapter)

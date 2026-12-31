@@ -43,6 +43,11 @@ roles:
       # PM-1463 方案A 灰度（qa 先行）：一次性非 resume 无常驻运行时，从根上消除
       #   resident_deactivated(-32004)/turn_killed；完成判据=DONE（343 契约不变）。
       #   zcode_app 保留为兜底（oneshot 二进制缺失 retryable=False → 链式降级）。
+      # DS-DEV-727 CodeBuddy 唤醒通道灰度（qa 先行，单角色）：链首插 codebuddy_oneshot，
+      #   会话出现在用户侧边栏（可观测），自定义模型 custom-local:never-stuck 走 magpie
+      #   never-stuck 组、cost 0 不扣积分。回滚口径：删本行即回落 zcode 链（零代码改动）。
+      #   扩围须 qa 连续 3 张真实单走完「认领→交付→seal」观察期后经 PM/用户批准。
+      - {type: codebuddy_oneshot, binary: "${CODEBUDDY_BIN}"}
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_QA_ORCA_SESSION}"}

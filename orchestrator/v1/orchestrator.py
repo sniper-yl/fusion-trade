@@ -30,11 +30,15 @@ advance 每轮语义：
 from __future__ import annotations
 
 import argparse
+import fcntl
+import functools
 import json
 import re
 import subprocess
 import sys
+import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -80,6 +84,95 @@ def log_event(**fields) -> None:
     v1_write("state/history.jsonl", json.dumps(rec, ensure_ascii=False) + "\n", append=True)
 
 
+
+_LOCK_STATE = threading.local()
+
+
+@contextmanager
+def _tasks_lock():
+    """advance 与 move_task 之间的互斥（flock，锁文件 = V1_ROOT/state/.tasks.lock）。
+
+    - 跨进程：cron 的 advance 与人工/会话里的 sign/move_task 共用同一把锁，整轮持锁；
+    - 同线程重入：advance 内部会调 move_task，用线程本地深度计数避免自锁（只最外层 flock）；
+    - 锁文件是运行时文件（不入库、不写业务状态），沙箱下随 V1_ROOT 一起重定向。
+    """
+    depth = getattr(_LOCK_STATE, "depth", 0)
+    if depth == 0:
+        lock_path = V1_ROOT / "state" / ".tasks.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        fd = open(lock_path, "a+")
+        try:
+            fcntl.flock(fd.fileno(), fcntl.LOCK_EX)
+        except Exception:
+            fd.close()
+            raise
+        _LOCK_STATE.fd = fd
+    _LOCK_STATE.depth = depth + 1
+    try:
+        yield
+    finally:
+        _LOCK_STATE.depth = getattr(_LOCK_STATE, "depth", 1) - 1
+        if _LOCK_STATE.depth == 0 and getattr(_LOCK_STATE, "fd", None) is not None:
+            f = _LOCK_STATE.fd
+            _LOCK_STATE.fd = None
+            try:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+            finally:
+                f.close()
+
+
+def _with_tasks_lock(fn):
+    """DS-DEV-739：给 advance/move_task 套 _tasks_lock（同线程可重入，最外层持锁）。"""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with _tasks_lock():
+            return fn(*args, **kwargs)
+    return wrapper
+
+
+def find_duplicate_cards() -> dict[str, list[Path]]:
+    """DS-DEV-739：同一单号同时出现在多个态目录 → {单号: [卡片路径...]}（正常应为空）。"""
+    seen: dict[str, list[Path]] = {}
+    for st in STATE_ORDER:
+        d = TASKS / st
+        if d.is_dir():
+            for p in sorted(d.glob("*.json")):
+                seen.setdefault(p.stem, []).append(p)
+    return {tid: ps for tid, ps in seen.items() if len(ps) > 1}
+
+
+def dedupe_duplicate_cards() -> list[dict]:
+    """DS-DEV-739：重复卡自动去重——保留 history 最完整的一张，其余归档 tasks/archive/。
+
+    判据（确定性）：history 条数 → 末条 at → 末条 to 是否等于所在目录名，取最大者保留；
+    被归档件命名 `{tid}_{ts()}_dup_{态}.json`，并记 dup_card_archived 事件。幂等：无重复时零动作。
+    """
+    out: list[dict] = []
+    for tid, ps in find_duplicate_cards().items():
+        def _rank(p: Path):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return (0, "", 0)
+            hist = d.get("history") or []
+            last_at = str(hist[-1].get("at", "")) if hist else ""
+            matches = 1 if hist and hist[-1].get("to") == p.parent.name else 0
+            return (len(hist), last_at, matches)
+
+        ordered = sorted(ps, key=_rank, reverse=True)
+        keep = ordered[0]
+        arch_dir = TASKS / "archive"
+        arch_dir.mkdir(parents=True, exist_ok=True)
+        archived = []
+        for p in ordered[1:]:
+            arch = arch_dir / f"{tid}_{ts()}_dup_{p.parent.name}.json"
+            p.rename(arch)
+            archived.append(str(arch))
+            log_event(task=tid, event="dup_card_archived",
+                      kept=keep.parent.name, archived=p.parent.name)
+        out.append({"tid": tid, "kept": str(keep), "archived": archived})
+    return out
+
 def task_path(task_id: str) -> Path | None:
     for st in STATE_ORDER:
         p = TASKS / st / f"{task_id}.json"
@@ -105,6 +198,10 @@ def save_task(task: dict, state: str, in_place: bool = False) -> Path:
     """状态目录即状态；跨态写入同名不覆盖（旧档时间戳入 archive/）；同态更新=原位重写。"""
     dst_dir = TASKS / state
     dst = dst_dir / f"{task['task_id']}.json"
+    if in_place and not dst.exists() and task_path(task["task_id"]) is not None:
+        # DS-DEV-739：原位写回的前提是卡片仍在该态目录；卡片已被迁到别态 → 绝不写回旧目录（防重复卡）
+        log_event(task=task["task_id"], event="in_place_missing_skip", state=state)
+        return dst
     if dst.exists() and not in_place:
         arch = TASKS / "archive" / f"{task['task_id']}_{ts()}.json"
         arch.parent.mkdir(parents=True, exist_ok=True)
@@ -114,6 +211,7 @@ def save_task(task: dict, state: str, in_place: bool = False) -> Path:
     return dst
 
 
+@_with_tasks_lock
 def move_task(task_id: str, to_state: str, event: str, extra: dict | None = None,
               set_fields: dict | None = None) -> Path:
     """跨态迁移；extra 并入 history 条目（DS-DEV-054：sign 的 who/reason/back_to 全量入），
@@ -161,6 +259,41 @@ def _hold_kind(p: Path) -> str | None:
     return None
 
 
+# DS-DEV-739：HOLD 严重级——advance 自产类型可互相重算刷新；人工/裁定设定的类型
+# （不在自产集合内，如 arch_escalation）按最高级保护，advance 重算只合并原因、不降级覆盖。
+_HOLD_AUTO_KINDS = ("drift", "receipt_rejected", "receipt_no_artifact", "await_done",
+                    "await_sign", "writeback_failed", "index_regress")
+_HOLD_AUTO_SEVERITY = 50
+_HOLD_PROTECTED_SEVERITY = 100
+
+
+def _hold_severity(kind: str | None) -> int:
+    """0=无 hold；50=advance 自产；100=人工/裁定（含未知类型，保守按最高保护）。"""
+    if not kind:
+        return 0
+    return _HOLD_AUTO_SEVERITY if kind in _HOLD_AUTO_KINDS else _HOLD_PROTECTED_SEVERITY
+
+
+def _hold_is_protected(task_id: str) -> bool:
+    p = HOLD / f"{task_id}.md"
+    return p.exists() and _hold_severity(_hold_kind(p)) > _HOLD_AUTO_SEVERITY
+
+
+def _merge_hold_reasons(p: Path, kind: str, reasons: list[str]) -> bool:
+    """保留既有更严重级 HOLD：只追加未出现过的原因（不动头部类型/时间）。返回是否改写。"""
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    new = [r for r in reasons if r and r not in text]
+    if not new:
+        return False
+    block = ["", f"## 追加原因（{now_iso()} · 重算类型 {kind} 未降级，原 kind 保留）",
+             *[f"- {r}" for r in new]]
+    v1_write(str(p.relative_to(V1_ROOT)), text.rstrip("\n") + "\n" + "\n".join(block) + "\n")
+    return True
+
+
 def write_hold(task: dict, kind: str, reasons: list[str], warnings: list[str] | None = None,
                snapshot: dict | None = None, idempotent: bool = False) -> Path | None:
     p = HOLD / f"{task['task_id']}.md"
@@ -170,7 +303,16 @@ def write_hold(task: dict, kind: str, reasons: list[str], warnings: list[str] | 
         if _hold_kind(p) == kind:
             return None
         # 类型不同 → 落入下方 rename 留档 + 重写路径
-    if p.exists():  # 旧 hold 归档 _resolved（DS-DEV-347：同名覆盖，每单号只留最新）
+    if p.exists():
+        old_kind = _hold_kind(p)
+        # DS-DEV-739：既有更严重类型（人工/裁定，如 arch_escalation）→ 不降级覆盖、不归档旧件，
+        # 只在原卡上追加原因（保留原 kind 与「停在该态」语义）。
+        if _hold_severity(old_kind) > _hold_severity(kind):
+            changed = _merge_hold_reasons(p, kind, reasons)
+            log_event(task=task["task_id"], event="hold_merge",
+                      kept=old_kind, incoming=kind, appended=changed)
+            return p if changed else None
+        # 旧 hold 归档 _resolved（DS-DEV-347：同名覆盖，每单号只留最新）
         (HOLD / "_resolved").mkdir(parents=True, exist_ok=True)
         p.replace(HOLD / "_resolved" / f"{task['task_id']}_resolved_latest.md")
     body = [f"# HOLD：{task['task_id']}（索引 #{task['index_row']}）", "",
@@ -185,7 +327,7 @@ def write_hold(task: dict, kind: str, reasons: list[str], warnings: list[str] | 
     return v1_write(str(p.relative_to(V1_ROOT)), "\n".join(body) + "\n")
 
 
-def resolve_hold(task_id: str) -> None:
+def resolve_hold(task_id: str, skip_protected: bool = False) -> None:
     """hold 解除后把 hold 卡片归档到 _resolved/ 留痕（不直接删）。
 
     DS-DEV-347：归档由旧版「每轮新建 `{tid}_resolved_{ts}.md`」改为
@@ -193,9 +335,15 @@ def resolve_hold(task_id: str) -> None:
     write_hold→resolve_hold 成对循环时，时间戳命名使 _resolved/ 无限膨胀
     （实测 24h 内 2169+）。只去重归档文件，不削弱检测：hold 卡片照移、
     log_event("hold_resolved") 照记，完整事件流水在 state/history.jsonl。
+
+    DS-DEV-739：skip_protected=True（advance 路径）时，人工/裁定类 HOLD（如 arch_escalation）
+    不自动解除——只记 hold_keep_protected 事件。
     """
     p = HOLD / f"{task_id}.md"
     if p.exists():
+        if skip_protected and _hold_severity(_hold_kind(p)) > _HOLD_AUTO_SEVERITY:
+            log_event(task=task_id, event="hold_keep_protected", kind=_hold_kind(p))
+            return
         (HOLD / "_resolved").mkdir(parents=True, exist_ok=True)
         p.replace(HOLD / "_resolved" / f"{task_id}_resolved_latest.md")
         log_event(task=task_id, event="hold_resolved")
@@ -227,7 +375,6 @@ def _is_fixture_task(task_id: str) -> bool:
     return FIXTURE_OVERRIDE_MARK in str(t.get("index_override", ""))
 
 
-# ---------- DS-DEV-362：阶段→待办票自动出票桥 ----------
 def _blocking_hold(task_id: str) -> bool:
     """该单是否存在**阻塞类** hold（drift/receipt_rejected/…）。
 
@@ -423,11 +570,16 @@ def cmd_repoint(a) -> int:
     return 0
 
 
+@_with_tasks_lock
 def cmd_advance(a) -> int:
     drift = sm.selfcheck(three_read.AUTHORITY["state_def"])
     if drift:  # C3：映射表与受控六词漂移 → 整体拒跑
         print(f"⛔ state_map 与 01 受控六词漂移，拒绝推进：{'；'.join(drift)}", file=sys.stderr)
         return 2
+    # DS-DEV-739：竞态窗口已触发（历史遗留或外部写入）→ 重复卡检测并自动去重（归档其一）
+    for dup in dedupe_duplicate_cards():
+        print(f"  🧹 {dup['tid']}: 检测到重复卡 → 保留 {Path(dup['kept']).parent.name}，"
+              f"归档 {len(dup['archived'])} 张（{', '.join(Path(x).name for x in dup['archived'])}）")
     n = 0
     holds: list[tuple[str, str]] = []  # DS-DEV-077 ④：本轮 HOLD 清单（单号, 类型）
     # DS-DEV-362：票盘根只解析一次；生产默认真盘，沙箱自动停用（绝不写正式票盘）。
@@ -457,7 +609,14 @@ def cmd_advance(a) -> int:
 
         # three_check 通过 → 清除上一轮的残留 hold（僵尸化根因修复 DS-DEV-331）
         # 若后续 move_task/write_hold 也会调用 resolve_hold，此处调用是幂等的（无 hold 文件时 no-op）
-        resolve_hold(tid)
+        # DS-DEV-739：受保护 HOLD（人工/裁定，如 arch_escalation）不自动解除、不自动迁卡，
+        # 后续 write_hold 只会合并原因（保留原 kind），「停在该态」语义不丢。
+        protected = _hold_is_protected(tid)
+        if protected:
+            print(f"  🛡 {tid}: 既有受保护 HOLD（{_hold_kind(HOLD / f'{tid}.md')}）→ 不自动解除、不迁卡")
+            log_event(task=tid, event="hold_protected_keep", kind=_hold_kind(HOLD / f"{tid}.md"))
+        else:
+            resolve_hold(tid)
 
         # 2) 对齐索引（F8 单层判定 · DS-DEV-356：卡片 stage 为唯一事实源，索引为派生视图）
         cur = task["state"]
@@ -474,6 +633,9 @@ def cmd_advance(a) -> int:
                 log_event(task=tid, event="index_view_hint", card_state=cur,
                           index_word=word, hint=hint)
             elif STATE_ORDER.index(tgt) > STATE_ORDER.index(cur):
+                if protected:
+                    print(f"  🛡 {tid}: 受保护 HOLD 在案 → 跳过索引对齐迁移（{cur}→{tgt}）")
+                    continue
                 move_task(tid, tgt, event=f"sync_from_index[{word}]")
                 print(f"  ✅ {tid}: 对齐索引「{word}」{cur}→{tgt}")
                 cur = tgt
@@ -508,6 +670,10 @@ def cmd_advance(a) -> int:
                 log_event(task=tid, **entry)
             verdict, info = v1bridge.collect(task)
             if verdict == "accepted":
+                if protected:
+                    print(f"  🛡 {tid}: 受保护 HOLD 在案 → 跳过 {cur}→{NEXT_AFTER_DONE_RECEIPT[cur]} 迁移")
+                    holds.append((tid, _hold_kind(HOLD / f"{tid}.md") or "protected"))
+                    continue
                 nxt = NEXT_AFTER_DONE_RECEIPT[cur]
                 set_fields = {"pm_step": "accept"} if nxt == "pm-review" else None
                 move_task(tid, nxt, event=f"stage_done[{cur}]", set_fields=set_fields)

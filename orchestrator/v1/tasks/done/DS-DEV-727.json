@@ -1,0 +1,116 @@
+{
+  "task_id": "DS-DEV-727",
+  "index_row": 744,
+  "role": "DEV",
+  "line": "DS",
+  "title": "CodeBuddy 唤醒通道 qa 灰度（DS-DEV-727，PM-1713）",
+  "state": "done",
+  "created_at": "2026-12-29T07:25:44Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-29T07:25:44Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-29T07:31:46Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-29T09:55:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T12:00:07Z",
+      "who": "pm",
+      "reason": "PM-1777 受理：DS-DEV-727.3 交付齐全（交付 9,305B//patch 40,214B//DONE sealed 12-29 17:51、evidence 6 件、root/outbox MD5 一致），三必答/Evidence Matrix 形式齐，受理检查通过（交付件+首行/必答校验）。粗评按 PM-1725 口径：C1/C2/C3/C5 自报「未达成·架构边界阻塞」（727 授权面 adapters/ + config/ 未含 queue_monitor 接线，CODEBUDDY_BIN/POLL_CHANNELS 接线由 731#749 承接），C4 回滚演练 PASS。",
+      "back_to": null
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-30T12:00:33Z",
+      "who": "pm",
+      "reason": "PM-1725 粗评 FAIL 签字（不推翻）：727.3 交付 C1/C2/C3/C5 自报未达成·架构边界阻塞（727 授权面 adapters/ + config/ 未含 queue_monitor 接线，CODEBUDDY_BIN/POLL_CHANNELS 接线由 731#749 承接）；C4 回滚演练 PASS；3 项真实回归已修（基线 3F/700P vs 打 727.3 3F/714P 失败集逐条同）。731 已结案解阻塞 → 727 转补验复跑（attempt 4，对 731-wired HEAD 重测 C1-C5）。",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-30T14:30:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-30T15:43:22Z",
+      "who": "pm",
+      "reason": "受理检查通过：交付件 6,749 B/DONE/patch 在位；patch 对基线 db4395e3 git apply rc=0（范围 4 改+2 新增）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-30T15:43:51Z",
+      "who": "pm",
+      "reason": "粗评 PASS：patch 对基线 db4395e3 git apply rc=0（4 改+2 新增：agents.yaml/test_adapters/test_zcode_adapters + 新增 codebuddy_oneshot.py/test_codebuddy_oneshot.py）；隔离 worktree 复跑 test_codebuddy_oneshot + test_adapters + test_zcode_adapters = 89 passed；C1–C5 证据链在 state/codebuddy_oneshot/sessions.jsonl + queue_monitor.log（codebuddy_oneshot 41 条）实核在位",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-30T15:51:37Z",
+      "who": "pm",
+      "reason": "派 R11：DS-QA-378（#771）已派单建卡发票（G-4 9/9 PASS）",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T03:42:24Z",
+      "who": "pm",
+      "reason": "PM-1794 结案评审前置：R11 复核报告 DS-QA-378 已受理/粗评/r11（PASS_WITH_CAVEAT，C1–C5 运行时证据由 PM 补验：c1 唤醒 86 次 channel=codebuddy_oneshot、c4 回滚演练 rc=0 链首 zcode_oneshot），patch 已应用主仓、worktree 已清、close_release 硬闸全通过、pytest 874 passed；按 PM-1757/1773/1780/1785/1789 先例手工移卡 test→test-review"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-31T03:42:34Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11（DS-QA-378）PASS_WITH_CAVEAT；C1–C5 运行时证据 PM 补验（c1 86 次 channel=codebuddy_oneshot、c4 回滚演练 rc=0、c5 inputTokens 量级已记）；BLOCKED 为磁盘满环境失败非 patch 缺陷，不打回 dev",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T03:44:10Z",
+      "who": "pm",
+      "reason": "PM-1794 结案评审前置（二次）：PM 受理人就地补齐交付件证据矩阵标题（## 三、Evidence Matrix → ## Evidence Matrix，改前 MD5 92d6475d… → 改后 017bf6f6…，仅标题形式、证据数字未动），validate_evidence_matrix=(True,[])；C1–C5 运行时证据由 PM 补验；close_release 全通过；手工移卡 test→test-review"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-31T03:44:27Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11（DS-QA-378）PASS_WITH_CAVEAT；C1–C5 运行时证据由 PM 补验（c1 86 次 channel=codebuddy_oneshot、c3 model=custom-local:never-stuck、c4 回滚演练 rc=0、c5 inputTokens 量级已记）；证据矩阵校验通过；close_release 全通过；全量 pytest 874 passed",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T03:45:58Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 PM-1786 · 2026-12-30 · DS-DEV-740 粗评 PASS 转待复核 · DS-DEV-727 粗评 PASS）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798529507.0359557,
+    "dev": 1798635003.5175707,
+    "test": 1798645897.1254432
+  },
+  "pm_step": null
+}

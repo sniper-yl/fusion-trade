@@ -1,0 +1,12 @@
+collected_at = 2026-12-31T11:36:18.689564+08:00
+model_flag_in_adapter =
+6: 用户侧边栏（可观测），自定义模型 `custom-local:never-stuck` 走 magpie
+12: codebuddy -p <指针消息> -y --model custom-local:never-stuck --session-id <单号>-<attempt>
+281: "-y", "--model", "custom-local:never-stuck",
+agents_yaml_refs =
+# DS-DEV-727 CodeBuddy 唤醒通道灰度（qa 先行，单角色）：链首插 codebuddy_oneshot，
+#   会话出现在用户侧边栏（可观测），自定义模型 custom-local:never-stuck 走 magpie
+#   never-stuck 组、cost 0 不扣积分。回滚口径：删本行即回落 zcode 链（零代码改动）。
+- {type: codebuddy_oneshot, binary: "${CODEBUDDY_BIN}"}
+cost_note = custom-local:never-stuck 走 magpie never-stuck 组、cost 0 不扣 CodeBuddy 积分（口径源：agents.yaml 注释 + adapter 文档串）
+magpie_usage_log = 仓库内无落盘（未查证·待核：magpie 侧账单需外部查）

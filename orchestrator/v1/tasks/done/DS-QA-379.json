@@ -1,0 +1,100 @@
+{
+  "task_id": "DS-QA-379",
+  "index_row": 772,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-739 骨架并发缺陷治本",
+  "state": "done",
+  "created_at": "2026-12-30T18:32:41Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T18:32:41Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T18:34:45Z"
+    },
+    {
+      "event": "receipt_recovered",
+      "at": "2026-12-31T01:29:06Z",
+      "rejected_at": "2026-12-30T18:50:02Z",
+      "archived": "tasks/rejected/DONE_DS-QA-379.md"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T01:29:06Z"
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-31T01:32:24Z",
+      "who": "pm",
+      "reason": "受理检查：R11 报告已落盘（4,289B / MD5 eb4dc17e…），回执为 QA 会话盖章件原位恢复（原被 C-6 误拒）",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-31T03:25:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T03:30:18Z",
+      "who": "pm",
+      "reason": "受理检查：R11 报告已落盘（7,204B / MD5 4e221f52…），回执 DONE_DS-QA-379_20261231032503 到位，报告含结论 PASS、数据口径/指标来源齐全、无占位残留",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-31T03:30:44Z",
+      "who": "pm",
+      "reason": "粗评采信 PASS：C1–C4 全通过（E1/E3/E5/E7 证据齐全）、R1–R4 零越权、G-4 12 件指纹一致、反例 4 条未触发；pytest 791 passed 无新增回归（3 failed 为基线既有 test_g4_fingerprint_check）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2026-12-31T03:30:45Z",
+      "who": "pm",
+      "reason": "QA 单即 R11 单，不派第二张票；739 复核审核完成 → 转结案评审",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T03:44:42Z",
+      "who": "pm",
+      "reason": "PM-1794 结案评审前置：R11 复核报告已受理/粗评/r11，被复核单 DS-DEV-739 已结案评审通过（done）；QA 卡停在 test 且 QA 侧无 test 阶段 DONE（重复票持续被退回），按 PM-1757/1773/1780/1785/1789 先例手工移卡 test→test-review 交结案评审（不改 QA 产物）"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-31T03:44:52Z",
+      "who": "pm",
+      "reason": "结案评审通过：R11 报告（8,030B / MD5 7f588fde…，QA outbox .39 盖章版）结论 PASS_WITH_CAVEAT，C1–C4 全通过、G-4 指纹一致；被复核单 DS-DEV-739 已结案评审通过",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T03:46:21Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 结案(5) ≠ 台账证据级 2（末判回合：回合 PM-1793 · 2026-12-31 · DS-QA-379 返工说明补入派单 §十二（重做）· DS-QA-378 重做已领票（）"
+    ],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798655685.5512254,
+    "dev": 1798680821.1325765,
+    "test": 1798687845.1004233
+  },
+  "pm_step": null
+}
