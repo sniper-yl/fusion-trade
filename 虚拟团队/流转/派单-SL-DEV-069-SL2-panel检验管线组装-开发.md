@@ -4,7 +4,8 @@ conflict:
   reads_tables: [stock_daily, stock_tradability, universe_snapshot_pit, universe_tradable_pit, stock_industry, concept_membership, stock_st_history, trade_calendar, factor_validation_results, custom_factor_registry, factor_pool_scale]
   external_source: ""
   workspace_paths: [src/factors/, scripts/sl2_panel_screen.py, tests/, web/src/components/DashboardView.tsx, web/server.py]
-  parallel_ok: false
+  # 2026-12-31 用户指令：742 与 069.2 并行推进 → parallel_ok 改 true（原 false，跨线临时放行由守门人复核提交）
+  parallel_ok: true
 ---
 
 # 派单：SL-DEV-069 · SL-2 panel 检验管线组装 · 开发
@@ -45,7 +46,7 @@ conflict:
 - ☑ 索引实行已读，策略线尾部无同主题在办单（#5098 为数据工程分钟线归档单，与本单无重叠）。
 - ☑ 台账最新回合已读；本立单回合 SL-479（避开 SL-DE-155 预取的 SL-478）。
 - ☑ 三源一致；本单为**暂缓**（未派执行）：不建卡、不出票、不写 `wakeup`、不占 dev 通道。
-- ☑ 冲突标注（SYS-10）：`writes_tables: []`（**零写生产库**）、`reads_tables` 见文首、`external_source: ""`、`parallel_ok: false`（正式派发后走共用 dev 通道串行）。
+- ☑ 冲突标注（SYS-10）：`writes_tables: []`（**零写生产库**）、`reads_tables` 见文首、`external_source: ""`、`parallel_ok: true`（原 false；2026-12-31 用户指令 742 与 069.2 并行推进，SYS-11 灰度 dev 上限 2；守门人 SL-484 复核：`conflict_check.py check` PASS、`conflict_check.py pair 742/069` 判「两单无冲突，可并行」——表/外部源/路径均不重叠，742 改 `orchestrator/v1/*`+`scripts/queue_monitor.py`、本单改 `src/factors/`+`tests/`+`web/*`，各在 `.worktrees/<单号>` 独立施工）。
 - ☑ 取件指纹（G-4）：见上表，立单后以 `.venv/bin/python scripts/fingerprint_check.py verify-dispatch --tid SL-DEV-069` 机核 PASS。
 
 ## §一 任务目标
