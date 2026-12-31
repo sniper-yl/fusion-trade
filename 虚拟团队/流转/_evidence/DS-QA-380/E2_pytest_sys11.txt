@@ -1,0 +1,37 @@
+.........................                                                [100%]
+=============================== warnings summary ===============================
+orchestrator/v1/tests/test_sys11_parallel_dispatch.py::test_r5_concurrent_claim_single_winner
+  /home/super/workbuddy/fusion-trade/.venv/lib/python3.14/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-4 (_do)
+  
+  Traceback (most recent call last):
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/threading.py", line 1083, in _bootstrap_inner
+      self._context.run(self.run)
+      ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/threading.py", line 1025, in run
+      self._target(*self._args, **self._kwargs)
+      ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/orchestrator/v1/tests/test_sys11_parallel_dispatch.py", line 426, in _do
+      rc = qt.cmd_claim(SimpleNamespace(queue_root=str(q.root), role="qa",
+                                        claimant=claimant, json=False,
+                                        lease_hours=2))
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/queue_ticket.py", line 1025, in cmd_claim
+      tickets = [t for t in iter_tickets(q.inbox) if t.get("role") == role]
+                            ~~~~~~~~~~~~^^^^^^^^^
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/queue_ticket.py", line 275, in iter_tickets
+      t = read_ticket(p)
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/queue_ticket.py", line 180, in read_ticket
+      text = Path(path).read_text(encoding="utf-8")
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py", line 787, in read_text
+      with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py", line 771, in open
+      return io.open(self, mode, buffering, encoding, errors, newline)
+             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  FileNotFoundError: [Errno 2] No such file or directory: '/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/.pytest_tmp/test_r5_concurrent_claim_singl0/queue/inbox/DS-QA-901.1.md'
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+25 passed, 1 warning in 0.37s

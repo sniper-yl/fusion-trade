@@ -1,0 +1,27 @@
+# config/parallel_dispatch.yaml —— SYS-11 自动多会话并行投递（DS-DEV-741）
+#
+# 投递判定：可投数 = min(上限 − 在手数, inbox 中与在手票不冲突的票数)。
+#   · 上限 = 0 → 该角色永不自动多开（只保留单飞串行）
+#   · enabled=false（默认）→ 零行为变化，与 SYS-11 前基线完全一致
+#   · 开启后仅 gray_roles 白名单内角色生效（先 qa），回滚 = enabled: false
+# 冲突判定调用 SYS-10 scripts/conflict_check.py pair_conflict（缺/非法块 fail-closed 不并行）。
+# 熔断联动沿用 SYS-9 model_health：open → 可投数=0；half_open → 只 1 条探活。
+
+enabled: false
+
+# 灰度角色白名单（仅 enabled=true 时生效；先 qa 单角色灰度）
+gray_roles:
+  - qa
+
+# 角色并行上限（pm/guardian/supervisor 上限=0：制衡与单派单人原则，不自动多开）
+limits:
+  de: 2
+  dev: 2
+  qa: 2
+  ar: 1
+  pm: 0
+  guardian: 0
+  supervisor: 0
+
+# inbox 多开阈值：该角色 inbox 票数低于此值时不触发多开（走原单飞串行）
+inbox_multi_threshold: 2

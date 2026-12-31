@@ -1,0 +1,82 @@
+........F.....F.F.F..                                                    [100%]
+=================================== FAILURES ===================================
+_______________ TestA4YamlChains.test_a4_agents_yaml_chain_heads _______________
+
+self = <test_done_stage_352.TestA4YamlChains testMethod=test_a4_agents_yaml_chain_heads>
+
+    def test_a4_agents_yaml_chain_heads(self):
+        import yaml
+        cfg = yaml.safe_load((BASE / "config" / "agents.yaml").read_text(encoding="utf-8"))
+        roles = cfg["roles"]
+        for r in ("dev", "de", "pm"):
+            self.assertEqual(roles[r]["adapters"][0]["type"], "zcode_oneshot", r)
+>       self.assertEqual(roles["qa"]["adapters"][0]["type"], "zcode_oneshot")
+E       AssertionError: 'codebuddy_oneshot' != 'zcode_oneshot'
+E       - codebuddy_oneshot
+E       ?     -----
+E       + zcode_oneshot
+E       ? +
+
+orchestrator/v1/tests/test_done_stage_352.py:247: AssertionError
+____________________________ test_dump_existing_tid ____________________________
+
+mod = <module 'fpcheck' from '/tmp/qa380_base/scripts/fingerprint_check.py'>
+capsys = <_pytest.capture.CaptureFixture object at 0x74dd75b8fcb0>
+
+    def test_dump_existing_tid(mod, capsys):
+        """dump 对真实存在的单号输出表头与 MD5 行（只读）。"""
+        rc = mod.cmd_dump("DS-DEV-721")
+        out = capsys.readouterr().out
+>       assert rc == 0
+E       assert 1 == 0
+
+orchestrator/v1/tests/test_g4_fingerprint_check.py:45: AssertionError
+_______________________________ test_verify_pass _______________________________
+
+mod = <module 'fpcheck' from '/tmp/qa380_base/scripts/fingerprint_check.py'>
+tmp_path = PosixPath('/tmp/qa380_base/.pytest_tmp/test_verify_pass0')
+capsys = <_pytest.capture.CaptureFixture object at 0x74dd759d8550>
+
+    def test_verify_pass(mod, tmp_path, capsys):
+        """文中 MD5 有实物、size 一致 → exit 0。"""
+        txt = (
+            "# 派单（沙箱）\n"
+            "| 件 | 大小 | MD5 |\n"
+            "|---|---|---|\n"
+            f"| 交付件 | 4,727 B | `5e3a7637cfba180684882d34c4cc3f67` |\n"
+        )
+        f = tmp_path / "派单-沙箱.md"
+        f.write_text(txt, encoding="utf-8")
+        rc = mod.cmd_verify(f)
+        out = capsys.readouterr().out
+>       assert rc == 0, out
+E       AssertionError: [verify] /tmp/qa380_base/.pytest_tmp/test_verify_pass0/派单-沙箱.md：检出 1 个 MD5
+E           ✗ MISSING  5e3a7637cfba180684882d34c4cc3f67  （流转域内无同 MD5 文件；可能手抄/旧值/邻单）
+E         
+E       assert 1 == 0
+
+orchestrator/v1/tests/test_g4_fingerprint_check.py:69: AssertionError
+__________________________ test_verify_size_mismatch ___________________________
+
+mod = <module 'fpcheck' from '/tmp/qa380_base/scripts/fingerprint_check.py'>
+tmp_path = PosixPath('/tmp/qa380_base/.pytest_tmp/test_verify_size_mismatch0')
+capsys = <_pytest.capture.CaptureFixture object at 0x74dd75d70050>
+
+    def test_verify_size_mismatch(mod, tmp_path, capsys):
+        """MD5 真实但 size 声明错 → SIZE_MISMATCH、exit 1。"""
+        f = tmp_path / "派单-沙箱.md"
+        # 5e3a… 实物 4,727 B，这里故意写 5,238 B
+        f.write_text("交付件 5,238 B / `5e3a7637cfba180684882d34c4cc3f67`\n", encoding="utf-8")
+        rc = mod.cmd_verify(f)
+        out = capsys.readouterr().out
+        assert rc == 1, out
+>       assert "SIZE_MISMATCH" in out
+E       AssertionError: assert 'SIZE_MISMATCH' in '[verify] /tmp/qa380_base/.pytest_tmp/test_verify_size_mismatch0/派单-沙箱.md：检出 1 个 MD5\n  ✗ MISSING  5e3a7637cfba180684882d34c4cc3f67  （流转域内无同 MD5 文件；可能手抄/旧值/邻单）\n'
+
+orchestrator/v1/tests/test_g4_fingerprint_check.py:91: AssertionError
+=========================== short test summary info ============================
+FAILED orchestrator/v1/tests/test_done_stage_352.py::TestA4YamlChains::test_a4_agents_yaml_chain_heads
+FAILED orchestrator/v1/tests/test_g4_fingerprint_check.py::test_dump_existing_tid
+FAILED orchestrator/v1/tests/test_g4_fingerprint_check.py::test_verify_pass
+FAILED orchestrator/v1/tests/test_g4_fingerprint_check.py::test_verify_size_mismatch
+4 failed, 17 passed in 2.47s

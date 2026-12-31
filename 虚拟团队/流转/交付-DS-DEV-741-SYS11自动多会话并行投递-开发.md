@@ -63,7 +63,7 @@
 
 全量回归：`4 failed, 889 passed, 3 skipped, 111 subtests passed`；4 失败与基线 `ddbf10ac` 逐条相同（`test_done_stage_352` 1 条、`test_g4_fingerprint_check` 3 条，环境性，非本单引入）。
 
-## §五 Evidence Matrix
+## Evidence Matrix
 
 | E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |
 |---|---|---|---|---|---|---|

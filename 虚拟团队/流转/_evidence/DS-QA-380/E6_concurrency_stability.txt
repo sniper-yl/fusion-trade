@@ -1,0 +1,4 @@
+test_r5_concurrent_claim_single_winner 20 次重复（worktree 副本 /tmp/qa380_concur，清理 pytest 缓存）
+date=2026-12-31T13:03:50+08:00
+pytest_fail_runs=0 warn_runs=13/20
+note=每次 4 线程并发 claim 同一票，磁盘断言始终仅 1 个 claimant；13/20 次出现 PytestUnhandledThreadExceptionWarning：落败线程在 iter_tickets 扫 inbox 时 FileNotFoundError（queue_ticket.cmd_claim 既有竞态，非本 patch 改动文件）

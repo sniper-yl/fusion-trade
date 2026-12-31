@@ -380,10 +380,129 @@ def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = 
 
 
 # --------------------------------------------------------------------------- #
+# SYS-11（DS-DEV-741）：自动多会话并行投递
+#   可投数 = min(上限 − 在手数, inbox 中与在手票不冲突的票数)
+#   上限配置化（config/parallel_dispatch.yaml）· 冲突判定调 SYS-10 · 熔断联动 SYS-9
+# --------------------------------------------------------------------------- #
+PARALLEL_CONFIG_PATH = _HERE.parent / "config" / "parallel_dispatch.yaml"
+PARALLEL_NO_MULTI_ROLES = frozenset({"pm", "guardian", "supervisor"})
+PARALLEL_DEFAULT_THRESHOLD = 2
+
+
+def load_parallel_config(path: Path | None = None) -> dict:
+    """读 config/parallel_dispatch.yaml；缺失/坏文件 → 默认关（fail-safe，零行为变化）。"""
+    p = Path(path) if path is not None else PARALLEL_CONFIG_PATH
+    out = {"enabled": False, "gray_roles": [], "limits": {},
+           "inbox_multi_threshold": PARALLEL_DEFAULT_THRESHOLD}
+    try:
+        if not p.is_file():
+            return out
+        import yaml
+        raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        if not isinstance(raw, dict):
+            return out
+    except Exception:  # noqa: BLE001
+        return out
+    out["enabled"] = bool(raw.get("enabled", False))
+    gr = raw.get("gray_roles") or []
+    if isinstance(gr, (list, tuple)):
+        out["gray_roles"] = [str(x) for x in gr]
+    lim = raw.get("limits") or {}
+    if isinstance(lim, dict):
+        clean: dict[str, int] = {}
+        for k, v in lim.items():
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                continue
+            clean[str(k)] = max(0, int(v))
+        out["limits"] = clean
+    thr = raw.get("inbox_multi_threshold", PARALLEL_DEFAULT_THRESHOLD)
+    if isinstance(thr, (int, float)) and not isinstance(thr, bool):
+        out["inbox_multi_threshold"] = max(1, int(thr))
+    return out
+
+
+def _import_conflict_check():
+    """加载 scripts/conflict_check.py（SYS-10 产物，只读调用；按路径 spec 加载）。"""
+    import importlib.util
+    path = qt.REPO_ROOT / "scripts" / "conflict_check.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("conflict_check_sys10", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _role_parallel_limit(pcfg: dict, role: str) -> int:
+    """角色并行上限：pm/guardian/supervisor 恒 0（制衡与单派单人原则）；未配置默认 1。"""
+    if role in PARALLEL_NO_MULTI_ROLES:
+        return 0
+    v = (pcfg.get("limits") or {}).get(role, 1)
+    try:
+        return max(0, int(v))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _parallel_active(pcfg: dict, role: str) -> bool:
+    """灰度闸门：enabled 且角色在 gray_roles 白名单且上限 > 1。"""
+    return (bool(pcfg.get("enabled"))
+            and role in (pcfg.get("gray_roles") or [])
+            and _role_parallel_limit(pcfg, role) > 1)
+
+
+def _ticket_conflict_ann(ticket: dict) -> dict | None:
+    """票 → 其派单件 conflict 机读标注；缺/非法/指针不存在 → None（调用方 fail-closed）。"""
+    ptr = ticket.get("pointer")
+    if not ptr:
+        return None
+    p = Path(ptr)
+    if not p.is_absolute():
+        p = qt.REPO_ROOT / p
+    cc = _import_conflict_check()
+    if cc is None:
+        return None
+    try:
+        return cc.load_dispatch(p)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _tickets_conflict(ticket: dict, other: dict,
+                      cache: dict | None = None) -> tuple[bool, str]:
+    """SYS-11 冲突判定：调用 SYS-10 conflict_check.pair_conflict。
+
+    返回 (conflict, reason)。fail-closed：任一方缺/非法 conflict 块 → 不可并行。
+    """
+    def _ann(t: dict) -> dict | None:
+        key = f"{t.get('tid')}|{t.get('pointer')}"
+        if cache is not None and key in cache:
+            return cache[key]
+        ann = _ticket_conflict_ann(t)
+        if cache is not None:
+            cache[key] = ann
+        return ann
+
+    ann_a, ann_b = _ann(ticket), _ann(other)
+    if ann_a is None or ann_b is None:
+        return True, "missing_conflict_block"
+    cc = _import_conflict_check()
+    if cc is None:
+        return True, "conflict_check_unavailable"
+    try:
+        reasons = cc.pair_conflict(ann_a, ann_b)
+    except Exception:  # noqa: BLE001
+        return True, "pair_conflict_error"
+    if reasons:
+        return True, "; ".join(str(x) for x in reasons)[:200]
+    return False, ""
+
+
+# --------------------------------------------------------------------------- #
 # 计划（dry-run 可读）
 # --------------------------------------------------------------------------- #
 def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
-               no_spawn: bool) -> tuple[list[dict], dict]:
+               no_spawn: bool, parallel_cfg: dict | None = None) -> tuple[list[dict], dict]:
     """返回 (candidates, inbox_by_role)。
 
     v2（DS-DEV-361 T1）：不再 spawn 一次性会话；改为按 role 分组对**有票**的角色
@@ -392,6 +511,7 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
     冷却按 role 粒度（POLL_COOLDOWN_DEFAULT），同角色冷却内跳过并留痕 poll_cooldown。
     """
     inbox_by_role: dict[str, list[dict]] = {r: [] for r in qt.ROLES}
+    pcfg = parallel_cfg if parallel_cfg is not None else load_parallel_config()
     for t in qt.iter_tickets(q.inbox):
         r = t.get("role")
         if r in inbox_by_role:
@@ -413,6 +533,85 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
                             remain_s=int(remain),
                             detail="seal 失败退避期内 → 本轮不唤醒")
                 continue
+            # ---- SYS-11（DS-DEV-741）：并行投递分支 ----
+            # 仅当 enabled=true 且 role ∈ gray_roles 且 上限>1 且 inbox 票数 ≥ 阈值时生效；
+            # 其余情况走下方原单飞路径（灰度关 = 零行为变化）。
+            limit = _role_parallel_limit(pcfg, role)
+            live_now = _live_claimed_tickets(q, role)
+            threshold = int(pcfg.get("inbox_multi_threshold", PARALLEL_DEFAULT_THRESHOLD))
+            parallel_on = _parallel_active(pcfg, role)
+            if parallel_on and len(tickets) >= threshold:
+                cap = limit - len(live_now)
+                ann_cache: dict = {}
+                selected: list[dict] = []
+                conflict_skipped: list[str] = []
+                cooldown_skipped: list[str] = []
+                limit_skipped: list[str] = []
+                if cap <= 0:
+                    limit_skipped = [t.get("tid") for t in tickets]
+                    qt.log_line(q, "poll_claimed_busy", role=role,
+                                tid=live_now[0].get("tid") if live_now else None,
+                                claimed_live=len(live_now), inbox_count=len(tickets),
+                                detail="SYS-11 并行上限已满（claimed 未 seal）→ 本轮不唤醒")
+                else:
+                    for t in tickets:
+                        tid_t = t.get("tid")
+                        key_t = f"poll|{role}|{tid_t}|{t.get('attempt')}"
+                        ts = qt.parse_iso(ledger.get(key_t))
+                        if ts is not None and (now - ts).total_seconds() < cooldown_s:
+                            cooldown_skipped.append(tid_t)
+                            qt.log_line(q, "poll_cooldown", role=role, tid=tid_t,
+                                        remain_s=int(cooldown_s - (now - ts).total_seconds()),
+                                        detail="同票冷却内 → 本轮不重复投")
+                            continue
+                        if len(selected) >= cap:
+                            limit_skipped.append(tid_t)
+                            continue
+                        bad = ""
+                        for other in list(live_now) + selected:
+                            is_c, reason = _tickets_conflict(t, other, ann_cache)
+                            if is_c:
+                                bad = reason
+                                break
+                        if bad:
+                            conflict_skipped.append(tid_t)
+                            continue
+                        selected.append(t)
+                    if not selected and live_now:
+                        qt.log_line(q, "poll_claimed_busy", role=role,
+                                    tid=live_now[0].get("tid"),
+                                    claimed_live=len(live_now), inbox_count=len(tickets),
+                                    detail="在飞票与 inbox 票冲突 → 本轮不唤醒")
+                for idx, t in enumerate(selected):
+                    key_t = f"poll|{role}|{t.get('tid')}|{t.get('attempt')}"
+                    candidates.append({"role": role, "ticket": t, "key": key_t,
+                                       "claimed_count": claimed_counts.get(role, 0),
+                                       "inbox_count": len(tickets),
+                                       "parallel": True, "slot": idx})
+                skipped: dict = {}
+                if limit_skipped:
+                    skipped["limit"] = limit_skipped
+                if conflict_skipped:
+                    skipped["conflict"] = conflict_skipped
+                if cooldown_skipped:
+                    skipped["cooldown"] = cooldown_skipped
+                qt.log_line(q, "poll_parallel", role=role, claimed_live=len(live_now),
+                            limit=limit, new_opened=len(selected),
+                            inbox_count=len(tickets), skipped=skipped,
+                            detail=("SYS-11 并行投递（上限内、不冲突）" if selected
+                                    else "SYS-11 无可并行票"))
+                if conflict_skipped:
+                    qt.log_line(q, "poll_parallel_conflict", role=role,
+                                skipped=conflict_skipped,
+                                detail="与在飞/已选票冲突或 conflict 块缺失 → 不并行")
+                continue
+            # ---- 原单飞路径（灰度关 / 非灰度角色 / 票数不足阈值）----
+            qt.log_line(q, "poll_parallel", role=role, claimed_live=len(live_now),
+                        limit=limit, new_opened=0, inbox_count=len(tickets),
+                        skipped={("gray_off" if not parallel_on else "threshold"):
+                                 [t.get("tid") for t in tickets]},
+                        detail=("灰度关/未启用 → 单飞串行（与基线一致）" if not parallel_on
+                                else "inbox 票数低于多开阈值 → 走单飞串行"))
             # C3（DS-DEV-733）：同角色已有「活 claimant 且未 seal」的票 → 单飞锁拒绝重投。
             # 这是「同一票单飞」的可执行形态：唤醒消息按角色投递（协议 v2 §二 不带单号），
             # 因此锁粒度落在角色——角色已有在飞会话时，不再起第二个会话。
@@ -781,6 +980,7 @@ def apply_circuit(mh, qroot: Path, cfg: dict, candidates: list[dict], now: datet
         eff = mh.trip_status(st, cfg, now)
         if eff == "open":
             skipped.append({"role": role, "state": "open", "reason": "circuit_open",
+                            "tid": (c.get("ticket") or {}).get("tid"),
                             "inbox_count": c.get("inbox_count", 0),
                             "deaths": st.get("deaths", 0)})
             continue
@@ -788,6 +988,7 @@ def apply_circuit(mh, qroot: Path, cfg: dict, candidates: list[dict], now: datet
             if role in probed:
                 skipped.append({"role": role, "state": "half_open",
                                 "reason": "half_open_probe_used",
+                                "tid": (c.get("ticket") or {}).get("tid"),
                                 "inbox_count": c.get("inbox_count", 0),
                                 "deaths": st.get("deaths", 0)})
                 continue
@@ -1550,7 +1751,9 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     reclaimed = reclaim_dead_round(q, dry_run) if q.claimed.is_dir() else []
     # C4：清理已结束会话（已 seal / 已回盘 / 孤儿 claimant / 无票退出）
     archived = cleanup_round(q, dry_run)
-    candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now, no_spawn=not spawn)
+    candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now,
+                                           no_spawn=not spawn,
+                                           parallel_cfg=load_parallel_config())
 
     # SYS-9：模型健康熔断（默认关；开启后死亡判定 + 熔断停投 + 半开探活）
     mh = _import_model_health()
@@ -1574,13 +1777,29 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         for sk in circuit_skipped:
             qt.log_line(q, "poll_circuit_open" if sk["state"] == "open" else "poll_half_open",
                         role=sk["role"], reason=sk["reason"], deaths=sk.get("deaths"))
+        # SYS-11：熔断联动留痕（C7：poll_parallel 带 circuit 跳过原因）
+        if circuit_skipped:
+            pcfg_ev = load_parallel_config()
+            for role_sk in sorted({sk["role"] for sk in circuit_skipped}):
+                kept_n = sum(1 for c in candidates if c["role"] == role_sk)
+                qt.log_line(q, "poll_parallel", role=role_sk,
+                            claimed_live=len(_live_claimed_tickets(q, role_sk)),
+                            limit=_role_parallel_limit(pcfg_ev, role_sk),
+                            new_opened=kept_n,
+                            skipped={"circuit": [sk.get("tid") for sk in circuit_skipped
+                                                 if sk["role"] == role_sk
+                                                 and sk.get("reason") != "probe"]},
+                            detail="熔断过滤（open 停投 / half_open 只探活 1 条）")
 
     polled: list[dict] = []
     would_poll: list[dict] = []
+    # SYS-11：本轮已被任一候选投出的票（并行多票时，不能把同轮已投的票误记 starved）
+    _selected_paths = {c["ticket"].get("_path") for c in candidates}
     if spawn:
         for c in candidates:
             if dry_run:
-                would_poll.append({"role": c["role"], "inbox_count": c["inbox_count"]})
+                would_poll.append({"role": c["role"], "tid": c["ticket"].get("tid"),
+                                   "inbox_count": c["inbox_count"]})
                 continue
             info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT,
                              tid=c["ticket"].get("tid"),
@@ -1596,22 +1815,29 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
                 # 通道可审计（PM-1629 观察项）：不落 channel/attempts 的话，事后无法判断
                 # 是 oneshot 还是 app 唤醒、也无法判断有没有白起（pid 只在 attempts 里）。
                 qt.log_line(q, "poll_sent", role=c["role"],
+                            tid=c["ticket"].get("tid"),
                             inbox_count=c["inbox_count"], cooldown_s=poll_cooldown_s,
                             channel=info.get("channel"),
                             attempts=info.get("attempts"))
-                polled.append({"role": c["role"], "ok": True,
+                polled.append({"role": c["role"], "tid": c["ticket"].get("tid"),
+                               "ok": True,
                                "inbox_count": c["inbox_count"],
                                "channel": info["channel"]})
             else:
                 # 失败：票留 inbox、不计 attempt、不写冷却 → 下一轮可重投
                 qt.log_line(q, "poll_failed", role=c["role"],
+                            tid=c["ticket"].get("tid"),
                             inbox_count=c["inbox_count"], detail=info.get("detail", ""))
-                polled.append({"role": c["role"], "ok": False,
+                polled.append({"role": c["role"], "tid": c["ticket"].get("tid"),
+                               "ok": False,
                                "inbox_count": c["inbox_count"],
                                "failed": True, "detail": info.get("detail", "")})
             # 防饿死：本角色本轮未领到的其它票 starved+1
+            # （SYS-11：同轮已投出的并行票不计饿死）
             for t in inbox_by_role[c["role"]]:
                 if t.get("_path") == c["ticket"].get("_path"):
+                    continue
+                if t.get("_path") in _selected_paths:
                     continue
                 fm, body = qt.split_frontmatter(Path(t["_path"]).read_text(encoding="utf-8"))
                 fm["starved"] = str(int(fm.get("starved", "0") or 0) + 1)

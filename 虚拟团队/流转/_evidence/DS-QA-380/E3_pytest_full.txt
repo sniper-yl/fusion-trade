@@ -1,0 +1,128 @@
+........................................................................ [  8%]
+......................................................... [ 14%]
+........................................................................ [ 22%]
+........................................................................ [ 30%]
+..........................................sss........................... [ 38%]
+................................................................ [ 45%]
+....F...........................F.F.F................................ [ 53%]
+....................................................................................................................................... [ 68%]
+........................................................................ [ 76%]
+.................................................................... [ 84%]
+........................................................................ [ 92%]
+.......................................................................  [100%]
+=================================== FAILURES ===================================
+_______________ TestA4YamlChains.test_a4_agents_yaml_chain_heads _______________
+
+self = <test_done_stage_352.TestA4YamlChains testMethod=test_a4_agents_yaml_chain_heads>
+
+    def test_a4_agents_yaml_chain_heads(self):
+        import yaml
+        cfg = yaml.safe_load((BASE / "config" / "agents.yaml").read_text(encoding="utf-8"))
+        roles = cfg["roles"]
+        for r in ("dev", "de", "pm"):
+            self.assertEqual(roles[r]["adapters"][0]["type"], "zcode_oneshot", r)
+>       self.assertEqual(roles["qa"]["adapters"][0]["type"], "zcode_oneshot")
+E       AssertionError: 'codebuddy_oneshot' != 'zcode_oneshot'
+E       - codebuddy_oneshot
+E       ?     -----
+E       + zcode_oneshot
+E       ? +
+
+orchestrator/v1/tests/test_done_stage_352.py:247: AssertionError
+____________________________ test_dump_existing_tid ____________________________
+
+mod = <module 'fpcheck' from '/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/fingerprint_check.py'>
+capsys = <_pytest.capture.CaptureFixture object at 0x73560227a5d0>
+
+    def test_dump_existing_tid(mod, capsys):
+        """dump 对真实存在的单号输出表头与 MD5 行（只读）。"""
+        rc = mod.cmd_dump("DS-DEV-721")
+        out = capsys.readouterr().out
+>       assert rc == 0
+E       assert 1 == 0
+
+orchestrator/v1/tests/test_g4_fingerprint_check.py:45: AssertionError
+_______________________________ test_verify_pass _______________________________
+
+mod = <module 'fpcheck' from '/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/fingerprint_check.py'>
+tmp_path = PosixPath('/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/.pytest_tmp/test_verify_pass0')
+capsys = <_pytest.capture.CaptureFixture object at 0x735601d41cd0>
+
+    def test_verify_pass(mod, tmp_path, capsys):
+        """文中 MD5 有实物、size 一致 → exit 0。"""
+        txt = (
+            "# 派单（沙箱）\n"
+            "| 件 | 大小 | MD5 |\n"
+            "|---|---|---|\n"
+            f"| 交付件 | 4,727 B | `5e3a7637cfba180684882d34c4cc3f67` |\n"
+        )
+        f = tmp_path / "派单-沙箱.md"
+        f.write_text(txt, encoding="utf-8")
+        rc = mod.cmd_verify(f)
+        out = capsys.readouterr().out
+>       assert rc == 0, out
+E       AssertionError: [verify] /home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/.pytest_tmp/test_verify_pass0/派单-沙箱.md：检出 1 个 MD5
+E           ✗ MISSING  5e3a7637cfba180684882d34c4cc3f67  （流转域内无同 MD5 文件；可能手抄/旧值/邻单）
+E         
+E       assert 1 == 0
+
+orchestrator/v1/tests/test_g4_fingerprint_check.py:69: AssertionError
+__________________________ test_verify_size_mismatch ___________________________
+
+mod = <module 'fpcheck' from '/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/fingerprint_check.py'>
+tmp_path = PosixPath('/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/.pytest_tmp/test_verify_size_mismatch0')
+capsys = <_pytest.capture.CaptureFixture object at 0x735602269010>
+
+    def test_verify_size_mismatch(mod, tmp_path, capsys):
+        """MD5 真实但 size 声明错 → SIZE_MISMATCH、exit 1。"""
+        f = tmp_path / "派单-沙箱.md"
+        # 5e3a… 实物 4,727 B，这里故意写 5,238 B
+        f.write_text("交付件 5,238 B / `5e3a7637cfba180684882d34c4cc3f67`\n", encoding="utf-8")
+        rc = mod.cmd_verify(f)
+        out = capsys.readouterr().out
+        assert rc == 1, out
+>       assert "SIZE_MISMATCH" in out
+E       AssertionError: assert 'SIZE_MISMATCH' in '[verify] /home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/.pytest_tmp/test_verify_size_mismatch0/派单-沙箱.md：检出 1 个 MD5\n  ✗ MISSING  5e3a7637cfba180684882d34c4cc3f67  （流转域内无同 MD5 文件；可能手抄/旧值/邻单）\n'
+
+orchestrator/v1/tests/test_g4_fingerprint_check.py:91: AssertionError
+=============================== warnings summary ===============================
+orchestrator/v1/tests/test_sys11_parallel_dispatch.py::test_r5_concurrent_claim_single_winner
+  /home/super/workbuddy/fusion-trade/.venv/lib/python3.14/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-12 (_do)
+  
+  Traceback (most recent call last):
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/threading.py", line 1083, in _bootstrap_inner
+      self._context.run(self.run)
+      ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/threading.py", line 1025, in run
+      self._target(*self._args, **self._kwargs)
+      ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/orchestrator/v1/tests/test_sys11_parallel_dispatch.py", line 426, in _do
+      rc = qt.cmd_claim(SimpleNamespace(queue_root=str(q.root), role="qa",
+                                        claimant=claimant, json=False,
+                                        lease_hours=2))
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/queue_ticket.py", line 1025, in cmd_claim
+      tickets = [t for t in iter_tickets(q.inbox) if t.get("role") == role]
+                            ~~~~~~~~~~~~^^^^^^^^^
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/queue_ticket.py", line 275, in iter_tickets
+      t = read_ticket(p)
+    File "/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/scripts/queue_ticket.py", line 180, in read_ticket
+      text = Path(path).read_text(encoding="utf-8")
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py", line 787, in read_text
+      with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/super/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py", line 771, in open
+      return io.open(self, mode, buffering, encoding, errors, newline)
+             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  FileNotFoundError: [Errno 2] No such file or directory: '/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-741-R11/.pytest_tmp/test_r5_concurrent_claim_singl0/queue/inbox/DS-QA-901.1.md'
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED orchestrator/v1/tests/test_done_stage_352.py::TestA4YamlChains::test_a4_agents_yaml_chain_heads
+FAILED orchestrator/v1/tests/test_g4_fingerprint_check.py::test_dump_existing_tid
+FAILED orchestrator/v1/tests/test_g4_fingerprint_check.py::test_verify_pass
+FAILED orchestrator/v1/tests/test_g4_fingerprint_check.py::test_verify_size_mismatch
+4 failed, 889 passed, 3 skipped, 1 warning, 111 subtests passed in 113.40s (0:01:53)

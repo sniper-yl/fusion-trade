@@ -1,0 +1,63 @@
+{
+  "task_id": "DS-QA-380",
+  "index_row": 774,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-741 SYS-11 自动多会话并行投递",
+  "state": "test",
+  "created_at": "2026-12-31T04:57:47Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-31T04:57:47Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-31T04:58:11Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T05:05:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T05:06:30Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-31T05:06:45Z",
+      "who": "pm",
+      "reason": "粗评 PASS：独立复核 C1–C9/R1–R6 全通过，E1–E6 证据 MD5/size/mtime 与矩阵一致，回放 diff 为空，4 项基线失败核对为环境既有",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2026-12-31T05:06:52Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T05:15:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798693092.3397746,
+    "test": 1798693612.4004147
+  },
+  "pm_step": null
+}

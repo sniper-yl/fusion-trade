@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-QA-380",
+  "index_row": 774,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-741 SYS-11 自动多会话并行投递",
+  "state": "pm-review",
+  "created_at": "2026-12-31T04:57:47Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-31T04:57:47Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-31T04:58:11Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T05:05:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T05:06:30Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T05:05:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798693092.3397746
+  },
+  "pm_step": "review"
+}

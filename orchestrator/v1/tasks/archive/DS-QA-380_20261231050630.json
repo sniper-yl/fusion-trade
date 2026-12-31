@@ -4,7 +4,7 @@
   "role": "QA",
   "line": "DS",
   "title": "R11 独立复核 DS-DEV-741 SYS-11 自动多会话并行投递",
-  "state": "check",
+  "state": "pm-review",
   "created_at": "2026-12-31T04:57:47Z",
   "history": [
     {
@@ -16,10 +16,15 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2026-12-31T04:58:11Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T05:05:02Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-31T05:00:02Z",
+    "at": "2026-12-31T05:05:02Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -27,5 +32,6 @@
   },
   "pending_at": {
     "check": 1798693092.3397746
-  }
+  },
+  "pm_step": "accept"
 }

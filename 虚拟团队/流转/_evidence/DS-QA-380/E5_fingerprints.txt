@@ -1,0 +1,25 @@
+== 报告指纹核验（本会话实算）==
+虚拟团队/流转/交付-DS-DEV-741-SYS11自动多会话并行投递-开发.md | 9067 | 1798692401 | f1b7c8138d62f9f2b02d4984595b8b3e
+虚拟团队/流转/patch-DS-DEV-741-SYS11.patch | 39168 | 1798692343 | 0dd1c37c7e7d63550b20e40765e10418
+.worktrees/DS-DEV-741-R11/scripts/queue_monitor.py | 92444 | 1798693018 | aca20aeaf9be5b9eaa8476b443660d7a
+.worktrees/DS-DEV-741-R11/config/parallel_dispatch.yaml | 1088 | 1798693018 | 6a4a1bf49f7f55cf90d946618223303d
+.worktrees/DS-DEV-741-R11/orchestrator/v1/tests/test_sys11_parallel_dispatch.py | 19446 | 1798693018 | 7fb22597efd05d81710a06bf22276667
+虚拟团队/流转/_queue/outbox/DS-DEV-741.1/repro_sys11.py | 6732 | 1798691948 | 8233fce9a3084d15d61680ce24486460
+虚拟团队/流转/_queue/outbox/DS-DEV-741.1/logs/replay_sys11.txt | 5466 | 1798691978 | 22fe3b8d6b9a8b29059fef6fffe7e5f0
+
+== 禁改面零改动核验（worktree HEAD=a6e67e36）==
+UNCHANGED scripts/model_health.py 194b697a392608950cc4cd50da93aad1
+UNCHANGED config/model_health.yaml 0a78a61db6354a31808e9bf51607e29b
+UNCHANGED scripts/conflict_check.py ff9e986d9ba8b7de41db805b70ddd145
+UNCHANGED scripts/queue_ticket.py 4b59dc0760ea6846debd4ed115495669
+UNCHANGED orchestrator/v1/orchestrator.py 4b987c9395a1e46509a86b0c24ce954d
+
+== worktree 改动面 ==
+ M scripts/queue_monitor.py
+?? config/parallel_dispatch.yaml
+?? orchestrator/v1/tests/test_sys11_parallel_dispatch.py
+
+== patch 反打校验（worktree 已应用 patch 与工作区一致）==
+reverse_apply_check=rc0
+== patch 对基线 a6e67e36 正打校验 ==
+forward_apply_check=rc0 (git archive a6e67e36 干净树 apply --check rc=0)

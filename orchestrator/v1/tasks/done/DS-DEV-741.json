@@ -1,0 +1,92 @@
+{
+  "task_id": "DS-DEV-741",
+  "index_row": 773,
+  "role": "DEV",
+  "line": "DS",
+  "title": "SYS-11 自动多会话并行投递",
+  "state": "done",
+  "created_at": "2026-12-31T04:06:36Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-31T04:06:36Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-31T04:07:59Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T04:50:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T04:52:13Z",
+      "who": "pm",
+      "reason": "受理检查：交付件/回执/patch 在位（9,067B，首行「# 交付：DS-DEV-741」，三必答齐）；取件指纹 4/4 一致，仅改 queue_monitor.py + 新增 config/parallel_dispatch.yaml + 新测，未触禁改面（model_health.py/config/model_health.yaml/conflict_check.py 均未改）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-31T04:56:25Z",
+      "who": "pm",
+      "reason": "粗评 PASS：隔离 worktree 独立复验 25 单测通过、沙箱回放 E1–E6 与交付一致（并行 2 条/冲突串行/上限第 3 张不投/熔断 0 投递/灰度关 1 条/half_open 1 条）；全量 4 失败经同 worktree 基线对照为环境既有非回归；禁改面零改动；转 R11 DS-QA-380",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2026-12-31T04:57:33Z",
+      "who": "pm",
+      "reason": "粗评 PASS 转 R11：派测试质量独立复核 DS-DEV-741（SYS-11 自动多会话并行投递），基线 a6e67e36 + patch；复核单 DS-QA-380（#774）；沙箱回放证据必含",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T05:18:22Z",
+      "who": "pm",
+      "reason": "结案评审：R11 复核 PASS + 交付链 tracked + worktree 已清理"
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2026-12-31T05:18:35Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2026-12-31T05:19:00Z",
+      "who": "pm",
+      "reason": "结案评审复签：证据矩阵标题形式缺项已就地补齐（仅标题，数字未动）"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2026-12-31T05:19:02Z",
+      "who": "pm",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T05:20:35Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798690079.9574943,
+    "test": 1798693053.8150532
+  },
+  "pm_step": null
+}

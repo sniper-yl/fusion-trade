@@ -1,0 +1,44 @@
+
+===== E1 并行：同角色 2 张不冲突单同时在跑 =====
+polled=[{"role": "qa", "tid": "DS-QA-901", "ok": true, "inbox_count": 2, "channel": "fake-oneshot"}, {"role": "qa", "tid": "DS-QA-902", "ok": true, "inbox_count": 2, "channel": "fake-oneshot"}]
+poll_calls=[{"role": "qa", "tid": "DS-QA-901"}, {"role": "qa", "tid": "DS-QA-902"}]
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 2, "inbox_count": 2, "skipped": {}, "detail": "SYS-11 并行投递（上限内、不冲突）"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_sent", "role": "qa", "tid": "DS-QA-901", "inbox_count": 2, "cooldown_s": 1800, "channel": "fake-oneshot", "attempts": [{"channel": "fake"}]}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_sent", "role": "qa", "tid": "DS-QA-902", "inbox_count": 2, "cooldown_s": 1800, "channel": "fake-oneshot", "attempts": [{"channel": "fake"}]}
+
+===== E2 冲突：writes_tables 重叠 → 串行只投 1 条 =====
+polled=[{"role": "qa", "tid": "DS-QA-901", "ok": true, "inbox_count": 2, "channel": "fake-oneshot"}]
+poll_calls=[{"role": "qa", "tid": "DS-QA-901"}]
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 1, "inbox_count": 2, "skipped": {"conflict": ["DS-QA-902"]}, "detail": "SYS-11 并行投递（上限内、不冲突）"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel_conflict", "role": "qa", "skipped": ["DS-QA-902"], "detail": "与在飞/已选票冲突或 conflict 块缺失 → 不并行"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_sent", "role": "qa", "tid": "DS-QA-901", "inbox_count": 2, "cooldown_s": 1800, "channel": "fake-oneshot", "attempts": [{"channel": "fake"}]}
+
+===== E3 上限：上限=2 时第 3 张不投（skipped.limit） =====
+polled=[{"role": "qa", "tid": "DS-QA-901", "ok": true, "inbox_count": 3, "channel": "fake-oneshot"}, {"role": "qa", "tid": "DS-QA-902", "ok": true, "inbox_count": 3, "channel": "fake-oneshot"}]
+poll_calls=[{"role": "qa", "tid": "DS-QA-901"}, {"role": "qa", "tid": "DS-QA-902"}]
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 2, "inbox_count": 3, "skipped": {"limit": ["DS-QA-903"]}, "detail": "SYS-11 并行投递（上限内、不冲突）"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_sent", "role": "qa", "tid": "DS-QA-901", "inbox_count": 3, "cooldown_s": 1800, "channel": "fake-oneshot", "attempts": [{"channel": "fake"}]}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_sent", "role": "qa", "tid": "DS-QA-902", "inbox_count": 3, "cooldown_s": 1800, "channel": "fake-oneshot", "attempts": [{"channel": "fake"}]}
+
+===== E4 熔断 open：该角色投递数=0（poll_parallel skipped.circuit） =====
+polled=[]
+poll_calls=[]
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 2, "inbox_count": 2, "skipped": {}, "detail": "SYS-11 并行投递（上限内、不冲突）"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_circuit_open", "role": "qa", "reason": "circuit_open", "deaths": 2}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_circuit_open", "role": "qa", "reason": "circuit_open", "deaths": 2}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 0, "skipped": {"circuit": ["DS-QA-901", "DS-QA-902"]}, "detail": "熔断过滤（open 停投 / half_open 只探活 1 条）"}
+
+===== E5 灰度关（enabled:false）：3 票只投 1 条（gray_off，与基线一致） =====
+polled=[{"role": "qa", "tid": "DS-QA-901", "ok": true, "inbox_count": 3, "channel": "fake-oneshot"}]
+poll_calls=[{"role": "qa", "tid": "DS-QA-901"}]
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 0, "inbox_count": 3, "skipped": {"gray_off": ["DS-QA-901", "DS-QA-902", "DS-QA-903"]}, "detail": "灰度关/未启用 → 单飞串行（与基线一致）"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_sent", "role": "qa", "tid": "DS-QA-901", "inbox_count": 3, "cooldown_s": 1800, "channel": "fake-oneshot", "attempts": [{"channel": "fake"}]}
+
+===== E6 熔断 half_open：只放行 1 条探活 =====
+polled=[{"role": "qa", "tid": "DS-QA-901", "ok": true, "inbox_count": 2, "channel": "fake-oneshot"}]
+poll_calls=[{"role": "qa", "tid": "DS-QA-901"}]
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 2, "inbox_count": 2, "skipped": {}, "detail": "SYS-11 并行投递（上限内、不冲突）"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_half_open", "role": "qa", "reason": "probe", "deaths": 2}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_half_open", "role": "qa", "reason": "half_open_probe_used", "deaths": 2}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_parallel", "role": "qa", "claimed_live": 0, "limit": 2, "new_opened": 1, "skipped": {"circuit": ["DS-QA-902"]}, "detail": "熔断过滤（open 停投 / half_open 只探活 1 条）"}
+  log {"ts": "2026-12-31T12:59:42+08:00", "kind": "poll_sent", "role": "qa", "tid": "DS-QA-901", "inbox_count": 2, "cooldown_s": 1800, "channel": "fake-oneshot", "attempts": [{"channel": "fake"}]}
