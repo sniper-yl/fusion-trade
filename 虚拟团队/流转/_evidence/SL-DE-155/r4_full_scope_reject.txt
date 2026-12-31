@@ -1,0 +1,18 @@
+$ .venv/bin/python scripts/backup_scope_check.py --snapshot /tmp/slde155_r4/fake_full.db --declared min_bar --write-op --json
+{
+  "snapshot": "/tmp/slde155_r4/fake_full.db",
+  "verdict": "FAIL",
+  "reason": "写库单 + full 模式：规格第 3 条「写库单禁止整库复制」，须改用表级模式 snapshot_tables()（db_snapshot.py --tables t1,t2）；已填 full_db_reason='fake' 但不豁免",
+  "mode": "full",
+  "snapshot_tables": [],
+  "declared_tables": [
+    "min_bar"
+  ],
+  "missing": [],
+  "extra": [],
+  "bytes": 8192,
+  "full_db_reason": "fake",
+  "threshold_bytes": 1073741824,
+  "write_op": true
+}
+rc=2

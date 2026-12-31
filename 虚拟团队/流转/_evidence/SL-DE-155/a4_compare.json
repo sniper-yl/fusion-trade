@@ -1,0 +1,64 @@
+{
+  "picked_codes": [
+    "sh600000",
+    "sz301131",
+    "sh600731"
+  ],
+  "per_code": {
+    "sh600000": {
+      "1m": {
+        "hist_rows": 8880,
+        "src_rows": 8880,
+        "max_abs_diff_ohlcv": 0.0,
+        "only_in_hist_pk": 0,
+        "only_in_src_pk": 0,
+        "pass": true
+      },
+      "5m": {
+        "hist_rows": 1776,
+        "src_rows": 1776,
+        "max_abs_diff_ohlcv": 0.0,
+        "only_in_hist_pk": 0,
+        "only_in_src_pk": 0,
+        "pass": true
+      }
+    },
+    "sz301131": {
+      "1m": {
+        "hist_rows": 8880,
+        "src_rows": 8880,
+        "max_abs_diff_ohlcv": 0.0,
+        "only_in_hist_pk": 0,
+        "only_in_src_pk": 0,
+        "pass": true
+      },
+      "5m": {
+        "hist_rows": 1776,
+        "src_rows": 1776,
+        "max_abs_diff_ohlcv": 0.0,
+        "only_in_hist_pk": 0,
+        "only_in_src_pk": 0,
+        "pass": true
+      }
+    },
+    "sh600731": {
+      "1m": {
+        "hist_rows": 8880,
+        "src_rows": 8880,
+        "max_abs_diff_ohlcv": 0.0,
+        "only_in_hist_pk": 0,
+        "only_in_src_pk": 0,
+        "pass": true
+      },
+      "5m": {
+        "hist_rows": 1776,
+        "src_rows": 1776,
+        "max_abs_diff_ohlcv": 0.0,
+        "only_in_hist_pk": 0,
+        "only_in_src_pk": 0,
+        "pass": true
+      }
+    }
+  },
+  "all_pass": true
+}

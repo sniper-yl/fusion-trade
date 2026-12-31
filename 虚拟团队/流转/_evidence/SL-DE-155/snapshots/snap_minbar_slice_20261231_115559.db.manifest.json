@@ -1,0 +1,13 @@
+{
+  "mode": "table",
+  "tables": [
+    "min_bar"
+  ],
+  "bytes": 16384,
+  "rows": {
+    "min_bar": 0
+  },
+  "source_db": "/home/super/workbuddy/fusion-trade/data/store_str_minute_history.db",
+  "slice": "2026-11-10~latest (overlap=0, empty slice)",
+  "created_at": "2026-12-31T11:55:59"
+}

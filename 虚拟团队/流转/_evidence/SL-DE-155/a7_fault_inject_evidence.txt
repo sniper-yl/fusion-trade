@@ -1,0 +1,14 @@
+$ grep -c "\"level\": \"critical\"" data/slde155/fault_inject_alerts.jsonl
+21
+rc=0
+
+$ grep -n "S3b_minute_archive 状态=failed" data/slde155/fault_inject_alerts.jsonl | head -2
+1:{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] 步骤 FAILED", "message": "S3b_minute_archive 状态=failed", "dispatched": false}
+23:{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "S3b_minute_archive: 链步骤 S3b_minute_archive 状态=failed", "dispatched": false}
+rc=0
+
+run status done trade_date 2026-12-31 started 2026-12-31T16:31:13
+S3b_minute_archive status=failed rc=7
+S4_health_report status=ok rc=None
+S5_failure_alert status=ok rc=None
+rc=0

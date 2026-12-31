@@ -1,0 +1,20 @@
+$ grep -nE "REALTIME_DB|rt = sqlite3|rt\.execute|query_only|immutable" scripts/slde155_archive_minute_history.py
+86:REALTIME_DB = PROJECT_ROOT / "data" / "store_sys_realtime.db"
+151:    """历史库只读连接（WAL 活库：禁 immutable=1，否则读到检查点中间态会报 malformed）。
+153:    仍为只读：mode=ro + PRAGMA query_only=ON；所有查询按 trade_date 有界，禁全表扫。
+156:    con.execute("PRAGMA query_only=ON")
+225:    # A6 合规：实时库只读 mode=ro + query_only=ON（禁 immutable=1 读活库）
+226:    rt = sqlite3.connect(f"file:{REALTIME_DB}?mode=ro", uri=True, timeout=60)
+227:    rt.execute("PRAGMA query_only=ON")
+230:    rt_max = rt.execute("SELECT MAX(trade_date) FROM min_bar").fetchone()[0]
+232:    rt_codes = rt.execute(
+
+$ grep -nE "INSERT OR REPLACE|UPDATE |DELETE |REPLACE |DROP |VACUUM" scripts/slde155_archive_minute_history.py
+8:   data/store_str_minute_history.db 的 min_bar（INSERT OR REPLACE，PK 幂等）。
+21:  - 历史库只追加/幂等更新区间行，禁重建、禁 VACUUM、禁 DROP。
+354:                # INSERT OR REPLACE（PK: code,freq,trade_date,bar_time）
+362:                    "INSERT OR REPLACE INTO min_bar"
+611:                    "INSERT OR REPLACE INTO sync_state(freq,last_synced_date,rows,note,updated_at)"
+619:                    "INSERT OR REPLACE INTO sync_state(freq,last_synced_date,rows,note,updated_at)"
+
+结论：实时库唯一连接 rt（mode=ro + PRAGMA query_only=ON，禁 immutable=1）；全部写语句只作用于历史库 con（open_hist_write）。

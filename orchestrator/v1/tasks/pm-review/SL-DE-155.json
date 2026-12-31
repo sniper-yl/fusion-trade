@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "SL",
   "title": "分钟线历史库补归档与每日归档接线",
-  "state": "dev",
+  "state": "pm-review",
   "created_at": "2026-12-31T03:20:40Z",
   "history": [
     {
@@ -79,10 +79,31 @@
       "who": "gk",
       "reason": "SL-485 粗评 FAIL（重签，同上轮判定）：交付 .3 生产侧已落地但证据包仍不满足 A1–A8/R1–R6 逐项命令+输出+rc：A1 预查实物 precheck_overlap.json 为 3 天夹具参数/est_rows=2592 与 E5 摘要 37 日/59,645,184 矛盾；Evidence Matrix 仅 E1–E5，postcheck.json/run_20261231_143321.json/故障注入告警/backup_scope_check 输出未列行；A2 与 R1–R6 仅测试名无实跑输出；A7 两次单步 --only-steps 非要求的同批 S3b,S4,S5；A8 夹具 manifest 残留需清理。形式项「解释器」行已受理人就地补齐（MD5 373cd1e1…→3a7e2d90…）。详见上一条 reject_back_to_dev 全文（state/history.jsonl SL-485）。",
       "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-31T09:56:46Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T09:56:52Z",
+      "who": "gk",
+      "reason": "SL-488 受理：交付 .4 已封章（outbox/SL-DE-155.4）并落流转根，形式校验",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2026-12-31T09:57:14Z",
+      "who": "gk",
+      "reason": "SL-488 粗评 PASS：交付 .4 对 SL-485 四点 FAIL 全部闭合——①A1 预查重建且不再被覆盖（a1_precheck_overlap.json target_count=37/est=59,645,184/actual=59,483,987/net=59,483,987/hist_max=2026-11-09/overlap=[]，do_precheck 加 out_dir 隔离，pytest 实跑 9 passed rc=0 不再写生产路径）；②Evidence Matrix 19 个 E 项+解释器行（.venv/bin/python 3.14.10，interpreter_version_check PASS），逐行 MD5 复核 22/22 全部一致；③A2 生产幂等第 2 跑（2,165.1s，1,605,603 行不变、净增 0）+ 确定性 100 PK MD5 复核 md5_consistent=true（排除 ingested_at）；R1–R6 逐条命令+真实输出+rc 在案；④A7 同批一次 --only-steps S3b,S4,S5：run_20261231_163102（S3b ok rc=0/S4 ok/S5 ok）与故障注入 run_20261231_163116（S3b failed rc=7/S4 ok/S5 ok，告警 23 条含 21 critical）；⑤A8 夹具快照已删（data/slde155 仅余 11:55 两份生产写前快照，backup_scope_check --write-op rc=0、quick_check=ok）；A3/A4/A5/A6 证据齐（a4 3票 8880/1776 行 maxdiff 0.0；A5 59,483,987 行全标签 tdx_local/post_close/fact_retention、OHLC 异常 1 行如实报告未造数）；patch 仅 3 文件（config/daily_chain.yaml +9/-1、scripts/slde155_archive_minute_history.py、tests/test_slde155_minute_archive.py）。按用户暂停口径（SL-486）不签 r11、不派 R11，恢复后补派。",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-31T08:00:02Z",
+    "at": "2026-12-31T09:56:46Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -92,5 +113,5 @@
     "check": 1798687273.497495,
     "dev": 1798703970.248491
   },
-  "pm_step": null
+  "pm_step": "r11"
 }

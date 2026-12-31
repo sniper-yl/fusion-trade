@@ -1,0 +1,5 @@
+$ git archive HEAD -o /tmp/slde155_head.tar
+$ git diff HEAD -- config/daily_chain.yaml scripts/slde155_archive_minute_history.py tests/test_slde155_minute_archive.py > 虚拟团队/流转/SL-DE-155.patch
+$ mkdir -p /tmp/slde155_ck3 && tar -xf /tmp/slde155_head.tar -C /tmp/slde155_ck3
+$ cd /tmp/slde155_ck3 && git apply --check /home/super/workbuddy/fusion-trade/虚拟团队/流转/SL-DE-155.patch
+clean-head apply-check rc=0

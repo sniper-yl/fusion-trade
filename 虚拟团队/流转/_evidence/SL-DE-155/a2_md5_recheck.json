@@ -1,0 +1,63 @@
+{
+  "day": "2026-11-10",
+  "before_source": "/tmp/slde155_a2_protect.db",
+  "before_rows": 1605603,
+  "after_rows": 1605603,
+  "rows_consistent": true,
+  "net_new_rows": 0,
+  "pk_total": 1605603,
+  "sample": 100,
+  "sample_seed": 42,
+  "sample_sql": "SELECT code,freq,bar_time FROM min_bar WHERE trade_date=? ORDER BY code,freq,bar_time",
+  "md5_fields": [
+    "code",
+    "market",
+    "freq",
+    "trade_date",
+    "bar_time",
+    "open",
+    "high",
+    "low",
+    "close",
+    "amount",
+    "volume",
+    "source_file",
+    "vendor",
+    "source",
+    "level_tag"
+  ],
+  "md5_excludes": [
+    "ingested_at"
+  ],
+  "md5_consistent": true,
+  "diff_keys": [],
+  "ingested_at_refresh_samples": [
+    {
+      "key": "sz300535|1m|1015",
+      "before": "2026-12-31T12:04:11",
+      "after": "2026-12-31T16:30:50"
+    },
+    {
+      "key": "sh600612|1m|1416",
+      "before": "2026-12-31T13:21:16",
+      "after": "2026-12-31T16:30:50"
+    },
+    {
+      "key": "bj920288|1m|1003",
+      "before": "2026-12-31T12:04:11",
+      "after": "2026-12-31T16:30:50"
+    },
+    {
+      "key": "sz301357|1m|1450",
+      "before": "2026-12-31T12:04:11",
+      "after": "2026-12-31T16:30:50"
+    },
+    {
+      "key": "sh605196|1m|1420",
+      "before": "2026-12-31T13:21:16",
+      "after": "2026-12-31T16:30:50"
+    }
+  ],
+  "note": "第 1 次 run_a2_idempotent.py 结果 md5_consistent=false 系其取样查询未 ORDER BY，重跑前后物理行序改变致两次随机抽到不同 PK 集合（修复：已给该脚本补 ORDER BY code,freq,bar_time）；本脚本以写前保护快照与当前库对同一有序 100 PK 复核 MD5，业务字段全一致。",
+  "elapsed_s": 53.78
+}

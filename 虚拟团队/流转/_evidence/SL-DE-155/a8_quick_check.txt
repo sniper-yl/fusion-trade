@@ -1,0 +1,2 @@
+data/slde155/snap_sync_state_20261231_115559_20261231_115559.db quick_check= ok
+data/slde155/snap_minbar_slice_20261231_115559.db quick_check= ok

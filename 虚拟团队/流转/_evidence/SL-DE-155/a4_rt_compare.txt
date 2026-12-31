@@ -1,0 +1,9 @@
+$ .venv/bin/python -c "sqlite3 mode=ro+query_only: SELECT COUNT(*) FROM min_bar WHERE code=? AND freq=? AND trade_date BETWEEN 2026-11-10 AND 2026-12-30 (3 codes)"
+sh600000 1m 0
+sh600000 5m 0
+sz301131 1m 0
+sz301131 5m 0
+sh600731 1m 0
+sh600731 5m 0
+rc=0
+注：实时库 min_bar 仅保留当日残卷（2026-12-30 共 600 只），3 票同期行数=0（实时库残卷对照值，未全库扫描）。

@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/super/workbuddy/fusion-trade/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/super/workbuddy/fusion-trade
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 9 items
+
+tests/test_slde155_minute_archive.py::test_precheck_source_choice_local_lc PASSED [ 11%]
+tests/test_slde155_minute_archive.py::test_archive_idempotent PASSED     [ 22%]
+tests/test_slde155_minute_archive.py::test_gate_incomplete_rejects_sync PASSED [ 33%]
+tests/test_slde155_minute_archive.py::test_labels_zero_third PASSED      [ 44%]
+tests/test_slde155_minute_archive.py::test_rt_db_untouched PASSED        [ 55%]
+tests/test_slde155_minute_archive.py::test_r2_overlap_snapshot_rollback PASSED [ 66%]
+tests/test_slde155_minute_archive.py::test_r3_realtime_readonly PASSED   [ 77%]
+tests/test_slde155_minute_archive.py::test_r3_write_lock_timeout PASSED  [ 88%]
+tests/test_slde155_minute_archive.py::test_r4_snapshot_fail_closed PASSED [100%]
+
+============================== 9 passed in 1.39s ===============================

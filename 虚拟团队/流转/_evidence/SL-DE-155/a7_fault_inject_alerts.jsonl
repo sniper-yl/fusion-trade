@@ -1,0 +1,23 @@
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] 步骤 FAILED", "message": "S3b_minute_archive 状态=failed", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "warning", "title": "[daily_chain] warning", "message": "stock_daily: stock_daily 最新 2026-12-30，落后 1 交易日（warning）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_limit_up: stock_limit_up 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_lianban: stock_lianban 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_zhaaban: stock_zhaaban 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "daily_market_cap: daily_market_cap 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_st_history: stock_st_history 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "market_snapshot: market_snapshot 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "warning", "title": "[daily_chain] warning", "message": "min_bar: min_bar 最新 2026-12-30，落后 1 交易日（warning）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "market_judgement: market_judgement 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_lhb_detail: stock_lhb_detail 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_xdxr_event: stock_xdxr_event 最新 2026-12-26，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_yjyg_report: stock_yjyg_report 最新 2026-12-24，落后 5 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_dzjy_detail: stock_dzjy_detail 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_yjkb_report: stock_yjkb_report 最新 2026-11-06，落后 39 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "macro_indicator: macro_indicator 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "stock_st_period: stock_st_period 最新 2026-11-03，落后 42 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "universe_snapshot: universe_snapshot 最新 2026-11-20，落后 29 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "share_capital: share_capital 最新 2026-12-04，落后 19 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "position_snapshot: position_snapshot 最新 2026-12-09，落后 16 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "position_snapshot: position_snapshot 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "account_equity_daily: account_equity_daily 最新 2026-12-25，落后 4 交易日（critical）", "dispatched": false}
+{"ts": "2026-12-31T16:31:16", "level": "critical", "title": "[daily_chain] critical", "message": "S3b_minute_archive: 链步骤 S3b_minute_archive 状态=failed", "dispatched": false}

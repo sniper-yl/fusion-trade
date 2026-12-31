@@ -1,0 +1,15 @@
+{
+  "mode": "table",
+  "tables": [
+    "sync_state"
+  ],
+  "bytes": 12288,
+  "rows": {
+    "sync_state": 2
+  },
+  "full_db_reason": null,
+  "source_db": "/home/super/workbuddy/fusion-trade/data/store_str_minute_history.db",
+  "created_at": "2026-12-31T11:55:59",
+  "table_count": 1,
+  "total_rows": 2
+}

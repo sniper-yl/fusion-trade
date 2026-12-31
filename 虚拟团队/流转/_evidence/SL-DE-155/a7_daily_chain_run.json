@@ -1,0 +1,638 @@
+{
+  "trade_date": "2026-12-31",
+  "started_at": "2026-12-31T16:30:46",
+  "backfill": null,
+  "steps": {
+    "S0_upstream_arrival": {
+      "status": "ok",
+      "note": "only-steps 模式跳过到达戳等待",
+      "stamp": "/home/super/workbuddy/fusion-trade/data/_ready/2026-12-31.done"
+    },
+    "S0b_postclose_ready": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S1_daily_increment": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S2_derived_tables": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S2b_market_snapshot": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S3_minute_detect": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S3b_minute_archive": {
+      "step_id": "S3b_minute_archive",
+      "status": "ok",
+      "returncode": 0,
+      "elapsed_s": 0.4,
+      "cmd": ".venv/bin/python scripts/slde155_archive_minute_history.py --daily",
+      "tail": "[daily] 无缺口（sync_state 已最新）\n"
+    },
+    "S7_market_judgement": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_fetch_lhb_detail": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_fetch_xdxr": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_fetch_yjyg": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_fetch_dzjy": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_fetch_yjkb": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_fetch_macro": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_check_live_tables": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_backfill_signal_outcomes": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_refresh_position_snapshot": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S_sync_account_snapshot": {
+      "status": "skipped",
+      "reason": "not in --only-steps（隔离验证，不传播）"
+    },
+    "S4_health_report": {
+      "status": "ok",
+      "checks": [
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_daily",
+          "step_id": "S1_daily_increment",
+          "latest_date": "2026-12-30",
+          "rows_total": 14689068,
+          "lag_days": 1,
+          "passed": false,
+          "level": "warning",
+          "message": "stock_daily 最新 2026-12-30，落后 1 交易日（warning）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_limit_up",
+          "step_id": "S2_derived_tables",
+          "latest_date": "2026-12-25",
+          "rows_total": 231684,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_limit_up 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_lianban",
+          "step_id": "S2_derived_tables",
+          "latest_date": "2026-12-25",
+          "rows_total": 231684,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_lianban 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_zhaaban",
+          "step_id": "S2_derived_tables",
+          "latest_date": "2026-12-25",
+          "rows_total": 74645,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_zhaaban 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "daily_market_cap",
+          "step_id": "S2_derived_tables",
+          "latest_date": "2026-12-25",
+          "rows_total": 14337576,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "daily_market_cap 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_st_history",
+          "step_id": "S2_derived_tables",
+          "latest_date": "2026-12-25",
+          "rows_total": 2504862,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_st_history 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "market_snapshot",
+          "step_id": "S2b_market_snapshot",
+          "latest_date": "2026-12-25",
+          "rows_total": 8,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "market_snapshot 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "min_bar",
+          "step_id": "S3_minute_detect",
+          "latest_date": "2026-12-30",
+          "rows_total": 170751,
+          "lag_days": 1,
+          "passed": false,
+          "level": "warning",
+          "message": "min_bar 最新 2026-12-30，落后 1 交易日（warning）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "market_judgement",
+          "step_id": "S7_market_judgement",
+          "latest_date": "2026-12-25",
+          "rows_total": 27,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "market_judgement 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_lhb_detail",
+          "step_id": "S_fetch_lhb_detail",
+          "latest_date": "2026-12-25",
+          "rows_total": 259432,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_lhb_detail 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_xdxr_event",
+          "step_id": "S_fetch_xdxr",
+          "latest_date": "2026-12-26",
+          "rows_total": 51405,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_xdxr_event 最新 2026-12-26，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_yjyg_report",
+          "step_id": "S_fetch_yjyg",
+          "latest_date": "2026-12-24",
+          "rows_total": 105263,
+          "lag_days": 5,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_yjyg_report 最新 2026-12-24，落后 5 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_dzjy_detail",
+          "step_id": "S_fetch_dzjy",
+          "latest_date": "2026-12-25",
+          "rows_total": 221239,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_dzjy_detail 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_yjkb_report",
+          "step_id": "S_fetch_yjkb",
+          "latest_date": "2026-11-06",
+          "rows_total": 34916,
+          "lag_days": 39,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_yjkb_report 最新 2026-11-06，落后 39 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "macro_indicator",
+          "step_id": "S_fetch_macro",
+          "latest_date": "2026-12-25",
+          "rows_total": 5148,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "macro_indicator 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "stock_st_period",
+          "step_id": "S_check_live_tables",
+          "latest_date": "2026-11-03",
+          "rows_total": 1359,
+          "lag_days": 42,
+          "passed": false,
+          "level": "critical",
+          "message": "stock_st_period 最新 2026-11-03，落后 42 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "universe_snapshot",
+          "step_id": "S_check_live_tables",
+          "latest_date": "2026-11-20",
+          "rows_total": 1129188,
+          "lag_days": 29,
+          "passed": false,
+          "level": "critical",
+          "message": "universe_snapshot 最新 2026-11-20，落后 29 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "share_capital",
+          "step_id": "S_check_live_tables",
+          "latest_date": "2026-12-04",
+          "rows_total": 205775,
+          "lag_days": 19,
+          "passed": false,
+          "level": "critical",
+          "message": "share_capital 最新 2026-12-04，落后 19 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "position_snapshot",
+          "step_id": "S_check_live_tables",
+          "latest_date": "2026-12-09",
+          "rows_total": 3,
+          "lag_days": 16,
+          "passed": false,
+          "level": "critical",
+          "message": "position_snapshot 最新 2026-12-09，落后 16 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "position_snapshot",
+          "step_id": "S_refresh_position_snapshot",
+          "latest_date": "2026-12-25",
+          "rows_total": 330,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "position_snapshot 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "data_freshness",
+          "table_name": "account_equity_daily",
+          "step_id": "S_sync_account_snapshot",
+          "latest_date": "2026-12-25",
+          "rows_total": 10,
+          "lag_days": 4,
+          "passed": false,
+          "level": "critical",
+          "message": "account_equity_daily 最新 2026-12-25，落后 4 交易日（critical）",
+          "timestamp": "2026-12-31T16:30:46"
+        },
+        {
+          "trade_date": "2026-12-31",
+          "check_type": "l2_business_metrics",
+          "table_name": null,
+          "step_id": "S3b_minute_archive",
+          "latest_date": null,
+          "rows_total": null,
+          "lag_days": null,
+          "passed": true,
+          "level": "info",
+          "message": "链步骤 S3b_minute_archive 状态=ok",
+          "timestamp": "2026-12-31T16:30:46"
+        }
+      ]
+    },
+    "S5_failure_alert": {
+      "status": "ok",
+      "alert": {
+        "n_alerts": 21,
+        "alerts": [
+          {
+            "dispatched": false,
+            "level": "warning",
+            "title": "[daily_chain] warning",
+            "message": "stock_daily: stock_daily 最新 2026-12-30，落后 1 交易日（warning）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_limit_up: stock_limit_up 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_lianban: stock_lianban 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_zhaaban: stock_zhaaban 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "daily_market_cap: daily_market_cap 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_st_history: stock_st_history 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "market_snapshot: market_snapshot 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "warning",
+            "title": "[daily_chain] warning",
+            "message": "min_bar: min_bar 最新 2026-12-30，落后 1 交易日（warning）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "market_judgement: market_judgement 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_lhb_detail: stock_lhb_detail 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_xdxr_event: stock_xdxr_event 最新 2026-12-26，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_yjyg_report: stock_yjyg_report 最新 2026-12-24，落后 5 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_dzjy_detail: stock_dzjy_detail 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_yjkb_report: stock_yjkb_report 最新 2026-11-06，落后 39 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "macro_indicator: macro_indicator 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "stock_st_period: stock_st_period 最新 2026-11-03，落后 42 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "universe_snapshot: universe_snapshot 最新 2026-11-20，落后 29 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "share_capital: share_capital 最新 2026-12-04，落后 19 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "position_snapshot: position_snapshot 最新 2026-12-09，落后 16 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "position_snapshot: position_snapshot 最新 2026-12-25，落后 4 交易日（critical）"
+          },
+          {
+            "dispatched": false,
+            "level": "critical",
+            "title": "[daily_chain] critical",
+            "message": "account_equity_daily: account_equity_daily 最新 2026-12-25，落后 4 交易日（critical）"
+          }
+        ]
+      }
+    }
+  },
+  "alerts": [
+    {
+      "dispatched": false,
+      "level": "warning",
+      "title": "[daily_chain] warning",
+      "message": "stock_daily: stock_daily 最新 2026-12-30，落后 1 交易日（warning）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_limit_up: stock_limit_up 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_lianban: stock_lianban 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_zhaaban: stock_zhaaban 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "daily_market_cap: daily_market_cap 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_st_history: stock_st_history 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "market_snapshot: market_snapshot 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "warning",
+      "title": "[daily_chain] warning",
+      "message": "min_bar: min_bar 最新 2026-12-30，落后 1 交易日（warning）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "market_judgement: market_judgement 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_lhb_detail: stock_lhb_detail 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_xdxr_event: stock_xdxr_event 最新 2026-12-26，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_yjyg_report: stock_yjyg_report 最新 2026-12-24，落后 5 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_dzjy_detail: stock_dzjy_detail 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_yjkb_report: stock_yjkb_report 最新 2026-11-06，落后 39 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "macro_indicator: macro_indicator 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "stock_st_period: stock_st_period 最新 2026-11-03，落后 42 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "universe_snapshot: universe_snapshot 最新 2026-11-20，落后 29 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "share_capital: share_capital 最新 2026-12-04，落后 19 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "position_snapshot: position_snapshot 最新 2026-12-09，落后 16 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "position_snapshot: position_snapshot 最新 2026-12-25，落后 4 交易日（critical）"
+    },
+    {
+      "dispatched": false,
+      "level": "critical",
+      "title": "[daily_chain] critical",
+      "message": "account_equity_daily: account_equity_daily 最新 2026-12-25，落后 4 交易日（critical）"
+    }
+  ],
+  "status": "done"
+}

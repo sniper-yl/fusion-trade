@@ -1,0 +1,41 @@
+$ .venv/bin/python scripts/backup_scope_check.py --snapshot data/slde155/snap_sync_state_20261231_115559_20261231_115559.db --declared sync_state --write-op --json
+{
+  "snapshot": "data/slde155/snap_sync_state_20261231_115559_20261231_115559.db",
+  "verdict": "PASS",
+  "reason": "table 模式，备份表 ['sync_state'] 与声明一致；bytes=12,288 rows={'sync_state': 2}",
+  "mode": "table",
+  "snapshot_tables": [
+    "sync_state"
+  ],
+  "declared_tables": [
+    "sync_state"
+  ],
+  "missing": [],
+  "extra": [],
+  "bytes": 12288,
+  "full_db_reason": null,
+  "threshold_bytes": 1073741824,
+  "write_op": true
+}
+rc=0
+
+$ .venv/bin/python scripts/backup_scope_check.py --snapshot data/slde155/snap_minbar_slice_20261231_115559.db --declared min_bar --write-op --json
+{
+  "snapshot": "data/slde155/snap_minbar_slice_20261231_115559.db",
+  "verdict": "PASS",
+  "reason": "table 模式，备份表 ['min_bar'] 与声明一致；bytes=16,384 rows={'min_bar': 0}",
+  "mode": "table",
+  "snapshot_tables": [
+    "min_bar"
+  ],
+  "declared_tables": [
+    "min_bar"
+  ],
+  "missing": [],
+  "extra": [],
+  "bytes": 16384,
+  "full_db_reason": null,
+  "threshold_bytes": 1073741824,
+  "write_op": true
+}
+rc=0
