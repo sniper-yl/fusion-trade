@@ -30412,3 +30412,8 @@
 {"at": "2026-12-31T12:47:21Z", "task": "SL-DE-155", "event": "sync_from_index[复核通过]", "to": "test-review"}
 {"at": "2026-12-31T12:47:21Z", "task": "SL-DE-155", "event": "gate_hold", "kind": "await_sign", "step": "close"}
 {"at": "2026-12-31T12:47:21Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-31T12:48:26Z", "task": "SL-DE-155", "event": "close_review_passed", "to": "done", "who": "gk", "reason": "SL-492 SL-DE-155 结案评审通过：R11 SL-QA-166 PASS_WITH_CAVEAT（C1–C10 全过），close_release 硬闸 rc=0，三代码文件 a0122fac 入库", "back_to": null}
+{"at": "2026-12-31T12:48:26Z", "task": "SL-DE-155", "event": "hold_resolved"}
+{"at": "2026-12-31T12:48:26Z", "task": "SL-DE-155", "event": "writeback_state[结案]", "index_row": 5098, "who": "gk", "round_label": "state-writeback/gk@2026-12-31T12:48:26Z", "note": ""}
+{"at": "2026-12-31T12:49:03Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-31T12:49:04Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
