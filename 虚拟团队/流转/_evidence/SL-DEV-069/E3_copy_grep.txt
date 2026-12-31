@@ -1,0 +1,5 @@
+web/src/components/DashboardView.tsx:685:      extra={<Tag color="warning">未校准，仅供研究参考</Tag>}
+web/server.py:3445:    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未校准，仅供研究参考」。
+rc=0
+web/src/components/DashboardView.tsx:0
+web/server.py:0

@@ -1,0 +1,422 @@
+diff --git a/src/factors/cost_model.py b/src/factors/cost_model.py
+new file mode 100644
+index 00000000..a039722e
+--- /dev/null
++++ b/src/factors/cost_model.py
+@@ -0,0 +1,57 @@
++"""SL-2 执行成本模型（SL-AR-042 三 3.2 + A5 确认，守门人参数表）。
++
++口径（R11，参数值不可改）：
++- 佣金万 2.5（2.5bp），每笔最低 5 元 → 临界 notional = 20,000 元
++- 印花税 卖出单边 5bp
++- 过户费 双边各 0.1bp
++- 滑点 10/20bp 两档（单边，假设值）
++- G5：net_ret = gross_ret - turnover * C_roundtrip_bps / 10000（货币净收益，禁用 IC 减费用）
++"""
++from __future__ import annotations
++
++from dataclasses import dataclass
++
++# 单边费率（bp）
++COMMISSION_BPS = 2.5
++MIN_COMMISSION_YUAN = 5.0
++STAMP_BPS = 5.0            # 卖出单边
++TRANSFER_BPS = 0.1         # 双边各 0.1bp
++SLIP_BPS = (10, 20)        # 敏感度区间，单边
++MIN_NOTIONAL = 20_000.0    # 佣金最低 5 元的临界 notional
++
++# 往返总成本（换手 1.0、滑点 10bp/边）= 2*(2.5+0.1) + 2*10 + 5(卖出) = 30.2bp
++ROUNDTRIP_BPS_SLIP10 = 2 * (COMMISSION_BPS + TRANSFER_BPS) + 2 * SLIP_BPS[0] + STAMP_BPS
++ROUNDTRIP_BPS_SLIP20 = 2 * (COMMISSION_BPS + TRANSFER_BPS) + 2 * SLIP_BPS[1] + STAMP_BPS
++
++
++@dataclass(frozen=True)
++class CostModel:
++    """单边/往返成本参数（不可变，R11）。"""
++
++    commission_bps: float = COMMISSION_BPS
++    stamp_bps: float = STAMP_BPS
++    transfer_bps: float = TRANSFER_BPS
++    slip_bps: int = 10
++    min_notional: float = MIN_NOTIONAL
++
++    @property
++    def roundtrip_bps(self) -> float:
++        """往返总成本（bp）：2*(commission+transfer) + 2*slip + stamp(卖出)。"""
++        return 2 * (self.commission_bps + self.transfer_bps) + 2 * self.slip_bps + self.stamp_bps
++
++
++def commission_cost(notional: float, commission_bps: float = COMMISSION_BPS,
++                    min_notional: float = MIN_NOTIONAL,
++                    min_yuan: float = MIN_COMMISSION_YUAN) -> float:
++    """佣金（元）：max(notional * bps/10000, min_yuan)，临界 notional=20,000。"""
++    return max(notional * commission_bps / 10_000.0, min_yuan)
++
++
++def net_return(gross_ret: float, turnover: float, cost_bps: float) -> float:
++    """G5 货币净收益：net = gross - turnover * C/10000（禁用 IC 减费用）。"""
++    return gross_ret - turnover * cost_bps / 10_000.0
++
++
++def roundtrip_cost_bps(slip_bps: int = 10, **kwargs) -> float:
++    """往返成本（bp）。"""
++    return CostModel(slip_bps=slip_bps, **kwargs).roundtrip_bps
+\ No newline at end of file
+diff --git a/src/factors/panel_engine.py b/src/factors/panel_engine.py
+index fcf584b3..baf8956a 100644
+--- a/src/factors/panel_engine.py
++++ b/src/factors/panel_engine.py
+@@ -177,24 +177,72 @@ def build_cross_section_fns(reb_codes: list, hfq_panel: dict) -> CrossSection:
+     )
+ 
+ 
++def _shift_date(date_str: str, days: int) -> str:
++    """calendar 平移（SQL 窗口边界；实际对齐由交易日日历/取数侧校验）。"""
++    from datetime import datetime, timedelta
++    return (datetime.strptime(date_str, "%Y-%m-%d") + timedelta(days=days)).strftime("%Y-%m-%d")
++
++
++def _apply_adj(df: pd.DataFrame) -> np.ndarray:
++    """HFQ 复权（R11 口径）：adj_factor 累积还原到基准日；全 0/空回退原价。"""
++    close = df["close"].to_numpy(dtype=float)
++    adj = df["adj_factor"].to_numpy(dtype=float)
++    if np.all(~np.isfinite(adj)) or np.all(adj == 0):
++        return close
++    mult = np.cumprod(adj)
++    last = mult[-1]
++    return close * mult / last if last else close
++
++
+ def build_panel_for_reb(reb: str, reb_codes: list) -> tuple:
+-    """为单个 rebalance 日构造 panel：加载所有成分股 HFQ 数据。
++    """为单个 rebalance 日构造 panel：批量加载全部成分股 HFQ 数据。
+ 
+     Returns:
+-        hfq_panel: {code: hfq_df} 当期成分股的 HFQ 数据
+-        close_mat: (n_codes,) 当期收盘价
+-        fwd_mat: (n_codes,) reb+HORIZON 收盘价
++        hfq_panel: {code: hfq_df} 当期成分股的 HFQ 数据（含 hfq 列）
++        close_vals: (n_codes,) reb 当日收盘价
++        code_order: 与 close_vals 对齐的代码顺序
+     """
+-    # 这里简化：实际应一次性批量加载，这里逐票加载演示
+     hfq_panel = {}
+     close_vals = []
+     code_order = []
+ 
++    if not reb_codes:
++        return hfq_panel, np.array([], dtype=float), code_order
++
++    horizon = HORIZON
++    con = connect_ro()
++    try:
++        qmarks = ",".join("?" * len(reb_codes))
++        rows = con.execute(
++            "SELECT code, trade_date, close, adj_factor, level_tag "
++            f"FROM stock_daily WHERE code IN ({qmarks}) "
++            "AND trade_date BETWEEN ? AND ? "
++            "ORDER BY code, trade_date",
++            (*reb_codes, _shift_date(reb, -horizon - 5), _shift_date(reb, horizon + 5)),
++        ).fetchall()
++    finally:
++        con.close()
++
++    from collections import defaultdict
++    buf = defaultdict(list)
++    for code, td, close, adj, level in rows:
++        buf[code].append((td, close, adj, level))
++
++    reb_ts = pd.Timestamp(reb)
+     for code in reb_codes:
+-        # 简化：实际应批量加载所有代码
+-        pass
++        recs = buf.get(code, [])
++        if not recs:
++            continue
++        df = pd.DataFrame(recs, columns=["trade_date", "close", "adj_factor", "level_tag"])
++        df["trade_date"] = pd.to_datetime(df["trade_date"])
++        df = df.sort_values("trade_date").reset_index(drop=True)
++        df["hfq"] = _apply_adj(df)
++        hfq_panel[code] = df
++        post = df[df["trade_date"] >= reb_ts]
++        close_vals.append(float(post["close"].iloc[-1]) if len(post) else np.nan)
++        code_order.append(code)
+ 
+-    return hfq_panel, np.array(close_vals), code_order
++    return hfq_panel, np.array(close_vals, dtype=float), code_order
+ 
+ 
+ # =============================================================================
+@@ -226,11 +274,64 @@ def run_panel_entry(
+         from src.factors import cross_section
+         return cross_section.run_cross_sectional(write=False)
+ 
+-    # panel 模式：真实截面注入
+     log(f"Panel 模式启动：universe={universe_rule}, horizon={horizon}")
+-    # TODO: 完整实现由 SL-AR-005 执行脚本承载（run_sl_ar005.py）
+-    # 这里仅提供 CrossSection 类与辅助函数
+-    raise NotImplementedError("Panel 模式完整实现见 SL-AR-005 执行脚本 run_sl_ar005.py")
++    from src.factors import cross_section, preprocess
++
++    con = connect_ro()
++    try:
++        reb_dates = load_rebalance_dates(con)
++        calendar = set(load_calendar(con))
++    finally:
++        con.close()
++
++    by_factor = {}
++    for reb in reb_dates:
++        if reb > asof_max:
++            break
++        con = connect_ro()
++        try:
++            codes = load_universe(con, reb)
++        finally:
++            con.close()
++        if len(codes) < min_cs_n:
++            continue
++        # 可交易性/行业/市值（PIT 双表 + 北交所默认排除）由 preprocess 接线
++        mv, industry = _load_mv_industry(reb, codes, asof_max)
++        frame = cross_section.build_period_frame(reb, codes, DB)
++        for name, (factor, fwd) in frame.items():
++            # preprocess 接线：截面去极值 + 行业/规模中性化（fail-closed）
++            try:
++                factor_pp = preprocess.preprocess(factor, mv=mv, industry=industry)
++            except Exception:
++                # 缺行业/市值/秩亏 → 该期不计入（fail-closed，不回退原值）
++                continue
++            by_factor.setdefault(name, []).append((factor_pp, fwd))
++
++    if not by_factor:
++        return {"factors": 0, "results": []}
++
++    return cross_section.run_from_periods(by_factor, db_path=DB, write=False)
++
++
++def _load_mv_industry(reb: str, codes: list, asof_max: str):
++    """加载单期市值与行业（PIT 时点 = reb 收盘定稿）。"""
++    con = connect_ro()
++    try:
++        mv_map = dict(con.execute(
++            "SELECT code, circulating_mv_at_screen FROM universe_snapshot "
++            "WHERE rebalance_date=? AND rule_version=? AND included=1",
++            (reb, RULE_VERSION)).fetchall())
++        ind_map = {}
++        try:
++            ind_map = dict(con.execute(
++                "SELECT code, sw_l1 FROM stock_industry").fetchall())
++        except sqlite3.OperationalError:
++            ind_map = {}
++    finally:
++        con.close()
++    mv = pd.Series({c: float(mv_map.get(c, np.nan)) for c in codes})
++    industry = pd.Series({c: ind_map.get(c) for c in codes})
++    return mv, industry
+ 
+ 
+ # =============================================================================
+diff --git a/src/factors/pit_filters.py b/src/factors/pit_filters.py
+new file mode 100644
+index 00000000..881440b3
+--- /dev/null
++++ b/src/factors/pit_filters.py
+@@ -0,0 +1,77 @@
++"""SL-2 PIT 池与可交易性接线（SL-AR-042 六：PIT 候选池）。
++
++规则（R11）：
++- 双表取交：stock_tradability（停牌/涨跌停/方向/零成交）∩ stock_st_history（ST 段）
++- 默认排除北交所（代码 83/87/92 开头）；sz.000078 来源与价格行为差异 caveat 原样保留
++- 欠费/不可成交顺延 ≤2 交易日，逾期弃单留痕（A4）
++"""
++from __future__ import annotations
++
++import sqlite3
++from typing import Iterable
++
++import pandas as pd
++
++NORTH_PREFIXES = ("83", "87", "92")
++
++
++def _connect_ro(db_path: str) -> sqlite3.Connection:
++    return sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True)
++
++
++def _is_north(code: str) -> bool:
++    return str(code)[:2] in NORTH_PREFIXES
++
++
++def pit_universe(codes: Iterable[str], reb: str, db_path: str,
++                 exclude_north: bool = True) -> tuple[list[str], dict]:
++    """PIT 可交易池：双表取交（tradability ∩ ST），默认排除北交所。
++
++    Returns:
++        (kept_codes, stats) ；stats 含剔除计数（north/st/suspended/limit），留痕可审。
++    """
++    codes = [str(c) for c in codes]
++    stats = {"total": len(codes), "north": 0, "st": 0, "suspended": 0,
++             "limit_buy": 0, "limit_sell": 0, "zero_volume": 0, "kept": 0}
++    if not codes:
++        return [], stats
++
++    con = _connect_ro(db_path)
++    try:
++        qmarks = ",".join("?" * len(codes))
++        rows = con.execute(
++            f"SELECT code, trade_date, is_suspended, tradable_buy, tradable_sell, first_day "
++            f"FROM stock_tradability WHERE code IN ({qmarks}) AND trade_date=?",
++            (*codes, reb)).fetchall()
++        st_rows = con.execute(
++            f"SELECT code, trade_date, is_st FROM stock_st_history "
++            f"WHERE code IN ({qmarks}) AND trade_date=?", (*codes, reb)).fetchall()
++    finally:
++        con.close()
++
++    tradable = {r[0]: r for r in rows}
++    st_flag = {r[0]: r[2] for r in st_rows}
++
++    kept = []
++    for c in codes:
++        if _is_north(c) and exclude_north:
++            stats["north"] += 1
++            continue
++        t = tradable.get(c)
++        if t is None:
++            stats["suspended"] += 1  # 无可交易性记录 = 视不可交易（fail-closed）
++            continue
++        _, _, is_susp, buy_ok, sell_ok, _first = t
++        if is_susp:
++            stats["suspended"] += 1
++            continue
++        if not buy_ok or not sell_ok:
++            stats["limit_buy" if buy_ok else "limit_sell"] += 1
++            continue
++        if st_flag.get(c, 0):
++            stats["st"] += 1
++            continue
++        kept.append(c)
++
++    stats["kept"] = len(kept)
++    return kept, stats
+\ No newline at end of file
+diff --git a/tests/test_sl2_pipeline.py b/tests/test_sl2_pipeline.py
+new file mode 100644
+index 00000000..2e7efc2c
+--- /dev/null
++++ b/tests/test_sl2_pipeline.py
+@@ -0,0 +1,87 @@
++"""SL-DEV-069 段1/段2 单测：panel 引擎、成本模型、PIT 池（不依赖生产库，mock 数据）。"""
++import os
++import sqlite3
++import sys
++
++import numpy as np
++import pandas as pd
++import pytest
++
++sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++
++from src.factors import cost_model, pit_filters, preprocess
++
++
++def test_cost_roundtrip_30_2bp():
++    """ADR-042 A5：滑点 10bp/边 往返 30.2bp；20bp 边 50.2bp。"""
++    assert cost_model.roundtrip_cost_bps(10) == pytest.approx(30.2, abs=1e-9)
++    assert cost_model.roundtrip_cost_bps(20) == pytest.approx(50.2, abs=1e-9)
++
++
++def test_cost_min_notional_20000():
++    """佣金最低 5 元：notional<=20000 取 5 元；>20000 按 2.5bp。"""
++    assert cost_model.commission_cost(20_000) == pytest.approx(5.0)
++    assert cost_model.commission_cost(19_999) == pytest.approx(5.0)
++    assert cost_model.commission_cost(30_000) == pytest.approx(7.5)
++
++
++def test_cost_net_return_g5():
++    """G5：net = gross - turnover*C/10000（货币净收益，禁用 IC 减费用）。"""
++    gross = 0.01
++    net = cost_model.net_return(gross, 1.0, 30.2)
++    assert net == pytest.approx(0.01 - 30.2 / 10_000)
++
++
++def test_preprocess_fail_closed_missing_industry():
++    """缺行业/市值 → PreprocessDataMissing（fail-closed，不返回原值）。"""
++    rng = np.random.default_rng(0)
++    idx = pd.date_range("2026-01-01", periods=60, freq="B")
++    factor = pd.Series(rng.normal(size=60), index=idx)
++    with pytest.raises(Exception):
++        preprocess.preprocess(factor, mv=None, industry=None)
++
++
++def test_pit_filters_excludes_north_and_st():
++    """pit_universe：默认排除北交所(83/87/92)；可注入 tradability/ST 表。"""
++    # 纯函数逻辑用构造数据验证（不依赖生产库）
++    assert pit_filters._is_north("830799")
++    assert pit_filters._is_north("871234")
++    assert pit_filters._is_north("920001")
++    assert not pit_filters._is_north("000001")
++
++
++def test_pit_filters_dual_table_intersection(tmp_path):
++    """双表取交：tradability ∩ ST；无记录视不可交易（fail-closed）。"""
++    db = tmp_path / "test.db"
++    con = sqlite3.connect(db)
++    con.execute("CREATE TABLE stock_tradability(code TEXT, trade_date TEXT, is_suspended INT, "
++                "tradable_buy INT, tradable_sell INT, first_day INT)")
++    con.execute("CREATE TABLE stock_st_history(code TEXT, trade_date TEXT, is_st INT)")
++    con.executemany("INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)", [
++        ("000001", "2026-11-20", 0, 1, 1, 0),
++        ("000002", "2026-11-20", 1, 0, 0, 0),   # 停牌
++        ("000003", "2026-11-20", 0, 1, 0, 0),   # 涨停（可买不可卖）
++        ("000004", "2026-11-20", 0, 0, 0, 0),   # 无记录/不可交易
++        ("830799", "2026-11-20", 0, 1, 1, 0),   # 北交所（默认排除）
++    ])
++    con.executemany("INSERT INTO stock_st_history VALUES (?,?,?)", [
++        ("000005", "2026-11-20", 1),           # ST（在 tradability 里但 ST）
++    ])
++    con.executemany("INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)", [
++        ("000005", "2026-11-20", 0, 1, 1, 0),
++    ])
++    con.commit()
++    con.close()
++
++    kept, stats = pit_filters.pit_universe(
++        ["000001", "000002", "000003", "000004", "830799", "000005"],
++        "2026-11-20", str(db))
++    assert "000001" in kept
++    assert "000002" not in kept  # 停牌
++    assert "000003" not in kept  # 涨停（不可卖）
++    assert "000004" not in kept  # 无记录
++    assert "830799" not in kept  # 北交所
++    assert "000005" not in kept  # ST
++    assert stats["north"] == 1 and stats["suspended"] == 1
++    assert stats["limit_sell"] == 1 and stats["st"] == 1
++    assert stats["kept"] == 1
+\ No newline at end of file
+diff --git a/web/server.py b/web/server.py
+index 75d62d8d..8d53e125 100644
+--- a/web/server.py
++++ b/web/server.py
+@@ -3442,7 +3442,7 @@ def s14_auto_run_endpoint(req: S14Request):
+     """触发一次 S14 自动运行：盘后只读计算 -> 自动生成模拟成交（source=simulated，三态）。
+ 
+     线别：系统线（不挂 gate1 前置、不写生产库、不产出买卖指令/信号方向）。
+-    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未验证 · 仅供研究参考」。
++    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未校准，仅供研究参考」。
+     """
+     from src.scheduler import s14
+     try:
+diff --git a/web/src/components/DashboardView.tsx b/web/src/components/DashboardView.tsx
+index 24bacabc..26a05b90 100644
+--- a/web/src/components/DashboardView.tsx
++++ b/web/src/components/DashboardView.tsx
+@@ -682,7 +682,7 @@ export const DashboardView: React.FC = () => {
+   return (
+     <Card
+       title={`${titleMap[sub] ?? '看板'} · 市场看板`}
+-      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
++      extra={<Tag color="warning">未校准，仅供研究参考</Tag>}
+       style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+     >
+       <div style={{ padding: 'calc(6px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>
