@@ -1,0 +1,54 @@
+{
+  "task_id": "SL-DE-155",
+  "index_row": 5098,
+  "role": "DE",
+  "line": "SL",
+  "title": "分钟线历史库补归档与每日归档接线",
+  "state": "dev",
+  "created_at": "2026-12-31T03:20:40Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-31T03:20:40Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-31T03:21:13Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-31T05:44:41Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T05:44:44Z",
+      "who": "gk",
+      "reason": "SL-482 受理：交付件已从 outbox 导出至流转根，形式校验",
+      "back_to": null
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-31T05:44:53Z",
+      "who": "gk",
+      "reason": "SL-482 粗评 FAIL 打回：①数据口径声明不实（写\"仅代码/配置与单测，未写生产库\"，实为生产历史库 sync_state 1m/5m 已更新至 2026-12-30、note=SL-DE-155 archive 2026-12-30，min_bar 已含 11-10~12-30 共 37 日）；②Evidence Matrix E1–E5 全为同一 pytest 输出 evidence/test_output.txt（98B、6 passed in 1.11s，摘要写 1.41s 与文件不一致），A1–A8 实测证据全缺（无 postcheck.json/postcheck_archive.json/a4_compare.json/快照 manifest 引用与 MD5）；③A7 定时接线缺失：patch 仅含 scripts/slde155_archive_minute_history.py 与 tests/test_slde155_minute_archive.py 两文件，config/daily_chain.yaml 无 S3b_minute_archive（grep 0），R1–R6 反例无证据；④data/slde155/precheck_overlap.json 为 3 文件/3 天夹具覆盖，非生产预查；多份 snap_* manifest 的 source_db 为 .pytest_tmp/.../hist.db 夹具库，非生产写前快照；⑤段 2 要求交付 data/slde155/postcheck.json 未交（仅有 postcheck_archive.json）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-31T05:45:02Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798687273.497495,
+    "dev": 1798695903.0410411
+  },
+  "pm_step": null
+}
