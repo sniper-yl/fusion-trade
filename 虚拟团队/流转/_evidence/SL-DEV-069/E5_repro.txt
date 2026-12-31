@@ -1,0 +1,9 @@
+$ .venv/bin/python scripts/sldev069_panel_screen.py repro
+{
+ "mode": "repro",
+ "run1_md5": "b28f7bd44ac2c65f65eca65870951783",
+ "run2_md5": "b28f7bd44ac2c65f65eca65870951783",
+ "identical": true,
+ "all_match": true
+}
+rc=0

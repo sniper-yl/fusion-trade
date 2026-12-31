@@ -1,0 +1,19 @@
+$ grep -rn "未验证 · 仅供研究参考\|未校准，仅供研究参考" web/src/ web/server.py src/ 2>/dev/null
+rc=1（1=0 命中，交付面旧文案 0 残留）
+
+$ git status --short web/dist
+rc=0（空=web/dist 未变更；未执行 npm run build）
+
+$ .venv/bin/python -m pytest tests/test_sl2_copy_gate.py -q
+....                                                                     [100%]
+4 passed in 0.07s
+rc=0
+
+附：全仓其余命中仅为既有校验脚本/负向断言（非本单边界，未改）
+  scripts/mvp_screenshot.py:75:                   body.count("未验证 · 仅供研究参考")))
+  scripts/check_ui_copy.py:100:    unverified_in_copy = "未验证 · 仅供研究参考" in copy_src
+  scripts/check_ui_copy.py:113:            "text": "未验证 · 仅供研究参考",
+  scripts/check_ui_copy.py:124:            "rendered_label_count": {k: v.count("未验证 · 仅供研究参考") for k, v in rendered.items()},
+  tests/test_sl2_copy_gate.py:7:OLD_STRINGS = ["未验证 · 仅供研究参考", "未校准，仅供研究参考"]
+  tests/test_sldev067_s14_copy.py:4:- A2：s14.py 源码中旧文案「未验证 · 仅供研究参考」0 残留（含 :13 文档串）
+  tests/test_sldev067_s14_copy.py:19:OLD_TEXT = "未验证 · 仅供研究参考"

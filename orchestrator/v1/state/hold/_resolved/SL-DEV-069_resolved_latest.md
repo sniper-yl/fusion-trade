@@ -1,7 +1,7 @@
 # HOLD：SL-DEV-069（索引 #5099）
 
-- 时间：2026-12-31T11:55:03Z｜类型：await_done
+- 时间：2026-12-31T12:45:03Z｜类型：await_sign
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- PENDING 已投（dev），执行方 DONE 未落盘——停在 dev，绝不伪造
+- 闸门态 pm-review（子步 accept）未签字 → advance 拒绝推进；须 gk 执行 sign 后才可过闸（DS-DEV-054 E1，骨架不代签）

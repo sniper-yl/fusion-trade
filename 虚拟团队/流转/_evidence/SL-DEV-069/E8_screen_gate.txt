@@ -1,0 +1,3 @@
+$ .venv/bin/python scripts/sldev069_panel_screen.py screen
+[screen] 拒绝起跑：守门人预注册未冻结 m_batch（SL-1 §四 / 派单 §三）。
+rc=2

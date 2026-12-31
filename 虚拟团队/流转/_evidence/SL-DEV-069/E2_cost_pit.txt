@@ -1,8 +1,0 @@
-cost_roundtrip_10: 30.2
-cost_roundtrip_20: 50.2
-commission_20000: 5.0
-commission_30000: 7.5
-net_return: 0.00698
-panel_engine callable: True True
-pit_is_north 830799: True 000001: False
-rc=0
