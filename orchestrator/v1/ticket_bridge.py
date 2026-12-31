@@ -9,10 +9,12 @@
 **唯一入队资格判断（架构 A1–A3 收敛）**：复用卡片状态（唯一事实源）、DONE 在案、派单指针、
 角色归属、夹具标记、暂停/阻塞 hold 与三读结论——不另造一套谓词、不扫历史派单重发。
 
-**幂等与轮次**：
-  · 轮次身份 = (单号, 阶段, 第 N 次)；N 由票盘各区的既有落点推导（见 `current_attempt`）。
-  · 同轮次已发（inbox）/已领（claimed）/交货中（outbox）/已完成（pm_inbox）→ no-op，不重发。
-  · 新轮次（返工 / 暂停恢复 / 死信 / 人工撤票）→ N 取「各区已见最大 attempt + 1」，天然不撞旧号。
+**幂等与轮次**（状态单一来源：票盘为权威）：
+  · 轮次身份 = (单号, 阶段, 第 N 次)；当前 N 只认 inbox/claimed 活动票
+    （见 `current_attempt`），outbox/pm_inbox/bad 历史落点不决定当前轮次。
+  · 同轮次已发（inbox）/已领（claimed）→ no-op，不重发。
+  · 无活动票（返工 / 暂停恢复 / 死信 / 人工撤票）→ N 取「各区已见最大 attempt + 1」，
+    天然不撞旧号；旧 sessions DONE 不阻断新轮次出票（`done_landed_current`）。
   · 旧轮次残留票 → 移到 `_state/void/` 并标 `status: void`（保留审计、不投递、不抢 claimed 有效租约）。
 
 **安全边界（绝不碰真盘）**：`resolve_queue_root` 只有在「当前 v1 根就是真实仓的 orchestrator/v1」
@@ -137,16 +139,44 @@ def _entries(qt, q, tid: str) -> list[tuple[str, int, str | None]]:
 
 
 def current_attempt(queue_root: Path, tid: str, stage: str) -> int:
-    """当前轮次号 N：有效且同阶段 → 复用（幂等）；否则各区最大 attempt + 1（新轮次）。"""
+    """当前轮次号 N（状态单一来源，票盘为权威）。
+
+    当前轮次只认 inbox/claimed 活动票：同阶段活动票存在 → 复用其 attempt
+    （幂等，不重发）；无活动票 → 各区已见最大 attempt + 1（新轮次）。
+    outbox/pm_inbox/bad 是历史交付/退件落点，**不**决定当前轮次——
+    旧口径把 outbox .3 当当前轮次，返工时 ensure_ticket 判 exists 不出 .4
+    （SL-DE-155.3 打回后不出 .4 票实证）。
+    """
     qt = _qt()
     q = qt.Queue(Path(queue_root))
-    entries = _entries(qt, q, tid)
-    for zone, a, st in entries:
-        # 已发 / 已领 / 交货中 / 已完成：同阶段 → 就是当前轮次，直接复用，不重发
-        if zone in ("inbox", "claimed", "pm_inbox", "outbox") and st == stage:
-            return a
-    seen = [a for _z, a, _st in entries]
-    return (max(seen) if seen else 0) + 1
+    active = qt.active_ticket_attempt(q, tid, stage=stage)
+    if active is not None:
+        return active
+    return qt.seen_max_attempt(q, tid) + 1
+
+
+def done_landed_current(queue_root: Path, done_path: Path, tid: str,
+                        stage: str) -> bool:
+    """sessions DONE 是否证明**当前活动轮次**已交付（轮次感知）。
+
+    无活动票时 sessions 里残留的旧 DONE 是历史回执，不阻断新一轮出票；
+    有活动票时须 fm attempt/stage/status 与活动票一致才算本轮已交付，
+    旧轮回执（attempt 不符/缺失/partial）一律不算（防跨轮误收/误作废）。
+    """
+    qt = _qt()
+    q = qt.Queue(Path(queue_root))
+    active = qt.active_ticket_attempt(q, tid, stage=stage)
+    if active is None:
+        return False
+    done_path = Path(done_path)
+    if not done_path.is_file():
+        return False
+    try:
+        fm, _ = qt.split_frontmatter(done_path.read_text(encoding="utf-8"))
+    except OSError:
+        return False
+    ok, _why = qt.receipt_identity(fm, tid, active, stage)
+    return ok
 
 
 # --------------------------------------------------------------------------- #

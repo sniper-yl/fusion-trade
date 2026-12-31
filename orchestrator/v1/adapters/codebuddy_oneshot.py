@@ -34,6 +34,14 @@ yaml `binary: "${CODEBUDDY_BIN}"` → 环境变量 → `which codebuddy`。环�
 
 from __future__ import annotations
 
+def _qa_model():
+    try:
+        from adapters.model_resolve import qa_model
+        from pathlib import Path
+        return qa_model(Path(__file__).resolve().parents[2])
+    except Exception:
+        return "custom-local:never-stuck"
+
 import calendar
 import json
 import os
@@ -278,7 +286,7 @@ class CodebuddyOneshotAdapter(ExceptionSafeAdapter):
                                   detail=f"无法打开一次性进程日志 {logp.name}: {e}")
         # 命令固定（规格 §一.2）：-p 为 --print 旗标，prompt 为位置参数（指针消息）。
         argv = base + ["-p", _pointer_message(task_id, pointer_path, stage),
-                       "-y", "--model", "custom-local:never-stuck",
+                       "-y", "--model", _qa_model(),
                        "--session-id", session_id]
         try:
             proc = subprocess.Popen(argv, stdout=logfh, stderr=subprocess.STDOUT,

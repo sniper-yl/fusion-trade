@@ -579,14 +579,32 @@ def _check_patch(outbox_dir: Path, tid: str, role: str,
     return True, f"git apply --check（clean HEAD 归档）rc=0{head_note}（{patch.name}）"
 
 
-def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool) -> tuple[bool, str, dict]:
-    """> 回执 stage == 票上阶段、status: done。返回 (ok, detail, receipt_fm)。"""
+def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool,
+                   attempt: int | None = None) -> tuple[bool, str, dict]:
+    """> 回执 stage == 票上阶段、status: done。返回 (ok, detail, receipt_fm)。
+
+    DS-DEV-736 D2：回执若自带 tid/task_id/attempt，必须与当前票一致——
+    跨轮旧回执（attempt 不符）不得冒充本轮交付。attempt 字段缺失不在此
+    硬拦（旧手写回执兼容），由 monitor 路由前的归属判定 fail-closed 处置。
+    """
     done = outbox_dir / f"DONE_{tid}.md"
     if not done.exists():
         if require:
             return False, "缺 DONE_<单号>.md", {}
         return True, "回执由 seal 本步生成（现无既有回执）", {}
     fm, _ = split_frontmatter(done.read_text(encoding="utf-8"))
+    if fm.get("status") == "partial":
+        return False, "既有回执 status=partial（段回执不得冒充整单 DONE）", fm
+    for key in ("tid", "task_id"):
+        if fm.get(key) and fm.get(key) != tid:
+            return False, f"既有回执 {key}={fm.get(key)!r} ≠ {tid!r}（跨单旧回执）", fm
+    if attempt is not None and fm.get("attempt"):
+        try:
+            if int(fm["attempt"]) != int(attempt):
+                return False, (f"既有回执 attempt={fm.get('attempt')!r} ≠ 当前第 {attempt} 次"
+                               "（跨轮旧回执，不得误收）"), fm
+        except (TypeError, ValueError):
+            return False, f"既有回执 attempt={fm.get('attempt')!r} 非整数（归属不可证）", fm
     if fm.get("stage") == "done":
         return False, "既有回执 stage 写成 done（禁）", fm
     if fm.get("stage") != stage:
@@ -594,6 +612,307 @@ def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool) -> tup
     if fm.get("status") != "done":
         return False, f"既有回执 status={fm.get('status')!r}（需 done）", fm
     return True, f"stage={stage} / status=done", fm
+
+
+# --------------------------------------------------------------------------- #
+# DS-DEV-736/738 + 状态单一来源：纯形式分类 / 归档 / 权威轮次 / 段回执 / 租约续期
+# --------------------------------------------------------------------------- #
+HEARTBEAT_TTL_S = 3600  # 与 queue_monitor.HEARTBEAT_TTL_S 同口径（心跳新鲜=在飞）
+
+
+def classify_check_result(result: dict) -> str:
+    """机械体检失败项分类：``form``（纯形式，受理人补齐不入 bad）/ ``substance``。
+
+    纯形式（05 §十二 / DS-DEV-736 C1）：首行前缀、三必答字段名缺、解释器行、
+    Evidence Matrix 段/七列表头命名缺。实质/证据红线（仍硬拦）：交付件缺失、
+    E 行缺失、mtime/size/MD5 占位或实算不符、patch 不可应用、K-1、回执归属。
+    未知项一律 substance（fail-closed，不因分类放宽）。
+    """
+    item = str(result.get("item") or "")
+    detail = str(result.get("detail") or "")
+    if item.startswith(("首行前缀", "三必答", "解释器")):
+        return "form"
+    if item.startswith("Evidence Matrix") and (
+            "无 '## Evidence Matrix' 段" in detail or "无合规七列表头" in detail):
+        return "form"
+    return "substance"
+
+
+def split_form_substance(results: list[dict]) -> tuple[list[dict], list[dict]]:
+    """失败项拆 (纯形式, 实质)；全过返回 ([], [])。"""
+    failed = [r for r in results if not r.get("ok")]
+    form = [r for r in failed if classify_check_result(r) == "form"]
+    substance = [r for r in failed if classify_check_result(r) != "form"]
+    return form, substance
+
+
+def archive_activity_file(q: "Queue", src: Path, tid: str, attempt: int,
+                          reason: str) -> Path | None:
+    """把失效退件/旧回执移出活动盘到 ``_state/archive/<tid>.<attempt>/``（保留审计，不删）。
+
+    同名已归档时加时间戳后缀，绝不覆盖历史证据。源不存在返回 None。
+    """
+    src = Path(src)
+    if not src.is_file():
+        return None
+    dst_dir = q.state / "archive" / f"{tid}.{attempt}"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    dst = dst_dir / src.name
+    if dst.exists():
+        stamp = datetime.now(TZ).strftime("%Y%m%d%H%M%S")
+        dst = dst_dir / f"{src.stem}.{stamp}{src.suffix}"
+        n = 1
+        while dst.exists():
+            dst = dst_dir / f"{src.stem}.{stamp}-{n}{src.suffix}"
+            n += 1
+    os.replace(src, dst)
+    log_line(q, "receipt_archived", tid=tid, attempt=attempt, reason=reason,
+             src=str(src), dst=str(dst))
+    return dst
+
+
+def _ticket_attempt_of_name(name: str, tid: str) -> int | None:
+    prefix, suffix = f"{tid}.", ".md"
+    if name.startswith(prefix) and name.endswith(suffix):
+        mid = name[len(prefix):-len(suffix)]
+        if mid.isdigit():
+            return int(mid)
+    return None
+
+
+def active_ticket_attempt(q: "Queue", tid: str, stage: str | None = None) -> int | None:
+    """当前轮次权威来源：inbox/claimed 活动票的最大 attempt（状态单一来源）。
+
+    outbox/bad/pm_inbox 是已交付/已退件的历史落点，**不**决定当前轮次——
+    返工票 .4 已在 claimed 时，outbox 里的 .3 旧回执不得把轮次拉回 .3。
+    stage 给定时只认同阶段活动票。
+    """
+    best: int | None = None
+    dirs = [q.inbox] + [q.claimed_role(r) for r in ROLES]
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        for p in sorted(d.glob(f"{tid}.*.md")):
+            a = _ticket_attempt_of_name(p.name, tid)
+            if a is None:
+                continue
+            if stage is not None:
+                try:
+                    if read_ticket(p).get("stage") != stage:
+                        continue
+                except OSError:
+                    continue
+            best = a if best is None else max(best, a)
+    return best
+
+
+def seen_max_attempt(q: "Queue", tid: str) -> int:
+    """各区已见最大 attempt（仅用于新轮次编号防撞号，不决定当前轮次）。"""
+    best = 0
+    for d in (q.inbox, q.bad, q.pm_inbox, q.state / "void",
+              *[q.claimed_role(r) for r in ROLES]):
+        if d.is_dir():
+            for p in d.glob(f"{tid}.*.md"):
+                a = _ticket_attempt_of_name(p.name, tid)
+                if a:
+                    best = max(best, a)
+    if q.outbox.is_dir():
+        for dd in q.outbox.glob(f"{tid}.*"):
+            if dd.is_dir():
+                a = _ticket_attempt_of_name(dd.name + ".md", tid)
+                if a:
+                    best = max(best, a)
+    # pm_inbox 摘要名无 attempt，读正文 attempt=<n>
+    for p in (q.pm_inbox / f"{tid}.md", q.pm_inbox / "_accepted" / f"{tid}.md"):
+        if p.is_file():
+            m = re.search(r"attempt\s*=\s*(\d+)",
+                          p.read_text(encoding="utf-8", errors="replace"))
+            if m:
+                best = max(best, int(m.group(1)))
+    return best
+
+
+def receipt_identity(fm: dict, tid: str, attempt: int,
+                     stage: str | None = None) -> tuple[bool, str]:
+    """回执归属严格判定（monitor 路由前）：tid/attempt/status/stage 须可证属本轮。
+
+    attempt 缺失 = 无法证明归属 → False（fail-closed 转待人工核，不推进、
+    不入 bad 销票）。段回执 status=partial 永不作整单回执。
+    """
+    if fm.get("status") == "partial":
+        return False, "status=partial 段回执不得作整单交付"
+    if fm.get("status") != "done":
+        return False, f"status={fm.get('status')!r}（需 done）"
+    for key in ("tid", "task_id"):
+        if fm.get(key) and fm.get(key) != tid:
+            return False, f"{key}={fm.get(key)!r} ≠ {tid!r}"
+    if not fm.get("attempt"):
+        return False, "attempt 缺失，无法证明回执归属本轮"
+    try:
+        if int(fm["attempt"]) != int(attempt):
+            return False, f"attempt={fm.get('attempt')!r} ≠ 当前第 {attempt} 次（跨轮旧回执）"
+    except (TypeError, ValueError):
+        return False, f"attempt={fm.get('attempt')!r} 非整数"
+    if stage is not None and fm.get("stage") != stage:
+        return False, f"stage={fm.get('stage')!r} ≠ {stage!r}"
+    return True, "归属可证"
+
+
+# --- DS-DEV-738 长单段回执 ------------------------------------------------- #
+_SEGMENT_RE = re.compile(r"^DONE_(.+)\.p(\d+)\.md$")
+
+
+def parse_segment_receipt(path: Path, tid: str) -> dict | None:
+    """解析段回执 DONE_<tid>.p<k>.md；非段回执/不合规返回 None。
+
+    合规：文件名段号 == front-matter segment 的 k、status=partial、tid 一致。
+    """
+    m = _SEGMENT_RE.match(Path(path).name)
+    if not m or m.group(1) != tid:
+        return None
+    k = int(m.group(2))
+    try:
+        fm, _ = split_frontmatter(Path(path).read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if fm.get("status") != "partial":
+        return None
+    if fm.get("tid") and fm.get("tid") != tid:
+        return None
+    if fm.get("task_id") and fm.get("task_id") != tid:
+        return None
+    total = None
+    seg = str(fm.get("segment") or "")
+    sm = re.fullmatch(r"(\d+)\s*/\s*(\d+)", seg)
+    if sm:
+        if int(sm.group(1)) != k:
+            return None
+        total = int(sm.group(2))
+    elif seg:
+        return None
+    att = None
+    if fm.get("attempt"):
+        try:
+            att = int(fm["attempt"])
+        except (TypeError, ValueError):
+            return None
+    return {"segment": k, "total": total, "attempt": att,
+            "stage": fm.get("stage"), "path": str(path)}
+
+
+def segment_resume(q: "Queue", tid: str, attempt: int | None = None,
+                   role: str | None = None,
+                   repo_root: Path | None = None) -> dict:
+    """续跑指针：已封章段的连续最大段号 resume（无段回执 resume=0）。
+
+    扫描 outbox/<tid>.<attempt>/ 与 sessions/<role>/ 两处段回执（§十五落点
+    sessions，outbox 为同票副本）；attempt 已知时只认该轮段回执（fm attempt
+    缺失的 sessions 段回执按当前轮认账——段回执只作指针、不推进整单）。
+    resume 取 1..k 连续齐全的最大 k，缺段不跳段（防丢未完成段）。
+    """
+    if attempt is None:
+        attempt = active_ticket_attempt(q, tid)
+    found: dict[int, dict] = {}
+    dirs: list[Path] = []
+    if attempt is not None:
+        dirs.append(q.outbox / f"{tid}.{attempt}")
+    elif q.outbox.is_dir():
+        dirs += [d for d in sorted(q.outbox.glob(f"{tid}.*")) if d.is_dir()]
+    base = Path(repo_root) if repo_root else REPO_ROOT
+    sess = base / "orchestrator" / "v1" / "sessions"
+    if role:
+        dirs.append(sess / role)
+    elif sess.is_dir():
+        dirs += [d for d in sorted(sess.iterdir()) if d.is_dir()]
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        for p in sorted(d.glob(f"DONE_{tid}.p*.md")):
+            info = parse_segment_receipt(p, tid)
+            if info is None:
+                continue
+            if attempt is not None and info["attempt"] is not None \
+                    and info["attempt"] != attempt:
+                continue
+            found.setdefault(info["segment"], info)
+    resume = 0
+    while resume + 1 in found:
+        resume += 1
+    total = next((i["total"] for i in found.values() if i.get("total")), None)
+    return {"resume": resume, "next_segment": resume + 1, "total": total,
+            "segments": sorted(found), "attempt": attempt}
+
+
+# --- 租约心跳续期 ---------------------------------------------------------- #
+def _heartbeat_state_dir() -> Path:
+    env = (os.environ.get("FT_CODEBUDDY_STATE_DIR") or "").strip()
+    if env:
+        return Path(env)
+    return REPO_ROOT / "orchestrator" / "v1" / "state" / "codebuddy_oneshot"
+
+
+def heartbeat_fresh(claimant: str | None,
+                    now_epoch: float | None = None) -> bool | None:
+    """claimant 会话心跳是否新鲜：True 新鲜 / False 缺失或过期 / None 不可判。
+
+    sid-*/codebuddy-* 按会话心跳文件判；hand@*/pid-* 不可判（不续期、不误杀）。
+    """
+    s = (claimant or "").strip()
+    if not s or s.startswith("hand@") or s.lower().startswith("pid-"):
+        return None
+    sid = s
+    for prefix in ("sid-", "codebuddy-"):
+        if s.startswith(prefix):
+            sid = s[len(prefix):]
+            break
+    p = _heartbeat_state_dir() / f"{sid}.heartbeat"
+    if not p.is_file():
+        # 非 sid 形态且无同名心跳文件 → 不可判；sid 形态缺心跳 → 已死口径
+        return False if s != sid else None
+    try:
+        ts = float(p.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return False
+    now = time.time() if now_epoch is None else now_epoch
+    return (now - ts) <= HEARTBEAT_TTL_S
+
+
+def renew_lease_if_heartbeat_fresh(q: "Queue", ticket_path: Path,
+                                   now: datetime | None = None,
+                                   lease_hours: float = LEASE_HOURS) -> dict | None:
+    """心跳新鲜且租约已过期/剩余不足半程 → lease_until 延长 lease_hours。
+
+    返回续期记录；不续期返回 None。只改 claimed 票面 lease 字段与续期计数，
+    不改 attempt/claimant 语义。心跳文件只在投递时写、会话内由外部刷新——
+    心跳一旦过期即不再续期，租约到期后照常回收（不无限续命）。
+    """
+    ticket_path = Path(ticket_path)
+    if not ticket_path.is_file():
+        return None
+    try:
+        fm, body = split_frontmatter(ticket_path.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if not fm or heartbeat_fresh(fm.get("claimant")) is not True:
+        return None
+    now = now or datetime.now(TZ)
+    lease = parse_iso(fm.get("lease_until"))
+    if lease is not None and (lease - now).total_seconds() > lease_hours * 1800:
+        return None  # 剩余 > 半程，无需续
+    new_lease = (now + timedelta(hours=lease_hours)).isoformat(timespec="seconds")
+    try:
+        cnt = int(fm.get("lease_renew_count", "0") or 0) + 1
+    except ValueError:
+        cnt = 1
+    fm["lease_until"] = new_lease
+    fm["lease_renew_count"] = str(cnt)
+    fm["lease_renewed_at"] = now.isoformat(timespec="seconds")
+    write_ticket(ticket_path, fm, body)
+    rec = {"tid": fm.get("tid"), "attempt": fm.get("attempt"),
+           "claimant": fm.get("claimant"), "lease_until": new_lease,
+           "lease_renew_count": cnt}
+    log_line(q, "lease_renewed", **rec)
+    return rec
 
 
 # --------------------------------------------------------------------------- #
@@ -783,7 +1102,11 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
     results: list[dict] = []
 
     def add(item, ok, detail):
-        results.append({"item": item, "ok": bool(ok), "detail": detail})
+        rec = {"item": item, "ok": bool(ok), "detail": detail}
+        # DS-DEV-736 C1：失败项带 form/substance 分类，受理前机械门据此
+        # 决定纯形式转补齐还是实质入 bad（分类口径唯一源 classify_check_result）。
+        rec["kind"] = classify_check_result(rec)
+        results.append(rec)
 
     if not outbox_dir.is_dir():
         add("交付目录存在", False, f"缺 {outbox_dir}")
@@ -818,7 +1141,8 @@ def check_delivery(queue_root: Path, tid: str, role: str, attempt: int, stage: s
     add("patch 可应用（基线 --check）", ok_p, det_p)
 
     # 6 回执 stage/status
-    ok_r, det_r, _ = _check_receipt(outbox_dir, tid, stage, require_receipt)
+    ok_r, det_r, _ = _check_receipt(outbox_dir, tid, stage, require_receipt,
+                                    attempt=attempt)
     add("回执 stage/status", ok_r, det_r)
 
     # 7 K-1 禁改路径判域（DS-DEV-359 M4；DS-DEV-722 T22-1..T22-4 改为只判 patch 目标路径）
@@ -1042,16 +1366,25 @@ def cmd_claim(args) -> int:
         write_ticket(dst, fm, body)
         log_line(q, "claim", tid=t.get("tid"), role=role, attempt=t.get("attempt"),
                  claimant=claimant, lease_until=lease_until, path=str(dst))
+        # DS-DEV-738 C2：续跑指针——已封章段连续最大号，从 resume+1 继续不重做。
+        seg = segment_resume(q, t.get("tid"),
+                             attempt=int(t.get("attempt", "1") or 1), role=role,
+                             repo_root=getattr(args, "repo_root", None))
         if args.json:
             print(json.dumps({"status": "claimed", "tid": t.get("tid"), "role": role,
                               "attempt": int(t.get("attempt", "1") or 1),
                               "path": str(dst), "lease_until": lease_until,
-                              "stage": fm.get("stage"), "pointer": fm.get("pointer")},
+                              "stage": fm.get("stage"), "pointer": fm.get("pointer"),
+                              "resume": seg["resume"],
+                              "next_segment": seg["next_segment"],
+                              "segment_total": seg["total"]},
                              ensure_ascii=False))
         else:
             print(f"[claim] 领到 {t.get('tid')}（{role}，第 {t.get('attempt')} 次）")
             print(f"[claim] 已移到 {dst}")
             print(f"[claim] claimant={claimant} lease_until={lease_until}")
+            print(f"[claim] resume: {seg['resume']}（下一段 {seg['next_segment']}"
+                  f"{'/' + str(seg['total']) if seg['total'] else ''}，已封章段 {seg['segments']}）")
             print("-" * 60)
             print(body.rstrip())
             print("-" * 60)
@@ -1103,7 +1436,8 @@ def seal_fail_backoff_remaining(fm: dict | None, now_epoch: float | None = None)
     return max(0.0, at + _seal_fail_backoff_s(count) - now)
 
 
-def _note_seal_fail_on_ticket(ticket_path: Path, failed: list[str] | None) -> bool:
+def _note_seal_fail_on_ticket(ticket_path: Path, failed: list[str] | None,
+                              count_failure: bool = True) -> bool:
     """T21-1/T21-2/T21-3 + C2：best-effort 把 seal 失败项回传 claimed 票 front-matter。
 
     failed 非空 → seal_fail_count 累加、last_seal_fail 写 `; ` 连接的失败项（≤200 字符）、
@@ -1132,9 +1466,12 @@ def _note_seal_fail_on_ticket(ticket_path: Path, failed: list[str] | None) -> bo
                 prev = int(fm.get("seal_fail_count", "0") or 0)
             except ValueError:
                 prev = 0
-            fm["seal_fail_count"] = str(prev + 1)
+            # DS-DEV-736 C5：纯形式失败不计补交/seal 失败次数（count_failure=False），
+            # 只留痕待受理补齐，不触发 3 次隔离入 bad。
+            fm["seal_fail_count"] = str(prev + 1 if count_failure else prev)
             fm["last_seal_fail"] = "; ".join(failed)[:SEAL_FAIL_NOTE_MAX]
-            fm["seal_fail_at"] = f"{time.time():.6f}"
+            if count_failure:
+                fm["seal_fail_at"] = f"{time.time():.6f}"
         write_ticket(ticket_path, fm, body)
         return True
     except Exception:
@@ -1155,19 +1492,91 @@ def cmd_seal(args) -> int:
     role = t.get("role")
     stage = t.get("stage")
     attempt = int(t.get("attempt", "1") or 1)
-    if args.role and args.role != role:
+    if getattr(args, "role", None) and args.role != role:
         print(f"[seal] 失败：--role={args.role} 与票上 {role} 不一致", file=sys.stderr)
         return 2
-    if stage == "done" or (args.stage and args.stage == "done"):
+    if stage == "done" or (getattr(args, "stage", None) and args.stage == "done"):
         print("[seal] 失败：stage 禁写 done（fail-closed）", file=sys.stderr)
         return 1
-    if args.stage and args.stage != stage:
+    if getattr(args, "stage", None) and args.stage != stage:
         print(f"[seal] 失败：--stage={args.stage} ≠ 票上 stage={stage}", file=sys.stderr)
         return 1
 
-    repo_root = Path(args.repo_root) if args.repo_root else None
+    repo_root = Path(args.repo_root) if getattr(args, "repo_root", None) else None
+
+    # DS-DEV-738：段封章 seal --segment k/total —— 只认账该段，不进整单：
+    # 不写 DONE_<tid>.md、不写 sessions 整单 DONE、不释放 claimed、不清未完成段。
+    segment = getattr(args, "segment", None)
+    if segment:
+        sm = re.fullmatch(r"(\d+)\s*/\s*(\d+)", str(segment).strip())
+        if not sm or int(sm.group(1)) < 1 or int(sm.group(2)) < int(sm.group(1)):
+            print(f"[seal] 失败：--segment={segment!r} 须为 k/total（1<=k<=total）",
+                  file=sys.stderr)
+            return 2
+        k, total = int(sm.group(1)), int(sm.group(2))
+        seg_fm = {"task_id": args.tid, "tid": args.tid, "role": role,
+                  "stage": stage, "attempt": str(attempt),
+                  "segment": f"{k}/{total}", "status": "partial",
+                  "created_at": now_iso(), "done_at": now_iso()}
+        seg_body = (f"# DONE · {args.tid} · 第 {attempt} 次 · 段 {k}/{total}\n\n"
+                    f"> 段回执（checkpoint）：status=partial segment={k}/{total}，"
+                    "不作整单交付；续跑从 resume+1 继续。\n")
+        outbox_dir = q.outbox / f"{args.tid}.{attempt}"
+        outbox_dir.mkdir(parents=True, exist_ok=True)
+        targets = [outbox_dir / f"DONE_{args.tid}.p{k}.md",
+                   _session_done_path(role, args.tid, repo_root).parent
+                   / f"DONE_{args.tid}.p{k}.md"]
+        for dst in targets:
+            if dst.is_file():  # 重封同段幂等：旧段回执移归档保留审计，不重复计
+                archive_activity_file(q, dst, args.tid, attempt,
+                                      reason="segment_reseal_superseded")
+            write_ticket(dst, seg_fm, seg_body)
+        seg = segment_resume(q, args.tid, attempt=attempt, role=role,
+                             repo_root=repo_root)
+        log_line(q, "segment_seal", tid=args.tid, role=role, attempt=attempt,
+                 segment=k, total=total, resume=seg["resume"])
+        print(f"[seal] 段封章通过 → DONE_{args.tid}.p{k}.md（status=partial，"
+              f"resume: {seg['resume']}，整单未推进、claimed 保留）")
+        return 0
+
+    # DS-DEV-736 D1/D2：本轮 seal 前，outbox 里归属不可证/跨轮的旧 DONE
+    # 移归档退出活动盘（保留审计），不得让它冒充本轮或卡死本轮 seal。
+    stale_done = q.outbox / f"{args.tid}.{attempt}" / f"DONE_{args.tid}.md"
+    if stale_done.is_file():
+        sfm, _ = split_frontmatter(stale_done.read_text(encoding="utf-8"))
+        ok_id, why_id = receipt_identity(sfm, args.tid, attempt, stage)
+        # attempt 缺失的旧手写 DONE：seal 本步将生成合法回执取代它，同样归档
+        if not ok_id:
+            archive_activity_file(q, stale_done, args.tid, attempt,
+                                  reason=f"stale_receipt_before_seal:{why_id}")
+    # 证据机检前置（治本第 2 件）：整单 seal 前先验 Evidence Matrix 逐项产物/size/MD5/rc，
+    # 硬拦当场退回不进粗评；纯形式缺项只提示（05 §十二）。逻辑在 evidence_precheck.py。
+    # 段封章（--segment，738）不走此处：段回执按 dispatch_template §十六 段验收核。
+    _doc = _find_main_doc(q.outbox / f"{args.tid}.{attempt}", role, args.tid)
+    if _doc is not None:
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "evidence_precheck", Path(__file__).resolve().parent / "evidence_precheck.py")
+        _ep = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_ep)
+        _hard, _hints = _ep.check_evidence(
+            _doc, repo_root or REPO_ROOT, q.outbox / f"{args.tid}.{attempt}")
+        for _h in _hints:
+            print(f"[seal] 证据机检提示：{_h}")
+        if _hard:
+            print(f"[seal] 证据机检硬拦 {len(_hard)} 项 → 不写 DONE、不进粗评（fail-closed）",
+                  file=sys.stderr)
+            for _i, _item in enumerate(_hard, 1):
+                print(f"  {_i}. {_item}", file=sys.stderr)
+            log_line(q, "seal_fail", tid=args.tid, role=role, attempt=attempt,
+                     failed=[f"证据机检:{_x}" for _x in _hard])
+            if _note_seal_fail_on_ticket(Path(t["_path"]), [f"证据机检:{_x}" for _x in _hard]):
+                print(f"[seal] 已回传票面：{Path(t['_path']).name}（seal_fail_count / last_seal_fail）",
+                      file=sys.stderr)
+            return 1
     results = check_delivery(q.root, args.tid, role, attempt, stage,
-                             repo_root=repo_root, baseline=args.baseline,
+                             repo_root=repo_root,
+                             baseline=getattr(args, "baseline", None),
                              require_receipt=False)
     print(f"[seal] 机械体检（{role} / {args.tid} / 第 {attempt} 次 / stage={stage}）")
     all_ok = True
@@ -1179,11 +1588,19 @@ def cmd_seal(args) -> int:
         if not r["ok"]:
             all_ok = False
     if not all_ok:
+        form_failed, substance_failed = split_form_substance(results)
         print("[seal] 失败：检查未过 → 不写 DONE、不删产物（fail-closed）", file=sys.stderr)
+        if form_failed and not substance_failed:
+            print("[seal] 纯形式项未过：不计补交次数、不入 bad，受理人补齐后重 seal"
+                  f"（{[r['item'] for r in form_failed]}）", file=sys.stderr)
         log_line(q, "seal_fail", tid=args.tid, role=role, attempt=attempt,
-                 failed=[r["item"] for r in results if not r["ok"]])
+                 failed=[r["item"] for r in results if not r["ok"]],
+                 form_failed=[r["item"] for r in form_failed],
+                 substance_failed=[r["item"] for r in substance_failed])
         ticket_path = Path(t["_path"])
-        if _note_seal_fail_on_ticket(ticket_path, [r["item"] for r in results if not r["ok"]]):
+        if _note_seal_fail_on_ticket(
+                ticket_path, [r["item"] for r in results if not r["ok"]],
+                count_failure=bool(substance_failed)):
             print(f"[seal] 已回传票面：{ticket_path.name}（seal_fail_count / last_seal_fail）",
                   file=sys.stderr)
         else:
@@ -1205,6 +1622,27 @@ def cmd_seal(args) -> int:
         "done_at": now_iso(),
     }
     body = f"# DONE · {args.tid} · 第 {attempt} 次\n\n> 机械体检通过，盖章。stage={stage} status=done\n"
+    # DS-DEV-736 D1：seal 成功清同 attempt 失效退件/旧回执（移归档保留审计，
+    # 不删）——否则 bad/<tid>.<attempt>.md 会让 monitor 永久跳过本轮路由（死信），
+    # 旧 DONE/旧摘要会与本轮有效回执并存造成重复消费。只清同单同 attempt，
+    # 他单/他轮次/封章后新退件不在此列。
+    archived = []
+    for stale, reason in (
+            (q.bad / f"{args.tid}.{attempt}.md", "seal_success_supersedes_rejection"),
+            (done, "seal_success_supersedes_old_receipt")):
+        dst = archive_activity_file(q, stale, args.tid, attempt, reason=reason)
+        if dst is not None:
+            archived.append(str(dst))
+    summary = q.pm_inbox / f"{args.tid}.md"
+    if summary.is_file():
+        m = re.search(r"attempt\s*=\s*(\d+)",
+                      summary.read_text(encoding="utf-8", errors="replace"))
+        if not m or int(m.group(1)) <= attempt:  # 更新轮次摘要不得误清
+            dst = archive_activity_file(
+                q, summary, args.tid, attempt,
+                reason="seal_success_supersedes_old_summary")
+            if dst is not None:
+                archived.append(str(dst))
     write_ticket(done, fm, body)
     # DS-DEV-361 T2：seal → advance 接缝。同步写 sessions/<role>/DONE_<tid>.md，
     # 让现有 advance 直接收货推卡（不改 advance 本身）。stage 取卡片当前阶段；
@@ -1216,8 +1654,9 @@ def cmd_seal(args) -> int:
     if not _note_seal_fail_on_ticket(ticket_path, None):
         log_line(q, "seal_fail_note_skip", tid=args.tid, role=role,
                  attempt=attempt, stage="clear", ticket=str(ticket_path))
-    _write_session_done(role, args.tid, s_stage, repo_root)
-    log_line(q, "seal", tid=args.tid, role=role, attempt=attempt, stage=stage, done=str(done))
+    _write_session_done(role, args.tid, s_stage, repo_root, attempt=attempt, q=q)
+    log_line(q, "seal", tid=args.tid, role=role, attempt=attempt, stage=stage,
+             done=str(done), archived=archived)
     print(f"[seal] 通过 → 写 {done}（stage={stage} / status=done）")
     return 0
 
@@ -1269,16 +1708,27 @@ def _session_done_path(role: str, tid: str, root: Path | None = None) -> Path:
 
 
 def _write_session_done(role: str, tid: str, stage: str,
-                        root: Path | None = None) -> Path | None:
-    """写 orchestrator/v1/sessions/<role>/DONE_<tid>.md（front-matter stage/status=done）。"""
+                        root: Path | None = None, attempt: int | None = None,
+                        q: "Queue | None" = None) -> Path | None:
+    """写 orchestrator/v1/sessions/<role>/DONE_<tid>.md（front-matter stage/status=done）。
+
+    DS-DEV-736/状态收口：fm 带 attempt 供 advance 判回执归属本轮（旧回执
+    无 attempt/attempt 不符不得冒充当前轮）；q 给定时旧 sessions 回执先
+    移归档保留审计再写新回执，不静默覆盖历史。
+    """
     if not role:
         return None
     p = _session_done_path(role, tid, root)
     d = p.parent
     try:
         d.mkdir(parents=True, exist_ok=True)
-        fm = {"task_id": tid, "role": role, "stage": stage, "status": "done",
-              "created_at": now_iso(), "done_at": now_iso()}
+        if q is not None and p.is_file():
+            archive_activity_file(q, p, tid, int(attempt or 0),
+                                  reason="seal_success_supersedes_session_receipt")
+        fm = {"task_id": tid, "tid": tid, "role": role, "stage": stage,
+              "status": "done", "created_at": now_iso(), "done_at": now_iso()}
+        if attempt is not None:
+            fm["attempt"] = str(attempt)
         write_ticket(p,
                      fm,
                      f"# DONE · {tid} · 盖章接缝（DS-DEV-361 T2）\n\n> stage={stage} status=done\n")
@@ -1355,6 +1805,14 @@ def cmd_expire(args) -> int:
 
     # M5/K-2：租约校验（未到期拒绝；坏值留痕；--force 强回盘）
     force = bool(getattr(args, "force", False))
+    # 租约心跳续期：会话心跳新鲜 = 还在干活，先延长 lease_until 不回盘
+    # （--force 是 PM 手工强回盘，不受续期拦截）。
+    if not force:
+        renewed = renew_lease_if_heartbeat_fresh(q, src)
+        if renewed is not None:
+            print(f"[expire] {args.tid} 心跳新鲜 → 租约续期至 {renewed['lease_until']}"
+                  f"（第 {renewed['lease_renew_count']} 次续期），不回盘")
+            return 0
     lease_raw = fm.get("lease_until")
     lease_state, remain_sec = _check_lease(lease_raw)
     if lease_state == "active" and not force:
@@ -1405,6 +1863,33 @@ def cmd_expire(args) -> int:
 
 def cmd_status(args) -> int:
     q = Queue(Path(args.queue_root))
+    repo_root = getattr(args, "repo_root", None)
+    if getattr(args, "json", False):
+        rows = []
+        for label, d in (("inbox", q.inbox), ("bad", q.bad), ("pm_inbox", q.pm_inbox)):
+            for t in iter_tickets(d):
+                rows.append({"zone": label, "tid": t.get("tid"),
+                             "role": t.get("role"), "stage": t.get("stage"),
+                             "attempt": t.get("attempt"),
+                             "path": t.get("_path")})
+        for role in ROLES:
+            for t in iter_tickets(q.claimed_role(role)):
+                try:
+                    att = int(t.get("attempt", "1") or 1)
+                except (TypeError, ValueError):
+                    att = None
+                seg = segment_resume(q, t.get("tid"), attempt=att, role=role,
+                                     repo_root=repo_root)
+                rows.append({"zone": f"claimed/{role}", "tid": t.get("tid"),
+                             "role": role, "stage": t.get("stage"),
+                             "attempt": t.get("attempt"),
+                             "lease_until": t.get("lease_until"),
+                             "resume": seg["resume"],
+                             "next_segment": seg["next_segment"],
+                             "path": t.get("_path")})
+        print(json.dumps({"queue_root": str(q.root), "tickets": rows},
+                         ensure_ascii=False))
+        return 0
     print(f"[status] queue_root={q.root}  exists={q.root.is_dir()}")
     for label, d in (("inbox", q.inbox), ("outbox", q.outbox), ("bad", q.bad), ("pm_inbox", q.pm_inbox)):
         tl = iter_tickets(d)
@@ -1416,7 +1901,14 @@ def cmd_status(args) -> int:
         tl = iter_tickets(q.claimed_role(role))
         print(f"  claimed/{role}: {len(tl)}")
         for t in tl:
-            print(f"    - {Path(t['_path']).name} lease_until={t.get('lease_until')}")
+            try:
+                att = int(t.get("attempt", "1") or 1)
+            except (TypeError, ValueError):
+                att = None
+            seg = segment_resume(q, t.get("tid"), attempt=att, role=role,
+                                 repo_root=repo_root)
+            print(f"    - {Path(t['_path']).name} lease_until={t.get('lease_until')} "
+                  f"resume: {seg['resume']}")
     return 0
 
 
@@ -1449,6 +1941,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--role", required=True)
     sp.add_argument("--claimant", default=None)
     sp.add_argument("--lease-hours", type=float, default=LEASE_HOURS)
+    sp.add_argument("--repo-root", default=None,
+                    help="段回执 sessions 落点根（缺省主仓；沙箱传临时根）")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_claim)
 
@@ -1458,6 +1952,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--stage", default=None)
     sp.add_argument("--repo-root", default=None)
     sp.add_argument("--baseline", default=None)
+    sp.add_argument("--segment", default=None,
+                    help="段封章 k/total（DS-DEV-738）：只写段回执 status=partial，"
+                         "不推进整单")
     sp.set_defaults(func=cmd_seal)
 
     sp = sub.add_parser("return", help="退回（attempt+1）")
@@ -1472,6 +1969,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_expire)
 
     sp = sub.add_parser("status", help="看票（只读）")
+    sp.add_argument("--repo-root", default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_status)
 

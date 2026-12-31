@@ -399,10 +399,13 @@ def _bridge_reconcile(task: dict, stage: str, role: str, ptr: str | None,
         if qr is None:  # 沙箱/未配置票盘：桥停用，绝不写正式票盘
             return
         tid = task["task_id"]
+        # 状态单一来源：DONE 是否算本轮已交付以票盘活动票轮次为准，
+        # 残留旧 DONE 不阻断返工新轮次出票（SL-DE-155.3→.4 实证）。
         res = ticket_bridge.reconcile(
             qr, task, stage, role=role, pointer=ptr,
             fixture=_is_fixture_task(tid),
-            done_landed=(SESSIONS / role / f"DONE_{tid}.md").is_file(),
+            done_landed=ticket_bridge.done_landed_current(
+                qr, SESSIONS / role / f"DONE_{tid}.md", tid, stage),
             blocked=_blocking_hold(tid),
         )
         if res.get("issued"):
@@ -728,11 +731,14 @@ def cmd_advance(a) -> int:
             tid = task["task_id"]
             cur = task["state"]
             role = v1bridge.expected_role(task, cur)
+            # 旧 DONE 残留不判「已交货」：只认与活动票同轮次的 DONE，
+            # 否则返工 inbox 票会被离态清理误作废（状态单一来源）。
             deliverable = (
                 cur in STAGE_ROLES
                 and not _is_fixture_task(tid)
                 and not _blocking_hold(tid)
-                and not (SESSIONS / role / f"DONE_{tid}.md").is_file()
+                and not ticket_bridge.done_landed_current(
+                    qr, SESSIONS / role / f"DONE_{tid}.md", tid, cur)
             )
             if deliverable:
                 continue

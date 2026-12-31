@@ -231,6 +231,14 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
             "detail": f"pid={proc.pid}", "log": str(outpath)}
 
 
+def _qa_model(repo_root):
+    try:
+        sys.path.insert(0, str(repo_root / "orchestrator/v1"))
+        from adapters.model_resolve import qa_model
+        return qa_model(repo_root)
+    except Exception:
+        return "custom-local:never-stuck"
+
 def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path,
                      *, tid: str | None = None, attempt: object = None) -> dict:
     """qa 灰度通道①（DS-DEV-731）：CodeBuddy 无头 CLI 投递 §二 模板。
@@ -267,7 +275,7 @@ def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path,
     sid = f"{role}-poll-{stamp}-{os.getpid()}"
     env["FT_SESSION_ID"] = f"sid-{sid}"
     argv = ["setsid", "-f", "timeout", str(timeout_s), cbin, "-p", content,
-            "-y", "--model", "custom-local:never-stuck", "--session-id", sid]
+            "-y", "--model", _qa_model(repo_root), "--session-id", sid]
     q.log.mkdir(parents=True, exist_ok=True)
     outpath = q.log / f"poll-{role}-{stamp}.log"
     try:
@@ -846,6 +854,13 @@ def _seal_fail_isolate_round(q: qt.Queue, dry_run: bool = False) -> list[dict]:
                 cnt = 0
             if cnt < qt.SEAL_FAIL_MAX_COUNT:
                 continue
+            # DS-DEV-736 C1/C5：last_seal_fail 全为纯形式项 → 不隔离入 bad
+            # （历史计数可能含纯形式，受理补齐即可，不销票）。
+            note = str(t.get("last_seal_fail") or "")
+            items = [x.strip() for x in note.split(";") if x.strip()]
+            if items and all(qt.classify_check_result(
+                    {"item": x, "detail": ""}) == "form" for x in items):
+                continue
             src = Path(t["_path"])
             rec = {"role": role, "tid": t.get("tid"), "attempt": t.get("attempt"),
                    "count": cnt, "to": f"bad/{src.name}"}
@@ -1001,9 +1016,57 @@ def apply_circuit(mh, qroot: Path, cfg: dict, candidates: list[dict], now: datet
 
 
 # --------------------------------------------------------------------------- #
+# 租约心跳续期（DS-DEV-736 尾项）：心跳新鲜自动延长 lease_until
+# --------------------------------------------------------------------------- #
+def lease_renew_round(q: qt.Queue, dry_run: bool = False,
+                      now: datetime | None = None) -> list[dict]:
+    """claimed 票心跳新鲜且租约过期/剩余不足半程 → lease_until += LEASE_HOURS。
+
+    在 reclaim/expire 判定前执行：会话还活着就不因墙钟租约被回收；心跳
+    过期后不再续期，照常判死/超时回收（不无限续命）。probe_claimant 的
+    「租约过期即死」语义不变——续期发生在判死之前，把 lease 推到未来。
+    """
+    out: list[dict] = []
+    now = now or datetime.now(qt.TZ)
+    for role in qt.ROLES:
+        for t in qt.iter_tickets(q.claimed_role(role)):
+            sid = _session_id_of(t.get("claimant"))
+            if not sid:
+                continue
+            hb = _parse_heartbeat(sid)
+            if hb is None or (time.time() - hb) > HEARTBEAT_TTL_S:
+                continue
+            lease = qt.parse_iso(t.get("lease_until"))
+            if lease is not None and (lease - now).total_seconds() > qt.LEASE_HOURS * 1800:
+                continue
+            new_lease = (now + timedelta(hours=qt.LEASE_HOURS)).isoformat(timespec="seconds")
+            try:
+                cnt = int(t.get("lease_renew_count", "0") or 0) + 1
+            except (TypeError, ValueError):
+                cnt = 1
+            rec = {"tid": t.get("tid"), "role": role, "attempt": t.get("attempt"),
+                   "claimant": t.get("claimant"), "lease_until": new_lease,
+                   "lease_renew_count": cnt}
+            if dry_run:
+                rec["dry_run"] = True
+                out.append(rec)
+                continue
+            src = Path(t["_path"])
+            fm, body = qt.split_frontmatter(src.read_text(encoding="utf-8"))
+            fm["lease_until"] = new_lease
+            fm["lease_renew_count"] = str(cnt)
+            fm["lease_renewed_at"] = now.isoformat(timespec="seconds")
+            qt.write_ticket(src, fm, body)
+            qt.log_line(q, "lease_renewed", **rec)
+            out.append(rec)
+    return out
+
+
+# --------------------------------------------------------------------------- #
 # 超时回盘
 # --------------------------------------------------------------------------- #
 def expire_round(q: qt.Queue, now: datetime, dry_run: bool) -> list[dict]:
+    lease_renew_round(q, dry_run=dry_run, now=now)  # 心跳新鲜先续期，不误回收
     out = []
     for role in qt.ROLES:
         for t in qt.iter_tickets(q.claimed_role(role)):
@@ -1226,6 +1289,7 @@ def reclaim_dead_round(q: qt.Queue, dry_run: bool) -> list[dict]:
     `release_sealed_claimant`。否则「seal 完会话退出 → 死 claimant 回盘 → 再被领取」
     会无限重复唤醒（DS-DEV-713 attempt 3 即被这样重投）。
     """
+    lease_renew_round(q, dry_run=dry_run)  # 心跳新鲜先续期，判死前把 lease 推到未来
     out: list[dict] = []
     for role in qt.ROLES:
         for t in qt.iter_tickets(q.claimed_role(role)):
@@ -1452,8 +1516,42 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
     for tid in sorted(latest):
         attempt, d = latest[tid]
         done = d / f"DONE_{tid}.md"
+        # 状态单一来源：当前轮次以 inbox/claimed 活动票为准，不以 outbox 为准。
+        active = qt.active_ticket_attempt(q, tid)
         if not done.exists():
+            # DS-DEV-738 C4：只有段回执、无整单 DONE → 续跑提示，不回收不推进。
+            seg = qt.segment_resume(q, tid, attempt=attempt, repo_root=repo_root)
+            if seg["segments"]:
+                rec = {"tid": tid, "attempt": attempt, "ok": None,
+                       "segment_only": True, "resume": seg["resume"],
+                       "next_segment": seg["next_segment"], "failed": [],
+                       "note": f"段回执在案（resume: {seg['resume']}），"
+                               f"从段 {seg['next_segment']} 续跑，整单未交付"}
+                if dry_run:
+                    rec["dry_run"] = True
+                else:
+                    qt.log_line(q, "segment_resume_hint", tid=tid,
+                                attempt=attempt, resume=seg["resume"])
+                out.append(rec)
             continue  # 最新 attempt 尚未盖章 → 角色仍在做，跳过（不回退旧 attempt）
+        if active is not None and active > attempt:
+            # DS-DEV-736 D2：返工票已是更新轮次，旧 outbox 回执不得误收、
+            # 不得作废有效返工票；转待人工核告警，不静默。
+            rec = {"tid": tid, "attempt": attempt, "ok": None,
+                   "stale_receipt": True, "alert": True, "failed": [],
+                   "active_attempt": active,
+                   "note": f"旧回执 attempt={attempt} < 活动票 attempt={active}，"
+                           "不误收、不作废返工票，待人工核"}
+            if dry_run:
+                rec["dry_run"] = True
+            else:
+                qt.log_line(q, "stale_receipt_skipped", tid=tid,
+                            attempt=attempt, active_attempt=active)
+                qt.log_line(q, "report_pm", tid=tid,
+                            reason=f"旧回执与活动票轮次不一致（回执 {attempt} / "
+                                   f"活动票 {active}），待人工核")
+            out.append(rec)
+            continue
         # 幂等（attempt 感知，DS-DEV-713 T16）：同一 attempt 已路由 → 跳过；
         # **更新的 attempt 必须重新路由**——旧口径只按 tid 判 pm_inbox 存在，返工
         # attempt 被整单跳过：摘要永久停在旧 attempt，claimed 槽也不释放。
@@ -1461,32 +1559,67 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
         if prev_att is not None and prev_att >= attempt:
             continue
         if (q.bad / f"{tid}.{attempt}.md").exists():
+            # 本 attempt 已退件入 bad：重复扫描不重复推进/不重复报死信；
+            # 重新 seal 成功会先把失效退件移归档（DS-DEV-736 D1）再重新路由。
             continue
-        dfm, _ = qt.split_frontmatter(done.read_text(encoding="utf-8"))
+        dfm, dbody = qt.split_frontmatter(done.read_text(encoding="utf-8"))
         role = dfm.get("role") or qt.role_from_tid(tid)
         stage = dfm.get("stage")
 
-        # C-15（DS-DEV-360）：route 需要校验 patch 但 `repo_root is None` →
-        # **不判 failed**（那会把印章已过的正常票误判死、进 bad/ 并退回角色），
-        # 改判 `skipped` 并在摘要标注；monitor 进程 exit≠0 告警（见 main()）。
+        # C-15（DS-DEV-360）+ DS-DEV-736 D2：route 需要校验 patch 但
+        # `repo_root is None` → 不判 failed、不静默放行：skipped + alert +
+        # report_pm 待人工核，monitor 进程 exit≠0（见 main()）。
         if repo_root is None and role in qt.PATCH_ROLES:
             rec = {"tid": tid, "role": role, "attempt": attempt,
-                   "ok": None, "skipped": True,
+                   "ok": None, "skipped": True, "alert": True,
                    "failed": [],
-                   "note": "未提供 repo-root，patch 未校验（C-15：不误判死）"}
+                   "note": "未提供 repo-root，patch 未校验（C-15：不误判死，待人工核）"}
             if dry_run:
                 rec["dry_run"] = True
             out.append(rec)
             qt.log_line(q, "route_skipped", tid=tid, role=role, attempt=attempt,
                         reason="repo-root 缺失，patch 未校验")
+            if not dry_run:
+                qt.log_line(q, "report_pm", tid=tid,
+                            reason="route_skipped：repo-root 缺失 patch 未校验，待人工核")
             continue
 
+        # DS-DEV-736 D2：回执归属严格判定——无法证明属本轮（attempt 缺失/
+        # 跨轮/partial 段回执冒充）→ 不推进、不入 bad 销票，转待人工核。
+        id_ok, id_why = qt.receipt_identity(dfm, tid, attempt)
+        if not stage or stage == "done":
+            id_ok, id_why = False, f"stage={stage!r} 非法"
+        if not id_ok:
+            rec = {"tid": tid, "role": role, "attempt": attempt, "ok": None,
+                   "stale_receipt": True, "alert": True, "failed": [],
+                   "note": f"回执归属不可证：{id_why}，不推进不销票，待人工核"}
+            if dry_run:
+                rec["dry_run"] = True
+            else:
+                qt.log_line(q, "stale_receipt_hold", tid=tid, role=role,
+                            attempt=attempt, reason=id_why)
+                qt.log_line(q, "report_pm", tid=tid,
+                            reason=f"回执归属不可证（{id_why}），待人工核")
+            out.append(rec)
+            continue
+
+        # 手写 DONE 识别（DS-DEV-736 C2）：seal 合法回执必有受理冻结清单
+        # 或盖章正文标记；两者皆无 = 未跑 seal 的手写 DONE。
+        sealed_proof = (d / ".accepted_manifest.json").is_file() \
+            or "机械体检通过，盖章" in dbody
         results = qt.check_delivery(q.root, tid, role, attempt, stage,
                                     repo_root=repo_root, baseline=baseline,
                                     require_receipt=True)
-        all_ok = all(r["ok"] for r in results)
-        rec = {"tid": tid, "role": role, "attempt": attempt, "ok": all_ok,
-               "failed": [r["item"] for r in results if not r["ok"]]}
+        form_failed, substance_failed = qt.split_form_substance(results)
+        all_ok = not form_failed and not substance_failed
+        # 纯形式失败不入 bad（C1）：转受理补齐；实质失败仍硬拦（R1/R2）。
+        form_only = bool(form_failed) and not substance_failed
+        rec = {"tid": tid, "role": role, "attempt": attempt,
+               "ok": all_ok or form_only,
+               "failed": [r["item"] for r in results if not r["ok"]],
+               "form_failed": [r["item"] for r in form_failed],
+               "substance_failed": [r["item"] for r in substance_failed],
+               "sealed": sealed_proof}
         if dry_run:
             rec["dry_run"] = True
             out.append(rec)
@@ -1494,27 +1627,36 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
         # 释放 claimed 槽位：只释放与本 attempt 对应的票（别误删更新的 attempt）
         claimed = [Path(t["_path"]) for t in qt.find_claimed(q, tid)
                    if int(t.get("attempt", "1") or 1) == attempt]
-        if all_ok:
+        if all_ok or form_only:
             q.pm_inbox.mkdir(parents=True, exist_ok=True)
             summary = _summary_fields(d, tid, role, attempt)
+            mech = summary['机械检查'] if all_ok else (
+                "纯形式待受理补齐（不入 bad、不计补交次数）："
+                + "、".join(rec["form_failed"]))
             lines = ["# 待验收摘要 · " + tid, "",
                      f"- 单号：{summary['单号']}",
                      f"- 角色：{summary['角色']}",
                      f"- 自称结论：{summary['自称结论']}",
-                     f"- 机械检查：{summary['机械检查']}",
+                     f"- 机械检查：{mech}",
                      f"- 改动行数：{summary['改动行数']}",
                      f"- 风险标记：{summary['风险标记']}",
                      f"- stage：{summary['stage']}（attempt={attempt}）", ""]
             (q.pm_inbox / f"{tid}.md").write_text("\n".join(lines), encoding="utf-8")
-            qt.log_line(q, "accepted", tid=tid, role=role, attempt=attempt)
-            # B：accepted 后补接缝 —— 若 sessions/<role>/DONE_{tid}.md 缺失则补写；
-            # 已存在不覆盖（seal 已写过则保持其 created_at/done_at），异常只告警不阻断路由。
+            qt.log_line(q, "accepted", tid=tid, role=role, attempt=attempt,
+                        form_failed=rec["form_failed"])
+            if form_only:
+                qt.log_line(q, "form_only_accepted", tid=tid, role=role,
+                            attempt=attempt, form_failed=rec["form_failed"],
+                            detail="纯形式项转受理人补齐，不入 bad、不计补交次数")
+            # B：accepted 后补接缝 —— sessions DONE 缺失则补写（带 attempt）；
+            # 已存在不覆盖（既有契约；旧回执归属由 done_landed_current 判定，
+            # seal 成功路径会先归档旧 sessions 回执再写本轮回执）。
             if stage:
                 try:
-                    # T17-1：repo_root 透传——worktree/独立树时回执落到目标树，不写主仓
                     done_path = qt._session_done_path(role, tid, repo_root)
                     if not done_path.exists():
-                        written = qt._write_session_done(role, tid, stage, repo_root)
+                        written = qt._write_session_done(
+                            role, tid, stage, repo_root, attempt=attempt, q=q)
                         rec["session_done"] = str(written) if written else None
                 except Exception as e:
                     rec["session_done_error"] = str(e)
@@ -1530,13 +1672,43 @@ def route_round(q: qt.Queue, repo_root: Path | None, baseline: str | None,
                     rec["archived"] = archived
                     rec["summary"] = archived
         else:
+            # DS-DEV-736 C2：手写 DONE（无 seal 证明）实质失败不得一次
+            # 入 bad 销票——保留 claimed 原地重试，3 次上限后才入 bad；
+            # 已 seal 的实质失败照旧入 bad（R2）。无 claimed 可保留时
+            # bad 退件是唯一记录，照旧落 bad。
+            if not sealed_proof and claimed:
+                src = claimed[0]
+                fm, body = qt.split_frontmatter(src.read_text(encoding="utf-8"))
+                try:
+                    cnt = int(fm.get("route_fail_count", "0") or 0) + 1
+                except (TypeError, ValueError):
+                    cnt = 1
+                fm["route_fail_count"] = str(cnt)
+                fm["last_route_fail"] = "; ".join(rec["substance_failed"])[:200]
+                qt.write_ticket(src, fm, body)
+                rec["route_fail_count"] = cnt
+                if cnt < qt.SEAL_FAIL_MAX_COUNT:
+                    rec["held"] = True
+                    rec["alert"] = True
+                    rec["note"] = (f"手写 DONE 未 seal，实质失败第 {cnt} 次："
+                                   "保留 claimed 原地重试，不入 bad 销票")
+                    qt.log_line(q, "unsealed_done_hold", tid=tid, role=role,
+                                attempt=attempt, count=cnt,
+                                failed=rec["substance_failed"])
+                    qt.log_line(q, "report_pm", tid=tid,
+                                reason=f"手写 DONE 未 seal 且体检未过（第 {cnt} 次），"
+                                       "已保留 claimed 待重 seal")
+                    out.append(rec)
+                    continue
             q.bad.mkdir(parents=True, exist_ok=True)
             badlines = [f"# 退件 · {tid}（第 {attempt} 次）", "",
                         "> 值班员机械体检不合格："]
             badlines += [f"- ❌ {r['item']}：{r['detail']}" for r in results if not r["ok"]]
             (q.bad / f"{tid}.{attempt}.md").write_text("\n".join(badlines) + "\n", encoding="utf-8")
             qt.log_line(q, "rejected", tid=tid, role=role, attempt=attempt,
-                        failed=rec["failed"])
+                        failed=rec["failed"],
+                        form_failed=rec["form_failed"],
+                        substance_failed=rec["substance_failed"])
             qt.log_line(q, "report_pm", tid=tid, reason="这单没交齐：" + "、".join(rec["failed"]))
             rec["bad"] = str(q.bad / f"{tid}.{attempt}.md")
             # T20-2：退件同步归档旧摘要（若有），避免残留顶层摘要继续计入待验收。
@@ -1746,6 +1918,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     now = datetime.now(qt.TZ)
     ledger = load_ledger(q)
     # C2（DS-DEV-733）：先隔离 seal 失败达上限的票，再排本轮唤醒（避免同轮又投出去）
+    # 租约心跳续期先行：心跳新鲜的 claimed 票延长 lease_until，不被判死/超时回收
+    lease_renewed = lease_renew_round(q, dry_run=dry_run) if q.claimed.is_dir() else []
     isolated = _seal_fail_isolate_round(q, dry_run) if q.claimed.is_dir() else []
     # D-4：先扫 claimed/ 收回死 claimant（attempt 不变），再排本轮唤醒候选
     reclaimed = reclaim_dead_round(q, dry_run) if q.claimed.is_dir() else []
@@ -1854,6 +2028,12 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
                   ((r, inbox_by_role[r]) for r in qt.ROLES) if ordered_list}
     reminder_pm = f"PM 有 {pm_pending} 件待验收"
     reminder_roles = [f"role={r} 有 {n} 张票可领" for r, n in role_ready.items()]
+    # route_skipped/旧回执/手写 DONE 保留等告警不得静默：进 reminders 可见
+    alert_tids = [r["tid"] for r in routed if r.get("alert")]
+    if alert_tids:
+        reminder_roles.append(
+            f"⛔ {len(alert_tids)} 张票待人工核（route_skipped/回执归属/手写 DONE）："
+            + "、".join(alert_tids))
 
     board = None
     if not dry_run:  # 进度板是展示层：失败只记账，不得影响值班员主流程
@@ -1870,6 +2050,7 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "polled": polled,
         "would_poll": would_poll,
         "expired": expired,
+        "lease_renewed": lease_renewed,
         "routed": routed,
         "reclaimed": reclaimed,
         "seal_isolated": isolated,
@@ -1938,20 +2119,35 @@ def main(argv=None) -> int:
     print(f"  超时回盘(expire): {len(summary['expired'])}")
     for e in summary["expired"]:
         print(f"    - {e['tid']} 第 {e['count']} 次 → {e.get('to', 'bad/')}")
+    print(f"  租约续期(lease_renewed): {len(summary.get('lease_renewed', []))}")
+    for e in summary.get("lease_renewed", []):
+        print(f"    - {e['tid']} 心跳新鲜 → lease_until={e['lease_until']}")
     print(f"  收件体检(route): {len(summary['routed'])}")
     skipped_no_repo = []
+    alert_tids = []
     for r in summary["routed"]:
+        if r.get("alert"):
+            alert_tids.append(r["tid"])
         if r.get("skipped"):
             skipped_no_repo.append(r["tid"])
             print(f"    - {r['tid']} ⏭ 跳过（{r.get('note')}）")
+        elif r.get("segment_only"):
+            print(f"    - {r['tid']} 段回执续跑提示 resume: {r.get('resume')}")
+        elif r.get("ok") is None:
+            print(f"    - {r['tid']} ⛔ 待人工核（{r.get('note')}）")
         else:
             print(f"    - {r['tid']} {'合格' if r['ok'] else '不合格'} {r.get('failed', [])}")
     for line in summary["reminders"]:
         print(f"  提醒：{line}")
-    # C-15：有票因缺 repo-root 被跳过 → 进程 exit≠0 告警（cron 可感知）
+    # C-15 + DS-DEV-736：route_skipped/回执归属不可证/手写 DONE 保留等
+    # 告警不得静默放行 → 进程 exit≠0（cron 可感知）。
     if skipped_no_repo:
         print(f"⛔ 告警：{len(skipped_no_repo)} 张票因未提供 --repo-root 跳过 patch 校验："
               f"{'、'.join(skipped_no_repo)}", file=sys.stderr)
+        return 2
+    if alert_tids:
+        print(f"⛔ 告警：{len(alert_tids)} 张票待人工核：{'、'.join(alert_tids)}",
+              file=sys.stderr)
         return 2
     return 0
 
