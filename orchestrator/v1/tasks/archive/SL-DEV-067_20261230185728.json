@@ -1,0 +1,37 @@
+{
+  "task_id": "SL-DEV-067",
+  "index_row": 5095,
+  "role": "DEV",
+  "line": "SL",
+  "title": "C-1 小改（s14.py 旧文案常量统一为「未校准，仅供研究」）",
+  "state": "pm-review",
+  "created_at": "2026-12-30T17:03:36Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2026-12-30T17:03:36Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2026-12-30T17:04:10Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2026-12-30T18:50:03Z"
+    }
+  ],
+  "last_check": {
+    "at": "2026-12-30T18:55:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798650251.016322
+  },
+  "pm_step": "accept"
+}

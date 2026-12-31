@@ -1,0 +1,14 @@
+$ git -C .worktrees/SL-DEV-067 diff HEAD --stat
+ src/scheduler/s14.py            |  4 +--
+ tests/test_sldev067_s14_copy.py | 56 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+), 2 deletions(-)
+
+$ git -C .worktrees/SL-DEV-067 diff HEAD --name-only
+src/scheduler/s14.py
+tests/test_sldev067_s14_copy.py
+
+$ git apply --check --whitespace=nowarn 虚拟团队/流转/SL-DEV-067.patch
+APPLY_OK
+
+$ git rev-parse HEAD
+de2dfb70b24af2d41f60da84c12de62c00b67afa

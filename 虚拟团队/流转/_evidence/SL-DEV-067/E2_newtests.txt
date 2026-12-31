@@ -1,0 +1,16 @@
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-067/../../.venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-067/../../.venv
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-067/../../.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-067
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+tests/test_sldev067_s14_copy.py::TestSldev067S14Copy::test_a1_unverified_aliases_engine PASSED [ 25%]
+tests/test_sldev067_s14_copy.py::TestSldev067S14Copy::test_a2_old_copy_zero_residual PASSED [ 50%]
+tests/test_sldev067_s14_copy.py::TestSldev067S14Copy::test_a3_unverified_used_at_all_sites PASSED [ 75%]
+tests/test_sldev067_s14_copy.py::TestSldev067S14Copy::test_a5_import_branches_intact PASSED [100%]
+
+============================== 4 passed in 1.42s ===============================

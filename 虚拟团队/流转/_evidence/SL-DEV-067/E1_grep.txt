@@ -1,0 +1,16 @@
+$ grep -n "UNVERIFIED" src/scheduler/s14.py
+38:UNVERIFIED = selection_engine.UNVERIFIED_TEXT  # 「未校准，仅供研究」（engine.py:29 单一源）
+187:                "verification_status": UNVERIFIED}
+201:         UNVERIFIED, "simulated", "S14 自动模拟成交生成（研究参考占位，非买卖指令）"),
+212:        "verification_status": UNVERIFIED,
+261:        "verification_status": UNVERIFIED,
+
+$ grep -c "未验证 · 仅供研究参考" src/scheduler/s14.py
+0
+
+$ grep -n "UNVERIFIED_TEXT" src/selection/engine.py
+29:UNVERIFIED_TEXT = "未校准，仅供研究"
+347:                "verification_status": UNVERIFIED_TEXT}
+353:                "verification_status": UNVERIFIED_TEXT}
+379:            "verification_status": UNVERIFIED_TEXT}
+403:    print("verification_status:", UNVERIFIED_TEXT)

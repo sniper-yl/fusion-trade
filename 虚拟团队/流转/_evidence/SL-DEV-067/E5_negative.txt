@@ -1,0 +1,9 @@
+$ git -C .worktrees/SL-DEV-067 diff HEAD --name-only
+src/scheduler/s14.py
+tests/test_sldev067_s14_copy.py
+
+$ git -C .worktrees/SL-DEV-067 diff HEAD --name-only -- web/ data/
+(空输出：web/ 与 data/ 无改动)
+
+$ grep -n "未验证 · 仅供研究参考" src/scheduler/s14.py   # worktree
+(无输出：旧文案 0 行)

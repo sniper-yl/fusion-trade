@@ -1,0 +1,24 @@
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-067/../../.venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-067/../../.venv
+....................................................                     [100%]
+=============================== warnings summary ===============================
+tests/test_sldev066_outlets.py::test_selection_results_api_three_states_readonly
+  /home/super/workbuddy/fusion-trade/.worktrees/SL-DEV-067/tests/../web/server.py:339: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_sldev066_outlets.py::test_selection_results_api_three_states_readonly
+  /home/super/workbuddy/fusion-trade/.venv/lib/python3.14/site-packages/fastapi/applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+52 passed, 2 warnings in 8.50s
