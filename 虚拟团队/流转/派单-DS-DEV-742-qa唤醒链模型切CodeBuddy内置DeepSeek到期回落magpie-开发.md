@@ -30,8 +30,8 @@ conflict:
 
 把 **qa 唤醒链的 CodeBuddy 模型选择**从代码硬编码 `custom-local:never-stuck` 改为**配置化 + 到期自动回落**：
 
-1. **当前档（至 2026-01-15 当日止，Asia/Shanghai）**：qa 的 CodeBuddy 唤醒（两条路径都必须一致）使用 CodeBuddy **内置 DeepSeek** 模型 `deepseek-v4.1-flash`（免费期）。
-2. **到期自动回落（自 2026-01-16 00:00:00 +08:00 起）**：同一唤醒链无需改代码/改配置/重启即自动切回 magpie 主力组 `custom-local:never-stuck`（延续原有 cost 0 口径）。
+1. **当前档（至 2027-01-15 当日止，Asia/Shanghai）**：qa 的 CodeBuddy 唤醒（两条路径都必须一致）使用 CodeBuddy **内置 DeepSeek** 模型 `deepseek-v4.1-flash`（免费期）。
+2. **到期自动回落（自 2027-01-16 00:00:00 +08:00 起）**：同一唤醒链无需改代码/改配置/重启即自动切回 magpie 主力组 `custom-local:never-stuck`（延续原有 cost 0 口径）。
 3. **单一来源**：模型选择逻辑只维护一处（配置在 `orchestrator/v1/config/agents.yaml` qa 链首 `codebuddy_oneshot` 条目的字段 + 一个共享解析函数），**adapter 与 queue_monitor 两条路径共用同一实现/同一配置**，不得各写一份硬编码、不得出现两处不一致。
 4. **dev/de 与其余角色绝不改**：`dev`、`de`、`pm`、`ar`、`guardian`、`supervisor` 的适配器链与模型配置保持原样（`dev/de` 仍走 zcode 链 / magpie 主力组 `group/never-stuck`，该组优先级已由用户在平台侧调整，本单不动）；`agents.yaml` 的 `dev`/`de` 块 diff 必须为空。
 5. **现状硬编码位置（已核实，须全部纳入改动面）**：
@@ -39,7 +39,7 @@ conflict:
    - `scripts/queue_monitor.py`（`_codebuddy_spawn` 第 270 行附近 `argv = ["setsid", "-f", "timeout", str(timeout_s), cbin, "-p", content, "-y", "--model", "custom-local:never-stuck", "--session-id", sid]`，qa 轮询投递实际走这里）；
    - 配置项需经 `orchestrator/v1/adapters/loader.py` 透传到 adapter（现 `_make` 只透传 `session`/`binary`，需扩展且不得破坏既有适配器/测试）。
 6. **配置键建议（语义须按此，键名可按实现微调但交付件须写明）**：qa 链首条目增加
-   `model: "deepseek-v4.1-flash"`、`model_until: "2026-01-15"`（含当日，按 Asia/Shanghai 自然日）、`model_after: "custom-local:never-stuck"`；解析函数接受可注入的 `now` 以便单测边界（`2026-01-15T23:59:59+08:00` → `deepseek-v4.1-flash`；`2026-01-16T00:00:00+08:00` → `custom-local:never-stuck`）。
+   `model: "deepseek-v4.1-flash"`、`model_until: "2027-01-15"`（含当日，按 Asia/Shanghai 自然日）、`model_after: "custom-local:never-stuck"`；解析函数接受可注入的 `now` 以便单测边界（`2027-01-15T23:59:59+08:00` → `deepseek-v4.1-flash`；`2027-01-16T00:00:00+08:00` → `custom-local:never-stuck`）。
 7. **缺配置/非法配置 fail-safe**：配置缺失、yaml 损坏或字段非法时**不得抛异常中断唤醒**，回落 `custom-local:never-stuck`（与既有行为一致）并留可读告警/日志。
 8. **文档与既有硬编码断言同步**：`codebuddy_oneshot.py` docstring、`agents.yaml` 注释、`queue_monitor.py` docstring 中「命令固定 `--model custom-local:never-stuck`」等旧口径须更新为新口径；`orchestrator/v1/tests/test_codebuddy_oneshot.py`、`test_codebuddy_poll_channel.py` 中硬编码断言须更新，并新增到期切换/回落边界测试。
 
@@ -69,8 +69,8 @@ conflict:
 | 编号 | 判据 |
 |---|---|
 | C1 | 取件指纹 6/6 与 §二 逐行一致；改动面仅 §三 所列（新增件实算指纹列出）；patch 对基线 `git apply --check` rc=0 |
-| C2 | qa 两条 CodeBuddy 路径（adapter `_spawn` 与 `queue_monitor._codebuddy_spawn`）在当前（≤2026-01-15 +08:00）均传入 `--model deepseek-v4.1-flash`；源码内无残留硬编码 `--model custom-local:never-stuck`（除 fallback 配置值/注释外） |
-| C3 | 到期自动回落：`2026-01-16T00:00:00+08:00` 起两条路径均传 `--model custom-local:never-stuck`；边界测试覆盖 `2026-01-15T23:59:59+08:00`（仍是 deepseek）与 `2026-01-16T00:00:00+08:00`（已回落），无需改代码/重启 |
+| C2 | qa 两条 CodeBuddy 路径（adapter `_spawn` 与 `queue_monitor._codebuddy_spawn`）在当前（≤2027-01-15 +08:00）均传入 `--model deepseek-v4.1-flash`；源码内无残留硬编码 `--model custom-local:never-stuck`（除 fallback 配置值/注释外） |
+| C3 | 到期自动回落：`2027-01-16T00:00:00+08:00` 起两条路径均传 `--model custom-local:never-stuck`；边界测试覆盖 `2027-01-15T23:59:59+08:00`（仍是 deepseek）与 `2027-01-16T00:00:00+08:00`（已回落），无需改代码/重启 |
 | C4 | 单一来源：模型/截止日/回落值来自 `agents.yaml` qa 链首条目，解析逻辑仅一处，adapter 与 queue_monitor 共用；无两处各自硬编码 |
 | C5 | dev/de 等其余角色零变化：`agents.yaml` 的 `dev`/`de`/`pm`/`ar`/`guardian`/`supervisor` 块 diff 为空；`dev/de` 仍走原 zcode 链与 `group/never-stuck`；launcher 测试（`test_adapters.py`/`test_zcode_adapters.py`/`test_done_stage_352.py` 等）通过 |
 | C6 | fail-safe：缺配置/配置非法（如 `model` 非字符串、`model_until` 解析失败）时回落 `custom-local:never-stuck` 且有可读告警，不抛异常、不中断唤醒；单测覆盖 |
@@ -83,7 +83,7 @@ conflict:
 | 编号 | 反例 | 预期 |
 |---|---|---|
 | R1 | 改到 `dev`/`de` 及其他角色链或模型 | 越界 → R11 打回，不得结案 |
-| R2 | 期限内（2026-01-15 及之前）返回 `custom-local:never-stuck`，或到期后仍返回 `deepseek-v4.1-flash` | 失败，必须按日期正确切换 |
+| R2 | 期限内（2027-01-15 及之前）返回 `custom-local:never-stuck`，或到期后仍返回 `deepseek-v4.1-flash` | 失败，必须按日期正确切换 |
 | R3 | adapter 与 queue_monitor 两条路径模型不一致（如只改一处） | 失败，必须单一来源、两条一致 |
 | R4 | 缺配置/yaml 损坏时抛异常或硬失败中断唤醒 | 失败，必须 fail-safe 回落 `custom-local:never-stuck` |
 | R5 | 模型切换污染策略线/触 `data/`、`纲领/`、台账/索引、写入密钥 | 越界 → 打回 |
