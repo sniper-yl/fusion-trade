@@ -37,18 +37,60 @@
       "who": "gk",
       "reason": "SL-482 粗评 FAIL 打回：①数据口径声明不实（写\"仅代码/配置与单测，未写生产库\"，实为生产历史库 sync_state 1m/5m 已更新至 2026-12-30、note=SL-DE-155 archive 2026-12-30，min_bar 已含 11-10~12-30 共 37 日）；②Evidence Matrix E1–E5 全为同一 pytest 输出 evidence/test_output.txt（98B、6 passed in 1.11s，摘要写 1.41s 与文件不一致），A1–A8 实测证据全缺（无 postcheck.json/postcheck_archive.json/a4_compare.json/快照 manifest 引用与 MD5）；③A7 定时接线缺失：patch 仅含 scripts/slde155_archive_minute_history.py 与 tests/test_slde155_minute_archive.py 两文件，config/daily_chain.yaml 无 S3b_minute_archive（grep 0），R1–R6 反例无证据；④data/slde155/precheck_overlap.json 为 3 文件/3 天夹具覆盖，非生产预查；多份 snap_* manifest 的 source_db 为 .pytest_tmp/.../hist.db 夹具库，非生产写前快照；⑤段 2 要求交付 data/slde155/postcheck.json 未交（仅有 postcheck_archive.json）",
       "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-31T07:55:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T07:58:55Z",
+      "who": "gk",
+      "reason": "SL-485 受理：交付 .3 已 seal 至 outbox 并导出流转根，形式校验",
+      "back_to": null
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-31T07:59:06Z",
+      "who": "gk",
+      "reason": "SL-485 粗评 FAIL 打回：交付 .3 生产侧已落地（sync_state 1m/5m→2026-12-30、37 日 bin_bar 补归档、postcheck 37 日 gate 全 pass、A7 config/daily_chain.yaml:102 已加 S3b_minute_archive 且 S4 depends_on 已含、三必答数据口径如实），但证据包仍不满足派单 §三-A A1–A8 / §三-B R1–R6「逐项命令+真实输出+rc」与 §四 FAIL 判据：①A1 预查证据不成立——E5 摘要写「37 目标日 / est_rows=59645184」，实物 data/slde155/precheck_overlap.json（MD5 3b6f923f… 与矩阵一致）实为 target_days=[2026-11-10,11,12] 仅 3 天、local_stock_files_1m=3、est_rows_total=2592、hist_max_trade_date=null、rt_max_trade_date=null，摘要与产物矛盾，37 日写前重叠预查/预计与实际写入/净增行数报告不在案；②Evidence Matrix 仅 E1–E5，A2–A8/R1–R6 核心证据未列行：data/slde155/postcheck.json（14,804B，37 日 day_stats/gate、A3/A4/A5/A6 全在此件）、data/daily_chain/run_20261231_143321.json（S3b status=ok rc=0）、/tmp/slde155_fi_alerts.jsonl（R6 critical 告警，且落 /tmp 未入主仓证据目录）、两份快照 backup_scope_check --write-op 输出均未入矩阵；A2 生产有界幂等（二次重跑行数一致 + 100 PK MD5）与 R1–R6 只有测试名，无逐条命令+输出+rc；③A7 实跑不合派单要求——两次单步 --only-steps（143321 只跑 S3b、143544 只跑 S4/S5），非要求的同批 S3b_minute_archive,S4_health_report,S5_failure_alert 隔离实跑；④A8 快照：11:55 两份快照按其声明表复算 --write-op PASS（min_bar 0 行空切片/sync_state 2 行，source_db=生产库），但未附输出件；data/slde155 下 12:15–12:17 多份夹具 manifest（source_db=.pytest_tmp/...）仍在，需清理或移离证据位，避免与生产写前快照混淆。形式项已由受理人就地补齐：Evidence Matrix 缺「解释器」行（interpreter_version_check 原 FAIL），已补 `| 解释器 | ... | 3.14.10 |` 行并删原纯文本行，MD5 373cd1e1cf3b0da675e264cc6a12a71b → 3a7e2d90581b71a442e1c3e21d3645b4，不计入打回理由；证据数字与实质内容一字未改。",
+      "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2026-12-31T07:59:16Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2026-12-31T07:59:26Z",
+      "who": "gk",
+      "reason": "SL-485 受理（重入）：值班员 15:55:04 补写 DONE(stage=dev) 于打回后被 advance 收取，卡回 pm-review；形式复核同上",
+      "back_to": null
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2026-12-31T07:59:26Z",
+      "who": "gk",
+      "reason": "SL-485 粗评 FAIL（重签，同上轮判定）：交付 .3 生产侧已落地但证据包仍不满足 A1–A8/R1–R6 逐项命令+输出+rc：A1 预查实物 precheck_overlap.json 为 3 天夹具参数/est_rows=2592 与 E5 摘要 37 日/59,645,184 矛盾；Evidence Matrix 仅 E1–E5，postcheck.json/run_20261231_143321.json/故障注入告警/backup_scope_check 输出未列行；A2 与 R1–R6 仅测试名无实跑输出；A7 两次单步 --only-steps 非要求的同批 S3b,S4,S5；A8 夹具 manifest 残留需清理。形式项「解释器」行已受理人就地补齐（MD5 373cd1e1…→3a7e2d90…）。详见上一条 reject_back_to_dev 全文（state/history.jsonl SL-485）。",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2026-12-31T05:45:02Z",
+    "at": "2026-12-31T08:00:02Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "执行中"
   },
   "pending_at": {
     "check": 1798687273.497495,
-    "dev": 1798695903.0410411
+    "dev": 1798703970.248491
   },
   "pm_step": null
 }
