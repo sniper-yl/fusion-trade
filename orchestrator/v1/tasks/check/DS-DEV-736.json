@@ -1,31 +1,31 @@
 {
-  "task_id": "DS-DEV-743",
-  "index_row": 777,
+  "task_id": "DS-DEV-736",
+  "index_row": 760,
   "role": "DEV",
   "line": "DS",
-  "title": "骨架出票链两处缺口修补（打回自动出新轮次票 + 返工票 G-4 口径一致）",
+  "title": "回执生命周期治本（SL-443 两件尾项 + SL-446 机械退件绕过）",
   "state": "check",
-  "created_at": "2026-12-31T08:03:23Z",
+  "created_at": "2026-12-31T08:13:04Z",
   "history": [
     {
       "event": "create",
       "to": "inbox",
-      "at": "2026-12-31T08:03:23Z"
+      "at": "2026-12-31T08:13:04Z"
     },
     {
       "event": "sync_from_index[已派发]",
       "to": "check",
-      "at": "2026-12-31T08:03:24Z"
+      "at": "2026-12-31T08:13:54Z"
     }
   ],
   "last_check": {
-    "at": "2026-12-31T08:03:24Z",
+    "at": "2026-12-31T08:13:54Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
     "index_word": "已派发"
   },
   "pending_at": {
-    "check": 1798704204.3649433
+    "check": 1798704834.9000826
   }
 }

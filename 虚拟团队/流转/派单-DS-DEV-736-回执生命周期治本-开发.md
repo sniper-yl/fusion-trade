@@ -4,19 +4,20 @@ conflict:
   reads_tables: []
   external_source: ""
   workspace_paths: ["scripts/queue_ticket.py", "scripts/queue_monitor.py", "orchestrator/v1/tests/test_receipt_lifecycle.py"]
-  parallel_ok: false
+  # PM-1801：原 false 唯一原因 733 在途；733 已结案 + 用户指令优先治本三件 → 改 true，由 SYS-10 按真实 workspace/表冲突互斥（与 742 的 queue_monitor.py/tests 重叠仍自动不并行）
+  parallel_ok: true
 ```
 
 # 派单：DS-DEV-736 · 回执生命周期治本（SL-443 两件尾项 + SL-446 值班员机械退件绕过 05 §十二）· 开发
 
-> **单号** DS-DEV-736｜**索引** #760｜**派单回合** PM-1763（立项暂缓）/ **PM-1766（并入 SL-446 + 补派单文件）**
+> **单号** DS-DEV-736｜**索引** #760｜**派单回合** PM-1763（立项暂缓）/ PM-1766（并入 SL-446）/ **PM-1801（暂缓解除·立刻派发）**
 > **派发角色** PM｜**承接角色** 开发｜**优先级** P1｜**R11 适用**
-> **施工基线** `master@<733 结案后 HEAD>`｜**施工 worktree** `.worktrees/DS-DEV-736`
+> **施工基线** `master@998d9dfb`（PM-1801 派单时 HEAD）｜**施工 worktree** `.worktrees/DS-DEV-736`
 > **model_tier**：`strong`
 > **来源（两套验收标准同时可追溯，缺一不可）**：
 > - **SL-443**（`虚拟团队/流转/提报-PM-SL-DEV-065-旧回执误收与同轮退件死信-守门人.md` §二）——**D1/D2 + R1–R5**
 > - **SL-446**（`虚拟团队/流转/提报-PM-值班员机械退件绕过05形式补齐与seal重试-守门人.md` §四）——**D3 + C4**
-> **前置（文件冲突）**：`scripts/queue_ticket.py` / `scripts/queue_monitor.py` 正被 **DS-DEV-733 attempt 2 在途改动**占用 → `parallel_ok: false`。**733 结案入库后本单才可施工**；届时 PM 以 `git show HEAD:<file>` 重取 §七 指纹并出票（PM-1766 已把 736 的派单文件、索引验收标准备齐，733 一结案即可派）。
+> **前置（已满足，PM-1801 更新）**：DS-DEV-733（#752）**已结案入库**，文件占用前置消除；用户 2026-12-31 指令「DS-DEV-736 回执生命周期（暂缓解除，立刻派）」，本单为**优先治本三件第 1 顺位**。PM 已以 `git show HEAD:<file>` 重取 §七 取件指纹（基线 `998d9dfb`）并解除暂缓出票。`parallel_ok` 改为 `true`（原 false 仅因 733 在途），与在跑单 `DS-DEV-742` 在 `scripts/queue_monitor.py`、`orchestrator/v1/tests` 存在真实路径重叠 → SYS-10 `pair_conflict` 自动判定冲突，742 未出清前不并行投 736；742 出清后若仅 `SL-DEV-069.2`（路径无重叠）在跑则可并行。
 
 ## §一 任务目标与范围
 
@@ -29,6 +30,8 @@ conflict:
 | **D3** | **受理前机械门不得把纯形式项作为入 bad 依据 + 手写 DONE 不得一次失败即销票**：`queue_monitor.py:1289-1338` 路由机械体检对 E 表格式/表头命名（`MATRIX_HEADER`）、三必答字段名缺等**纯形式项**直接写 `bad/` + `unlink` claimed 票 + 卡停 `dev`+`await_done` HOLD，**05 §十二「纯形式由受理人补齐、不退回」在 seal 前被架空**；且手写 DONE（未跑 `seal`）绕过 `cmd_seal` 的「失败留 claimed 原地重试（3 次上限）」保护 | SL-446 §四 C1/C2 |
 
 **范围**（三文件）：`scripts/queue_ticket.py`、`scripts/queue_monitor.py`、`orchestrator/v1/tests/test_receipt_lifecycle.py`（新，D1–D3 + 反例全覆盖）。
+
+> **优先级与相邻单边界（PM-1801 补）**：本单为用户指定「优先治本三件」第 1 顺位（第 2 件 `DS-DEV-744` seal 前证据机检前置也改 `queue_ticket.py`，排在**本单结案后**施工；第 3 件 `DS-DEV-745` 分段验收进模板改 `dispatch_template.md` 第 3 顺位；`DS-DEV-738` 排第四仍暂缓）。**本单不提前实现 744 的 seal 前验收项覆盖/指纹实算比对**，仅在 C1 纯形式与实质红线划分上为 744 留出调用点。
 
 **不在范围**：改 `queue_ticket.py`/`queue_monitor.py` 的既有 `lease`/`attempt`/`claimant` 语义（只加不重写）；改 `orchestrator/v1/v1bridge.py`（735 在办，如跨轮判据需触 v1bridge 则**停报 PM 协调顺序**）；改 `dispatch_template.md`/`纲领/*`/`data/`。
 
@@ -59,7 +62,7 @@ conflict:
 ## §四 约束（禁改）
 
 - **禁改**：`lease`/`attempt`/`claimant` 既有语义（只加不重写）；`dispatch_template.md`、`纲领/*`、`data/`、`orchestrator/v1/v1bridge.py`（735 在办，若需触 → 停报 PM）。
-- **并行**：`parallel_ok: false`，**前置 DS-DEV-733 结案入库**；提交时逐一点名本单文件，禁 `git add .` / `git add -A`。
+- **并行**：733 已结案入库（PM-1801 前置满足）；`parallel_ok: true`，但仍受 SYS-10 冲突判定与角色上限约束（与 `DS-DEV-742` 的 `queue_monitor.py`/tests 重叠 → 自动互斥排队）；提交时逐一点名本单文件，禁 `git add .` / `git add -A`。
 
 ## §五 交付物
 
@@ -80,17 +83,17 @@ PYTHONPATH=scripts .venv/bin/python -m pytest orchestrator/v1/tests/test_codebud
 
 ## §七 取件指纹（G-4 基线；733 结案后以 HEAD 重取回填）
 
-| 文件 | size（B） | MD5 |
-|---|---|---|
-| `scripts/queue_ticket.py` | 待取（733 结案后 HEAD 版本） | 待取 |
-| `scripts/queue_monitor.py` | 待取（733 结案后 HEAD 版本） | 待取 |
+| 件 | size(B) | mtime | MD5 |
+|---|---|---|---|
+| `scripts/queue_ticket.py` | 64347 | 1798704220 | `4b59dc0760ea6846debd4ed115495669` |
+| `scripts/queue_monitor.py` | 92444 | 1798704220 | `aca20aeaf9be5b9eaa8476b443660d7a` |
 
-> 两文件当前含 733 在途改动，**不得取工作区指纹**；733 结案入库后 PM 以 `git show HEAD:<file>` 重取并回填。
+> PM-1801 已用 `git show HEAD:<file>` 按 `master@998d9dfb` 重取回填（两文件均与主仓工作区一致，m/mtime 列为 HEAD commit 时间戳，G-4 核 size+MD5）。基线 `998d9dfb`（若开工前主仓有本单之外的新 commit，开发在 `.worktrees/DS-DEV-736` 以开工时最新 master 或上述基线起树并在交付件写明实际基线 commit 与正打 patch rc=0）。
 
 ## §八 边界与验收口径（诚实标注）
 
 - 仓库内可验证：C1–C6（pytest 实测）。
-- 依赖：733 结案前本单暂缓施工（`parallel_ok: false`）；C2 的「手写 DONE 不自动判退」须在 733 C1 上线前后都可测（以现有 seal 语义为口径，不假设 733 已上线）。
+- 前置：DS-DEV-733（#752）已结案入库，C1/C2/C3/C4 口径均以**已含 733（DS-DEV-733）与 DS-DEV-741 改动的主仓现行 `queue_ticket.py` / `queue_monitor.py`** 为基线；不得回退 733/741 已上线的 claimant 心跳判活、seal 退避、SYS-11 并行投递分支。
 - 若你认为边界不可接受，请在粗评/复核中明确，由 PM 升级用户裁定。
 
 ## §十 Git 结案四字段
@@ -99,5 +102,5 @@ PYTHONPATH=scripts .venv/bin/python -m pytest orchestrator/v1/tests/test_codebud
 |---|---|
 | 交付件 | `虚拟团队/流转/交付-DS-DEV-736-回执生命周期治本-开发.md` + 导出 patch |
 | patch | `虚拟团队/流转/patch-DS-DEV-736-回执生命周期治本.patch` |
-| 基线 | `master@<733 结案后 HEAD>` |
-| 提交 | 仅本单文件，逐一点名；提交信息前缀 `PM-1766`；不夹带 733 在途改动 |
+| 基线 | `master@998d9dfb`（PM-1801 派单基线；交付件写实际施工基线 commit） |
+| 提交 | 仅本单文件，逐一点名；提交信息前缀以结案时 PM 台账水位为准（原预取 PM-1766 已过，派单 PM-1801）；不夹带 733 在途改动 |
