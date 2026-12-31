@@ -106,11 +106,11 @@
     }
   ],
   "last_check": {
-    "at": "2026-12-31T03:45:03Z",
+    "at": "2026-12-31T03:51:20Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "执行中"
+    "index_word": "结案"
   },
   "pending_at": {
     "check": 1798645803.2705355,
