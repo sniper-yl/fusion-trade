@@ -1,0 +1,24 @@
+=== A1 ===
+.                                                                        [100%]
+1 passed, 10 deselected in 0.09s
+rc=0
+=== A2 ===
+..                                                                       [100%]
+2 passed, 9 deselected in 0.08s
+rc=0
+=== A3 ===
+.                                                                        [100%]
+1 passed, 10 deselected in 0.10s
+rc=0
+=== A4 ===
+.                                                                        [100%]
+1 passed, 10 deselected in 0.08s
+rc=0
+=== A7 ===
+.                                                                        [100%]
+1 passed, 10 deselected in 0.07s
+rc=0
+=== R1-R3 ===
+....                                                                     [100%]
+4 passed, 7 deselected in 0.09s
+rc=0

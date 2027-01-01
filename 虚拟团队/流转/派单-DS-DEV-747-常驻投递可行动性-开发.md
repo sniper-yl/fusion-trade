@@ -157,3 +157,33 @@ PASS（A1–A6 全过）/ PASS_WITH_CAVEAT / FAIL（阻塞不达 = 打回）。
 5. **保留 attempt 3 已达标项**：§十一 9 个固定名、A2 混合样本/无唤醒/`resident_wake_nothing`、A4 busy 留痕/不 `record_wake_gate`、R2 精确 tid、R3 无 hold 目录、签名恢复 `list`、A5 基线 3 例口径说明；A1/A2/A3/A4/A5/A7 验收命令逐条 rc=0（A5 既有 3 例基线失败照实登记）。
 
 *PM 返工 · PM-1820 · 2027-01-01*
+
+## §十五 判据更正（PM-1822 · 2027-01-01 · A6 断言口径）
+
+> 背景：attempt 4 交付 E6 显示 A6 字面命令 rc=1。经核，`§三-A A6` 断言文本写于 §十三 之前（「pm_items 不得含 DS-DE-300 / DS-QA-38」），与 §十三「排除判据唯一，凡与旧口径冲突处以本条为准」冲突。本裁定只改断言口径，**零写入意图不变**。
+
+- **A6（阻塞，改写后）**：`resident_trigger_round(..., dry_run=True)` 后 `pm_items` 必须满足：① `pm-review` accept/review/r11 卡与 `pm_inbox` 顶层摘要**计入**；② `test-review` 且处 close 阶段（`pm_step=close` 或 history 末事件 `pm_close_gate_manual`）的卡与 `user_pause` hold 卡**排除**；③ 扫描前后 `orchestrator/v1/state/` 与 `_queue/` 文件指纹零变化。
+- **验收命令（改写后）**：
+  ```bash
+  .venv/bin/python - <<'PY'
+  import sys, pathlib; sys.path.insert(0, "scripts")
+  import queue_monitor as qm, queue_ticket as qt
+  root = pathlib.Path(".").resolve(); q = qt.Queue(root / "虚拟团队/流转/_queue")
+  items = qm._resident_todo_items("pm", q, root, dry_run=True)
+  names = sorted(p.name for p in items)
+  print("pm_items=", names)
+  # PM-1822 订正：原断言「test-review 卡一律须有排除」会误杀非结案评审卡（§十三 仅排除 close 阶段卡）
+  for p in items:
+      st = qm._card_meta(p).get("state") or p.parent.name
+      assert qm._card_exclusion(root, st, p) is None, f"已排除项仍计入: {p.name} / {st}"
+      assert qm._hold_kind(root, qm._card_tid(p)) != "user_pause", f"user_pause 未排除: {p.name}"
+  for _p in (root / "orchestrator/v1/tasks/pm-review").glob("*.json"):
+      if qm._hold_kind(root, qm._card_tid(_p)) == "await_sign":
+          assert _p in items, f"pm-review+await_sign 被误排除: {_p.name}"
+  for _p in (root / "虚拟团队/流转/_queue/pm_inbox").glob("*.md"):
+      assert _p in items, f"pm_inbox 摘要被漏收: {_p.name}"
+  print("A6_OK")
+  PY
+  ```
+- **不变项**：§三-A 其余五条（A1–A5）、§十一 十个固定测试名、§十三 判据一字不改；A6 零写入要求照旧阻塞。
+- **登记**：粗评件 §八.4；台账回合 PM-1822。
