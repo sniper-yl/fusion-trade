@@ -1,0 +1,51 @@
+=== C2 patch 对 clean HEAD 独立复跑 ===
+base commit: 2513f8b1
+worktree: .worktrees/SL-QA-168 (detached 2513f8b1)
+-- patch target paths --
+diff --git a/scripts/sldev069_panel_screen.py b/scripts/sldev069_panel_screen.py
+diff --git a/src/factors/cost_model.py b/src/factors/cost_model.py
+diff --git a/src/factors/deflated_sharpe.py b/src/factors/deflated_sharpe.py
+diff --git a/src/factors/panel_engine.py b/src/factors/panel_engine.py
+diff --git a/src/factors/pit_filters.py b/src/factors/pit_filters.py
+diff --git a/src/factors/testing.py b/src/factors/testing.py
+diff --git a/src/factors/validation.py b/src/factors/validation.py
+diff --git a/tests/test_sl2_copy_gate.py b/tests/test_sl2_copy_gate.py
+diff --git a/tests/test_sl2_pipeline.py b/tests/test_sl2_pipeline.py
+diff --git a/tests/test_sl2_sl1_wiring.py b/tests/test_sl2_sl1_wiring.py
+diff --git a/web/server.py b/web/server.py
+diff --git a/web/src/components/DashboardView.tsx b/web/src/components/DashboardView.tsx
+-- fresh archive apply --check --
+正在检查补丁 scripts/sldev069_panel_screen.py...
+正在检查补丁 src/factors/cost_model.py...
+正在检查补丁 src/factors/deflated_sharpe.py...
+正在检查补丁 src/factors/panel_engine.py...
+正在检查补丁 src/factors/pit_filters.py...
+正在检查补丁 src/factors/testing.py...
+正在检查补丁 src/factors/validation.py...
+正在检查补丁 tests/test_sl2_copy_gate.py...
+正在检查补丁 tests/test_sl2_pipeline.py...
+正在检查补丁 tests/test_sl2_sl1_wiring.py...
+正在检查补丁 web/server.py...
+正在检查补丁 web/src/components/DashboardView.tsx...
+apply_check_rc=0
+-- worktree status after apply (excluding data symlink) --
+ M src/factors/deflated_sharpe.py
+ M src/factors/panel_engine.py
+ M src/factors/testing.py
+ M src/factors/validation.py
+ M web/server.py
+ M web/src/components/DashboardView.tsx
+?? scripts/sldev069_panel_screen.py
+?? src/factors/cost_model.py
+?? src/factors/pit_filters.py
+?? tests/test_sl2_copy_gate.py
+?? tests/test_sl2_pipeline.py
+?? tests/test_sl2_sl1_wiring.py
+ src/factors/deflated_sharpe.py       |  37 ++++-
+ src/factors/panel_engine.py          | 188 ++++++++++++++++++++++---
+ src/factors/testing.py               | 105 ++++++++++++++
+ src/factors/validation.py            | 263 +++++++++++++++++++++++++++++++++++
+ web/server.py                        |   2 +-
+ web/src/components/DashboardView.tsx |   3 +-
+ 6 files changed, 573 insertions(+), 25 deletions(-)
+rc=0

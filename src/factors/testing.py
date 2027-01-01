@@ -333,3 +333,108 @@ def run_suite(factors, *, existing=None, horizons_by_factor=None,
         "is_admission_basis": IS_ADMISSION_BASIS,
     }
     return {"summary": summary, "results": results}
+
+
+# =============================================================================
+# SL-1（SL-AR-042 §四）多重检验校正入口
+# m 唯一来源 = data/trials_ledger.json 的 r6_ledger.trial_cells（现行 170）；
+# m = m_cum + m_batch；α_Bonf = 0.05 / m；缺账本 / 未预注册 / 超格数一律 fail-closed。
+# =============================================================================
+import json as _json
+
+SL1_ALPHA = 0.05
+DEFAULT_TRIALS_LEDGER = "data/trials_ledger.json"
+
+
+class CorrectionInputError(ValueError):
+    """SL-1 校正入口 fail-closed：缺账本 / 未预注册 / 超预注册冻结格数。"""
+
+
+def resolve_m_cum(ledger_path=None):
+    """读 r6_ledger.trial_cells 作为 m_cum；缺账本或字段缺失 → raise（fail-closed）。"""
+    path = ledger_path or DEFAULT_TRIALS_LEDGER
+    try:
+        with open(path, encoding="utf-8") as fh:
+            ledger = _json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise CorrectionInputError(f"试验次数台账不可读（{path}）：{exc}") from exc
+    r6 = ledger.get("r6_ledger") if isinstance(ledger, dict) else None
+    if not isinstance(r6, dict) or r6.get("trial_cells") is None:
+        raise CorrectionInputError(
+            f"试验次数台账缺 r6_ledger.trial_cells（{path}），不得自造 m_cum。")
+    try:
+        m_cum = int(r6["trial_cells"])
+    except (TypeError, ValueError) as exc:
+        raise CorrectionInputError(f"r6_ledger.trial_cells 非整数：{r6['trial_cells']!r}") from exc
+    if m_cum < 1:
+        raise CorrectionInputError(f"r6_ledger.trial_cells={m_cum} < 1，非法。")
+    return m_cum
+
+
+def resolve_m(m_batch, *, ledger_path=None, frozen_m_batch=None):
+    """SL-1 m 解析：m = m_cum + m_batch，α_Bonf = 0.05 / m。
+
+    m_batch 必须来自预注册（frozen_m_batch 给出冻结格数）：
+      - m_batch is None → 未预注册 → raise（fail-closed，拒绝起跑）
+      - m_batch > frozen_m_batch → 超预注册冻结格数 → raise
+    """
+    if m_batch is None:
+        raise CorrectionInputError("m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。")
+    if frozen_m_batch is None:
+        raise CorrectionInputError("未提供预注册冻结格数 frozen_m_batch → 拒绝起跑。")
+    try:
+        mb = int(m_batch)
+        fb = int(frozen_m_batch)
+    except (TypeError, ValueError) as exc:
+        raise CorrectionInputError("m_batch / frozen_m_batch 须为整数。") from exc
+    if mb < 1:
+        raise CorrectionInputError(f"m_batch={mb} < 1，非法。")
+    if mb > fb:
+        raise CorrectionInputError(
+            f"m_batch={mb} 超过预注册冻结格数 {fb} → 拒绝起跑（R3）。")
+    m_cum = resolve_m_cum(ledger_path)
+    m = m_cum + mb
+    return {
+        "m_cum": m_cum,
+        "m_batch": mb,
+        "frozen_m_batch": fb,
+        "m": m,
+        "alpha": SL1_ALPHA,
+        "alpha_bonf": SL1_ALPHA / m,
+    }
+
+
+def bonferroni_sl1(p, m):
+    """Bonferroni 主判：p ≤ α_Bonf = 0.05 / m。"""
+    if m is None or m < 1:
+        raise CorrectionInputError("m 非法，无法做 Bonferroni 校正。")
+    return bool(p <= SL1_ALPHA / m)
+
+
+def holm(pvals, alpha=SL1_ALPHA):
+    """Holm 诊断（非主判）：返回逐步拒绝标记列表。"""
+    idx = sorted(range(len(pvals)), key=lambda i: pvals[i])
+    rejected = [False] * len(pvals)
+    m = len(pvals)
+    for rank, i in enumerate(idx):
+        if pvals[i] <= alpha / (m - rank):
+            rejected[i] = True
+        else:
+            break
+    return rejected
+
+
+def bh(pvals, alpha=SL1_ALPHA):
+    """Benjamini-Hochberg 诊断（非主判）：返回拒绝标记列表。"""
+    m = len(pvals)
+    idx = sorted(range(m), key=lambda i: pvals[i], reverse=True)
+    rejected = [False] * m
+    kmax = 0
+    for k in range(m, 0, -1):
+        i = idx[m - k]
+        if pvals[i] <= k / m * alpha:
+            kmax = k
+            break
+    for k in range(1, kmax + 1):
+        rejected[idx[m - k]] = True
+    return rejected

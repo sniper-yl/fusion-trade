@@ -516,3 +516,38 @@ def scan_source_for_auto_write(source_text: str | None = None) -> dict[str, Any]
         "has_admission_judgement": has_admission_judgement,
         "is_readonly_diagnostic": not db_writes and not has_admission_judgement,
     }
+
+# =============================================================================
+# SL-1（SL-AR-042 §四）：m = m_cum + m_batch，α_Bonf = 0.05 / m
+# m_cum 唯一来源 = data/trials_ledger.json 的 r6_ledger.trial_cells（现行 170）。
+# 缺账本 / 未预注册 / 超预注册冻结格数 → fail-closed。
+# =============================================================================
+
+def resolve_m_total(m_batch: int | None = None, *, ledger_path: str | None = None,
+                    frozen_m_batch: int | None = None) -> dict:
+    """解析 SL-1 多重检验校正的 m 与 α_Bonf（只读台账，不自造）。
+
+    - m_cum：`resolve_n_trials` 读 r6_ledger.trial_cells（缺账本 → TrialCountNotRegistered）
+    - m_batch 必须已预注册且不超过冻结格数（未预注册/超格数 → ValueError，fail-closed）
+    - 返回 {m_cum, m_batch, frozen_m_batch, m, alpha, alpha_bonf}
+    """
+    if m_batch is None:
+        raise ValueError("m_batch 未预注册（冻结格数缺失）→ 拒绝起跑。")
+    if frozen_m_batch is None:
+        raise ValueError("未提供预注册冻结格数 frozen_m_batch → 拒绝起跑。")
+    mb = int(m_batch)
+    fb = int(frozen_m_batch)
+    if mb < 1:
+        raise ValueError(f"m_batch={mb} < 1，非法。")
+    if mb > fb:
+        raise ValueError(f"m_batch={mb} 超过预注册冻结格数 {fb} → 拒绝起跑（R3）。")
+    m_cum = int(resolve_n_trials(ledger_path))
+    m = m_cum + mb
+    return {
+        "m_cum": m_cum,
+        "m_batch": mb,
+        "frozen_m_batch": fb,
+        "m": m,
+        "alpha": 0.05,
+        "alpha_bonf": 0.05 / m,
+    }

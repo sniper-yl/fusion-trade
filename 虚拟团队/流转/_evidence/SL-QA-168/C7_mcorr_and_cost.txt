@@ -1,0 +1,54 @@
+ledger trial_cells = 170
+== testing.resolve_m no_prereg
+  RAISED CorrectionInputError m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。
+== deflated_sharpe.resolve_m_total no_prereg
+  RAISED ValueError m_batch 未预注册（冻结格数缺失）→ 拒绝起跑。
+== testing.resolve_m missing_ledger
+  RAISED CorrectionInputError 试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/tmp/no_such_ledger_sl
+== deflated_sharpe.resolve_m_total missing_ledger
+  RAISED TrialCountNotRegistered 试验次数未登记：未找到试验次数台账（查找：/tmp/no_such_ledger_sl2.json）。N 必须来自试验次数台账（R6 死线），缺 N 时显式报错，不得默认、不得自造、不得从回测结果反推
+== testing.resolve_m over_frozen
+  RAISED CorrectionInputError m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。
+== deflated_sharpe.resolve_m_total over_frozen
+  RAISED ValueError m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。
+== testing.resolve_m ok_6
+  OK {'m_cum': 170, 'm_batch': 6, 'frozen_m_batch': 6, 'm': 176, 'alpha': 0.05, 'alpha_bonf': 0.00028409090909090913}
+== deflated_sharpe.resolve_m_total ok_6
+  OK {'m_cum': 170, 'm_batch': 6, 'frozen_m_batch': 6, 'm': 176, 'alpha': 0.05, 'alpha_bonf': 0.00028409090909090913}
+== cost params
+ roundtrip slip10/20 = 30.2 50.2
+ commission(20000)= 5.0 commission(30000)= 7.5
+ net_return(0.01,1.0,30.2)= 0.00698
+rc=0
+-- script m-correction --
+{
+ "mode": "m-correction",
+ "ledger": "/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-168/data/trials_ledger.json",
+ "cases": {
+  "no_prereg": {
+   "raised": true,
+   "error": "m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。"
+  },
+  "missing_ledger": {
+   "raised": true,
+   "error": "试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/tmp/no_such_ledger_sl2.json'"
+  },
+  "over_frozen": {
+   "raised": true,
+   "error": "m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。"
+  },
+  "ok_m_batch_6": {
+   "raised": false,
+   "result": {
+    "m_cum": 170,
+    "m_batch": 6,
+    "frozen_m_batch": 6,
+    "m": 176,
+    "alpha": 0.05,
+    "alpha_bonf": 0.00028409090909090913
+   }
+  }
+ },
+ "pass": true
+}
+script_rc=0

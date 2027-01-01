@@ -30,6 +30,7 @@ _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, _ROOT)
 
 from src.data.adjust import apply_hfq  # noqa: E402
+from src.factors import pit_filters  # noqa: E402
 from src.factors.alpha158 import FACTOR_FUNCS as A158_FUNCS, ALPHA158_COUNT  # noqa: E402
 from src.factors.alpha158_expressions import EXPRESSIONS as A158_EXPR  # noqa: E402
 from src.factors.alpha101 import FACTOR_FUNCS as A101_FUNCS, ALPHA101_COUNT  # noqa: E402
@@ -94,18 +95,24 @@ def connect_ro():
     return sqlite3.connect(f"file:{DB}?mode=ro&query_only=1", uri=True)
 
 
-def load_universe(con, reb):
-    return [r[0] for r in con.execute(
-        "SELECT code FROM universe_snapshot "
-        "WHERE rebalance_date=? AND rule_version=? AND included=1",
-        (reb, RULE_VERSION))]
+def load_universe(con, reb, db_path=None):
+    """PIT 候选池：`universe_snapshot_pit(included=1)` ∩ `universe_tradable_pit(tradable=1)`
+    再叠加日频可交易性/ST/北交所排除（SL-QA-167 B1）。
+
+    唯一权威 = `src/factors/pit_filters.py::pit_universe`；**不得**回退非 PIT
+    `universe_snapshot`（该表是当前口径，非 point-in-time）。
+    """
+    kept, _stats = pit_filters.pit_universe(
+        reb, db_path or DB, conn=con, exclude_north=True)
+    return kept
 
 
 def load_rebalance_dates(con):
+    """调仓日序列也走 PIT 表（与候选池同源），末段未收盘日丢弃（保留原语义）。"""
     rbs = [r[0] for r in con.execute(
-        "SELECT DISTINCT rebalance_date FROM universe_snapshot "
-        "WHERE rule_version=? AND included=1 AND rebalance_date<=? "
-        "ORDER BY rebalance_date", (RULE_VERSION, ASOF_MAX))]
+        "SELECT DISTINCT rebalance_date FROM universe_snapshot_pit "
+        "WHERE rebalance_date<=? "
+        "ORDER BY rebalance_date", (ASOF_MAX,))]
     return rbs[:-1] if len(rbs) > 1 else rbs
 
 
@@ -177,24 +184,103 @@ def build_cross_section_fns(reb_codes: list, hfq_panel: dict) -> CrossSection:
     )
 
 
-def build_panel_for_reb(reb: str, reb_codes: list) -> tuple:
-    """为单个 rebalance 日构造 panel：加载所有成分股 HFQ 数据。
+def _shift_date(date_str: str, days: int) -> str:
+    """calendar 平移（SQL 窗口边界；实际对齐由交易日日历/取数侧校验）。"""
+    from datetime import datetime, timedelta
+    return (datetime.strptime(date_str, "%Y-%m-%d") + timedelta(days=days)).strftime("%Y-%m-%d")
+
+
+def _latest_adj_map(con, codes: list) -> dict:
+    """每票「全库最新 adj_factor」（PK `(code, trade_date)` 倒序取第一条非空）。
+
+    R5：基准只能取全库最新，**禁**用本次时间窗口切片推断基准。
+    """
+    out = {}
+    for c in codes:
+        row = con.execute(
+            "SELECT adj_factor FROM stock_daily "
+            "WHERE code=? AND adj_factor IS NOT NULL AND adj_factor>0 "
+            "ORDER BY trade_date DESC LIMIT 1", (c,)).fetchone()
+        if row and row[0]:
+            out[c] = float(row[0])
+    return out
+
+
+def _apply_adj(df: pd.DataFrame, base_factor: float | None = None) -> np.ndarray:
+    """HFQ 复权**比值口径**（唯一入口 `src/data/adjust.py::apply_hfq`）。
+
+        hfq = close * adj_factor / base_factor      （base_factor = 全库最新 adj_factor）
+
+    SL-QA-167 B2：不得用 `cumprod(adj)/last` 的累乘近似——那会在长窗口上把
+    数值衰减到 ~1e-25，并与 `apply_hfq` 构成两套口径（AGENTS 红线 11）。
+    base_factor 缺失 / adj 全空时**不臆造**，回退原始价并留痕（下游以
+    `adj_ratio_applied` 判别）。
+    """
+    close = df["close"].to_numpy(dtype=float)
+    if "adj_factor" not in df.columns:
+        return close
+    adj = df["adj_factor"].to_numpy(dtype=float)
+    valid = np.isfinite(adj) & (adj > 0)
+    if base_factor is None or not (base_factor > 0) or not valid.any():
+        return close
+    factor = np.where(valid, adj / float(base_factor), 1.0)
+    return close * factor
+
+
+def build_panel_for_reb(reb: str, reb_codes: list, con=None) -> tuple:
+    """为单个 rebalance 日构造 panel：批量加载全部成分股 HFQ 数据。
 
     Returns:
-        hfq_panel: {code: hfq_df} 当期成分股的 HFQ 数据
-        close_mat: (n_codes,) 当期收盘价
-        fwd_mat: (n_codes,) reb+HORIZON 收盘价
+        hfq_panel: {code: hfq_df} 当期成分股的 HFQ 数据（含 hfq 列）
+        close_vals: (n_codes,) reb 当日收盘价
+        code_order: 与 close_vals 对齐的代码顺序
     """
-    # 这里简化：实际应一次性批量加载，这里逐票加载演示
     hfq_panel = {}
     close_vals = []
     code_order = []
 
-    for code in reb_codes:
-        # 简化：实际应批量加载所有代码
-        pass
+    if not reb_codes:
+        return hfq_panel, np.array([], dtype=float), code_order
 
-    return hfq_panel, np.array(close_vals), code_order
+    horizon = HORIZON
+    own_conn = con is None
+    conn = con if con is not None else connect_ro()
+    try:
+        qmarks = ",".join("?" * len(reb_codes))
+        rows = conn.execute(
+            "SELECT code, trade_date, close, adj_factor, level_tag "
+            f"FROM stock_daily WHERE code IN ({qmarks}) "
+            "AND trade_date BETWEEN ? AND ? "
+            "ORDER BY code, trade_date",
+            (*reb_codes, _shift_date(reb, -horizon - 5), _shift_date(reb, horizon + 5)),
+        ).fetchall()
+        # R5：基准取全库最新 adj_factor（索引倒序取一条），不得用窗口切片推断
+        base_map = _latest_adj_map(conn, list(reb_codes))
+    finally:
+        if own_conn:
+            conn.close()
+
+    from collections import defaultdict
+    buf = defaultdict(list)
+    for code, td, close, adj, level in rows:
+        buf[code].append((td, close, adj, level))
+
+    reb_ts = pd.Timestamp(reb)
+    for code in reb_codes:
+        recs = buf.get(code, [])
+        if not recs:
+            continue
+        df = pd.DataFrame(recs, columns=["trade_date", "close", "adj_factor", "level_tag"])
+        df["trade_date"] = pd.to_datetime(df["trade_date"])
+        df = df.sort_values("trade_date").reset_index(drop=True)
+        df["hfq"] = _apply_adj(df, base_map.get(code))
+        df.attrs["adj_base_factor"] = base_map.get(code)
+        hfq_panel[code] = df
+        post = df[df["trade_date"] >= reb_ts]
+        close_vals.append(float(post["close"].iloc[-1]) if len(post) else np.nan)
+        code_order.append(code)
+
+    return hfq_panel, np.array(close_vals, dtype=float), code_order
 
 
 # =============================================================================
@@ -226,11 +312,69 @@ def run_panel_entry(
         from src.factors import cross_section
         return cross_section.run_cross_sectional(write=False)
 
-    # panel 模式：真实截面注入
     log(f"Panel 模式启动：universe={universe_rule}, horizon={horizon}")
-    # TODO: 完整实现由 SL-AR-005 执行脚本承载（run_sl_ar005.py）
-    # 这里仅提供 CrossSection 类与辅助函数
-    raise NotImplementedError("Panel 模式完整实现见 SL-AR-005 执行脚本 run_sl_ar005.py")
+    from src.factors import cross_section, preprocess
+
+    con = connect_ro()
+    try:
+        reb_dates = load_rebalance_dates(con)
+        calendar = set(load_calendar(con))
+    finally:
+        con.close()
+
+    by_factor = {}
+    for reb in reb_dates:
+        if reb > asof_max:
+            break
+        con = connect_ro()
+        try:
+            codes = load_universe(con, reb)
+        finally:
+            con.close()
+        if len(codes) < min_cs_n:
+            continue
+        # 可交易性/行业/市值（PIT 双表 + 北交所默认排除）由 preprocess 接线
+        mv, industry, ind_stats = _load_mv_industry(reb, codes, asof_max)
+        log(f"  {reb}：PIT 池 {len(codes)} 票；行业 as-of {ind_stats['as_of']} "
+            f"可用 {ind_stats['available']}/{ind_stats['total']}")
+        frame = cross_section.build_period_frame(reb, codes, DB)
+        for name, (factor, fwd) in frame.items():
+            # preprocess 接线：截面去极值 + 行业/规模中性化（fail-closed）
+            try:
+                factor_pp = preprocess.preprocess(factor, mv=mv, industry=industry)
+            except Exception:
+                # 缺行业/市值/秩亏 → 该期不计入（fail-closed，不回退原值）
+                continue
+            by_factor.setdefault(name, []).append((factor_pp, fwd))
+
+    if not by_factor:
+        return {"factors": 0, "results": []}
+
+    return cross_section.run_from_periods(by_factor, db_path=DB, write=False)
+
+
+def _load_mv_industry(reb: str, codes: list, asof_max: str):
+    """加载单期市值与行业（PIT 时点 = reb 收盘定稿）。
+
+    SL-QA-167 B1：
+    - 市值唯一源 `universe_snapshot_pit.circulating_mv_at_screen`（非 PIT
+      `universe_snapshot` 不再使用）；
+    - 行业**必须**走 `pit_filters.industry_asof` → `pit_snapshot.select_stock_industry`
+      step-function 时点选择（`snapshot_date <= reb` 的最近快照），禁 `stock_industry`
+      全表无时点过滤；无可用快照置 NaN，由 `preprocess` 标缺失 fail-closed。
+    """
+    con = connect_ro()
+    try:
+        mv_map = dict(con.execute(
+            "SELECT code, circulating_mv_at_screen FROM universe_snapshot_pit "
+            "WHERE rebalance_date=? AND included=1",
+            (reb,)).fetchall())
+        industry, ind_stats = pit_filters.industry_asof(con, codes, reb)
+    finally:
+        con.close()
+    mv = pd.Series({c: float(mv_map.get(c, np.nan)) for c in codes})
+    industry = industry.reindex(list(codes))
+    return mv, industry, ind_stats
 
 
 # =============================================================================

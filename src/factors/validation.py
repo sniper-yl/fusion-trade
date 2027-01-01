@@ -465,3 +465,266 @@ def validate_factor_cross_sectional(name, periods, existing_factors=None):
             "G7_corr_neutral": bool(gate7),
         },
     }
+
+
+# =============================================================================
+# SL-1（SL-AR-042）检验管线口径：方向翻转 / 门槛重定 / 成本 / 截面时序
+# 口径唯一源：虚拟团队/流转/裁定-SL-AR-042-检验管线口径裁定-架构.md
+# 本段只新增函数，不改既有六门槛（validate_factor_cross_sectional）的门槛值。
+# =============================================================================
+import math
+
+SL1_IC_MIN = 0.03          # G1：IC ≥ 0.03
+SL1_RANKIC_MIN = 0.03      # G1：RankIC ≥ 0.03（双门、不取绝对值）
+SL1_ICIR_ANN_MIN = 0.5     # G2：年化 ICIR ≥ 0.5
+SL1_T_MIN = 2.0            # G3：|t| ≥ 2（重叠样本须 T_eff = T/H 折减）
+SL1_DECAY_MIN = 0.5        # G6：IC 衰减 ≥ 0.5
+SL1_ALPHA = 0.05           # 多重检验：α_Bonf = 0.05 / m
+SL1_DECAY_WINDOWS = {      # 交易日口径（日频 H=5 用 daily）
+    "daily": (60, 126),
+    "weekly": (12, 26),
+    "monthly": (12, 24),
+}
+SL1_PERIODS_PER_YEAR = {"daily": 50, "weekly": 52, "monthly": 12}  # daily H=5 → 250/5=50
+
+
+def icir_annualized(icir_period, periods_per_year=PERIODS_PER_YEAR):
+    """G2：ICIR_ann = ICIR_period × sqrt(P)。raw ICIR 仅列示，不作门。"""
+    if icir_period is None or np.isnan(icir_period):
+        return None
+    return float(icir_period) * math.sqrt(float(periods_per_year))
+
+
+def t_effective(t, horizon=5):
+    """G3：重叠样本 T_eff = T/H 折减（t_eff = t / sqrt(H)）；horizon<=1 原值。"""
+    if t is None or np.isnan(t):
+        return None
+    h = max(float(horizon), 1.0)
+    return float(t) / math.sqrt(h)
+
+
+def gate5_net_return(gross_ret, turnover, cost_bps):
+    """G5：net_ret = gross_ret − turnover × C / 10000（货币净收益，禁用 IC 减费用）。"""
+    return float(gross_ret) - float(turnover) * float(cost_bps) / 10000.0
+
+
+def flip_allowed(ic, rankic, econ_justified=False):
+    """SL-1 方向翻转三条件：IC 与 RankIC 同为负且同号、|RankIC|≥0.03、经济学可反向解释。"""
+    if ic is None or rankic is None or np.isnan(ic) or np.isnan(rankic):
+        return False
+    return bool(ic < 0 and rankic < 0 and abs(rankic) >= SL1_RANKIC_MIN and econ_justified)
+
+
+def apply_flip(series):
+    """翻转 = 因子整体乘以 −1（同截面同一样本整体重算；禁逐期取绝对值）。"""
+    return -pd.Series(series).astype(float)
+
+
+def sl1_decay_window(freq="daily"):
+    """按交易日口径返回 (recent, early) 窗口；未知频率显式报错。"""
+    if freq not in SL1_DECAY_WINDOWS:
+        raise ValueError(f"未知频率 {freq!r}，须为 {sorted(SL1_DECAY_WINDOWS)}")
+    return SL1_DECAY_WINDOWS[freq]
+
+
+def evaluate_sl1_gates(*, ic, rankic, icir_period, t_value, horizon=5,
+                       periods_per_year=PERIODS_PER_YEAR, decay=None,
+                       gross_ret=None, turnover=None, cost_bps=None):
+    """按 SL-1 写死口径逐门判定，返回 {gate: {value, threshold, passed}}。
+
+    None 一律 pending（不计通过）；不修改门槛值。
+    """
+    out = {}
+
+    def _num(x):
+        return None if x is None or (isinstance(x, float) and np.isnan(x)) else float(x)
+
+    ic_v, ric_v = _num(ic), _num(rankic)
+    out["G1"] = {
+        "value": {"IC": ic_v, "RankIC": ric_v},
+        "threshold": f"IC>={SL1_IC_MIN} and RankIC>={SL1_RANKIC_MIN}",
+        "passed": bool(ic_v is not None and ric_v is not None
+                       and ic_v >= SL1_IC_MIN and ric_v >= SL1_RANKIC_MIN),
+    }
+    icir_ann = icir_annualized(icir_period, periods_per_year)
+    out["G2"] = {
+        "value": icir_ann,
+        "threshold": f"ICIR_ann>={SL1_ICIR_ANN_MIN} (ICIR_period*sqrt(P), P={periods_per_year})",
+        "passed": bool(icir_ann is not None and icir_ann >= SL1_ICIR_ANN_MIN),
+    }
+    t_eff = t_effective(t_value, horizon)
+    out["G3"] = {
+        "value": t_eff,
+        "threshold": f"|t_eff|>={SL1_T_MIN} (T_eff=T/H, H={horizon})",
+        "passed": bool(t_eff is not None and abs(t_eff) >= SL1_T_MIN),
+    }
+    if gross_ret is not None and turnover is not None and cost_bps is not None:
+        net = gate5_net_return(gross_ret, turnover, cost_bps)
+        out["G5"] = {
+            "value": net,
+            "threshold": "net_ret>=0 (gross_ret - turnover*C/10000)",
+            "passed": bool(net >= 0),
+        }
+    else:
+        out["G5"] = {"value": None, "threshold": "net_ret>=0", "passed": None}
+    if decay is not None and _num(decay) is not None:
+        d = _num(decay)
+        out["G6"] = {
+            "value": d,
+            "threshold": f"decay>={SL1_DECAY_MIN}",
+            "passed": bool(d >= SL1_DECAY_MIN),
+        }
+    else:
+        out["G6"] = {"value": None, "threshold": f"decay>={SL1_DECAY_MIN}", "passed": None}
+    return out
+
+
+# =============================================================================
+# A4 截面执行对齐（派单 §三-A A4）：t 收盘定稿 → t+1 开盘入 → t+1+H 开盘出
+# 不可成交顺延 <=2 交易日、逾期弃单留痕；统计标签收益与可执行收益分列。
+# 纯函数、不查库：日历与可交易性由调用方注入，便于锁定算例对拍。
+# =============================================================================
+
+def _idx_after(dates: list[str], d: str) -> int:
+    """返回第一个 > d 的交易日下标；无则 len(dates)。"""
+    for i, x in enumerate(dates):
+        if x > d:
+            return i
+    return len(dates)
+
+
+def align_entry_exit(
+    signal_date: str,
+    calendar: list[str],
+    horizon: int = 5,
+    *,
+    buy_ok=None,
+    sell_ok=None,
+    max_defer: int = 2,
+) -> dict:
+    """A4 执行对齐：信号 t 收盘定稿，计划 t+1 开盘入、t+1+H 开盘出。
+
+    Args:
+        signal_date: 信号日（收盘定稿日 t）
+        calendar: 升序交易日列表（含 t）
+        horizon: 持有交易日数 H
+        buy_ok / sell_ok: 可交易性谓词 date -> bool；None 视为可交易
+        max_defer: 不可成交最大顺延交易日数（默认 2）
+
+    Returns:
+        {
+          "signal_date", "horizon",
+          "stat":   {"entry_date", "exit_date"},          # 统计标签窗口（不受可交易性影响）
+          "exec":   {"entry_date", "exit_date"},          # 可执行窗口（顺延后实际成交日）
+          "entry_defer_days", "exit_defer_days",
+          "entry_deferred", "exit_deferred",              # 顺延标记（产物可见，不静默）
+          "dropped", "drop_reason",                       # 逾期弃单留痕
+          "exec_available": bool,
+        }
+    """
+    dates = sorted(set(calendar))
+    i = _idx_after(dates, signal_date)
+    out = {
+        "signal_date": signal_date,
+        "horizon": int(horizon),
+        "stat": {"entry_date": None, "exit_date": None},
+        "exec": {"entry_date": None, "exit_date": None},
+        "entry_defer_days": 0,
+        "exit_defer_days": 0,
+        "entry_deferred": False,
+        "exit_deferred": False,
+        "dropped": False,
+        "drop_reason": None,
+        "exec_available": False,
+    }
+    if i >= len(dates):
+        out["dropped"] = True
+        out["drop_reason"] = "无后续交易日（信号日之后日历耗尽）"
+        return out
+    entry_plan = dates[i]
+    j = i + int(horizon)
+    exit_plan = dates[j] if j < len(dates) else None
+    out["stat"] = {"entry_date": entry_plan, "exit_date": exit_plan}
+    if exit_plan is None:
+        out["dropped"] = True
+        out["drop_reason"] = f"计划出场日超出日历（t+{horizon} 不存在）"
+        return out
+
+    def _defer(start_idx: int, ok) -> tuple[str | None, int]:
+        """从 start_idx 起最多顺延 max_defer 个交易日找可成交日。"""
+        last = min(len(dates) - 1, start_idx + int(max_defer))
+        for k in range(start_idx, last + 1):
+            d = dates[k]
+            if ok is None or ok(d):
+                return d, k - start_idx
+        return None, last - start_idx + 1
+
+    entry_actual, entry_defer = _defer(i, buy_ok)
+    out["entry_defer_days"] = entry_defer
+    if entry_actual is None:
+        out["dropped"] = True
+        out["drop_reason"] = f"入场日顺延 {max_defer} 个交易日仍不可买入（逾期弃单）"
+        return out
+    out["entry_deferred"] = entry_defer > 0
+    out["exec"]["entry_date"] = entry_actual
+
+    # 出场计划 = 计划入场 + H 个交易日（不是实际入场 + H：口径写死在派单 A4）
+    k = i + int(horizon)
+    exit_actual, exit_defer = _defer(k, sell_ok)
+    out["exit_defer_days"] = exit_defer
+    out["exit_deferred"] = exit_defer > 0
+    if exit_actual is None:
+        out["dropped"] = True
+        out["drop_reason"] = f"出场日顺延 {max_defer} 个交易日仍不可卖出（逾期弃单）"
+        return out
+    out["exec"]["exit_date"] = exit_actual
+    out["exec_available"] = True
+    return out
+
+
+def compute_exec_returns(
+    aligned: dict,
+    *,
+    open_price,
+    close_price=None,
+) -> dict:
+    """A4 收益分列：**统计标签收益**与**可执行收益**（SL-1 §5.1 唯一口径）。
+
+    - 统计标签（主）＝ `open(t+1) → open(t+1+H)`：信号日 t 只用「数据 ≤ t 收盘」，
+      入场在 t+1 开盘，故 t 日收盘价不得进入标签（SL-QA-167 B3 修）。
+      `stat` 锚点由 `align_entry_exit` 给出（entry=t+1，exit=t+1+H）。
+    - 可执行（参考）＝ 顺延后的实际 `open(exec.entry) → open(exec.exit)`。
+
+    open_price: (date) -> float | None；价格缺失按不可执行留痕，不伪造。
+    close_price: 仅为旧调用方保留的兼容参数，**不参与**任何收益计算。
+    """
+    stat = aligned["stat"]
+    ex = aligned["exec"]
+    out = {
+        "stat_label_return": None,
+        "exec_return": None,
+        "stat_label_dates": dict(stat),
+        "exec_dates": dict(ex),
+        "exec_available": bool(aligned.get("exec_available")),
+        "stat_anchor": "open(t+1)→open(t+1+H)",
+        "note": None,
+    }
+    try:
+        o0, o1 = open_price(stat["entry_date"]), open_price(stat["exit_date"])
+        if o0 and o1:
+            out["stat_label_return"] = float(o1) / float(o0) - 1.0
+        else:
+            out["note"] = "统计标签窗口价格缺失，stat_label_return 留空（不伪造）"
+    except (KeyError, TypeError):
+        out["stat_label_return"] = None
+
+    if aligned.get("exec_available"):
+        try:
+            o0, o1 = open_price(ex["entry_date"]), open_price(ex["exit_date"])
+            if o0 and o1:
+                out["exec_return"] = float(o1) / float(o0) - 1.0
+            else:
+                out["note"] = "可执行窗口价格缺失，exec_return 留空（不伪造）"
+        except (KeyError, TypeError):
+            out["note"] = "可执行窗口价格缺失，exec_return 留空（不伪造）"
+    return out

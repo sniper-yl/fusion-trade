@@ -9,6 +9,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Table, Empty, Tag, Space, Typography, Drawer } from 'antd';
 import { api } from '../api';
+import { UNVERIFIED } from '../copy';
 import { useApp } from '../context/AppContext';
 import { LazyChart, tokenColor } from './common/LazyChart';
 import { TradingChart } from './TradingChart';
@@ -682,7 +683,7 @@ export const DashboardView: React.FC = () => {
   return (
     <Card
       title={`${titleMap[sub] ?? '看板'} · 市场看板`}
-      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
+      extra={<Tag color="warning">{UNVERIFIED}</Tag>}
       style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ padding: 'calc(6px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>

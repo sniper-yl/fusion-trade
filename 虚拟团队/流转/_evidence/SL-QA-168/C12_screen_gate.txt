@@ -1,0 +1,2 @@
+[screen] 拒绝起跑：守门人预注册未冻结 m_batch（SL-1 §四 / 派单 §三）。
+screen rc=2 (expected fail-closed)

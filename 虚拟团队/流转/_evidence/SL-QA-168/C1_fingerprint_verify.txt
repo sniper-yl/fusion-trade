@@ -1,0 +1,67 @@
+=== C1 封章件形式与指纹独立复算 ===
+-- outbox SL-DEV-069.4 --
+18079 1798726526 交付-SL-DEV-069-SL2-panel检验管线组装-开发.md
+105439 1798726259 patch-SL-DEV-069-SL2-panel检验管线组装.patch
+511 1798726495 DONE_SL-DEV-069.md
+420a319cc426fea15af58e4682afc381  交付-SL-DEV-069-SL2-panel检验管线组装-开发.md
+ec84fa1cdb029a5d573bda83d2e42c69  DONE_SL-DEV-069.md
+b0d91abdd64f591b9b5bba5f4789375b  _evidence/E10_patch_apply_check.txt
+78a41cc58d6c4fc47ed1af87031f39f4  _evidence/E1_pytest.txt
+c534965e2bbacb40a471dcc0d46ebe51  _evidence/E2_pit_probe.txt
+b1ec1a9b0252dc09da90929320e009f1  _evidence/E3_adj_probe.txt
+e4c8f614f0c9866a6fc87a1c6e03905d  _evidence/E4_counter.txt
+307b2c0184cf32084d06103e6bf06ed5  _evidence/E5_align_a4.txt
+669bf2fe434758c0916bc35f94cd9ecf  _evidence/E6_sl1_regression.txt
+75da4c502f507f2f12932bdf795f6018  _evidence/E7_repro.txt
+26a3f4f6bc853e605eb1806c9aeb9acc  _evidence/E8_m_correction.txt
+c28033105b4b485fa1b62d9a306fd6c6  _evidence/E9_screen_gate.txt
+728ba03e7407e0945380eeba24636433  patch-SL-DEV-069-SL2-panel检验管线组装.patch
+-- 流转根交付/patch/派单/粗评 --
+18079 1798726526 交付-SL-DEV-069-SL2-panel检验管线组装-开发.md
+105439 1798726259 patch-SL-DEV-069-SL2-panel检验管线组装.patch
+30501 1798721928 派单-SL-DEV-069-SL2-panel检验管线组装-开发.md
+7782 1798769364 粗评-SL-DEV-069-SL2-panel检验管线组装-守门人.md
+420a319cc426fea15af58e4682afc381  交付-SL-DEV-069-SL2-panel检验管线组装-开发.md
+728ba03e7407e0945380eeba24636433  patch-SL-DEV-069-SL2-panel检验管线组装.patch
+83e2b2eba26497efef58c06cd2c11da9  派单-SL-DEV-069-SL2-panel检验管线组装-开发.md
+abe06e4d6ce01d2fd319d51761bd0019  粗评-SL-DEV-069-SL2-panel检验管线组装-守门人.md
+-- evidence 流转根 vs outbox diff -rq --
+diff rc=0
+-- accepted_manifest.json --
+[
+  {
+    "name": "交付-SL-DEV-069-SL2-panel检验管线组装-开发.md",
+    "size": 18203,
+    "MD5": "47d009cf6b669858953a133abd1692fc",
+    "mtime": 1798726487
+  },
+  {
+    "name": "patch-SL-DEV-069-SL2-panel检验管线组装.patch",
+    "size": 105439,
+    "MD5": "728ba03e7407e0945380eeba24636433",
+    "mtime": 1798726259
+  }
+]
+-- manifest vs actual --
+交付-SL-DEV-069-SL2-panel检验管线组装-开发.md manifest: 18203 1798726487 47d009cf6b669858953a133abd1692fc actual: 18079 1798726526 420a319cc426fea15af58e4682afc381 DIFFER
+patch-SL-DEV-069-SL2-panel检验管线组装.patch manifest: 105439 1798726259 728ba03e7407e0945380eeba24636433 actual: 105439 1798726259 728ba03e7407e0945380eeba24636433 MATCH
+-- DONE front-matter --
+---
+task_id: SL-DEV-069
+tid: SL-DEV-069
+role: dev
+stage: dev
+attempt: 4
+status: done
+created_at: 2026-12-31T22:12:00+08:00
+done_at: 2026-12-31T22:12:00+08:00
+---
+# DONE · SL-DEV-069 · 第 4 次（R11 打回返工：B1/B2/B3 + N2/N3）
+
+-- interpreter_version_check outbox deliverable --
+VERDICT: PASS - 解释器行版本 3.14.10（3.14.x）
+rc=0
+-- evidence_precheck --
+[evidence_precheck] 提示：E9 输出摘要含 rc≠0（['2']），受理人核说明/复跑证据（派单模板 §六）
+[evidence_precheck] 放行：交付-SL-DEV-069-SL2-panel检验管线组装-开发.md Evidence Matrix 逐项产物/size/MD5/rc 机检通过（提示 1 项，受理人补齐）
+rc=0

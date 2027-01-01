@@ -1,0 +1,81 @@
+{
+ "mode": "align-a4",
+ "sample_code": "sh.600363",
+ "calendar_window": [
+  "2026-09-28",
+  "2026-12-25"
+ ],
+ "rows": [
+  {
+   "signal_date": "2026-12-10",
+   "normal": {
+    "stat_entry": "2026-12-11",
+    "stat_exit": "2026-12-18",
+    "exec_entry": "2026-12-11",
+    "exec_exit": "2026-12-18",
+    "stat_anchor": "open(t+1)→open(t+1+H)",
+    "entry_defer_days": 0,
+    "exec_available": true,
+    "stat_label_return": -0.015647226173541973,
+    "stat_label_return_recomputed": -0.015647226173541973,
+    "stat_t_plus_1_anchor_ok": true,
+    "exec_return": -0.015647226173541973,
+    "stat_equals_exec_dates": true
+   },
+   "suspended_entry_defer": {
+    "exec_entry": "2026-12-14",
+    "exec_exit": "2026-12-18",
+    "entry_defer_days": 1,
+    "entry_deferred": true,
+    "exec_available": true,
+    "exec_return": -0.034867503486750384
+   },
+   "suspended_drop": {
+    "dropped": true,
+    "drop_reason": "入场日顺延 2 个交易日仍不可买入（逾期弃单）",
+    "entry_defer_days": 3,
+    "exec_available": false,
+    "exec_return": null
+   }
+  },
+  {
+   "signal_date": "2026-12-15",
+   "normal": {
+    "stat_entry": "2026-12-16",
+    "stat_exit": "2026-12-23",
+    "exec_entry": "2026-12-16",
+    "exec_exit": "2026-12-23",
+    "stat_anchor": "open(t+1)→open(t+1+H)",
+    "entry_defer_days": 0,
+    "exec_available": true,
+    "stat_label_return": -0.09282700421940926,
+    "stat_label_return_recomputed": -0.09282700421940926,
+    "stat_t_plus_1_anchor_ok": true,
+    "exec_return": -0.09282700421940926,
+    "stat_equals_exec_dates": true
+   },
+   "suspended_entry_defer": {
+    "exec_entry": "2026-12-17",
+    "exec_exit": "2026-12-23",
+    "entry_defer_days": 1,
+    "entry_deferred": true,
+    "exec_available": true,
+    "exec_return": -0.08250355618776672
+   },
+   "suspended_drop": {
+    "dropped": true,
+    "drop_reason": "入场日顺延 2 个交易日仍不可买入（逾期弃单）",
+    "entry_defer_days": 3,
+    "exec_available": false,
+    "exec_return": null
+   }
+  }
+ ],
+ "suspended_days_in_window": [
+  "2026-09-29"
+ ],
+ "pass": true,
+ "reasons": [],
+ "stat_vs_exec": "stat=统计标签窗口（t+1 开盘→t+1+H 开盘，SL-1 §5.1；不受可交易性影响）；exec=顺延后可成交窗口（顺延后开盘入/开盘出）"
+}
+rc=0

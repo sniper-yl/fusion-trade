@@ -3442,7 +3442,7 @@ def s14_auto_run_endpoint(req: S14Request):
     """触发一次 S14 自动运行：盘后只读计算 -> 自动生成模拟成交（source=simulated，三态）。
 
     线别：系统线（不挂 gate1 前置、不写生产库、不产出买卖指令/信号方向）。
-    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未验证 · 仅供研究参考」。
+    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未校准，仅供研究」。
     """
     from src.scheduler import s14
     try:

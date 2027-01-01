@@ -1,0 +1,94 @@
+{
+ "mode": "pit-probe",
+ "reb": "2026-11-20",
+ "snapshot_pit_included": 2731,
+ "tradable_pit_tradable": 5572,
+ "dual_table_intersection": 2728,
+ "kept": 2671,
+ "excluded": {
+  "not_in_snapshot": 0,
+  "not_tradable_at_t": 3,
+  "north": 0,
+  "st": 0,
+  "zero_volume": 0,
+  "suspended": 0,
+  "limit_buy": 18,
+  "limit_sell": 39,
+  "no_tradability": 0
+ },
+ "source": "universe_snapshot_pit∩universe_tradable_pit",
+ "caveats": [],
+ "zero_volume_data_fact": {
+  "stock_tradability_zero_volume_rows": 1571,
+  "zero_volume_rows_on_rebalance_dates": 76,
+  "branch_coverage": "tests/test_sl2_pipeline.py::test_pit_universe_zero_volume_excluded（真实行值沙箱：sz.000805 @ 2013-02-28 suspend_basis=zero_volume）"
+ },
+ "zero_volume_case": {
+  "reb": "2013-02-28",
+  "zero_volume_codes_in_tradability": [
+   "sz.000805"
+  ],
+  "zero_volume_excluded": 0,
+  "kept_overlaps_zero_volume": []
+ },
+ "industry_asof": {
+  "as_of": "2026-11-20",
+  "stats": {
+   "as_of": "2026-11-20",
+   "total": 3,
+   "available": 2,
+   "missing": 1,
+   "multi_rows": 0,
+   "snapshot_dates": {
+    "2026-11-11": 2
+   }
+  },
+  "per_code": [
+   {
+    "code": "bj.874774",
+    "all_snapshot_dates": [
+     "2026-12-28",
+     "2026-12-29"
+    ],
+    "chosen_snapshot_date": null,
+    "chosen_industry": null,
+    "available": false,
+    "future_rows_used": false
+   },
+   {
+    "code": "bj.920000",
+    "all_snapshot_dates": [
+     "2026-11-11",
+     "2026-12-28",
+     "2026-12-29"
+    ],
+    "chosen_snapshot_date": "2026-11-11",
+    "chosen_industry": "汽车",
+    "available": true,
+    "future_rows_used": false
+   },
+   {
+    "code": "bj.920001",
+    "all_snapshot_dates": [
+     "2026-11-11",
+     "2026-12-28",
+     "2026-12-29"
+    ],
+    "chosen_snapshot_date": "2026-11-11",
+    "chosen_industry": "电子",
+    "available": true,
+    "future_rows_used": false
+   }
+  ]
+ },
+ "load_universe": {
+  "n": 2671,
+  "equals_pit_universe": true
+ },
+ "legacy_non_pit_snapshot": {
+  "n": 2731,
+  "differs_from_pit": true
+ },
+ "pass": true
+}
+rc=0

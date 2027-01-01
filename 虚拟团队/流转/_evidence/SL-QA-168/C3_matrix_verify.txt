@@ -1,0 +1,19 @@
+first_line: # 交付：SL-DEV-069 · SL-2 panel 检验管线组装（开发 · 第 4 次 / R11 打回返工）
+数据口径声明 present: True
+指标来源声明 present: True
+未成交·未执行记录声明 present: True
+matrix_header_7col: True
+header: ['E 项', '命令', '输出摘要', '产物路径', 'mtime', 'size', 'MD5']
+解释器: OK size=122 mtime=1798726123 md5=78a41cc58d6c4fc47ed1af87031f39f4
+E1: OK size=122 mtime=1798726123 md5=78a41cc58d6c4fc47ed1af87031f39f4
+E2: OK size=2012 mtime=1798726204 md5=c534965e2bbacb40a471dcc0d46ebe51
+E3: OK size=5210 mtime=1798726207 md5=b1ec1a9b0252dc09da90929320e009f1
+E4: OK size=4499 mtime=1798726210 md5=e4c8f614f0c9866a6fc87a1c6e03905d
+E5: OK size=2278 mtime=1798726214 md5=307b2c0184cf32084d06103e6bf06ed5
+E6: OK size=1753 mtime=1798726216 md5=669bf2fe434758c0916bc35f94cd9ecf
+E7: OK size=159 mtime=1798726245 md5=75da4c502f507f2f12932bdf795f6018
+E8: OK size=779 mtime=1798726243 md5=26a3f4f6bc853e605eb1806c9aeb9acc
+E9: OK size=94 mtime=1798726220 md5=c28033105b4b485fa1b62d9a306fd6c6
+E10: OK size=853 mtime=1798726280 md5=b0d91abdd64f591b9b5bba5f4789375b
+E11: OK size=105439 mtime=1798726259 md5=728ba03e7407e0945380eeba24636433
+rows_total: 12 bad: 0 rc=0

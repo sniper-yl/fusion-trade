@@ -1,0 +1,20 @@
+=== C9 copy gate + scope ===
+-- old string grep (expect 0 hits) --
+-- hit count --
+0
+-- web/dist git status --
+-- DashboardView UNVERIFIED refs --
+12:import { UNVERIFIED } from '../copy';
+686:      extra={<Tag color="warning">{UNVERIFIED}</Tag>}
+-- pytest copy gate --
+....                                                                     [100%]
+4 passed in 0.08s
+-- patch file list count --
+12
+-- 82G history db / OOS refs in patch --
+0 hits
+-- connect URIs in changed source --
+src/factors/pit_filters.py:40:    return sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+src/factors/panel_engine.py:95:    return sqlite3.connect(f"file:{DB}?mode=ro&query_only=1", uri=True)
+scripts/sldev069_panel_screen.py:49:    return sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True)
+rc=0

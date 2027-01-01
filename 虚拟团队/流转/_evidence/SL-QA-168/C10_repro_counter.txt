@@ -1,0 +1,198 @@
+-- repro --
+{
+ "mode": "repro",
+ "run1_md5": "b28f7bd44ac2c65f65eca65870951783",
+ "run2_md5": "b28f7bd44ac2c65f65eca65870951783",
+ "identical": true,
+ "all_match": true
+}
+
+-- counter --
+{
+ "mode": "counter",
+ "results": {
+  "R1": {
+   "selector_future_rejected": true,
+   "selector_result": {
+    "available": false,
+    "as_of": "2000-01-01",
+    "snapshot_date": null
+   },
+   "pipeline_asof": "2026-11-12",
+   "pipeline_snapshot_dates": {
+    "2026-11-11": 39
+   },
+   "pipeline_future_rows": [],
+   "pipeline_available": 39,
+   "pipeline_missing": 1,
+   "load_universe_eq_pit_universe": true,
+   "load_universe_n": 2671,
+   "pit_universe_stats": {
+    "reb": "2026-11-20",
+    "total": 2731,
+    "snapshot_included": 2731,
+    "not_in_snapshot": 0,
+    "not_tradable_at_t": 3,
+    "north": 0,
+    "st": 0,
+    "zero_volume": 0,
+    "suspended": 0,
+    "limit_buy": 18,
+    "limit_sell": 39,
+    "no_tradability": 0,
+    "kept": 2671,
+    "source": "universe_snapshot_pit∩universe_tradable_pit",
+    "caveats": []
+   },
+   "nonpit_universe_snapshot_n": 2731,
+   "nonpit_differs_from_pit": true,
+   "pass": true
+  },
+  "R2": {
+   "flip_allowed": false,
+   "rejected": true
+  },
+  "R3": {
+   "missing_ledger": "raised: 试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/t",
+   "no_prereg": "raised: m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。",
+   "over_frozen": "raised: m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。",
+   "ok_case": {
+    "m_cum": 170,
+    "m_batch": 6,
+    "m": 176,
+    "alpha_bonf": 0.00028409090909090913
+   }
+  },
+  "R4": {
+   "files_scanned": 10,
+   "per_file": {
+    "src/factors/pit_filters.py": {
+     "write_sql_hits": [],
+     "connect_calls": 1,
+     "read_only_only": true
+    },
+    "src/factors/panel_engine.py": {
+     "write_sql_hits": [],
+     "connect_calls": 1,
+     "read_only_only": true
+    },
+    "src/factors/preprocess.py": {
+     "write_sql_hits": [],
+     "connect_calls": 0,
+     "read_only_only": true
+    },
+    "src/factors/validation.py": {
+     "write_sql_hits": [],
+     "connect_calls": 0,
+     "read_only_only": true
+    },
+    "src/factors/testing.py": {
+     "write_sql_hits": [],
+     "connect_calls": 0,
+     "read_only_only": true
+    },
+    "src/factors/deflated_sharpe.py": {
+     "write_sql_hits": [],
+     "connect_calls": 0,
+     "read_only_only": true
+    },
+    "src/factors/cost_model.py": {
+     "write_sql_hits": [],
+     "connect_calls": 0,
+     "read_only_only": true
+    },
+    "scripts/sldev069_panel_screen.py": {
+     "write_sql_hits": [],
+     "connect_calls": 1,
+     "read_only_only": true
+    },
+    "src/data/pit_snapshot.py": {
+     "write_sql_hits": [],
+     "connect_calls": 0,
+     "read_only_only": true
+    },
+    "src/data/adjust.py": {
+     "write_sql_hits": [],
+     "connect_calls": 0,
+     "read_only_only": true
+    }
+   },
+   "total_write_sql_hits": 0,
+   "read_only_all": true,
+   "pass": true
+  },
+  "R5": {
+   "real_suspended_samples": [
+    {
+     "code": "sh.600807",
+     "trade_date": "2026-12-24"
+    },
+    {
+     "code": "sz.002382",
+     "trade_date": "2026-12-24"
+    },
+    {
+     "code": "sz.002689",
+     "trade_date": "2026-12-24"
+    }
+   ],
+   "real_suspended_align": {
+    "code": "sh.600807",
+    "signal_date": "2026-12-24",
+    "entry_defer_days": 0,
+    "entry_deferred": false,
+    "dropped": true,
+    "exec_dates": {
+     "entry_date": null,
+     "exit_date": null
+    }
+   },
+   "real_zero_volume_filter": {
+    "reb": "2013-02-28",
+    "zero_volume_excluded": 0,
+    "kept": 726,
+    "total": 730
+   },
+   "synth_drop_case": {
+    "signal_date": "2026-12-22",
+    "entry_defer_days": 3,
+    "dropped": true,
+    "drop_reason": "入场日顺延 2 个交易日仍不可买入（逾期弃单）",
+    "exec_available": false,
+    "exec_dates": {
+     "entry_date": null,
+     "exit_date": null
+    }
+   },
+   "synth_defer_ok_case": {
+    "signal_date": "2026-12-22",
+    "entry_defer_days": 1,
+    "entry_deferred": true,
+    "exec_dates": {
+     "entry_date": "2026-12-24",
+     "exit_date": "2026-12-25"
+    },
+    "exec_available": true
+   },
+   "adj_ratio_vs_apply_hfq": {
+    "rows": 22,
+    "base_factor": 17.391634200005885,
+    "first_trade_date": "2026-11-02",
+    "last_trade_date": "2026-12-01",
+    "new_first_hfq": 10.06,
+    "new_last_hfq": 10.26,
+    "apply_hfq_first": 10.06,
+    "apply_hfq_last": 10.26,
+    "max_rel_diff_vs_apply_hfq": 0.0,
+    "old_cumprod_first_hfq": 9.025052623274582e-26,
+    "old_cumprod_last_hfq": 10.260000000000002,
+    "old_cumprod_max_rel_diff_vs_apply_hfq": 1.0,
+    "pass": true
+   },
+   "pass": true
+  }
+ }
+}
+
+rc=0
+rc=0
