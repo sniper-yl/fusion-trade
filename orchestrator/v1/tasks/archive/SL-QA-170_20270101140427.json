@@ -1,0 +1,54 @@
+{
+  "task_id": "SL-QA-170",
+  "index_row": 5106,
+  "role": "QA",
+  "line": "SL",
+  "title": "R11独立复核SL-DEV-071-C1-zb_cnt_30d",
+  "state": "pm-review",
+  "created_at": "2027-01-01T13:46:01Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T13:46:01Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T13:46:52Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T13:59:33Z"
+    },
+    {
+      "event": "pm_audit_revert",
+      "to": "pm-review",
+      "at": "2027-01-01T14:04:21Z",
+      "who": "gk",
+      "reason": "纯形式缺项误打回回滚：QA 报告结论原写「复核结论：FAIL」不被 sign_gate 行首正则识别，受理人按 05 §十二 补行首「结论：FAIL（…）」一行（结论文字与实质未改）；撤销 reject_back_to_dev 记录，卡 dev→pm-review；备份于 _evidence/SL-502-SL-QA-170结论行误打回审计/",
+      "removed": [
+        {
+          "event": "reject_back_to_dev",
+          "to": "dev",
+          "at": "2027-01-01T14:02:15Z",
+          "who": "gk",
+          "reason": "QA R11 复核报告受理通过：复核报告 17,594 B / MD5 2747ebf437e43e2027c688c7d5f87280（流转根同 MD5）；三必答字面齐全；Evidence Matrix 8 行（解释器+E0–E8）；DONE 由 seal 生成；独立 worktree 基线 clean cb3a4632+patch",
+          "back_to": null
+        }
+      ]
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T13:59:33Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798811212.7375085
+  },
+  "pm_step": "accept"
+}

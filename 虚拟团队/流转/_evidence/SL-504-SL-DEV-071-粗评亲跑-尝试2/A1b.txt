@@ -1,0 +1,3 @@
+$ .venv/bin/python scripts/sldev071_c1_screen.py calibrate --json-out data/sldev071/calibration.json
+[rc=0 elapsed=2.2s]
+[calibrate] all_match=True dedupe_ok=True window_ok=True no_event_excluded_ok=True min_n_ok=True direction_ok=True sl1_regression_all_match=True

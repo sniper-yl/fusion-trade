@@ -1,0 +1,3 @@
+$ .venv/bin/python scripts/sldev071_c1_screen.py probe --json-out data/sldev071/zb_probe.json
+[rc=0 elapsed=12.6s]
+[probe] mismatches=0 anchors=11 rules={'dedupe': True, 'window': True, 'no_event': True, 'min_n': True, 'direction': True}

@@ -1,0 +1,3 @@
+$ rm -f data/sldev071/_neg_c1.json data/sldev071/_neg_c1.csv data/sldev071/_neg_c1.md; .venv/bin/python scripts/sldev071_c1_screen.py screen --frozen-batch SL2-C1-01 --frozen-m-cum 643 --frozen-combo-cells 84 --frozen-factor-cells 1 --frozen-m 727 --json-out data/sldev071/_neg_c1.json --csv-out data/sldev071/_neg_c1.csv --md-out data/sldev071/_neg_c1.md >/dev/null 2>&1; rc=$?; if [ $rc -ne 0 ] && [ ! -f data/sldev071/_neg_c1.json ] && [ ! -f data/sldev071/_neg_c1.csv ] && [ ! -f data/sldev071/_neg_c1.md ]; then echo NEG_FAIL_CLOSED_OK; else echo NEG_FAIL; exit 1; fi
+[rc=0 elapsed=2.2s]
+NEG_FAIL_CLOSED_OK

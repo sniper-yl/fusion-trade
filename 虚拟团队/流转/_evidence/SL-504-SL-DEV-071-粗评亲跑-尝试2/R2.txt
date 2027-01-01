@@ -1,0 +1,3 @@
+$ .venv/bin/python -c "import subprocess,pathlib; tracked=subprocess.check_output(['git','ls-files','data/sldev071']).decode().strip(); assert not tracked,tracked; files=sorted(p.name for p in pathlib.Path('data/sldev071').iterdir()); assert files==['c1_cells.csv','c1_cells_run2.csv','c1_report.md','c1_report_run2.md','c1_screen.json','c1_screen_run2.json','calibration.json','probes.json','zb_probe.json'],files; print('R2_OK',files)"
+[rc=0 elapsed=0.1s]
+R2_OK ['c1_cells.csv', 'c1_cells_run2.csv', 'c1_report.md', 'c1_report_run2.md', 'c1_screen.json', 'c1_screen_run2.json', 'calibration.json', 'probes.json', 'zb_probe.json']

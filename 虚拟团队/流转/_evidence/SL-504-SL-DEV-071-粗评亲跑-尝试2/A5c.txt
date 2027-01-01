@@ -1,0 +1,6 @@
+$ .venv/bin/python scripts/sldev071_c1_screen.py screen --frozen-batch SL2-C1-01 --frozen-m-cum 643 --frozen-combo-cells 84 --frozen-factor-cells 1 --frozen-m 728 --json-out data/sldev071/c1_screen_run2.json --csv-out data/sldev071/c1_cells_run2.csv --md-out data/sldev071/c1_report_run2.md && cmp data/sldev071/c1_screen.json data/sldev071/c1_screen_run2.json && echo DETERMINISTIC
+[rc=0 elapsed=88.8s]
+[screen] data loaded rows=3189586 dates=620 signal_dates=493 zhaaban_events=13877
+[screen] c1 cross sections periods=493 observations=105085 dropped_min_n=0
+[screen] batch=SL2-C1-01 n_cells=1 m=728 alpha_bonf=6.86813186813e-05 alpha_sensitivity_ex84=7.76397515528e-05 passed=False rejected=True
+DETERMINISTIC

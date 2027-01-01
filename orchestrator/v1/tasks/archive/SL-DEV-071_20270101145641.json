@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "SL",
   "title": "C-1 zb_cnt_30d IS 检验执行（预注册冻结 SL2-C1-01）",
-  "state": "dev",
+  "state": "pm-review",
   "created_at": "2027-01-01T12:59:48Z",
   "history": [
     {
@@ -56,10 +56,23 @@
       "blocking": [
         "C12 证据矩阵 E3 行 MD5 不一致"
       ]
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2027-01-01T14:50:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T14:51:41Z",
+      "who": "gk",
+      "reason": "SL-DEV-071 attempt 2 受理通过：outbox SL-DEV-071.2 交付 14,404 B / MD5 441ca0ef6e7f28b6358653ec9e8fe1a6（流转根同 MD5）；patch 47,252 B / MD5 4de0b30c4ce7a27242c0d33eb1270195；DONE 由 seal 生成；Evidence Matrix 15 行（解释器+E1–E15）逐行 size/MD5 与 evidence/ 16 件复算一致（E3 已更新为实物 A1c.txt）；验收命令清单 5,138 B；结论与口径未变（0/1，passed=false,rejected=true；m=728/α=6.8681e-5）",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-01T14:15:03Z",
+    "at": "2027-01-01T14:55:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -70,5 +83,5 @@
     "test": 1798811075.2470653,
     "dev": 1798812855.1230595
   },
-  "pm_step": null
+  "pm_step": "review"
 }

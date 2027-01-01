@@ -1,0 +1,4 @@
+$ .venv/bin/python -m pytest tests/test_sldev071_c1.py -q
+[rc=0 elapsed=2.5s]
+........                                                                 [100%]
+8 passed in 1.36s

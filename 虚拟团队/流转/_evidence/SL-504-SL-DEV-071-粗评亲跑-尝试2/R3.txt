@@ -1,0 +1,3 @@
+$ .venv/bin/python -c "t=open('data/sldev071/c1_report.md',encoding='utf-8').read(); assert all(k in t for k in ('sensitivity_downgrade','alpha_sensitivity_ex84','G4','G7')); print('R3_OK')"
+[rc=0 elapsed=0.1s]
+R3_OK

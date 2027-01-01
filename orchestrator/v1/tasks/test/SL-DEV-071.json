@@ -1,0 +1,103 @@
+{
+  "task_id": "SL-DEV-071",
+  "index_row": 5105,
+  "role": "DEV",
+  "line": "SL",
+  "title": "C-1 zb_cnt_30d IS 检验执行（预注册冻结 SL2-C1-01）",
+  "state": "test",
+  "created_at": "2027-01-01T12:59:48Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T12:59:48Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T12:59:49Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T13:39:14Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T13:39:19Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T13:44:26Z",
+      "who": "gk",
+      "reason": "守门人亲跑验收命令清单 15/15 全 rc=0：A1 sl1-regression all_match=true(3/3)；A1b calibrate all_match=true；A1c pytest 8 passed；A2 screen 0/1(passed=false,rejected=true) 且 m=728/α=6.8681e-5 与 154 披露一致；A3 zb_probe mismatches=0；A4a/b/c probes pass=True；A5a 无写库 SQL，A5b 负例 fail-closed，A5c 两次运行 DETERMINISTIC；R1 patch 仅 3 新文件；R2 data/sldev071 清单一致；R3 无越界。粗评 PASS，派 R11 独立复核。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T13:44:35Z",
+      "who": "gk",
+      "reason": "粗评 PASS，派 R11 独立复核（SL-QA-170）",
+      "back_to": null
+    },
+    {
+      "event": "r11_fail_return",
+      "to": "dev",
+      "at": "2027-01-01T14:11:38Z",
+      "who": "gk",
+      "reason": "SL-503 R11 SL-QA-170 FAIL（阻塞 C12：交付件 Evidence Matrix E3 行 A1c.txt MD5 与实物不一致；粗评亲跑复写同名证据文件所致，C1–C11 全 PASS）→ 打回 dev 返工 attempt 2，按派单 §十一 返工指令重生成证据矩阵后重投",
+      "back_to": "dev",
+      "blocking": [
+        "C12 证据矩阵 E3 行 MD5 不一致"
+      ]
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2027-01-01T14:50:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T14:51:41Z",
+      "who": "gk",
+      "reason": "SL-DEV-071 attempt 2 受理通过：outbox SL-DEV-071.2 交付 14,404 B / MD5 441ca0ef6e7f28b6358653ec9e8fe1a6（流转根同 MD5）；patch 47,252 B / MD5 4de0b30c4ce7a27242c0d33eb1270195；DONE 由 seal 生成；Evidence Matrix 15 行（解释器+E1–E15）逐行 size/MD5 与 evidence/ 16 件复算一致（E3 已更新为实物 A1c.txt）；验收命令清单 5,138 B；结论与口径未变（0/1，passed=false,rejected=true；m=728/α=6.8681e-5）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T14:56:41Z",
+      "who": "gk",
+      "reason": "SL-DEV-071 attempt 2 粗评 PASS：守门人亲跑验收命令 15/15 全 rc=0（留痕 _evidence/SL-504-SL-DEV-071-粗评亲跑-尝试2/，未触碰 outbox 证据）；A1 sl1-regression all_match=true；A1b calibrate all_match=True；A1c pytest 8 passed；A2 screen 0/1(passed=false,rejected=true)，m=728/α=6.8681e-5 与 154 披露一致；A3 mismatches=0；A4a/b/c pass=True；A5a/b/c 无写库/负例 fail-closed/两次运行 DETERMINISTIC；R1–R3 通过；矩阵 15 行逐行 size/MD5 与 outbox evidence 复算一致；C-1 结论与口径未变。派新 R11 复核。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T14:56:41Z",
+      "who": "gk",
+      "reason": "粗评 PASS，派新 R11 独立复核（SL-QA-171）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T14:55:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798808389.4185326,
+    "test": 1798815401.921335,
+    "dev": 1798812855.1230595
+  },
+  "pm_step": null
+}
