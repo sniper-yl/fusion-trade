@@ -1,0 +1,25 @@
+== QA-390 report matrix 虚拟团队/流转/_queue/outbox/DS-QA-390.1/复核报告-DS-QA-390-R11独立复核-DS-DEV-747-常驻投递可行动性-返工3-测试质量.md
+解释器 cmd= `.venv/bin/python -V` summary= Python 3.14.10 artifact= 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E0_interpreter.txt
+E1 OK 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E1_fingerprints.txt actual=2832/1798807805/d44fe0b0fc490220472b7fd216a0a021 expected=2832/1798807805/d44fe0b0fc490220472b7fd216a0a021
+E2 OK 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E2_patch_apply.txt actual=793/1798807807/dcb2d92a60c233b3c3e42896aae10677 expected=793/1798807807/dcb2d92a60c233b3c3e42896aae10677
+E3 OK 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E3_fixed_names.txt actual=2266/1798807816/9198c367c11a22183385577ca7af0285 expected=2266/1798807816/9198c367c11a22183385577ca7af0285
+E4 OK 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E4_A5_regression.txt actual=6523/1798807823/e90eef29b1bc99b23aa1c063079e8deb expected=6523/1798807823/e90eef29b1bc99b23aa1c063079e8deb
+E5 OK 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E5_A6_section15.txt actual=2249/1798807824/1adcec243d92d1daa6db4972381871b0 expected=2249/1798807824/1adcec243d92d1daa6db4972381871b0
+E6 OK 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E6_delivery_matrix.txt actual=3013/1798807824/9575a17170db70d1b0326b6f8ba287a9 expected=3013/1798807824/9575a17170db70d1b0326b6f8ba287a9
+E7 OK 虚拟团队/流转/_queue/outbox/DS-QA-390.1/_evidence/DS-QA-390/E7_cleanup.txt actual=838/1798807825/76c380627f1b211d803e2ffbd0f111d5 expected=838/1798807825/76c380627f1b211d803e2ffbd0f111d5
+rows= 8 ok= 7 bad= 0
+== DEV-747 delivery matrix 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/交付-DS-DEV-747-常驻投递可行动性-开发.md
+解释器 cmd= `.venv/bin/python -V` summary= Python 3.14.10 artifact= 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E0_interpreter.txt
+E1 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E_t_a1_hold_cards_excluded.txt actual=118/1798802501/ce855cc21648525788785f9c24b86201 expected=118/1798802501/ce855cc21648525788785f9c24b86201
+E2 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E_t_a2_mixed_or_t_a2_empty.txt actual=117/1798802502/36b650891a8d6f6b45f550ae453deef6 expected=117/1798802502/36b650891a8d6f6b45f550ae453deef6
+E3 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E_t_a3_busy_no_ledger.txt actual=118/1798802502/9c358d3c19ca3577504dbc54bfb3e741 expected=118/1798802502/9c358d3c19ca3577504dbc54bfb3e741
+E4 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E_t_a4_busy_events.txt actual=118/1798802503/651c078666070fe954ac2056b52bb86a expected=118/1798802503/651c078666070fe954ac2056b52bb86a
+E5 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E_t_a7_hold_scope.txt actual=118/1798802504/fe13139bedcffb83ccf27a8bf4cc2d39 expected=118/1798802504/fe13139bedcffb83ccf27a8bf4cc2d39
+E6 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E_test_r1_user_pause_excluded_or_test_r2_tid_exact_match_or_test_r3_no_hold_dir_ok.txt actual=117/1798802505/29550c71183c761f6e6b0d96a5c8bb39 expected=117/1798802505/29550c71183c761f6e6b0d96a5c8bb39
+E7 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E5_pytest.txt actual=104/1798802506/e8d9f71c154d8705696cc440b1c0917b expected=104/1798802506/e8d9f71c154d8705696cc440b1c0917b
+E8 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E6_A6_prod.txt actual=971/1798802801/5ab0ea5153c3d1988a24d4411d566083 expected=971/1798802801/5ab0ea5153c3d1988a24d4411d566083
+E9 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E6b_A6_scope_prod.txt actual=216/1798802804/8e400d37c37c669f1c5a31d3fe999a9e expected=216/1798802804/8e400d37c37c669f1c5a31d3fe999a9e
+E10 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E7_regression.txt actual=2788/1798802509/4b8c9da450c38dda71c4a92c59c0a782 expected=2788/1798802509/4b8c9da450c38dda71c4a92c59c0a782
+E11 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E9_baseline_preexisting.txt actual=648/1798802778/5d124094b0dd1ae23ce2432934636a77 expected=648/1798802778/5d124094b0dd1ae23ce2432934636a77
+E12 OK 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/_evidence/E8_patch_apply_check.txt actual=117/1798802518/4566f9059bbffd3e06bc7991a7582ef2 expected=117/1798802518/4566f9059bbffd3e06bc7991a7582ef2
+rows= 13 ok= 12 bad= 0

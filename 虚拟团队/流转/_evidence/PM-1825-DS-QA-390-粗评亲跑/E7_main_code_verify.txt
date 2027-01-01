@@ -1,0 +1,9 @@
+-- main repo patched?
+84f617f16ae2073704e4fd820b6d1089  scripts/queue_monitor.py
+...........                                                              [100%]
+11 passed in 0.36s
+full_rc=0
+-- A6 on main working tree
+pm_items= ['pm-review/DS-QA-390.json']
+A6_MAIN_OK
+a6_main_rc=0

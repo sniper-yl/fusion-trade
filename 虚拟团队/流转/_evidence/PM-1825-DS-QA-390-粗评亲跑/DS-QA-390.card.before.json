@@ -1,0 +1,63 @@
+{
+  "task_id": "DS-QA-390",
+  "index_row": 788,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-747（#787）常驻投递可行动性 attempt 4（返工）",
+  "state": "test",
+  "created_at": "2027-01-01T11:47:18Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T11:47:18Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T12:33:55Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T13:00:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T13:11:52Z",
+      "who": "pm",
+      "reason": "PM-1825 受理通过：报告 17,716 B / MD5 e1bea5ff（outbox+流转根同 MD5），manifest 1/1；正式矩阵 7 列 8 行；三必答字面在位；ticket accepted 20:58",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T13:11:52Z",
+      "who": "pm",
+      "reason": "PM-1825 粗评 PASS_WITH_CAVEAT：亲跑 E1–E7（patch 复算/10 固定名+11 passed/A5 同 3 既有失败/A6 §十五 零写入/矩阵 13+8 行复算 OK）；C1–C10/R1–R3 全过；caveat：C10 描述计数 15→实际 13 行、C8 pm_items 时点变化",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2027-01-01T13:11:58Z",
+      "who": "pm",
+      "reason": "PM-1825 R11 报告 PASS_WITH_CAVEAT：DS-QA-390 独立复核 DS-DEV-747 attempt 4，C1–C10/R1–R3 全过，无阻塞",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T13:10:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798806835.5525305,
+    "test": 1798809118.7691784
+  },
+  "pm_step": null
+}

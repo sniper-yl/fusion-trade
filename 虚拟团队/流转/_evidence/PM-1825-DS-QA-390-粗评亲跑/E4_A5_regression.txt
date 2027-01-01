@@ -1,0 +1,102 @@
+-- patched worktree A5
+..................F.....................F...................F.........   [100%]
+=================================== FAILURES ===================================
+_____________________ test_config_defaults_from_repo_yaml ______________________
+
+    def test_config_defaults_from_repo_yaml():
+        cfg = qm.load_parallel_config()
+>       assert cfg["enabled"] is False
+E       assert True is False
+
+orchestrator/v1/tests/test_sys11_parallel_dispatch.py:123: AssertionError
+_____________________ test_run_round_parallel_two_spawned ______________________
+
+tmp_path = PosixPath('/home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-747-R11/.pytest_tmp/test_run_round_parallel_two_sp0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a79d9a46f10>
+
+    def test_run_round_parallel_two_spawned(tmp_path, monkeypatch):
+        q, _ = _two_parallel_candidates(tmp_path)
+        monkeypatch.setattr(qm, "load_parallel_config", lambda *a, **k: _cfg())
+        calls: list[tuple] = []
+        monkeypatch.setattr(qm, "poll_role",
+                            lambda role, *a, **k: (calls.append((role, k.get("tid"))),
+                                                   {"ok": True, "channel": "fake"})[1])
+        summary = qm.run_round(q.root, spawn=True, dry_run=False)
+>       assert len(calls) == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = len([('qa', 'DS-QA-901')])
+
+orchestrator/v1/tests/test_sys11_parallel_dispatch.py:454: AssertionError
+____________ C3SingleFlight.test_c3_live_claim_blocks_second_wakeup ____________
+
+self = <test_codebuddy_wakeup_hardening.C3SingleFlight testMethod=test_c3_live_claim_blocks_second_wakeup>
+
+    def test_c3_live_claim_blocks_second_wakeup(self):
+        """R4：同票 claimed 未释放 + 新票进 inbox → 第二次 poll 被单飞锁拒绝。"""
+        _inbox_ticket(self.q, "T-C3-1")
+        _inbox_ticket(self.q, "T-C3-1B")
+        _claim(self.q, "T-C3-1", claimant="sid-qa-flying")
+        self.heartbeat("qa-flying")
+        cands, _ = qm.plan_round(self.q, {}, 1800, datetime.now(qt.TZ), no_spawn=False)
+        self.assertEqual(cands, [])
+>       self.assertIn("poll_single_flight", _event_names(self.q))
+E       AssertionError: 'poll_single_flight' not found in ['poll_claimed_busy', 'poll_parallel', 'poll_parallel_conflict']
+
+orchestrator/v1/tests/test_codebuddy_wakeup_hardening.py:278: AssertionError
+=========================== short test summary info ============================
+FAILED orchestrator/v1/tests/test_sys11_parallel_dispatch.py::test_config_defaults_from_repo_yaml
+FAILED orchestrator/v1/tests/test_sys11_parallel_dispatch.py::test_run_round_parallel_two_spawned
+FAILED orchestrator/v1/tests/test_codebuddy_wakeup_hardening.py::C3SingleFlight::test_c3_live_claim_blocks_second_wakeup
+3 failed, 67 passed in 1.98s
+patched_rc=1
+-- baseline 18533f9a A5
+.......F.....................F...................F.........              [100%]
+=================================== FAILURES ===================================
+_____________________ test_config_defaults_from_repo_yaml ______________________
+
+    def test_config_defaults_from_repo_yaml():
+        cfg = qm.load_parallel_config()
+>       assert cfg["enabled"] is False
+E       assert True is False
+
+orchestrator/v1/tests/test_sys11_parallel_dispatch.py:123: AssertionError
+_____________________ test_run_round_parallel_two_spawned ______________________
+
+tmp_path = PosixPath('/tmp/pm1825/baseA5/.pytest_tmp/test_run_round_parallel_two_sp0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71401446a210>
+
+    def test_run_round_parallel_two_spawned(tmp_path, monkeypatch):
+        q, _ = _two_parallel_candidates(tmp_path)
+        monkeypatch.setattr(qm, "load_parallel_config", lambda *a, **k: _cfg())
+        calls: list[tuple] = []
+        monkeypatch.setattr(qm, "poll_role",
+                            lambda role, *a, **k: (calls.append((role, k.get("tid"))),
+                                                   {"ok": True, "channel": "fake"})[1])
+        summary = qm.run_round(q.root, spawn=True, dry_run=False)
+>       assert len(calls) == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = len([('qa', 'DS-QA-901')])
+
+orchestrator/v1/tests/test_sys11_parallel_dispatch.py:454: AssertionError
+____________ C3SingleFlight.test_c3_live_claim_blocks_second_wakeup ____________
+
+self = <test_codebuddy_wakeup_hardening.C3SingleFlight testMethod=test_c3_live_claim_blocks_second_wakeup>
+
+    def test_c3_live_claim_blocks_second_wakeup(self):
+        """R4：同票 claimed 未释放 + 新票进 inbox → 第二次 poll 被单飞锁拒绝。"""
+        _inbox_ticket(self.q, "T-C3-1")
+        _inbox_ticket(self.q, "T-C3-1B")
+        _claim(self.q, "T-C3-1", claimant="sid-qa-flying")
+        self.heartbeat("qa-flying")
+        cands, _ = qm.plan_round(self.q, {}, 1800, datetime.now(qt.TZ), no_spawn=False)
+        self.assertEqual(cands, [])
+>       self.assertIn("poll_single_flight", _event_names(self.q))
+E       AssertionError: 'poll_single_flight' not found in ['poll_claimed_busy', 'poll_parallel', 'poll_parallel_conflict']
+
+orchestrator/v1/tests/test_codebuddy_wakeup_hardening.py:278: AssertionError
+=========================== short test summary info ============================
+FAILED orchestrator/v1/tests/test_sys11_parallel_dispatch.py::test_config_defaults_from_repo_yaml
+FAILED orchestrator/v1/tests/test_sys11_parallel_dispatch.py::test_run_round_parallel_two_spawned
+FAILED orchestrator/v1/tests/test_codebuddy_wakeup_hardening.py::C3SingleFlight::test_c3_live_claim_blocks_second_wakeup
+3 failed, 56 passed in 1.96s
+baseline_rc=1

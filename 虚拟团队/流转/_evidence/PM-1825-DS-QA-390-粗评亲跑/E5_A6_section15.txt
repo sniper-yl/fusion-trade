@@ -1,0 +1,7 @@
+qm_file= /home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-747-R11/scripts/queue_monitor.py
+pm_items= ['pm-review/DS-QA-390.json']
+A6_SECTION15_OK
+pm_items_count= 1
+state_diff_count= 0
+ZERO_WRITE_OK
+a6_rc=0

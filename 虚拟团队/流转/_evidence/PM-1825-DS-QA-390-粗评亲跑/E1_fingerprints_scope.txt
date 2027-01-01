@@ -1,0 +1,26 @@
+== E0 date/interpreter
+2027-01-01 21:05:19 CST
+Python 3.14.10
+== E1 artifacts
+11492 1798802828 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/交付-DS-DEV-747-常驻投递可行动性-开发.md
+16404 1798802516 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/patch-DS-DEV-747-actionable-delivery.patch
+251 1798802836 虚拟团队/流转/_queue/outbox/DS-DEV-747.4/DONE_DS-DEV-747.md
+17716 1798808240 虚拟团队/流转/_queue/outbox/DS-QA-390.1/复核报告-DS-QA-390-R11独立复核-DS-DEV-747-常驻投递可行动性-返工3-测试质量.md
+127798 1798804080 .worktrees/DS-DEV-747-R11/scripts/queue_monitor.py
+10511 1798804080 .worktrees/DS-DEV-747-R11/orchestrator/v1/tests/test_resident_actionable_delivery.py
+93ca499a86b7973302ebc483de679cca  虚拟团队/流转/_queue/outbox/DS-DEV-747.4/交付-DS-DEV-747-常驻投递可行动性-开发.md
+a288c54abc9a31af7ec9280896d67971  虚拟团队/流转/_queue/outbox/DS-DEV-747.4/patch-DS-DEV-747-actionable-delivery.patch
+e1bea5ff022a42c17a5729fb028ed708  虚拟团队/流转/复核报告-DS-QA-390-R11独立复核-DS-DEV-747-常驻投递可行动性-返工3-测试质量.md
+2ed1cd77e978fe13dcd569fa6e6fe57d  .worktrees/DS-DEV-747-R11/scripts/queue_monitor.py
+d139ba394272ef8d0d931134c974bc12  .worktrees/DS-DEV-747-R11/orchestrator/v1/tests/test_resident_actionable_delivery.py
+== accepted manifest
+[
+  {
+    "name": "复核报告-DS-QA-390-R11独立复核-DS-DEV-747-常驻投递可行动性-返工3-测试质量.md",
+    "size": 17716,
+    "MD5": "e1bea5ff022a42c17a5729fb028ed708",
+    "mtime": 1798808240
+  }
+]== E2 patch scope
+diff --git a/orchestrator/v1/tests/test_resident_actionable_delivery.py b/orchestrator/v1/tests/test_resident_actionable_delivery.py
+diff --git a/scripts/queue_monitor.py b/scripts/queue_monitor.py

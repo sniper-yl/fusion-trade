@@ -1,0 +1,31 @@
+.                                                                        [100%]
+1 passed, 10 deselected in 0.29s
+[test_t_a1_hold_cards_excluded] rc=0
+.                                                                        [100%]
+1 passed, 10 deselected in 0.07s
+[test_t_a2_mixed_scan_only_actionable] rc=0
+.                                                                        [100%]
+1 passed, 10 deselected in 0.09s
+[test_t_a2_empty_scan_no_wake] rc=0
+.                                                                        [100%]
+1 passed, 10 deselected in 0.14s
+[test_t_a3_busy_no_ledger] rc=0
+.                                                                        [100%]
+1 passed, 10 deselected in 0.11s
+[test_t_a4_busy_events] rc=0
+.                                                                        [100%]
+1 passed, 10 deselected in 0.06s
+[test_t_a5_regression_all_green] rc=0
+..                                                                       [100%]
+2 passed, 9 deselected in 0.10s
+[test_r1_user_pause_excluded] rc=0
+.                                                                        [100%]
+1 passed, 10 deselected in 0.05s
+[test_r2_tid_exact_match] rc=0
+.                                                                        [100%]
+1 passed, 10 deselected in 0.05s
+[test_r3_no_hold_dir_ok] rc=0
+== full file
+...........                                                              [100%]
+11 passed in 0.15s
+full_rc=0
