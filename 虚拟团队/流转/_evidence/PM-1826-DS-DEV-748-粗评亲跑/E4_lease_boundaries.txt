@@ -1,0 +1,3 @@
+age3700 True
+agedead False
+leaseexp False
