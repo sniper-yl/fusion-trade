@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-DEV-071",
+  "index_row": 5105,
+  "role": "DEV",
+  "line": "SL",
+  "title": "C-1 zb_cnt_30d IS 检验执行（预注册冻结 SL2-C1-01）",
+  "state": "pm-review",
+  "created_at": "2027-01-01T12:59:48Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T12:59:48Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T12:59:49Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T13:39:14Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T13:39:19Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T13:40:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798808389.4185326
+  },
+  "pm_step": "review"
+}

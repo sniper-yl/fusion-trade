@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-QA-170",
+  "index_row": 5106,
+  "role": "QA",
+  "line": "SL",
+  "title": "R11独立复核SL-DEV-071-C1-zb_cnt_30d",
+  "state": "check",
+  "created_at": "2027-01-01T13:46:01Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T13:46:01Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T13:46:52Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T13:46:52Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798811212.7375085
+  }
+}
