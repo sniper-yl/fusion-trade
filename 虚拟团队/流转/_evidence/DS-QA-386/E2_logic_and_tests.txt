@@ -1,0 +1,46 @@
+# E2 C2/C7 判定逻辑源码摘录 + 单测独立重跑
+$ sed -n '122,156p' /home/super/workbuddy/fusion-trade/.worktrees/DS-DE-300-R11/scripts/live_sampler_sina.py
+def trading_calendar_state(today_str: str, db_path: Path = DB_PATH) -> str:
+    """返回 'open' / 'closed' / 'beyond' / 'missing'（fail-closed 由调用方处理）。
+
+    口径（DS-DE-300 方案 A）：trade_calendar 只存交易日（日期存在=开市，现行全表 is_open=1）。
+      * 日期在表内：is_open=1 → open；is_open=0 行 → closed（兼容旧口径行）
+      * 日期不在表内，但落在 [min,max] 覆盖区间内 → closed（覆盖内休市日/周末）
+      * 日期 > max → beyond（fail-closed，续期后重跑）
+      * 库缺失/不可读/空表，或日期 < min → missing（fail-closed，不得判 closed）
+    """
+    if not Path(db_path).exists():
+        return "missing"
+    try:
+        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        con.execute("PRAGMA query_only=ON")
+        try:
+            rows = {r[0][:10]: int(r[1]) for r in con.execute(
+                "SELECT trade_date, is_open FROM trade_calendar")}
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 — 库不可读按 missing（fail-closed，不猜）
+        return "missing"
+    if not rows:
+        return "missing"
+    if today_str in rows:
+        return "open" if rows[today_str] else "closed"
+    if today_str > max(rows):
+        return "beyond"
+    if today_str < min(rows):
+        return "missing"
+    return "closed"
+
+
+# ----------------------------------------------------------------------
+# 采集：host 池 → direct 回退
+# ----------------------------------------------------------------------
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python tests/test_live_sampler_calendar.py
+[2027-01-01 14:27:15] CALENDAR_STATE: 2027-01-04 open
+[2027-01-01 14:27:15] CALENDAR_STATE: 2027-01-06 closed
+[2027-01-01 14:27:15] CALENDAR_STATE: 2028-01-01 beyond
+[2027-01-01 14:27:15] CALENDAR_BEYOND: 2028-01-01 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），fail-closed 退出（续期后重跑）
+[2027-01-01 14:27:15] CALENDAR_STATE: 2027-01-04 missing
+[2027-01-01 14:27:15] CALENDAR_MISSING: 2027-01-04 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），fail-closed 退出（续期后重跑）
+ALL OK
+rc=0

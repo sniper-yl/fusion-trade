@@ -1,0 +1,29 @@
+# E6 C9 outbox DS-DE-300.2 逐件指纹 + evidence_precheck
+file_count: 19
+324 1798783278 eb172337ad567043baa7151d549e92f8 虚拟团队/流转/_queue/outbox/DS-DE-300.2/.accepted_manifest.json
+247 1798783069 fee230be628051219b1f8c5e4c02e127 虚拟团队/流转/_queue/outbox/DS-DE-300.2/DONE_DS-DE-300.md
+39 1798773871 c13dd6f32c464e4c6c88ee958bf20a02 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/00_interpreter.txt
+509 1798773871 e6f1b9f1f54f38917e215ec1b27b6778 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A1_holiday_once.txt
+221 1798773871 36626ad1018cd34cf7721716909010f5 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A2_trading_date.txt
+407 1798773871 99b9aac0a0d24bb1cbb28cb22333227f 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A3_beyond.txt
+207 1798773871 1d3448cf0d238c95b70e67906f4e76f2 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A4_weekend.txt
+587 1798773871 4771785cca0d8dd0a5b23beaaca1934a 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A5_missing_before_min.txt
+396 1798773871 2bfabf05b5c7d38a3c2f9cc64378e0a2 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A6_parity_2027.txt
+9995 1798783256 eb8d1696b8ecf15659f636681ee99103 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A7_holiday_day_behavior_checklist.md
+690 1798773871 5c7647a402e54cc177e67239966c1d0e 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/E_tests.txt
+639 1798773871 c35996568db68eb69a8fc4b5211f10d8 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/R1_no_sample.txt
+286 1798773871 7d13eac2f96045d6380acc0e87e0f8d8 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/R2_no_is_open0.txt
+549 1798773871 7830ef3948bd38cd6c5262e4456d129e 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/R3_beyond_before_min.txt
+631 1798773871 70916a18eba3ee0e439583744145362b 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/R4_db_unreadable.txt
+1345 1798773871 437830176dfba6a5f7e070c9e6946ad0 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/R5_grep_implementation.txt
+472 1798773994 e3da6daa6385d4bf0505ccea313ef5bc 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/R6_lib_zero_write.txt
+12167 1798782919 ac053876932a3bd0f8d4e60d41d96253 虚拟团队/流转/_queue/outbox/DS-DE-300.2/patch-DS-DE-300-code.patch
+10685 1798783260 d519762856a70b8c87cc8ea9517f8257 虚拟团队/流转/_queue/outbox/DS-DE-300.2/交付-DS-DE-300-交易日历休市日判定修复-数据工程.md
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/evidence_precheck.py --outbox-dir 虚拟团队/流转/_queue/outbox/DS-DE-300.2 --tid DS-DE-300 --role de
+[evidence_precheck] 提示：E4 输出摘要含 rc≠0（['3']），受理人核说明/复跑证据（派单模板 §六）
+[evidence_precheck] 提示：E6 输出摘要含 rc≠0（['3']），受理人核说明/复跑证据（派单模板 §六）
+[evidence_precheck] 放行：交付-DS-DE-300-交易日历休市日判定修复-数据工程.md Evidence Matrix 逐项产物/size/MD5/rc 机检通过（提示 2 项，受理人补齐）
+rc=0
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/interpreter_version_check.py 虚拟团队/流转/_queue/outbox/DS-DE-300.2/交付-DS-DE-300-交易日历休市日判定修复-数据工程.md
+VERDICT: PASS - 解释器行版本 3.14.10（3.14.x）
+rc=0

@@ -1,0 +1,21 @@
+# E1 C1 改动面 / 指纹 / patch apply
+$ git -C /home/super/workbuddy/fusion-trade/.worktrees/DS-DE-300-R11 status --porcelain
+ M scripts/live_sampler_sina.py
+?? tests/test_live_sampler_calendar.py
+rc=0
+$ git -C /home/super/workbuddy/fusion-trade/.worktrees/DS-DE-300-R11 diff --name-only HEAD
+scripts/live_sampler_sina.py
+$ git -C /home/super/workbuddy/fusion-trade/.worktrees/DS-DE-300-R11 apply --check -R /home/super/workbuddy/fusion-trade/虚拟团队/流转/DS-DE-300.patch
+rc=0
+$ cmp -s 虚拟团队/流转/DS-DE-300.patch outbox/DS-DE-300.2/patch-DS-DE-300-code.patch
+cmp_rc=0
+$ # clean baseline 40fb0a11 worktree apply --check (本会话执行后已 remove)
+git worktree add --detach /tmp/qa386/wt40 40fb0a11 && git -C /tmp/qa386/wt40 apply --check DS-DE-300.patch → clean_apply_check_rc=0
+$ .venv/bin/python <hash script>
+10685 1798783281 d519762856a70b8c87cc8ea9517f8257 虚拟团队/流转/交付-DS-DE-300-交易日历休市日判定修复-数据工程.md
+25164 1798784505 693f8bfecfe6dc210c54f8a02f513fd6 .worktrees/DS-DE-300-R11/scripts/live_sampler_sina.py
+5112 1798784505 db69ae050a17e161dd9fc4f185e8e3b0 .worktrees/DS-DE-300-R11/tests/test_live_sampler_calendar.py
+12167 1798773566 ac053876932a3bd0f8d4e60d41d96253 虚拟团队/流转/DS-DE-300.patch
+9995 1798783256 eb8d1696b8ecf15659f636681ee99103 虚拟团队/流转/_queue/outbox/DS-DE-300.2/evidence/A7_holiday_day_behavior_checklist.md
+rc=0
+禁改清单核对：patch 目标仅 scripts/live_sampler_sina.py + tests/test_live_sampler_calendar.py；worktree 未触 src/ config/ 等（git diff --name-only 仅 1 文件 + 1 新增）

@@ -189,3 +189,21 @@ conflict:
 **边界不变**：writes_tables=[] 零写库；仅 `scripts/live_sampler_sina.py` + `tests/test_live_sampler_calendar.py` 两路径；不碰策略线。
 
 *PM 返工指令 · PM-1807 · 2027-01-01*
+
+---
+
+## §十七 返工指令（PM-1809 · 2027-01-01 · R11 DS-QA-386 结论 FAIL 打回，仅更正 A7 证据）
+
+**R11 结论**：FAIL（复核报告 `虚拟团队/流转/复核报告-DS-QA-386-R11独立复核-DS-DE-300-交易日历休市日判定修复-测试质量.md`，15,550 B / MD5 `cf17d7f41901245946f6b68b88299426`）。代码实现（方案 A 判定逻辑）、A1–A6、R1–R6、单测 10 例、A7 行 1/4/5、生产库零写入均经 QA 独立复跑/复核 **PASS**；**唯一不通过项 = C6**：`evidence/A7_holiday_day_behavior_checklist.md` **行 2、行 3 仍与源码多处不符**（行号、返回类型、函数行为、数据源），行 4 与行 6 有描述不精确/行号范围偏窄。§十六 已要求「逐行读源码核 A7 行 2–6 描述与行号」，行 2/3 属未闭合同类事实错。
+
+| 行 | A7 `.2` 原写法（错/不精确） | 源码实况（QA E5 实测，PM 复核以源码为准） | 必须改成 |
+|---|---|---|---|
+| 行 2 `run_daily_chain.py` | 「L64-70 `load_trade_calendar`→`set(查询结果)`；L602 `if today not in ts: sleep`；L13 读 `data/de030/trade_calendar_hist.json`」；休市日「sleep 轮询」 | `load_trade_calendar` 在 **L64-73**、返回 **`list[str]`**（`return [r[0] for r in rows]`，无 `set(`）；`if today not in cal:` 在 **L603**，命中打印「不在 trade_calendar（非交易日），静默退出」并 **`return 0`**（无 sleep 轮询）；全文件**无** `trade_calendar_hist`/`de030` 引用，数据源 `cfg["runtime"]["trade_calendar_db"]`；L12-13 为 docstring | 按实测逐项改写：L64-73 `list[str]`、L600 调用、L603 打印+`return 0` 静默退出、数据源主库 `trade_calendar`、无 JSON 读取 |
+| 行 3 `freshness_update.py` | 「L46-59 周一兜底 `d-3`；L116 `if not _in_session(now): return`；L151 前置 30 分钟检查；无交易日集合判定」；「不参与休市日判定；窗口外直接 return」 | **L46-59 是 `JUSTIFIED_EXCEPTIONS_FILE`/`PHASE1_TABLES`/`TABLE_THRESHOLDS` 等常量**（无周一兜底/d-3）；全文件**无** `_in_session`（在 `monitor_tasks.py:180`）/`weekday`/`monday`/`d-3`；**L116 是 `min_value` 函数体**；**无** 30 分钟前置检查（`30` 仅 sqlite timeout=30/retry_backoff=300）；**确有交易日集合判定**：L182 `cal = load_trade_calendar(cfg)`、L186 `expected_trading_day(local_now()[:10], cal)`，并把 `cal` 传入 `read_table_freshness`（L150-153, L189） | 按实测逐项改写：L33-39 引入 `load_trade_calendar`/`expected_trading_day`；L182/L186 确有交易日判定；删掉不存在的周一兜底/_in_session/30 分钟前置 |
+| 行 4 `monitor_tasks.py` | 「…info 心跳照常上报（`calendar=closed`）」 | `is_td=False` 跳过 critical 分支一致；但 **L721-726 的 info 结果 payload 不含 `calendar` 字段**（`calendar` 仅出现在 L708-709 critical 结果字典） | 删去括号内 `（calendar=closed）` 或改写为「info 心跳照常上报（payload 不含 calendar 字段）」 |
+| 行 6 `dsde213/refresh_calendar.py` | 「L138-149 否决/完整判据」 | gate 判据实际覆盖 **L138-155**（`complete` 在 L147-149，`reasons` 追加在 L150-155） | 行号改为 `L138-155` |
+
+**返工范围（最小）**：仅更正 `evidence/A7_holiday_day_behavior_checklist.md` 及交付件 §三/E8 对应文字（更新 E8 行 size/MD5），逐行附源码行号与实测命令输出（`grep -n`/`nl -ba sed`）；**代码实现无需改动**（patch MD5 `ac053876932a3bd0f8d4e60d41d96253` 不变，若仍改代码须重新证明无回归）。
+**要求**：返工交付 `outbox/DS-DE-300.4`（现行票 `DS-DE-300.4`、attempt=4、P0；`.3` 因 drift hold 被自动作废）按 §五/§六全部例规（解释器行、三必答、seal 前 `evidence_precheck` rc=0、禁预写 DONE；交付件 MD5 更新）。**边界不变**：writes_tables=[] 零写库；仅 `scripts/live_sampler_sina.py` + `tests/test_live_sampler_calendar.py` 两路径；不碰策略线。
+
+*PM 返工指令 · PM-1809 · 2027-01-01*

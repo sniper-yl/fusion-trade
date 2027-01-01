@@ -1,0 +1,6 @@
+# E4 C5/C8 日历对拍 + 生产库零写状态
+rows/sum_is_open/is_open0/min/max: 9040 9040 0 1990-12-19 2027-12-31
+2027 count/first/last/sets_equal: 243 2027-01-04 2027-12-31 True
+FULL sets_equal: True json_count: 9040 min/max: 1990-12-19 2027-12-31
+db_size: 9380708352 mtime: 1798725917.9825919
+rc=0

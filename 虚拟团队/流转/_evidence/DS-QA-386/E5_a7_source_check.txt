@@ -1,0 +1,123 @@
+# E5 C6 A7 行 2-6 源码逐行核对
+$ grep -nE 'trade_calendar_hist|de030|today not in|set\(' scripts/run_daily_chain.py
+337:    done, order = set(), []
+377:    only = set(only_steps) if only_steps else None
+540:            if only_steps and sid not in set(only_steps):
+603:    if today not in cal:
+rc=0
+$ nl -ba scripts/run_daily_chain.py | sed -n '12,13p;64,73p;600,605p'
+    12	  3. 交易日判定：日期是否存在于 trade_calendar（禁 is_open、禁 weekday<5，调休会误判）。
+    13	     非交易日 → 静默退出（不写体检单、不发告警）。
+    64	def load_trade_calendar(cfg: dict) -> list[str]:
+    65	    db = resolve(cfg["runtime"]["trade_calendar_db"])
+    66	    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    67	    con.execute("PRAGMA busy_timeout=10000")  # 生产库有常驻写者（rt_realtime_poll），瞬时锁不崩
+    68	    con.execute("PRAGMA query_only=1")
+    69	    try:
+    70	        rows = con.execute("SELECT trade_date FROM trade_calendar ORDER BY trade_date").fetchall()
+    71	    finally:
+    72	        con.close()
+    73	    return [r[0] for r in rows]
+   600	    cal = load_trade_calendar(cfg)
+   601	    today = args.trade_date or dt.date.today().isoformat()
+   602	    # 交易日判定：日期是否存在于 trade_calendar（非交易日静默退出）
+   603	    if today not in cal:
+   604	        print(f"[daily_chain] {today} 不在 trade_calendar（非交易日），静默退出：不写体检单、不发告警")
+   605	        return 0
+$ grep -nE 'days=3|days=2|d-3|monday|weekday|_in_session' scripts/freshness_update.py
+grep_rc=1
+$ grep -nE 'load_trade_calendar|expected_trading_day' scripts/freshness_update.py
+34:    expected_trading_day,
+36:    load_trade_calendar,
+182:    cal = load_trade_calendar(cfg)
+186:            expected = expected_trading_day(local_now()[:10], cal) or local_now()[:10]
+$ nl -ba scripts/freshness_update.py | sed -n '182,189p'
+   182	    cal = load_trade_calendar(cfg)
+   183	    if expected is None:
+   184	        expected = target_trade_date(prod_db)
+   185	        if expected is None:
+   186	            expected = expected_trading_day(local_now()[:10], cal) or local_now()[:10]
+   187	    th = cfg.get("freshness_thresholds", {})
+   188	    wanted = set(tables or PHASE1_TABLES)
+   189	    checks = detect_phase1(cfg, expected, cal, th, prod_db, sim_db)
+$ nl -ba scripts/monitor_tasks.py | sed -n '185,212p'
+   185	def _trading_calendar_state(dt: datetime, db_path: Path) -> str:
+   186	    """DS-DEV-023：按 trade_calendar 精确判某日是否开市。
+   187	
+   188	    返回 'open' / 'closed' / 'unknown'：
+   189	      - 该日有行且 is_open=1   → open
+   190	      - 该日在 [min,max] 覆盖内但无行（或 is_open=0）→ closed（节假日=日历无行）
+   191	      - 库不可读 / 该日超出覆盖（日历未续期）→ unknown
+   192	    调用方对 unknown 一律退回工作日粗判，即**宁可告警也不静默降级**。
+   193	    只读：mode=ro。
+   194	    """
+   195	    d = dt.strftime('%Y-%m-%d')
+   196	    try:
+   197	        conn = _sqlite_readonly(db_path)
+   198	        try:
+   199	            row = conn.execute(
+   200	                "select is_open from trade_calendar where trade_date=?", (d,)).fetchone()
+   201	            if row is not None:
+   202	                return 'open' if int(row[0]) else 'closed'
+   203	            lo_hi = conn.execute(
+   204	                "select min(trade_date), max(trade_date) from trade_calendar").fetchone()
+   205	        finally:
+   206	            conn.close()
+   207	    except Exception:
+   208	        return 'unknown'
+   209	    lo, hi = (lo_hi or (None, None))
+   210	    if not lo or not hi:
+   211	        return 'unknown'
+   212	    return 'closed' if str(lo)[:10] <= d <= str(hi)[:10] else 'unknown'
+$ nl -ba scripts/monitor_tasks.py | sed -n '700,702p;721,726p'
+   700	        cal_state = _trading_calendar_state(
+   701	            now, _resolve(self.params.get('prod_db', 'data/fusiontrader.db')))
+   702	        is_td = _is_trading_day(now) if cal_state == 'unknown' else (cal_state == 'open')
+   721	            out.append(self._make_result('info',
+   722	                                         f"DSDE116 单轮样本正常：{latest.name} {rows} 行"
+   723	                                         f"（采样日 {sample_date} 共 {len(day_files)} 只票 {total_rows} 行）",
+   724	                                         {'file': latest.name, 'lines': rows,
+   725	                                          'sample_date': sample_date}, True,
+   726	                                         metric='l2:dsde116_zero_sample'))
+$ nl -ba scripts/rt_realtime_poll.py | sed -n '215,232p'
+   215	    _gconn.execute("PRAGMA query_only=1")
+   216	    try:
+   217	        _is_open = _gconn.execute(
+   218	            "SELECT is_open FROM trade_calendar WHERE trade_date=?", (trade_date,)
+   219	        ).fetchone()
+   220	    finally:
+   221	        _gconn.close()
+   222	    if _is_open is None or _is_open[0] != 1:
+   223	        log.warning("[DS-DE-228] %s 非交易日（trade_calendar is_open!=1），skip_non_trading_day，"
+   224	                    "本轮 0 写入", trade_date)
+   225	        return {
+   226	            "ran_at": datetime.now(CST).isoformat(timespec="seconds"),
+   227	            "trade_date": trade_date, "dry_run": dry_run, "result": "skip_non_trading_day",
+   228	            "source": "trade_calendar_gate", "pool_total": 0,
+   229	            "written": 0, "failed": 0, "coverage": 0.0,
+   230	            "degrade_events": [], "degrade_logged": 0, "degrade_dedup": 0,
+   231	            "notes_sample": {},
+   232	        }
+$ nl -ba scripts/dsde213/refresh_calendar.py | sed -n '46,48p;138,155p'
+    46	TARGET_MAX = "2027-12-31"
+    47	TARGET_YEAR = "2027"
+    48	TARGET_COUNT_RANGE = (240, 250)
+   138	    if gap_veto:
+   139	        worst = max(g["gap_days"] for g in relevant_gaps)
+   140	        reasons.append(f"大空档否决：目标年前后存在 {worst} 天空档（>12 天），判定为挖洞日历")
+   141	    if cross_days is None:
+   142	        reasons.append(f"源{'无' if not d_tgt else '缺'}{TARGET_YEAR if not d_tgt else prev_year}数据，"
+   143	                       f"跨年连续性无法验证（fail-closed）")
+   144	    elif cross_veto:
+   145	        reasons.append(f"跨年不连续：{d_prev[-1]} → {d_tgt[0]} 间隔 {cross_days} 天（>12 天）")
+   146	    structural_ok = (len(raw) == len(set(raw))) and (raw == sorted(raw)) and not weekend
+   147	    complete = (structural_ok and ds[-1] == TARGET_MAX
+   148	                and TARGET_COUNT_RANGE[0] <= n_target <= TARGET_COUNT_RANGE[1]
+   149	                and not gap_veto and not cross_veto)
+   150	    if not structural_ok:
+   151	        reasons.append("A-1 结构校验未过（重复/乱序/周末），不得写入")
+   152	    if ds[-1] != TARGET_MAX:
+   153	        reasons.append(f"MAX={ds[-1]} ≠ {TARGET_MAX}（未完整覆盖{('，属部分覆盖' if n_target else '，源尚无 2027')}）")
+   154	    if not (TARGET_COUNT_RANGE[0] <= n_target <= TARGET_COUNT_RANGE[1]):
+   155	        reasons.append(f"{TARGET_YEAR} 条目数 {n_target} 不在 {TARGET_COUNT_RANGE[0]}-{TARGET_COUNT_RANGE[1]}")
+rc=0

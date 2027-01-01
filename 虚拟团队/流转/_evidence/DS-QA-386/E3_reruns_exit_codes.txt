@@ -1,0 +1,37 @@
+# E3 C3/C4 独立复跑退出码
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/live_sampler_sina.py --once --db /home/super/workbuddy/fusion-trade/data/fusiontrader.db
+[2027-01-01 14:27:15] 启动 selftest=False once=True force=False
+[2027-01-01 14:27:16] NOT_TRADING_DAY: 2027-01-01 不在 trade_calendar 交易日集合（覆盖内休市日），正确退出、不产样本
+rc=0
+$ find . -name 'samples_2027-01-01*' ; ls data/dsde116
+ls: 无法访问 'data/dsde116': 没有那个文件或目录
+ls_rc=2
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/live_sampler_sina.py --date 2027-01-04 --db /home/super/workbuddy/fusion-trade/data/fusiontrader.db
+[2027-01-01 14:27:16] CALENDAR_STATE: 2027-01-04 open
+rc=0
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/live_sampler_sina.py --date 2028-01-01 --db /home/super/workbuddy/fusion-trade/data/fusiontrader.db
+[2027-01-01 14:27:16] CALENDAR_STATE: 2028-01-01 beyond
+[2027-01-01 14:27:16] CALENDAR_BEYOND: 2028-01-01 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），fail-closed 退出（续期后重跑）
+rc=3
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/live_sampler_sina.py --date 2027-01-02 --db /home/super/workbuddy/fusion-trade/data/fusiontrader.db
+[2027-01-01 14:27:16] CALENDAR_STATE: 2027-01-02 closed
+rc=0
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/live_sampler_sina.py --date 2027-01-03 --db /home/super/workbuddy/fusion-trade/data/fusiontrader.db
+[2027-01-01 14:27:16] CALENDAR_STATE: 2027-01-03 closed
+rc=0
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python scripts/live_sampler_sina.py --date 1989-01-01 --db /home/super/workbuddy/fusion-trade/data/fusiontrader.db
+[2027-01-01 14:27:17] CALENDAR_STATE: 1989-01-01 missing
+[2027-01-01 14:27:17] CALENDAR_MISSING: 1989-01-01 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），fail-closed 退出（续期后重跑）
+rc=3
+$ --date 2027-01-04 --db /nonexistent/x.db
+[2027-01-01 14:27:17] CALENDAR_STATE: 2027-01-04 missing
+[2027-01-01 14:27:17] CALENDAR_MISSING: 2027-01-04 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），fail-closed 退出（续期后重跑）
+rc=3
+$ --date 2027-01-04 --db /tmp/qa386/corrupt.db (not a sqlite db)
+[2027-01-01 14:27:17] CALENDAR_STATE: 2027-01-04 missing
+[2027-01-01 14:27:17] CALENDAR_MISSING: 2027-01-04 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），fail-closed 退出（续期后重跑）
+rc=3
+$ --date 2027-01-04 --db /tmp/qa386/empty.db (empty trade_calendar)
+[2027-01-01 14:27:17] CALENDAR_STATE: 2027-01-04 missing
+[2027-01-01 14:27:17] CALENDAR_MISSING: 2027-01-04 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），fail-closed 退出（续期后重跑）
+rc=3

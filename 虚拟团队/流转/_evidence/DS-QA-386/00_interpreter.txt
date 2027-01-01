@@ -1,0 +1,5 @@
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python -V
+Python 3.14.10
+$ /home/super/workbuddy/fusion-trade/.venv/bin/python -c 'import sys;print(sys.version.split()[0])'
+3.14.10
+rc=0
