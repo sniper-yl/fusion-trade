@@ -48,7 +48,7 @@
 ## 四、交付物与边界（R1–R3）
 
 - 交付件：本件（outbox 与 `虚拟团队/流转/` 根同稿同 MD5）。
-- patch：`patch-SL-DEV-071-C1-zb_cnt_30d-IS检验执行.patch`，仅含三个新文件 `src/factors/c1_zhaaban.py`、`scripts/sldev071_c1_screen.py`、`tests/test_sldev071_c1.py`，`git diff` 格式，已对 HEAD 基线导出临时树 `git apply --check` 通过；未执行任何 `git add/commit/stash`。
+- patch：`虚拟团队/流转/patch-SL-DEV-071-C1-zb_cnt_30d-IS检验执行.patch`，仅含三个新文件 `src/factors/c1_zhaaban.py`、`scripts/sldev071_c1_screen.py`、`tests/test_sldev071_c1.py`，`git diff` 格式，已对 HEAD 基线导出临时树 `git apply --check` 通过；未执行任何 `git add/commit/stash`。
 - 验收命令清单：`虚拟团队/流转/_queue/outbox/SL-DEV-071.1/验收命令清单.json`，由 `delivery_selfcheck.py --commands ... --write-matrix-into-delivery` 实跑生成矩阵并自检 rc=0。
 - 证据产物：`虚拟团队/流转/_queue/outbox/SL-DEV-071.1/evidence/`（各验收命令 stdout 留痕，详见 Evidence Matrix）。
 - 参考产物：`data/sldev071/`：`calibration.json`、`zb_probe.json`、`probes.json`、`c1_screen.json`、`c1_cells.csv`、`c1_report.md`，以及确定性复跑的 `c1_screen_run2.json` / `c1_cells_run2.csv` / `c1_report_run2.md`（两次运行字节一致：`c1_screen.json` 与 `c1_screen_run2.json` 相同，CSV/MD 亦相同）。无 `_neg_c1.*` 残留。
