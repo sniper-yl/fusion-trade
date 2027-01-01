@@ -1,0 +1,17 @@
+{
+  "task": "SL-QA-172",
+  "stage": "check",
+  "role": "qa",
+  "at": "2027-01-01T19:00:04Z",
+  "receipt_archived": "state/receipts/DONE_SL-QA-172.md",
+  "fm": {
+    "task_id": "SL-QA-172",
+    "tid": "SL-QA-172",
+    "role": "qa",
+    "stage": "check",
+    "status": "done",
+    "created_at": "2027-01-02T03:00:03+08:00",
+    "done_at": "2027-01-02T03:00:03+08:00",
+    "attempt": "1"
+  }
+}

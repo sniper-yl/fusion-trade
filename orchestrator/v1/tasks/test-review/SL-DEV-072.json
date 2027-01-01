@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "SL",
   "title": "C-2 dzjy_inst_net_30d IS 检验执行（批次 SL2-C2-01）",
-  "state": "pm-review",
+  "state": "test-review",
   "created_at": "2027-01-01T16:11:59Z",
   "history": [
     {
@@ -37,17 +37,36 @@
       "who": "gk",
       "reason": "受理四源一致；A1–A6 全过（亲跑 sl1-regression+calibrate 8夹具PASS、screen 1格 m=729 α=6.858710562e-5、probe writes=0/rows=221239、样本69/84≥60、evidence_gen check PASS、二次screen逐字节一致、patch clean HEAD apply且3源一致）；口径方向合规未翻向；机出0/5过门如实不降门槛",
       "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T19:09:02Z",
+      "who": "gk",
+      "reason": "粗评 PASS，派 R11 独立复核（SL-QA-172 已交付 PASS_WITH_CAVEAT，阻塞项 0）",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-01T19:09:37Z",
+      "who": "gk",
+      "reason": "R11 SL-QA-172 PASS_WITH_CAVEAT（阻塞0）；五步齐，转 test-review 待 sign close",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-01T17:15:04Z",
-    "ok": true,
-    "reasons": [],
+    "at": "2027-01-01T19:10:06Z",
+    "ok": false,
+    "reasons": [
+      "三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-506 · 2027-01-02 · C-2 预注册冻结与 SL-DEV-072 派单（守门人））"
+    ],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "待复核"
   },
   "pending_at": {
-    "check": 1798820028.292778
+    "check": 1798820028.292778,
+    "test": 1798830542.2248437
   },
-  "pm_step": "r11"
+  "pm_step": null
 }
