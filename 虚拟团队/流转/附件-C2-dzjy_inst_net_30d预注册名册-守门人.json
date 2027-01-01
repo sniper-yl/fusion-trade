@@ -1,0 +1,35 @@
+{
+ "batch": "SL2-C2-01",
+ "title": "C-2 dzjy_inst_net_30d 预注册名册（冻结）",
+ "frozen_at": "2027-01-02",
+ "frozen_by": "策略线守门人（SL-506）",
+ "totals": {
+  "factor_cells": 1,
+  "combo_layer_cells_backfill": 0,
+  "combo_layer_note": "组合层 84 格已在 C-1 批 SL2-C1-01 一次性计入 m_cum=728，本批不重复计",
+  "m_batch": 1,
+  "m_cum": 728,
+  "m": 729,
+  "alpha_bonf": 6.858710562414266e-05,
+  "alpha_sensitivity_ex84": 7.751937984496124e-05
+ },
+ "cells_rule": "1 格 = 因子 dzjy_inst_net_30d × 1 构造（30 自然日 as-of 机构净买入占大宗成交额比）× 1 持有期 H=5 × 1 方向（预注册正向）；不得事后翻向。",
+ "denominator_rule": "m = m_cum(728：含 C-1 批已补计的组合层 84 格) + 本批因子级格(1) = 729；按 SL-DE-154 裁定并列披露对照（剔除组合层 84）m=645。",
+ "rows": [
+  {
+   "id": "dzjy_inst_net_30d",
+   "axis": "大宗机构专用席位轴（适配）",
+   "source_table": "stock_dzjy_detail",
+   "window": "过去 30 自然日 [rb-29, rb]",
+   "dedupe": "窗口内同票全部大宗行逐行计入（每行为一笔大宗明细，不去重）；两侧均含「机构专用」的行不计分子（自相抵）",
+   "empty_rule": "窗口内无任一侧含「机构专用」行的票不入截面",
+   "cross_section": "窗口内该票存在 ≥1 行任一侧含「机构专用」；与 PIT 名册交集后 MIN_N=30",
+   "definition": "分子 = Σ deal_amount（买方含「机构专用」且卖方不含）− Σ deal_amount（卖方含「机构专用」且买方不含）；分母 = 该票窗口内全部大宗行 deal_amount 之和；F = 分子/分母 ∈ [−1, 1]",
+   "direction": "positive（RankIC 期望为正：机构净买入 → 后续收益高）；主方向以预注册为准，不得事后翻向",
+   "horizon": 5,
+   "cells": 1,
+   "flip_allowed": false,
+   "sample_floor": "2020+ inc≥50 期数不得跌破 60（实测 69/84，缓冲仅 9 期），跌破判样本不足不放行"
+  }
+ ]
+}

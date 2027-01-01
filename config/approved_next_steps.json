@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "comment": "已批准下一步单源：票盘空+前置结案+pending → queue_monitor 唤醒派单人。派单后 mark dispatched 防重复；未登记不派。",
+ "steps": [
+  {
+   "id": "SL-NEXT-C2",
+   "role": "guardian",
+   "line_prefix": "SL-",
+   "title": "C-2 大宗机构专用席位净买入因子检验派单",
+   "instruction": "按已批准策略线顺序（SL-2 panel→C-1→C-2→SL-4，单功能串行）：预注册冻结 C-2（dzjy_inst_net_30d，1 格，口径沿 SL-DE-153 裁定，m/α 按 trials_ledger 现值 728 起算并写明组合层口径，不翻向不降门槛），派 dev 执行单（判据≤6、验收命令清单必填、证据 evidence_gen 生成），五步流转。派单后登记 SL-4 席位轴为 pending（prerequisite=本单号）。",
+   "status": "dispatched",
+   "prerequisite_done_tids": [
+    "SL-DEV-071"
+   ],
+   "approved_by": "用户（策略线顺序批准；2027-01-01 23:52 确认不需再等批准）",
+   "approved_at": "2027-01-01",
+   "dispatched_tid": "SL-DEV-072",
+   "updated_at": "2027-01-02T00:14:50+08:00"
+  },
+  {
+   "id": "SL-NEXT-SL4",
+   "role": "guardian",
+   "line_prefix": "SL-",
+   "title": "SL-4 席位轴接入检验派单",
+   "instruction": "C-2 结案后再启（单功能串行）：按 Muse 顾问规格步 4 预注册冻结 SL-4 席位轴（145 回补席位史 2005–2026；机构净买/知名席位跟随等身份类构造，事件型信号单独检验口径，seat_uid 沿 SL-AR-041 裁定），m/α 按 trials_ledger 结案后现值 729 起算并写明组合层口径，不翻向不降门槛；de 构造 + dev 接管线，判据≤6、验收命令清单必填、证据 evidence_gen 生成，五步流转。",
+   "status": "pending",
+   "prerequisite_done_tids": ["SL-DEV-072"],
+   "approved_by": "用户（策略线顺序批准：SL-2 panel→C-1→C-2→SL-4；2027-01-01 23:52 确认不需再等批准）",
+   "approved_at": "2027-01-01"
+  }
+ ]
+}
