@@ -1,0 +1,106 @@
+{
+  "task_id": "DS-DEV-746",
+  "index_row": 784,
+  "role": "DEV",
+  "line": "DS",
+  "title": "遗留单自动建单机制（state/legacy 登记→自动出可执行 inbox 票，幂等+缺字段报警）",
+  "state": "test-review",
+  "created_at": "2027-01-01T08:50:57Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T08:50:57Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T08:51:37Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T09:00:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T09:02:50Z",
+      "who": "pm",
+      "reason": "PM-1813 受理通过：outbox/DS-DEV-746.1 10 件（交付件 10,066 B/MD5 fd7c0046…、patch 15,514 B/96b5e8c7…、DONE、7 证据件）；form/interpreter/evidence precheck 全 PASS；生产 legacy 目录与 _queue 零写入",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T09:03:25Z",
+      "who": "pm",
+      "reason": "PM-1813 粗评 PASS：PM 隔离 worktree 亲跑 A1–A3/R1–R3 全过（A1 1票7要素/标题遗留；A2 SKIP_DUPLICATE 幂等键命中；A3 生产空目录 scanned=0 rc=0 + pytest 7 passed；R1/R2 ALERT+0票+alerts落盘；R3 好1票坏0票+prod_inbox 0/0）；patch 与主仓文件 MD5 一致；两路径 lock",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T09:04:16Z",
+      "who": "pm",
+      "reason": "PM-1813 粗评 PASS 后派 R11 DS-QA-388（#785）独立复核",
+      "back_to": null
+    },
+    {
+      "event": "r11_fail_return",
+      "to": "dev",
+      "at": "2027-01-01T09:32:35Z",
+      "who": "pm",
+      "reason": "PM-1814 R11 DS-QA-388 结论 FAIL：阻塞 R2（期限非法非 YYYY-MM-DD 未校验仍建票）+ 字面契约不符（stdout ISSUED/SKIP_DUPLICATE 格式）；按 01 §三 R11 FAIL 回边打回执行中，返工票 DS-DEV-746.2（P0 attempt=2）"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2027-01-01T09:40:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T09:52:32Z",
+      "who": "pm",
+      "reason": "PM-1815 受理通过：outbox/DS-DEV-746.2 10 件（交付件 8,359 B/MD5 e88cb990…、patch 17,584 B/123a096b…、DONE、10 证据件）；form/interpreter/evidence precheck 全 PASS；patch 边界两文件、正打基线 6d25d1de rc=0",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T09:53:02Z",
+      "who": "pm",
+      "reason": "PM-1815 粗评 PASS：PM 亲跑 §十一 三条更正（期限下周五/2027-13-40/2027-2-3 均 ALERT missing=期限 0 票、stdout ISSUED/SKIP_DUPLICATE 字面契约、ALERT 文件名口径）+ A1-A3/R1-R3 六条全过；pytest 11 passed、legacy_overdue 无回归、生产零写入 → 转 R11 二次复核",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T10:01:46Z",
+      "who": "pm",
+      "reason": "PM-1815 派 R11 DS-QA-389（#786）复核 attempt 2：worktree .worktrees/DS-DEV-746-R11b（6d25d1de+attempt2 patch）；C1–C10 + R1–R3 全量复核；票 DS-QA-389.1 已发",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-01T11:26:56Z",
+      "who": "pm",
+      "reason": "PM-1821 结案评审前置：被复核单 R11 DS-QA-389 PASS 放行（阻塞 0，C1–C10 全过）；手工移卡 test→test-review，结案签字等用户"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T11:27:52Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "复核通过"
+  },
+  "pending_at": {
+    "check": 1798793497.5483665,
+    "test": 1798797706.3366606,
+    "dev": 1798795989.470957
+  },
+  "pm_step": null
+}

@@ -1,0 +1,19 @@
+### run1
+ISSUED LEG-900-001 -> /tmp/pm1821_probe/q/inbox/LEG-900-001.1.md
+ALERT LEG-900-002.md: missing=期限
+ALERT LEG-900-003.md: missing=验收命令
+SUMMARY scanned=3 issued=1 skipped=0 alerts=2
+rc=0
+### run2 (idempotent)
+SKIP_DUPLICATE LEG-900-001
+ALERT LEG-900-002.md: missing=期限
+ALERT LEG-900-003.md: missing=验收命令
+SUMMARY scanned=3 issued=0 skipped=1 alerts=2
+rc=0
+### inbox
+LEG-900-001.1.md
+### alerts
+{"at": "2027-01-01T19:24:51+08:00", "file": "/tmp/pm1821_probe/legacy/LEG-900-002.md", "legacy_id": "LEG-900-002", "missing": ["期限"]}
+{"at": "2027-01-01T19:24:51+08:00", "file": "/tmp/pm1821_probe/legacy/LEG-900-003.md", "legacy_id": "LEG-900-003", "missing": ["验收命令"]}
+{"at": "2027-01-01T19:24:51+08:00", "file": "/tmp/pm1821_probe/legacy/LEG-900-002.md", "legacy_id": "LEG-900-002", "missing": ["期限"]}
+{"at": "2027-01-01T19:24:51+08:00", "file": "/tmp/pm1821_probe/legacy/LEG-900-003.md", "legacy_id": "LEG-900-003", "missing": ["验收命令"]}
