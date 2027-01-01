@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DE-300",
+  "index_row": 781,
+  "role": "DE",
+  "line": "DS",
+  "title": "交易日历休市日判定修复",
+  "state": "check",
+  "created_at": "2027-01-01T02:07:30Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T02:07:30Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T02:08:03Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T02:08:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798769283.8117695
+  }
+}
