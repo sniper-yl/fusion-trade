@@ -1,10 +1,10 @@
 # HOLD：SL-DEV-072（索引 #5108）
 
-- 时间：2027-01-01T17:20:05Z｜类型：drift
+- 时间：2027-01-01T19:16:43Z｜类型：drift
 - 处置：停在该态，禁自动推进/禁伪造（立项单 §一.3 + DS-DEV-052 §一.4）
 
 ## 原因
-- 三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-506 · 2027-01-02 · C-2 预注册冻结与 SL-DEV-072 派单（守门人））
+- 三源不一致：索引级 结案(5) ≠ 台账证据级 1（末判回合：回合 SL-506 · 2027-01-02 · C-2 预注册冻结与 SL-DEV-072 派单（守门人））
 
 ## 三源快照
 ```json
@@ -13,8 +13,8 @@
     "found": true,
     "row": 5108,
     "section": "SL",
-    "status_raw": "**待复核**",
-    "status_word": "待复核",
+    "status_raw": "**结案**",
+    "status_word": "结案",
     "invalid_word": false,
     "tid_in_row": true,
     "row_head": "**SL-DEV-072**（策略线·C-2 dzjy_inst_net_30d IS 检验执行（批次 SL2-C2-0",
@@ -23,7 +23,7 @@
   },
   "ledger": {
     "tid": "SL-DEV-072",
-    "rounds_mentioning": 3,
+    "rounds_mentioning": 4,
     "evidence_level": 1,
     "judged_rounds": [
       {
@@ -54,9 +54,24 @@
         "mtime": "2027-01-01T17:08:52Z",
         "epoch": 1798823332.347917,
         "prefix": "交付-"
+      },
+      {
+        "name": "复核报告-SL-QA-172-独立复核-SL-DEV-072-C2-dzjy_inst_net_30d-IS检验执行-测试质量.md",
+        "mtime": "2027-01-01T19:00:02Z",
+        "epoch": 1798830002.8053377,
+        "prefix": "复核报告-"
       }
     ],
-    "reports": [],
+    "reports": [
+      {
+        "name": "复核报告-SL-QA-172-独立复核-SL-DEV-072-C2-dzjy_inst_net_30d-IS检验执行-测试质量.md",
+        "mtime": "2027-01-01T19:00:02Z",
+        "epoch": 1798830002.8053377,
+        "qa_order": "SL-QA-172",
+        "order_timing": "ok",
+        "order_file": "派单-SL-QA-172-独立复核-SL-DEV-072-C2-dzjy_inst_net_30d-IS检验执行-测试质量.md"
+      }
+    ],
     "flow_dir": "/home/super/workbuddy/fusion-trade/虚拟团队/流转"
   }
 }

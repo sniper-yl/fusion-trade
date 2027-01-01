@@ -1,0 +1,70 @@
+{
+  "task_id": "SL-QA-172",
+  "index_row": 5109,
+  "role": "QA",
+  "line": "SL",
+  "title": "独立复核 SL-DEV-072（C-2 dzjy_inst_net_30d IS 检验执行）",
+  "state": "done",
+  "created_at": "2027-01-01T17:18:55Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T17:18:55Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T17:19:01Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T19:00:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T19:06:44Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T19:08:29Z",
+      "who": "gk",
+      "reason": "R11 独立复核报告 PASS_WITH_CAVEAT（阻塞项 0）；A1–A6/B1–B4/R1–R3 实质全过；5 条非阻塞观察（交付 G5 数值笔误、派单 outbox 路径、α 舍入、名册未跟踪、R2 同值说明）记入结案评审",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_done",
+      "to": "test-review",
+      "at": "2027-01-01T19:09:22Z",
+      "who": "gk",
+      "reason": "本卡即 R11 单，报告 PASS_WITH_CAVEAT（阻塞项 0），不递归派复核",
+      "back_to": null,
+      "qa_done": "sessions/qa/DONE_SL-QA-172.md"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2027-01-01T19:12:41Z",
+      "who": "gk",
+      "reason": "R11 报告 PASS_WITH_CAVEAT（阻塞0）；随被复核单 SL-DEV-072 同批结案；5 条非阻断观察记入结案评审",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T19:19:49Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798823942.0059152
+  },
+  "pm_step": null
+}
