@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-DEV-070",
+  "index_row": 5103,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-2 段3 A2 全量 IS 过筛执行（预注册冻结 SL2-IS-FULL-01）",
+  "state": "pm-review",
+  "created_at": "2027-01-01T02:29:13Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T02:29:13Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T02:29:28Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T08:45:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T09:26:37Z",
+      "who": "gk",
+      "reason": "粗评亲跑 PASS：A1-A9 全过、R1-R6 有真证据、冻结口径 473/643/7.7760e-5 遵守、screen 复跑 MD5 d742bba6 一致",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T09:25:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798770568.8712914
+  },
+  "pm_step": "review"
+}

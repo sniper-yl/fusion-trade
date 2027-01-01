@@ -31766,3 +31766,1204 @@
 {"at": "2027-01-01T02:22:41Z", "task": "SL-DEV-069", "event": "close_review_passed", "to": "done", "who": "gk", "reason": "SL-496 SL-DEV-069 结案评审通过：R11 SL-QA-168 PASS_WITH_CAVEAT（C1–C12 全过，B1–B3 闭合），close_release 硬闸 rc=0，12 代码文件+报告证据 deb0d0b6 入库", "back_to": null}
 {"at": "2027-01-01T02:22:41Z", "task": "SL-DEV-069", "event": "hold_resolved"}
 {"at": "2027-01-01T02:22:41Z", "task": "SL-DEV-069", "event": "writeback_state[结案]", "index_row": 5099, "who": "gk", "round_label": "state-writeback/gk@2027-01-01T02:22:41Z", "note": ""}
+{"at": "2027-01-01T02:25:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:25:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:25:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:25:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T02:25:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:26:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T02:26:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:29:13Z", "task": "SL-DEV-070", "event": "create", "index_row": 5103}
+{"at": "2027-01-01T02:29:17Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:29:17Z", "task": "SL-DEV-070", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2027-01-01T02:29:17Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:29:28Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:29:28Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T02:29:28Z", "task": "SL-DEV-070", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-01T02:29:28Z", "task": "SL-DEV-070", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-01T02:29:28Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": true, "attempt": 1, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T02:29:28Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:29:58Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:30:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:30:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:30:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:30:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:30:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T02:30:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:30:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:31:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T02:31:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:35:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:35:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:35:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:35:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:35:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T02:35:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:35:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T02:35:04Z", "task": "SL-DEV-070", "stage": "check", "event": "no_receipt_but_artifact", "artifact": "交付-SL-DEV-070-SL2段3全量过筛执行-开发.md", "pending_epoch": 1798770568.8712914, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T02:35:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:36:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T02:36:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:40:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:40:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:40:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:40:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T02:40:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:40:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T02:40:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:41:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T02:41:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:45:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:45:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:45:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:45:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T02:45:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:45:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T02:45:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:46:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T02:46:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:50:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:50:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:50:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:50:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:50:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T02:50:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:50:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T02:50:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:51:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T02:51:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:55:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T02:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:55:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:55:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T02:55:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T02:55:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:55:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T02:55:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T02:56:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T02:56:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:00:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:00:01Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:00:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:00:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:00:02Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:00:02Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:00:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:00:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:01:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:01:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:05:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:05:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:05:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:05:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:05:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:05:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:05:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:06:22Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:06:37Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:10:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:10:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:10:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:10:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:10:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:10:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:10:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:11:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:11:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:15:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:15:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:15:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:15:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:15:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:15:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:15:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:16:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:16:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:20:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:20:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:20:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:20:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:20:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:20:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:20:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:21:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:21:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:25:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:25:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:25:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:25:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:25:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:25:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:25:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:26:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:26:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:30:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:30:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:30:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:30:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:30:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:30:03Z", "task": "DS-DE-300", "stage": "check", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DE-300-交易日历休市日判定修复-数据工程.md", "pending_epoch": 1798769283.8117695, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T03:30:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:30:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:30:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:31:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:31:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:35:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:35:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:35:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:35:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:35:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:35:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "check", "role": "de", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:35:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:35:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:36:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:36:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:40:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:40:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:40:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:40:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T03:40:04Z", "task": "DS-DE-300", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T03:40:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:40:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:41:25Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:41:40Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:42:47Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:45:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:45:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:45:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:45:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:45:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:45:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T03:46:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:46:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:50:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:50:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:50:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:50:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:50:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:50:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:50:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T03:51:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T03:51:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:55:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T03:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:55:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:55:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T03:55:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T03:55:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T03:55:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:00:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:00:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:00:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:00:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:00:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:00:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:00:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:01:15Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:01:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:05:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:05:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:05:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:05:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:05:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:05:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:06:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:06:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:10:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:10:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:10:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:10:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:10:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:10:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:11:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:11:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:15:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:15:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:15:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:15:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:15:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:15:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:16:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:16:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:20:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:20:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:20:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:20:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:20:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:20:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:21:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:21:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:25:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:25:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:25:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:25:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:25:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:25:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:26:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:26:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:30:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:30:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:30:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:30:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:30:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:30:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:30:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:31:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:31:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:35:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:35:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:35:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:35:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:35:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:35:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:35:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:36:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:36:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:40:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:40:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:40:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:40:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:40:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:40:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:41:16Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:41:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:45:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:45:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:45:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:45:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:45:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:45:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:46:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:46:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:50:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:50:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:50:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:50:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:50:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:50:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:50:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:51:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:51:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:55:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T04:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:55:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:55:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T04:55:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T04:55:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T04:55:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T04:56:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T04:56:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:00:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:00:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:00:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:00:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:00:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:00:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:00:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:01:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:01:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:05:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:05:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:05:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:05:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:05:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:05:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:06:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:06:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:10:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:10:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:10:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:10:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:10:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:10:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:11:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:11:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:15:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:15:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:15:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:15:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:15:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:15:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:16:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:16:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:20:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:20:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:20:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:20:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:20:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:20:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:21:16Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:21:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:25:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:25:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:25:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:25:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:25:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:25:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:26:16Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:26:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:30:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:30:01Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:30:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:30:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:30:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:30:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:30:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:31:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:31:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:35:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:35:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:35:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:35:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:35:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:35:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:35:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:36:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:36:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:36:40Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:40:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:40:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:40:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:40:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:40:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:40:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:41:16Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:41:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:45:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:45:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:45:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:45:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:45:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:45:04Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:46:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:46:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:48:24Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:50:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:50:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:50:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:50:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:50:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:50:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:50:03Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T05:50:13Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:50:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:51:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:51:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:51:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:51:34Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T05:51:34Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T05:51:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:51:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:51:39Z", "task": "DS-DE-300", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1807 受理检查通过：交付件原件/outbox 一致（形式项由 form_precheck 自动补齐解释器行，证据数字未改，可复算）；三必答在位；patch 仅 scripts/live_sampler_sina.py + tests/test_live_sampler_calendar.py 界内", "back_to": null}
+{"at": "2027-01-01T05:51:39Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T05:51:40Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:52:11Z", "task": "DS-DE-300", "event": "writeback_state[执行中]", "index_row": 781, "who": "pm", "round_label": "PM打回-回到执行中", "note": "PM打回-回到执行中"}
+{"at": "2027-01-01T05:52:11Z", "task": "DS-DE-300", "event": "sign_back_to", "to": "dev", "who": "pm", "reason": "PM-1807 粗评 FAIL：A7 消费侧休市行为清单行4/5/6 与源码不符（monitor_tasks 覆盖内无行返closed非missing且L700非仅--date调用；rt_realtime_poll L211-228 实读 trade_calendar 并 skip_non_trading_day；refresh_calendar 闸门为TARGET_MAX 2027-12-31+2027条目240-250非count>=4）；代码实现经亲跑通过，仅更正证据后重走粗评", "back_to": "dev"}
+{"at": "2027-01-01T05:52:12Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:52:18Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:52:19Z", "task": "DS-DE-300", "event": "hold", "kind": "receipt_rejected", "reasons": ["无 PENDING 投递登记，mtime 时序不可证 → 拒收（不默认放行）"]}
+{"at": "2027-01-01T05:52:19Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:52:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:52:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:52:32Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T05:52:32Z", "task": "DS-DE-300", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DE-300-交易日历休市日判定修复-数据工程.md", "pending_epoch": null, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T05:52:32Z", "task": "DS-DE-300", "event": "pending_feed", "stage": "dev"}
+{"at": "2027-01-01T05:52:32Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "dev", "role": "de", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:52:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:53:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:55:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T05:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:55:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:55:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T05:55:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T05:55:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:55:03Z", "task": "DS-DE-300", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DE-300-交易日历休市日判定修复-数据工程.md", "pending_epoch": 1798782752.7693202, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T05:55:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "dev", "role": "de", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T05:56:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T05:56:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:00:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:00:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:00:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:00:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:00:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:00:03Z", "task": "SL-DEV-070", "stage": "check", "event": "no_receipt_but_artifact", "artifact": "交付-SL-DEV-070-SL2段3全量过筛执行-开发.md", "pending_epoch": 1798770568.8712914, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T06:00:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:00:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:00:03Z", "task": "DS-DE-300", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2027-01-01T06:01:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:01:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:05:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:05:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:05:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:05:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:05:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:05:03Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:06:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:06:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:10:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:10:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:10:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:10:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:10:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:10:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:10:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:11:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:11:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:15:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:15:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:15:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:15:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:15:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:15:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:15:03Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:16:15Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:16:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:19:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:20:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:20:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:20:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:20:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:20:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:20:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:20:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:20:23Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:21:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:21:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:21:36Z", "task": "DS-DE-300", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1808 返工 .2 受理通过：交付件/outbox MD5 一致 d5197628…；解释器行在位、form/evidence precheck PASS；patch 未改", "back_to": null}
+{"at": "2027-01-01T06:21:36Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:21:36Z", "task": "DS-DE-300", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1808 粗评 PASS：A7 三处已按源码更正（monitor_tasks:185-212/700 closed；rt_realtime_poll:217-218/223 skip_non_trading_day；refresh_calendar:46/48 TARGET_MAX/240-250）；patch 未改，原亲跑 A1-A6/R1-R6/单测10例/零写库全过", "back_to": null}
+{"at": "2027-01-01T06:21:37Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:22:47Z", "task": "DS-DE-300", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "PM-1808 粗评 PASS 后派 R11 DS-QA-386（#782）独立复核", "back_to": null}
+{"at": "2027-01-01T06:22:47Z", "task": "DS-DE-300", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T06:22:47Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:22:48Z", "task": "DS-QA-386", "event": "create", "index_row": 782}
+{"at": "2027-01-01T06:22:48Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:22:49Z", "task": "DS-QA-386", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 PM-1808 · 2027-01-01 · DS-DE-300（#781）返工 .2 受理通过 + 粗评 PASS；派 R11 DS）"]}
+{"at": "2027-01-01T06:22:49Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:22:49Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:23:28Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:23:28Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T06:23:28Z", "task": "DS-QA-386", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-01T06:23:29Z", "task": "DS-QA-386", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-01T06:23:29Z", "task": "DS-QA-386", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": true, "attempt": 1, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T06:23:29Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:23:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:23:30Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 DE-313 · 2027-01-01 · DS-DE-300 交付（交易日历休市日判定修复 · 方案 A · 零写库）· 数据工程）"]}
+{"at": "2027-01-01T06:23:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:23:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:24:09Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:24:10Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:24:10Z", "task": "DS-DE-300", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DE-300-交易日历休市日判定修复-数据工程.md", "pending_epoch": 1798784567.8770726, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T06:24:10Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:24:10Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:24:10Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:24:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:25:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:25:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:25:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:25:03Z", "task": "DS-QA-386", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:25:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:25:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:25:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:25:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:26:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:26:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:30:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:30:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:30:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:30:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:30:03Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T06:30:03Z", "task": "DS-QA-386", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T06:30:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:30:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:30:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:30:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:31:24Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:31:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:35:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:35:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:35:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:35:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:35:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:35:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:35:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:35:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:35:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:36:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:36:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:40:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:40:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:40:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:40:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:40:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:40:03Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T06:40:03Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:40:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:40:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:41:24Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:41:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:45:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:45:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:45:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:45:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:45:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:45:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T06:45:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:45:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:45:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:46:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:46:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:50:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:50:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:50:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:50:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:50:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:50:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:50:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T06:50:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:50:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:50:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:51:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:51:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:55:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:55:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:55:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T06:55:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T06:55:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T06:55:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T06:55:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T06:55:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T06:55:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T06:56:16Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T06:56:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:58:25Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:59:21Z", "task": "DS-QA-386", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1809 收讫 R11 DS-QA-386 报告：outbox/DS-QA-386.1 14:29 accepted，复核报告 15,550 B / MD5 cf17d7f41901245946f6b68b88299426（流转根同 MD5），7 证据件，结论 FAIL（仅 C6 A7 行2/3 与源码不符未闭合；代码/A1-A6/R1-R6/单测/零写库均 PASS）", "back_to": null}
+{"at": "2027-01-01T06:59:21Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T06:59:22Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:59:26Z", "task": "DS-QA-386", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1809 QA 复核报告审核通过：R11 结论 FAIL 可信、C6 事实有据（A7 行2 run_daily_chain L64-73 list[str]/L603 return 0/无 JSON 引用；行3 freshness_update L33-39/L182-189 无 _in_session），按 01 §三 R11 FAIL 回边打回 DS-DE-300", "back_to": null}
+{"at": "2027-01-01T06:59:26Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:59:38Z", "task": "DS-QA-386", "event": "pm_r11_qa_card_wait", "to": "test", "who": "pm", "reason": "PM-1809 QA 单即 R11 单，报告已到账 → test-review（不再派票）", "back_to": null, "wait": "QA 报告（test 段 DONE，不派票）"}
+{"at": "2027-01-01T06:59:38Z", "task": "DS-QA-386", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T06:59:41Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:59:44Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:59:45Z", "task": "DS-QA-386", "event": "index_view_hint", "card_state": "test", "index_word": "已派发", "hint": "刷新为 待复核 视图"}
+{"at": "2027-01-01T06:59:45Z", "task": "DS-QA-386", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "复核报告-DS-QA-386-R11独立复核-DS-DE-300-交易日历休市日判定修复-测试质量.md", "pending_epoch": 1798786778.3817766, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T06:59:45Z", "task": "DS-QA-386", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": true, "attempt": 2, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T06:59:45Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T06:59:45Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:00:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:00:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:00:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:00:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:00:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:00:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:00:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:00:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:00:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:00:04Z", "task": "DS-QA-386", "event": "index_view_hint", "card_state": "test", "index_word": "已派发", "hint": "刷新为 待复核 视图"}
+{"at": "2027-01-01T07:00:05Z", "task": "DS-QA-386", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:01:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:01:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:03:24Z", "task": "DS-QA-386", "event": "pm_close_gate_manual", "to": "test-review", "who": "pm", "reason": "PM-1809 R11 报告已交付并受理/粗评通过（结论 FAIL）；本卡即 R11 单，报告已到账 → 结转 test-review 待随被复核单返工闭环结案"}
+{"at": "2027-01-01T07:03:24Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:03:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:03:50Z", "task": "DS-DE-300", "event": "writeback_state[执行中]", "index_row": 781, "who": "pm", "round_label": "PM-1809", "note": "R11 FAIL 打回"}
+{"at": "2027-01-01T07:03:50Z", "task": "DS-QA-386", "event": "writeback_state[复核通过]", "index_row": 782, "who": "pm", "round_label": "PM-1809", "note": "R11 复核单受理成立，结论 FAIL（C6 A7 行2/3 与源码不符）；返工单 DS-DE-300.3；复核单结案随被复核单返工闭环另记"}
+{"at": "2027-01-01T07:03:50Z", "task": "DS-DE-300", "event": "r11_fail_return", "to": "dev", "who": "pm", "back_to": "dev", "reason": "PM-1809 R11 DS-QA-386（#782）结论 FAIL：仅 C6 不通过——A7 证据行2 run_daily_chain.py 与行3 freshness_update.py 描述与源码不符（行号/返回类型/行为/数据源/有无交易日判定），行4 calendar=closed 表述不精确、行6 判据行号范围偏窄；代码实现及 A1-A6/R1-R6/单测10例/零写库均 PASS；打回仅更正 A7 三处 → 返工票 DS-DE-300.3 P0"}
+{"at": "2027-01-01T07:03:50Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:04:19Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:04:20Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 3（末判回合：回合 PM-1808 · 2027-01-01 · DS-DE-300（#781）返工 .2 受理并粗评 PASS 派 R11；DS-QA-）"]}
+{"at": "2027-01-01T07:04:20Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:04:20Z", "task": "DS-DE-300", "event": "ticket_void_offstate", "state": "dev", "count": 1}
+{"at": "2027-01-01T07:04:21Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:04:58Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:04:59Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:04:59Z", "task": "DS-DE-300", "event": "pending_feed", "stage": "dev"}
+{"at": "2027-01-01T07:04:59Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "dev", "role": "de", "issued": true, "attempt": 4, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T07:04:59Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:04:59Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:05:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:05:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:05:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:05:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:05:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:05:04Z", "task": "DS-DE-300", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DE-300-交易日历休市日判定修复-数据工程.md", "pending_epoch": 1798787099.2396643, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T07:05:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "dev", "role": "de", "issued": false, "attempt": 4, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:05:04Z", "task": "DS-QA-386", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1808 · 2027-01-01 · DS-DE-300（#781）返工 .2 受理并粗评 PASS 派 R11；DS-QA-）"]}
+{"at": "2027-01-01T07:06:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:06:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:06:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:06:37Z", "task": "DS-QA-386", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 1（末判回合：回合 PM-1808 · 2027-01-01 · DS-DE-300（#781）返工 .2 受理并粗评 PASS 派 R11；DS-QA-）"]}
+{"at": "2027-01-01T07:06:37Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:06:37Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:06:51Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:06:51Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:06:51Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:06:51Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:06:52Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:07:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:10:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:10:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:10:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:10:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:10:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:10:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:10:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "dev", "role": "de", "issued": false, "attempt": 4, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:10:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:10:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:11:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:11:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:15:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:15:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:15:04Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:15:05Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:15:05Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:15:06Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:15:06Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "dev", "role": "de", "issued": false, "attempt": 4, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:15:06Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:15:06Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:16:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:16:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:20:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:20:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:20:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:20:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:20:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:20:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:20:03Z", "task": "DS-DE-300", "event": "stage_done[dev]", "to": "pm-review"}
+{"at": "2027-01-01T07:20:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:20:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:21:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:21:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:25:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:25:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:25:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:25:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:25:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:25:03Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T07:25:03Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:25:03Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:26:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:26:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:27:07Z", "task": "DS-DE-300", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1810 返工 .4 受理通过：交付件/outbox MD5 一致 8cfcb5ff…；解释器行在位、form/evidence/interpreter precheck PASS；patch 未改 ac053876…", "back_to": null}
+{"at": "2027-01-01T07:27:07Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:27:28Z", "task": "DS-DE-300", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1810 二次返工 .4 粗评 PASS：A7 行2/3/4/6 已按源码逐行更正（run_daily_chain:64-73/600-605、freshness_update 无 _in_session/L182/186、monitor_tasks:185-212/700/708-709、refresh_calendar:46/48/138-155）；patch/代码未改，PM 亲跑单测10例 ALL OK rc=0 + 4 项日历行为 rc 符合预期；C6 闭合", "back_to": null}
+{"at": "2027-01-01T07:28:06Z", "task": "DS-DE-300", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "PM-1810 粗评 PASS 后派 R11 DS-QA-387（#783）独立复核返工 .4", "back_to": null}
+{"at": "2027-01-01T07:28:06Z", "task": "DS-DE-300", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T07:28:06Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:28:08Z", "task": "DS-QA-387", "event": "create", "index_row": 783}
+{"at": "2027-01-01T07:28:10Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:11Z", "task": "DS-QA-387", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2027-01-01T07:28:11Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:19Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:20Z", "task": "DS-QA-387", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 已派发(1) ≠ 台账证据级 3（末判回合：回合 PM-1810 · 2027-01-01 · DS-DE-300（#781）二次返工 .4 受理+粗评 PASS 派 R11 DS-Q）"]}
+{"at": "2027-01-01T07:28:20Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:38Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:28:38Z", "task": "DS-QA-387", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-01T07:28:39Z", "task": "DS-QA-387", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-01T07:28:39Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": true, "attempt": 1, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T07:28:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:39Z", "task": "DS-DE-300", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1809 · 2027-01-01 · DS-DE-300（#781）R11 FAIL 打回执行中（返工票 .4 P0）；DS-）"]}
+{"at": "2027-01-01T07:28:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:40Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:28:40Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:28:40Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:54Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:55Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:28:55Z", "task": "DS-DE-300", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DE-300-交易日历休市日判定修复-数据工程.md", "pending_epoch": 1798788486.2215202, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T07:28:55Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:28:55Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:55Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:28:56Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:28:56Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:29:21Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:29:21Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:29:22Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:29:22Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:29:22Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:29:22Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:29:23Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:29:23Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:29:23Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:29:23Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:29:23Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:29:23Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:30:39Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:30:54Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:30:54Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:30:55Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:30:55Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:30:55Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:30:56Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:30:56Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:30:56Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:30:56Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:30:57Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:30:57Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:30:57Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:30:57Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:32:11Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:32:29Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:35:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:35:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:35:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:35:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:35:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:35:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:35:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:35:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:35:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:35:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:35:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:35:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:36:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:36:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:40:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:40:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:40:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:40:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:40:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:40:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:40:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:40:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:40:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:40:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:40:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:41:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:41:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:45:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:45:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:45:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:45:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:45:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:45:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:45:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:45:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:45:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:45:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:45:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:46:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:46:35Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:50:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:50:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:50:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:50:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:50:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:50:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:50:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:50:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:50:05Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:50:05Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:50:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:50:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:51:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:51:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:55:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T07:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:55:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:55:04Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T07:55:04Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T07:55:04Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:55:05Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T07:55:05Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T07:55:05Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T07:55:05Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T07:55:06Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T07:55:06Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T07:56:24Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T07:56:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:00:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:00:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:00:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:00:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:00:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:00:04Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:00:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:00:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:00:05Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:00:05Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:00:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:00:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:01:33Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:01:49Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:02:23Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:05:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:05:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:05:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:05:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:05:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:05:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:05:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:05:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:05:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:05:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:05:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:06:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:06:41Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:10:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:10:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:10:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:10:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:10:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:10:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:10:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:10:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:10:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:10:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:10:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:11:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:11:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:15:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:15:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:15:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:15:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:15:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:15:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:15:04Z", "task": "SL-DEV-070", "stage": "check", "event": "no_receipt_but_artifact", "artifact": "交付-SL-DEV-070-SL2段3全量过筛执行-开发.md", "pending_epoch": 1798770568.8712914, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T08:15:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:15:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:15:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:15:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:15:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:16:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:16:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:19:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:20:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:20:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:20:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:20:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:20:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:20:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:20:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:20:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:20:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:20:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:20:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:21:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:21:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:25:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:25:01Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:25:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:25:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:25:02Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:25:02Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:25:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:25:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:25:03Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:25:03Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:25:03Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:25:03Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:26:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:26:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:30:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:30:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:30:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:30:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:30:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:30:03Z", "task": "DS-QA-387", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:30:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:30:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:30:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:30:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:30:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:30:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:31:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:31:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:33:16Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:35:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:35:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:35:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:35:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:35:03Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:35:03Z", "task": "DS-QA-387", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T08:35:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:35:04Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:35:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:35:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:35:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:35:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:36:17Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:36:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:38:35Z", "task": "DS-QA-387", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1811 收讫 R11 DS-QA-387 报告：outbox/DS-QA-387.1 16:35 accepted，复核报告 14,347 B / MD5 06b97ba42b58591b07cb9c0d1b42c62b（流转根同 MD5），7 证据件，结论 PASS_WITH_CAVEAT（C1–C10/R1–R6 全 PASS，C6 A7 行2/3/4/6 已闭合；§六 3 条非阻塞观察项）", "back_to": null}
+{"at": "2027-01-01T08:39:25Z", "task": "DS-QA-387", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1811 QA 复核报告审核通过：R11 结论 PASS_WITH_CAVEAT 可信；PM 复核 C6 A7 行 2/3/4/6 与源码一致（run_daily_chain L64-73/L600-605、freshness_update L658 retry_backoff_seconds、monitor_tasks L185-212/L700/L708-709、refresh_calendar L46/48/138-155）；PM 亲跑 pytest 10 passed rc=0 + --date 2027-01-04 open rc=0；报告 MD5 06b97ba4… 与 outbox 一致、interpreter 3.14.10、evidence_precheck rc=0；CAVEAT 3 项均为非阻塞形式/记账项", "back_to": null}
+{"at": "2027-01-01T08:40:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:40:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:40:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:40:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:40:03Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:40:03Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "r11"}
+{"at": "2027-01-01T08:40:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:40:04Z", "task": "DS-DE-300", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=de)"}
+{"at": "2027-01-01T08:40:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:40:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:41:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:41:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:41:36Z", "task": "DS-QA-387", "event": "pm_r11_qa_card_wait", "to": "test", "who": "pm", "reason": "PM-1811 QA 单即 R11 单，停在 test 等 DONE，不派第二张票", "back_to": null, "wait": "QA 报告（test 段 DONE，不派票）"}
+{"at": "2027-01-01T08:41:36Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:41:36Z", "task": "DS-QA-387", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T08:41:48Z", "task": "DS-QA-387", "event": "pm_close_gate_manual", "to": "test-review", "who": "pm", "reason": "PM-1811 结案评审前置：R11 DS-QA-387 报告 PASS_WITH_CAVEAT 受理/粗评通过（C1–C10/R1–R6 全 PASS、C6 A7 行2/3/4/6 闭合、PM 亲跑 pytest 10 passed）；手工移卡 test→test-review，结案签字等用户"}
+{"at": "2027-01-01T08:41:48Z", "task": "DS-DE-300", "event": "pm_close_gate_manual", "to": "test-review", "who": "pm", "reason": "PM-1811 结案评审前置：被复核单 R11 DS-QA-387 PASS_WITH_CAVEAT 放行（返工 .4 闭合 C6）；手工移卡 test→test-review，结案签字等用户"}
+{"at": "2027-01-01T08:41:48Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:43:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:43:03Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:43:03Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:43:03Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:43:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:43:04Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:45:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:45:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:45:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:45:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:45:03Z", "task": "SL-DEV-070", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T08:45:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:45:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:45:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:45:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:45:05Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:45:05Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:46:16Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:46:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:50:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:50:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:50:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:50:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:50:03Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T08:50:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:50:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:50:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:50:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:50:04Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:50:04Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:50:57Z", "task": "DS-DEV-746", "event": "create", "index_row": 784}
+{"at": "2027-01-01T08:51:22Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:51:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:51:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:51:37Z", "task": "DS-DEV-746", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-01T08:51:37Z", "task": "DS-DEV-746", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-01T08:51:37Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": true, "attempt": 1, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T08:51:37Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:55:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T08:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:55:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:55:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T08:55:03Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T08:55:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T08:55:04Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T08:55:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T08:55:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:55:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T08:55:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:55:05Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T08:55:05Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T08:56:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T08:56:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:00:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:00:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:00:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:00:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:00:03Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:00:03Z", "task": "DS-DEV-746", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T09:00:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T09:00:04Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T09:00:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T09:00:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:00:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T09:00:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:00:05Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T09:00:05Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:01:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:01:37Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:02:50Z", "task": "DS-DEV-746", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1813 受理通过：outbox/DS-DEV-746.1 10 件（交付件 10,066 B/MD5 fd7c0046…、patch 15,514 B/96b5e8c7…、DONE、7 证据件）；form/interpreter/evidence precheck 全 PASS；生产 legacy 目录与 _queue 零写入", "back_to": null}
+{"at": "2027-01-01T09:03:25Z", "task": "DS-DEV-746", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1813 粗评 PASS：PM 隔离 worktree 亲跑 A1–A3/R1–R3 全过（A1 1票7要素/标题遗留；A2 SKIP_DUPLICATE 幂等键命中；A3 生产空目录 scanned=0 rc=0 + pytest 7 passed；R1/R2 ALERT+0票+alerts落盘；R3 好1票坏0票+prod_inbox 0/0）；patch 与主仓文件 MD5 一致；两路径 lock", "back_to": null}
+{"at": "2027-01-01T09:04:16Z", "task": "DS-DEV-746", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "PM-1813 粗评 PASS 后派 R11 DS-QA-388（#785）独立复核", "back_to": null}
+{"at": "2027-01-01T09:04:17Z", "task": "DS-DEV-746", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T09:04:17Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:04:17Z", "task": "DS-QA-388", "event": "create", "index_row": 785}
+{"at": "2027-01-01T09:04:17Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:04:18Z", "task": "DS-QA-388", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-01T09:04:18Z", "task": "DS-QA-388", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-01T09:04:18Z", "task": "DS-QA-388", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": true, "attempt": 1, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T09:04:18Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:04:29Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:04:29Z", "task": "DS-DEV-746", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-746-遗留单自动建单-开发.md", "pending_epoch": 1798794257.013474, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T09:04:29Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:04:29Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:04:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:04:30Z", "task": "DS-QA-388", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T09:04:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:05:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:05:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:05:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:05:03Z", "task": "DS-QA-388", "event": "hold_resolved"}
+{"at": "2027-01-01T09:05:04Z", "task": "DS-QA-388", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T09:05:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T09:05:04Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T09:05:04Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:05:04Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:05:05Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T09:05:05Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:05:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T09:05:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:05:05Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T09:05:05Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:06:29Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:06:43Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:10:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:10:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:10:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:10:03Z", "task": "DS-QA-388", "event": "hold_resolved"}
+{"at": "2027-01-01T09:10:03Z", "task": "DS-QA-388", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T09:10:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T09:10:04Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T09:10:04Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:10:04Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:10:05Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T09:10:05Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:10:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T09:10:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:10:06Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T09:10:06Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:11:22Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:11:36Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:15:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:15:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:15:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:15:03Z", "task": "DS-QA-388", "event": "hold_resolved"}
+{"at": "2027-01-01T09:15:03Z", "task": "DS-QA-388", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T09:15:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T09:15:03Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T09:15:03Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:15:03Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:15:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T09:15:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:15:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T09:15:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:15:04Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T09:15:04Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:16:18Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:16:33Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:20:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:20:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:20:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:20:03Z", "task": "DS-QA-388", "event": "hold_resolved"}
+{"at": "2027-01-01T09:20:03Z", "task": "DS-QA-388", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T09:20:04Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T09:20:04Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T09:20:04Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:20:04Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:20:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T09:20:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:20:05Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T09:20:05Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:20:05Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T09:20:05Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:21:19Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:21:34Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:25:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:25:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:25:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:25:03Z", "task": "DS-QA-388", "event": "hold_resolved"}
+{"at": "2027-01-01T09:25:03Z", "task": "DS-QA-388", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T09:25:03Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T09:25:03Z", "task": "SL-DEV-070", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T09:25:04Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:25:04Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:25:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T09:25:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:25:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T09:25:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:25:05Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T09:25:05Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:26:22Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:26:37Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:26:37Z", "task": "SL-DEV-070", "event": "pm_accept", "to": "pm-review", "who": "gk", "reason": "粗评亲跑 PASS：A1-A9 全过、R1-R6 有真证据、冻结口径 473/643/7.7760e-5 遵守、screen 复跑 MD5 d742bba6 一致", "back_to": null}
+{"at": "2027-01-01T09:26:37Z", "task": "SL-DEV-070", "event": "hold_resolved"}
+{"at": "2027-01-01T09:26:41Z", "task": "SL-DEV-070", "event": "pm_reviewed", "to": "pm-review", "who": "gk", "reason": "粗评 PASS：亲跑 sl1-regression/pit-probe/adj-probe/align-a4/counter/m-correction/pytest/apply-check 全过；screen 串行复跑 MD5 一致；A1-A9 全过（473格/passed0/rejected473/computable466/incomputable7）；R1-R6 抽查通过；无翻转/无C-1C-2/无写库", "back_to": null}
+{"at": "2027-01-01T09:28:18Z", "task": "SL-DEV-070", "event": "pm_r11_dispatched", "to": "test", "who": "gk", "reason": "粗评 PASS，派 R11 独立复核（SL-QA-169/#5104，qa/check/P0/attempt=1）", "back_to": null}
+{"at": "2027-01-01T09:28:18Z", "task": "SL-DEV-070", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T09:28:18Z", "task": "SL-DEV-070", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:30:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:30:01Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:30:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:30:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T09:30:03Z", "task": "DS-QA-388", "event": "hold_resolved"}
+{"at": "2027-01-01T09:30:03Z", "task": "DS-QA-388", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T09:30:03Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:30:03Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T09:30:04Z", "task": "SL-DEV-070", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-497 · 2027-01-01 · 预注册冻结 SL2-IS-FULL-01（C-1/C-2 不并入，m=170+473=64）"]}
+{"at": "2027-01-01T09:30:04Z", "task": "DS-DE-300", "event": "hold_resolved"}
+{"at": "2027-01-01T09:30:04Z", "task": "DS-DE-300", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:30:04Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-01T09:30:04Z", "task": "DS-QA-386", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:30:05Z", "task": "DS-QA-387", "event": "hold_resolved"}
+{"at": "2027-01-01T09:30:05Z", "task": "DS-QA-387", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:31:23Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:31:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:32:21Z", "task": "DS-QA-388", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1814 收讫 R11 DS-QA-388 报告：outbox/DS-QA-388.1 17:30 accepted，复核报告 11,018 B / MD5 d6fc8bc7…（流转根同 MD5），7 证据件（00+E1–E7）；结论 FAIL（阻塞仅 R2 期限格式校验缺失；A1/A2/C3/C4 stdout 字面不符 + 观察项 2 条）", "back_to": null}
+{"at": "2027-01-01T09:32:21Z", "task": "DS-QA-388", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1814 QA 复核报告审核通过：PM 独立在 .worktrees/DS-DEV-746-R11 亲跑复现——期限「下周五」→ ISSUED DS-DEV-996.1 建票 rc=0 alerts=0（R2 阻塞成立）；stdout 为 ISSUED <票路径> legacy=<id> / SKIP_DUPLICATE <登记路径> ticket=<票>（契约字面不符成立）；C1/C2/C5/C6/C8/C9/C10 PASS 与报告一致；R11 结论 FAIL 可信，按 01 §三 R11 FAIL 回边打回 dev 返工 .2", "back_to": null}
+{"at": "2027-01-01T09:32:28Z", "task": "DS-QA-388", "event": "pm_r11_qa_card_wait", "to": "test", "who": "pm", "reason": "PM-1814 QA 单即 R11 单，停 test 不派第二票；报告已收讫（FAIL）", "back_to": null, "wait": "QA 报告（test 段 DONE，不派票）"}
+{"at": "2027-01-01T09:32:28Z", "task": "DS-QA-388", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T09:32:35Z", "task": "DS-QA-388", "event": "pm_close_gate_manual", "to": "test-review", "who": "pm", "reason": "PM-1814 R11 DS-QA-388 报告受理+粗评通过（结论 FAIL 可信）；本卡即 R11 单，手工移卡 test→test-review 结案评审，结案签字等用户"}
+{"at": "2027-01-01T09:32:35Z", "task": "DS-DEV-746", "event": "r11_fail_return", "to": "dev", "who": "pm", "reason": "PM-1814 R11 DS-QA-388 结论 FAIL：阻塞 R2（期限非法非 YYYY-MM-DD 未校验仍建票）+ 字面契约不符（stdout ISSUED/SKIP_DUPLICATE 格式）；按 01 §三 R11 FAIL 回边打回执行中，返工票 DS-DEV-746.2（P0 attempt=2）"}
+{"at": "2027-01-01T09:32:35Z", "task": "DS-DEV-746", "event": "hold_resolved"}
+{"at": "2027-01-01T09:33:08Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:33:09Z", "task": "DS-DEV-746", "stage": "dev", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-746-遗留单自动建单-开发.md", "pending_epoch": null, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T09:33:09Z", "task": "DS-DEV-746", "event": "pending_feed", "stage": "dev"}
+{"at": "2027-01-01T09:33:09Z", "task": "DS-DEV-746", "event": "ticket_bridge", "stage": "dev", "role": "dev", "issued": false, "attempt": 1, "status": "accepted_no_reissue", "reason": "(tid,attempt=1) 已 accepted，不重派骨架"}
+{"at": "2027-01-01T09:33:09Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:33:09Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T09:33:10Z", "task": "DS-QA-388", "event": "gate_hold", "kind": "await_sign", "step": "close"}
+{"at": "2027-01-01T09:33:10Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
