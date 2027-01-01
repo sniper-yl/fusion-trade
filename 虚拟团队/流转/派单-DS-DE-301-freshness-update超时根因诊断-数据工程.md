@@ -3,7 +3,7 @@ conflict:
   writes_tables: []
   reads_tables: []
   external_source: "systemd journal / systemctl unit 状态（本机只读）"
-  workspace_paths: ["虚拟团队/流转/"]
+  workspace_paths: ["虚拟团队/流转/_queue/outbox/DS-DE-301.1/", "虚拟团队/流转/交付-DS-DE-301-", "虚拟团队/流转/诊断报告-DS-DE-301-freshness-update超时根因-数据工程.md"]
   parallel_ok: true
 ```
 
@@ -120,3 +120,9 @@ stat -c '%n %s %Y' data/fusiontrader.db data/fusiontrader_sim.db > _evidence/DS-
 - de 只交付不提交；PM 逐文件点名提交（禁 `git add .`/`-A`）。
 
 *PM 派单 · 2027-01-02 · PM-1833 · DS-DE-301*
+
+
+## 场景 B 执行指令（准星紧急修正 2027-01-02；PM-1833 已补记台账与复核）
+- 本单与 DS-DE-302 为子代理场景 B 双票：de 主进程须同时 claim 两票，一票一子代理并行执行（原生 Agent 或 `python3 scripts/subagent_dispatch.py --role de --ticket DS-DE-301 --ticket DS-DE-302`），子代理只执行不 claim/seal/改台账/提交；主进程回收核验后逐票代 seal 提交派单人，交付留痕并行时间窗与代 seal 记录。
+- conflict 块 workspace_paths 已由同目录修正为各自 outbox/交付件不相交路径（原同为虚拟团队/流转/ 致 queue_monitor 判冲突、批唤醒未触发）。
+- PM-1833 复核（2027-01-02）：`conflict_check pair` 两单无冲突（rc=0）；`queue_monitor --dry-run` 中 DS-DE-302 进入 `would_poll`（不再判 conflict）；workspace_paths 另补诊断报告文档路径。
