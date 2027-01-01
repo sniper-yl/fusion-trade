@@ -1,0 +1,37 @@
+{
+  "task_id": "DS-QA-395",
+  "index_row": 800,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11独立复核 DS-DE-302（分钟线历史库典型查询耗时实测，attempt 1）",
+  "state": "pm-review",
+  "created_at": "2027-01-01T18:46:23Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T18:46:23Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T18:49:03Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T19:40:03Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T19:41:55Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798829343.6749194
+  },
+  "pm_step": "accept"
+}

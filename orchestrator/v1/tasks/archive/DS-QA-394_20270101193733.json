@@ -1,0 +1,45 @@
+{
+  "task_id": "DS-QA-394",
+  "index_row": 799,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11独立复核 DS-DE-301（freshness-update超时根因诊断，attempt 1）",
+  "state": "pm-review",
+  "created_at": "2027-01-01T17:38:18Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T17:38:18Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T18:04:08Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T19:35:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T19:37:33Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-QA-394.2 seal 件齐，manifest 一致，precheck 放行，粗评 PASS 阻塞 0",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T19:35:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798826648.6204703
+  },
+  "pm_step": "review"
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "DS-DE-301",
+  "index_row": 795,
+  "role": "DE",
+  "line": "DS",
+  "title": "freshness-update 超时根因诊断（只读）",
+  "state": "done",
+  "created_at": "2027-01-01T17:04:43Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T17:04:43Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T17:04:55Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T17:30:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T17:33:31Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-DE-301.1 manifest 2/2（交付 20,930B/e34ce21b…、patch 21,497B/76e086e4…）实测一致；evidence_gen --check rc=0；evidence_precheck 放行（6 条引用提示均审计标题类）；patch 干净基线 apply --check 通过；卡 last_check ok",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T17:36:50Z",
+      "who": "pm",
+      "reason": "粗评 PASS（阻塞 0）：manifest 2/2 实测一致；evidence_gen --check rc=0；evidence_precheck 放行（6 提示均引用片段）；交付首行/三答/证据矩阵 E1–E10 合规；PM 独立复跑 journal/systemd/manifest/mtime/audit/探针/脚本行号/零写库全一致；patch 目标偏差已形式代改（报告件+重生成 patch 22,028B/4890a577…，apply-check 通过）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T17:38:23Z",
+      "who": "pm",
+      "reason": "R11 在派：DS-QA-394（#799，P1）已建卡+发票；派单 G-4 七行指纹、C1–C8 阻塞判据、R1–R3 反例（禁覆写原件/禁写库/禁 add）；隔离 tmp 复核",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2027-01-01T19:41:55Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T19:47:42Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798823095.9717662,
+    "test": 1798825103.4962528
+  },
+  "pm_step": null
+}

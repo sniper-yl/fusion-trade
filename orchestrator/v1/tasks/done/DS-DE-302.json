@@ -1,0 +1,67 @@
+{
+  "task_id": "DS-DE-302",
+  "index_row": 796,
+  "role": "DE",
+  "line": "DS",
+  "title": "分钟线历史库典型查询耗时实测（只读基线）",
+  "state": "done",
+  "created_at": "2027-01-01T17:04:43Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T17:04:43Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T17:04:56Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T18:15:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T18:42:19Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-DE-302.1 manifest 2/2 实测一致（交付 10,751 B/a338a5c3…；patch 11,247 B/fb472d3d…）；evidence_gen --check rc=0；evidence_precheck 放行；流转根交付同 MD5；patch 干净基线 apply --check 通过（新增实测报告 10,752 B/b716ed12…）；卡 last_check ok",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T18:42:51Z",
+      "who": "pm",
+      "reason": "粗评 PASS（阻塞 0）：manifest 2/2 实测一致；evidence_gen --check rc=0；evidence_precheck 放行；首行/三答/矩阵 E1–E7 合规；PM 亲跑 DB stat 104,071,122,944/1798708015 未变、Q1a 3.1ms/5 行、Q1b 31.2ms、Q2 3133.7ms/5590、Q3 0.6ms 与交付同量级；patch 干净基线 apply 通过；形式代改登记（流转实测报告+patch+交付 patch 头）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T18:46:46Z",
+      "who": "pm",
+      "reason": "R11 在派：DS-QA-395（#800，P1）已建卡+发票；派单 G-4 九行指纹、C1–C8 判据、R1–R3 反例（禁覆写原件/禁写库/禁 add）；隔离 tmp 复核",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2027-01-01T19:47:17Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T19:47:17Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798823096.6740148,
+    "test": 1798829206.132096
+  },
+  "pm_step": null
+}
