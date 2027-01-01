@@ -34466,3 +34466,55 @@
 {"at": "2027-01-01T16:13:48Z", "task": "SL-DEV-072", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": true, "attempt": 2, "status": "issued", "reason": "可出票"}
 {"at": "2027-01-01T16:13:48Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
 {"at": "2027-01-01T16:13:53Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:15:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:15:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:15:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:15:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:15:03Z", "task": "DS-DEV-749", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:15:04Z", "task": "DS-DEV-750", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:15:04Z", "task": "SL-DEV-072", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:16:46Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:20:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:20:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:20:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:20:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:20:03Z", "task": "DS-DEV-749", "event": "hold_resolved"}
+{"at": "2027-01-01T16:20:03Z", "task": "DS-DEV-749", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T16:20:03Z", "task": "DS-DEV-750", "event": "hold_resolved"}
+{"at": "2027-01-01T16:20:04Z", "task": "DS-DEV-750", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:20:04Z", "task": "SL-DEV-072", "event": "hold_resolved"}
+{"at": "2027-01-01T16:20:04Z", "task": "SL-DEV-072", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:21:49Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:23:53Z", "task": "DS-DEV-749", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "受理通过：outbox .2 manifest 2/2 与流转根 MD5 全同（交付 8f5678ad / patch 9a2e0853）；矩阵生成器产物（rows=7 含解释器行，evidence_gen --check rc=0）；evidence_precheck rc=0；三必答+覆盖范围+行首结论齐", "back_to": null}
+{"at": "2027-01-01T16:23:54Z", "task": "DS-DEV-749", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "粗评 PASS（阻塞 0，3 caveat）：PM 亲跑 P1–P9 全部复现（A1 4/3、A2 7、A3 3/4、R2 2/5 passed、R1 三文件 MD5 全等、R3 三断言通过）；patch 对 HEAD 可应用且与工作区逐字节一致；证据 _evidence/PM-1830-DS-DEV-749-粗评亲跑/", "back_to": null}
+{"at": "2027-01-01T16:23:54Z", "task": "DS-DEV-749", "event": "pm_r11_dispatched", "to": "test", "who": "pm", "reason": "派 R11 独立复核 DS-QA-392（#793）：判据 C1–C8+R1–R3，基线=当前 HEAD+工作区 patch，隔离 tmp/worktree 复核禁覆写证据", "back_to": null}
+{"at": "2027-01-01T16:23:54Z", "task": "DS-DEV-749", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T16:23:54Z", "task": "DS-DEV-749", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T16:25:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:25:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:25:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:25:03Z", "task": "DS-DEV-750", "event": "hold_resolved"}
+{"at": "2027-01-01T16:25:03Z", "task": "DS-DEV-750", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:25:04Z", "task": "SL-DEV-072", "event": "hold_resolved"}
+{"at": "2027-01-01T16:25:04Z", "task": "SL-DEV-072", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:25:05Z", "task": "DS-DEV-749", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md", "pending_epoch": 1798820634.441088, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T16:25:05Z", "task": "DS-DEV-749", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T16:25:16Z", "task": "DS-QA-392", "event": "create", "index_row": 793}
+{"at": "2027-01-01T16:26:45Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:26:45Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:26:46Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:26:46Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:26:46Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T16:26:47Z", "task": "DS-QA-392", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-01T16:26:47Z", "task": "DS-QA-392", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-01T16:26:47Z", "task": "DS-QA-392", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:26:47Z", "task": "DS-DEV-750", "event": "hold_resolved"}
+{"at": "2027-01-01T16:26:47Z", "task": "DS-DEV-750", "stage": "check", "event": "no_receipt_but_artifact", "artifact": "交付-DS-DEV-750-todoR11滞留治理-开发.md", "pending_epoch": 1798819918.593541, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T16:26:47Z", "task": "DS-DEV-750", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:26:48Z", "task": "SL-DEV-072", "event": "hold_resolved"}
+{"at": "2027-01-01T16:26:48Z", "task": "SL-DEV-072", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 2, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T16:26:48Z", "task": "DS-DEV-749", "event": "hold_resolved"}
+{"at": "2027-01-01T16:26:48Z", "task": "DS-DEV-749", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T16:28:40Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T16:28:40Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
