@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-QA-173",
+  "index_row": 5112,
+  "role": "QA",
+  "line": "SL",
+  "title": "",
+  "state": "pm-review",
+  "created_at": "2027-01-01T21:06:22Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T21:06:22Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T21:06:49Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T21:45:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T21:46:55Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T21:45:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798837609.1998792
+  },
+  "pm_step": "review"
+}

@@ -1,0 +1,95 @@
+{
+  "task_id": "SL-QA-173",
+  "index_row": 5112,
+  "role": "QA",
+  "line": "SL",
+  "title": "",
+  "state": "done",
+  "created_at": "2027-01-01T21:06:22Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T21:06:22Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T21:06:49Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T21:45:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T21:46:55Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T21:47:44Z",
+      "who": "gk",
+      "reason": "粗评 PASS：复核报告 11,467 B/MD5 4d6e74df… 根与 outbox 同 MD5、evidence_gen --check 通过；结论行合规 PASS_WITH_CAVEAT、A1–A6 全 PASS、C1–C12 全通过、原始行重算 24/24 一致、3 条非阻断观察记录在案；QA 独立证据 data/slqa173/ E0–E8 齐备",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2027-01-01T21:47:49Z",
+      "who": "gk",
+      "reason": "R11 独立复核完成（QA 卡即 R11 单，不派第二张票）：复核报告结论 PASS_WITH_CAVEAT、阻塞 0、3 条非阻断观察记录",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-01T21:52:40Z",
+      "who": "gk",
+      "reason": "R11 SL-QA-173 PASS_WITH_CAVEAT（阻塞0）；五步齐，转 test-review 待 sign close",
+      "back_to": null
+    },
+    {
+      "event": "close_rejected_no_delivery",
+      "to": "test",
+      "at": "2027-01-01T21:52:56Z",
+      "who": "gk",
+      "reason": "R11 报告 PASS_WITH_CAVEAT（阻塞0）；随被复核单 SL-DE-156 同批结案；3 条非阻断观察记入结案评审",
+      "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-01T21:54:21Z",
+      "who": "gk",
+      "reason": "交付链文件已 git add 补齐；重转 test-review 待 sign close",
+      "back_to": null
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2027-01-01T21:54:53Z",
+      "who": "gk",
+      "reason": "R11 报告 PASS_WITH_CAVEAT（阻塞0）；随被复核单 SL-DE-156 同批结案；3 条非阻断观察记入结案评审",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T21:59:58Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798837609.1998792,
+    "test": 1798840069.5103502
+  },
+  "pm_step": null
+}
