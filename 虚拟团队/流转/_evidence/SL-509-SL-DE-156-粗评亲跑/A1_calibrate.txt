@@ -1,0 +1,13 @@
+  [PASS] 端点·不上榜→None
+  [PASS] institution·F∈[−1,1]: F=0.34782608695652173
+  [PASS] institution·F正确值: F=0.34782608695652173 expected=0.34782608695652173
+  [PASS] institution·brokerage含「机构」不算
+  [PASS] 伪码NULL→无热席位
+  [PASS] S0→无热席位
+  [PASS] trailing边界·e当天不入窗口
+  [PASS] 热席位·F∈[0,1]: F=0.6666666666666666
+  [PASS] 热席位·F正确值: F=0.6666666666666666 expected=0.6666666666666666
+  [PASS] 无事件→None不补零(inst)
+  [PASS] 无事件→None不补零(hotseat)
+
+[calibrate] 11/11 PASS, 0 FAIL

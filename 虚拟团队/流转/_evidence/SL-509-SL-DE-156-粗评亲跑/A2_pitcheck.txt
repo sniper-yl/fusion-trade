@@ -1,0 +1,3 @@
+[pit-check] preloading hot seat index ...
+[pit-check] checked=500 mismatches=0 pit_pass=True
+[pit-check] → /home/super/workbuddy/fusion-trade/data/slde156/pit_check.json

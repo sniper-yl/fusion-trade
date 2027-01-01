@@ -1,0 +1,5 @@
+   "reason": "G1 RankIC 否决（异号且 <0.03）；G2/G3 过亦不得救活；翻转入口拒绝"
+  }
+ ],
+ "all_match": true
+}
