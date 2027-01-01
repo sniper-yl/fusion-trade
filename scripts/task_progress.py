@@ -23,7 +23,7 @@ DEFAULT_STALE_MIN = 10
 EXCLUDED_DIRS = {".git", "__pycache__", ".pytest_cache", ".pytest_tmp"}
 STATUSES = {"已派发", "执行中", "待复核", "复核通过", "结案", "暂缓"}
 INFLIGHT_STATUSES = {"已派发", "执行中", "待复核", "复核通过"}
-LOCAL_ROLE_TIMEOUT = {"dev": 7200, "qa": 3600, "de": 7200, "ar": 1800}
+LOCAL_ROLE_TIMEOUT = {"dev": 7200, "qa": 7200, "de": 7200, "ar": 1800}
 TID_RE = re.compile(r"\b(?:DS|SL)-(?:DEV|QA|DE|AR|SYS)-\d+\b")
 
 

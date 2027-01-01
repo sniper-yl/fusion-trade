@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "DS",
   "title": "QA执行会话超时/心跳窗口与票租约对齐7200",
-  "state": "test",
+  "state": "done",
   "created_at": "2027-01-01T12:56:19Z",
   "history": [
     {
@@ -51,10 +51,25 @@
       "who": "pm",
       "reason": "派 R11：DS-QA-391（#790）已派发，独立 worktree .worktrees/DS-DEV-748-R11（基线 5dabc49e+patch），C1–C10+R1–R3，FAIL 回边出返工票 .2",
       "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-01T14:09:15Z",
+      "who": "pm",
+      "reason": "PM-1827 结案评审：R11 DS-QA-391 PASS_WITH_CAVEAT（阻塞 0）；DS-DEV-748 attempt 1 五步齐，进入结案评审"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2027-01-01T14:09:58Z",
+      "who": "pm",
+      "reason": "PM-1827 结案：五步齐（受理/粗评 PASS/r11 PASS_WITH_CAVEAT 阻塞 0）；close_release rc=0（patch 声明 6 文件、4 文件本次入库）；worktree DS-DEV-748-R11 已清理；交付件头部 patch 字段为 PM-1827 形式代改（改前 72babada→改后 694e4320，登记于粗评§六）",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-01T13:37:21Z",
+    "at": "2027-01-01T14:05:04Z",
     "ok": true,
     "reasons": [],
     "warnings": [],

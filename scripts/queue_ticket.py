@@ -617,7 +617,7 @@ def _check_receipt(outbox_dir: Path, tid: str, stage: str, require: bool,
 # --------------------------------------------------------------------------- #
 # DS-DEV-736/738 + 状态单一来源：纯形式分类 / 归档 / 权威轮次 / 段回执 / 租约续期
 # --------------------------------------------------------------------------- #
-HEARTBEAT_TTL_S = 3600  # 与 queue_monitor.HEARTBEAT_TTL_S 同口径（心跳新鲜=在飞）
+HEARTBEAT_TTL_S = 7200  # 与 queue_monitor.HEARTBEAT_TTL_S 同口径（心跳新鲜=在飞）
 
 
 def classify_check_result(result: dict) -> str:

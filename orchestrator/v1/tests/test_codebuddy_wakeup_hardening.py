@@ -338,7 +338,7 @@ class C4SessionCleanup(Sandbox):
         """C4：票仍在 claimed 但 claimant 已换人 → 旧会话归档。"""
         _inbox_ticket(self.q, "T-C4-3")
         _claim(self.q, "T-C4-3", claimant="sid-qa-new")
-        self.heartbeat("qa-old", time.time() - 3600)
+        self.heartbeat("qa-old", time.time() - (qm.HEARTBEAT_TTL_S + 60))
         self.registry("qa-old", tid="T-C4-3", attempt=1, pid=999998)
         out = qm.cleanup_round(self.q)
         self.assertEqual([r["reason"] for r in out], ["orphan_claimant"])
@@ -356,7 +356,7 @@ class C4SessionCleanup(Sandbox):
 
     def test_c4_no_ticket_session_archived_after_grace(self):
         """C4：无票轮询会话进程已退 + 心跳超 grace → 归档（R5 的反向）。"""
-        self.heartbeat("qa-poll-20260101T000000-999", time.time() - 3600)
+        self.heartbeat("qa-poll-20260101T000000-999", time.time() - (qm.HEARTBEAT_TTL_S + 60))
         self.registry("qa-poll-20260101T000000-999", tid=None, pid=999999)
         out = qm.cleanup_round(self.q, no_ticket_grace_s=60)
         self.assertEqual([r["reason"] for r in out], ["no_ticket_exit"])
@@ -365,7 +365,7 @@ class C4SessionCleanup(Sandbox):
     def test_c4_running_no_ticket_session_kept(self):
         """R5：无票但进程仍在跑（常驻/在飞）→ 保留。"""
         sid = "qa-poll-20260101T000001-1"
-        self.heartbeat(sid, time.time() - 3600)
+        self.heartbeat(sid, time.time() - (qm.HEARTBEAT_TTL_S + 60))
         self.registry(sid, tid=None, pid=os.getpid())
         out = qm.cleanup_round(self.q, no_ticket_grace_s=60)
         self.assertEqual(out, [])

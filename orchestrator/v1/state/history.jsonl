@@ -34042,3 +34042,133 @@
 {"at": "2027-01-01T13:37:21Z", "task": "DS-DEV-748", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
 {"at": "2027-01-01T13:37:21Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
 {"at": "2027-01-01T13:37:22Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:38:11Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:39:04Z", "task": "SL-DEV-071", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 check；闸门态=pm-review/test-review）"}
+{"at": "2027-01-01T13:39:13Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:39:14Z", "task": "SL-DEV-071", "event": "hold_resolved"}
+{"at": "2027-01-01T13:39:14Z", "task": "SL-DEV-071", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T13:39:14Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:39:19Z", "task": "SL-DEV-071", "event": "pm_accept", "to": "pm-review", "who": "gk", "reason": null, "back_to": null}
+{"at": "2027-01-01T13:40:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:40:03Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:40:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:40:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:40:04Z", "task": "DS-QA-391", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T13:40:04Z", "task": "SL-DEV-071", "event": "gate_hold", "kind": "await_sign", "step": "review"}
+{"at": "2027-01-01T13:40:05Z", "task": "DS-DEV-748", "event": "hold_resolved"}
+{"at": "2027-01-01T13:40:05Z", "task": "DS-DEV-748", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T13:41:25Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T13:41:42Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:44:26Z", "task": "SL-DEV-071", "event": "pm_reviewed", "to": "pm-review", "who": "gk", "reason": "守门人亲跑验收命令清单 15/15 全 rc=0：A1 sl1-regression all_match=true(3/3)；A1b calibrate all_match=true；A1c pytest 8 passed；A2 screen 0/1(passed=false,rejected=true) 且 m=728/α=6.8681e-5 与 154 披露一致；A3 zb_probe mismatches=0；A4a/b/c probes pass=True；A5a 无写库 SQL，A5b 负例 fail-closed，A5c 两次运行 DETERMINISTIC；R1 patch 仅 3 新文件；R2 data/sldev071 清单一致；R3 无越界。粗评 PASS，派 R11 独立复核。", "back_to": null}
+{"at": "2027-01-01T13:44:26Z", "task": "SL-DEV-071", "event": "hold_resolved"}
+{"at": "2027-01-01T13:44:35Z", "task": "SL-DEV-071", "event": "pm_r11_dispatched", "to": "test", "who": "gk", "reason": "粗评 PASS，派 R11 独立复核（SL-QA-170）", "back_to": null}
+{"at": "2027-01-01T13:44:35Z", "task": "SL-DEV-071", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T13:44:35Z", "task": "SL-DEV-071", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T13:45:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:45:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:45:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:45:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:45:03Z", "task": "DS-QA-391", "event": "hold_resolved"}
+{"at": "2027-01-01T13:45:03Z", "task": "DS-QA-391", "event": "hold", "kind": "receipt_no_artifact", "reasons": ["交付件缺失或 ≤200B（落盘闸门 C-6）：DONE 不能证明交付"]}
+{"at": "2027-01-01T13:45:03Z", "task": "DS-DEV-748", "event": "hold_resolved"}
+{"at": "2027-01-01T13:45:03Z", "task": "DS-DEV-748", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T13:45:04Z", "task": "SL-DEV-071", "event": "index_view_hint", "card_state": "test", "index_word": "已派发", "hint": "刷新为 待复核 视图"}
+{"at": "2027-01-01T13:45:04Z", "task": "SL-DEV-071", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "交付-SL-DEV-071-C1-zb_cnt_30d-IS检验执行-开发.md", "pending_epoch": 1798811075.2470653, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T13:45:04Z", "task": "SL-DEV-071", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T13:46:01Z", "task": "SL-QA-170", "event": "create", "index_row": 5106}
+{"at": "2027-01-01T13:46:21Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T13:46:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:46:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:46:39Z", "task": "SL-QA-170", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2027-01-01T13:46:39Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:46:52Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:46:52Z", "task": "SL-QA-170", "event": "hold_resolved"}
+{"at": "2027-01-01T13:46:52Z", "task": "SL-QA-170", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-01T13:46:52Z", "task": "SL-QA-170", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-01T13:46:52Z", "task": "SL-QA-170", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": true, "attempt": 1, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-01T13:46:52Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:50:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:50:01Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:50:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:50:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:50:02Z", "task": "DS-QA-391", "event": "hold_resolved"}
+{"at": "2027-01-01T13:50:03Z", "task": "DS-QA-391", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "accepted_no_reissue", "reason": "(tid,attempt=1) 已 accepted，不重派骨架"}
+{"at": "2027-01-01T13:50:03Z", "task": "SL-QA-170", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T13:50:03Z", "task": "DS-DEV-748", "event": "hold_resolved"}
+{"at": "2027-01-01T13:50:03Z", "task": "DS-DEV-748", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T13:50:04Z", "task": "SL-DEV-071", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-501 · 2027-01-01 · C-1 预注册冻结（SL2-C1-01，m=643+84+1=728）；SL-DEV-07）"]}
+{"at": "2027-01-01T13:51:24Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T13:51:40Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:55:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:55:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:55:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:55:02Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:55:03Z", "task": "DS-QA-391", "event": "hold_resolved"}
+{"at": "2027-01-01T13:55:03Z", "task": "DS-QA-391", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "accepted_no_reissue", "reason": "(tid,attempt=1) 已 accepted，不重派骨架"}
+{"at": "2027-01-01T13:55:03Z", "task": "SL-QA-170", "event": "hold_resolved"}
+{"at": "2027-01-01T13:55:03Z", "task": "SL-QA-170", "event": "ticket_bridge", "stage": "check", "role": "qa", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-01T13:55:04Z", "task": "DS-DEV-748", "event": "hold_resolved"}
+{"at": "2027-01-01T13:55:04Z", "task": "DS-DEV-748", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T13:55:04Z", "task": "SL-DEV-071", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-501 · 2027-01-01 · C-1 预注册冻结（SL2-C1-01，m=643+84+1=728）；SL-DEV-07）"]}
+{"at": "2027-01-01T13:56:20Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T13:56:38Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:59:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T13:59:31Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:59:32Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:59:32Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T13:59:33Z", "task": "DS-QA-391", "event": "hold_resolved"}
+{"at": "2027-01-01T13:59:33Z", "task": "DS-QA-391", "event": "receipt_recovered", "rejected_at": "2027-01-01T13:45:03Z", "archived": "tasks/rejected/DONE_DS-QA-391.md"}
+{"at": "2027-01-01T13:59:33Z", "task": "DS-QA-391", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T13:59:33Z", "task": "SL-QA-170", "event": "hold_resolved"}
+{"at": "2027-01-01T13:59:33Z", "task": "SL-QA-170", "event": "stage_done[check]", "to": "pm-review"}
+{"at": "2027-01-01T13:59:33Z", "task": "DS-DEV-748", "event": "hold_resolved"}
+{"at": "2027-01-01T13:59:33Z", "task": "DS-DEV-748", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T13:59:34Z", "task": "SL-DEV-071", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-501 · 2027-01-01 · C-1 预注册冻结（SL2-C1-01，m=643+84+1=728）；SL-DEV-07）"]}
+{"at": "2027-01-01T14:00:53Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T14:01:10Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T14:02:15Z", "task": "SL-QA-170", "event": "reject_back_to_dev", "to": "dev", "who": "gk", "reason": "QA R11 复核报告受理通过：复核报告 17,594 B / MD5 2747ebf437e43e2027c688c7d5f87280（流转根同 MD5）；三必答字面齐全；Evidence Matrix 8 行（解释器+E0–E8）；DONE 由 seal 生成；独立 worktree 基线 clean cb3a4632+patch", "back_to": null}
+{"at": "2027-01-01T14:02:15Z", "task": "SL-QA-170", "event": "rejected", "kind": "accept_failed", "reasons": ["受理检查不过（复核报告-SL-QA-170-独立复核-SL-DEV-071-C1-zb_cnt_30d-IS检验执行-测试质量.md）：QA 复核报告缺「结论」（无法判 PASS/FAIL）", "→ 打回 dev（派单 §三 E5）"]}
+{"at": "2027-01-01T14:02:15Z", "task": "SL-QA-170", "event": "sign_rejected", "exit": 2, "detail": "⛔ 闸门三拒：单不在闸门态（当前 dev；闸门态=pm-review/test-review）"}
+{"at": "2027-01-01T14:04:21Z", "task": "SL-QA-170", "event": "pm_audit_revert", "to": "pm-review", "who": "gk", "reason": "结论行纯形式缺项误打回回滚（05 §十二 受理人补正）"}
+{"at": "2027-01-01T14:04:27Z", "task": "SL-QA-170", "event": "pm_accept", "to": "pm-review", "who": "gk", "reason": "QA R11 复核报告受理通过：报告 17,693 B / MD5 dd8683312d198e9b74c77861baff5868（纯形式补正：原 17,594 B / 2747ebf4… 缺行首「结论：」，受理人按 05 §十二 补一行，结论文字与实质未改，原件备份于 _evidence/SL-502-SL-QA-170结论行误打回审计/）；三必答字面齐全；Evidence Matrix 8 行（解释器+E0–E8）；DONE 由 seal 生成", "back_to": null}
+{"at": "2027-01-01T14:04:33Z", "task": "SL-QA-170", "event": "pm_reviewed", "to": "pm-review", "who": "gk", "reason": "QA 报告审核通过（FAIL 结论可信）：守门人复核 C12 阻塞项属实——交付件 Evidence Matrix E3 行记 A1c.txt MD5 d2fa9fe56248a0f39e87f823968015ce 与实物不一致（现行 A1c.txt 191 B，pytest 8 passed，因粗评亲跑复写同名证据文件导致）；C1–C11 全 PASS 与派单/亲跑结论一致；按 R11 FAIL 回边打回 SL-DEV-071 返工 attempt 2", "back_to": null}
+{"at": "2027-01-01T14:04:46Z", "task": "SL-QA-170", "event": "pm_r11_qa_card_wait", "to": "test", "who": "gk", "reason": "QA 报告即 R11 单；FAIL 结论成立，进入 FAIL 回边", "back_to": null, "wait": "QA 报告（test 段 DONE，不派票）"}
+{"at": "2027-01-01T14:04:46Z", "task": "SL-QA-170", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T14:05:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T14:05:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T14:05:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T14:05:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T14:05:04Z", "task": "DS-QA-391", "event": "gate_hold", "kind": "await_sign", "step": "accept"}
+{"at": "2027-01-01T14:05:04Z", "task": "DS-DEV-748", "event": "hold_resolved"}
+{"at": "2027-01-01T14:05:04Z", "task": "DS-DEV-748", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": null, "status": null, "reason": "角色归属不符(票=qa 单号段=dev)"}
+{"at": "2027-01-01T14:05:04Z", "task": "SL-DEV-071", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-501 · 2027-01-01 · C-1 预注册冻结（SL2-C1-01，m=643+84+1=728）；SL-DEV-07）"]}
+{"at": "2027-01-01T14:05:05Z", "task": "SL-QA-170", "event": "index_view_hint", "card_state": "test", "index_word": "已派发", "hint": "刷新为 待复核 视图"}
+{"at": "2027-01-01T14:05:05Z", "task": "SL-QA-170", "stage": "test", "event": "no_receipt_but_artifact", "artifact": "复核报告-SL-QA-170-独立复核-SL-DEV-071-C1-zb_cnt_30d-IS检验执行-测试质量.md", "pending_epoch": 1798812286.0536172, "note": "产物在案无 DONE：只留痕，不推进、不伪造回执"}
+{"at": "2027-01-01T14:05:05Z", "task": "SL-QA-170", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": 1, "status": "accepted_no_reissue", "reason": "(tid,attempt=1) 已 accepted，不重派骨架"}
+{"at": "2027-01-01T14:06:27Z", "task": "DS-QA-345", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T14:06:46Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T14:06:46Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T14:06:47Z", "task": "SL-QA-170", "event": "hold_resolved"}
+{"at": "2027-01-01T14:06:47Z", "task": "SL-QA-170", "event": "index_view_hint", "card_state": "test", "index_word": "已派发", "hint": "刷新为 待复核 视图"}
+{"at": "2027-01-01T14:06:47Z", "task": "SL-QA-170", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": 1, "status": "accepted_no_reissue", "reason": "(tid,attempt=1) 已 accepted，不重派骨架"}
+{"at": "2027-01-01T14:06:47Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T14:06:47Z", "task": "DS-QA-391", "event": "pm_accept", "to": "pm-review", "who": "pm", "reason": "PM-1827 受理通过：报告 15,074 B/MD5 73f5a1a6（outbox+流转根同 MD5）manifest 1/1；三必答在位；正式矩阵 7 列 9 行；E1–E9 产物 size/MD5/mtime 9/9 复算一致；form_precheck 5/5（路径提示非阻断）；evidence_precheck rc=0；解释器 3.14.10", "back_to": null}
+{"at": "2027-01-01T14:06:47Z", "task": "DS-QA-391", "event": "hold_resolved"}
+{"at": "2027-01-01T14:06:47Z", "task": "DS-QA-391", "event": "pm_reviewed", "to": "pm-review", "who": "pm", "reason": "PM-1827 粗评 PASS_WITH_CAVEAT（阻塞 0）：worktree 6 文件与基线 5dabc49e+patch 逐字节 6/6 一致；A1 qa 7200/ttl 7200；A2 6 passed；A2-regress 26 passed 1 deselected；R2/R3 greps 0/3/27；C1–C10/R1–R3 抽核全过；caveat：A2-regress 26 vs 合跑 32 口径、§八 绝对路径提示、C3 基线既有失败（与交付无关）", "back_to": null}
+{"at": "2027-01-01T14:06:52Z", "task": "DS-QA-391", "event": "pm_r11_qa_card_wait", "to": "test", "who": "pm", "reason": "PM-1827 R11 报告 PASS_WITH_CAVEAT：DS-QA-391 独立复核 DS-DEV-748 attempt 1，C1–C10/R1–R3 全过，阻塞 0，无返工", "back_to": null, "wait": "QA 报告（test 段 DONE，不派票）"}
+{"at": "2027-01-01T14:06:52Z", "task": "DS-QA-391", "event": "pending_feed", "stage": "test"}
+{"at": "2027-01-01T14:07:12Z", "task": "DS-QA-391", "event": "pm_close_gate_manual", "to": "test-review", "who": "pm", "reason": "PM-1827 结案评审：DS-QA-391 R11 PASS_WITH_CAVEAT（阻塞 0）；DS-DEV-748 attempt 1 五步齐，进入结案评审"}
+{"at": "2027-01-01T14:08:46Z", "task": "DS-QA-391", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1827 结案：五步齐（受理/粗评 PASS_WITH_CAVEAT/r11 PASS_WITH_CAVEAT 阻塞 0）；close_release rc=0、worktree-check PASS；复核报告+粗评+E1–E9 全 tracked", "back_to": null}
+{"at": "2027-01-01T14:08:46Z", "task": "DS-QA-391", "event": "writeback_state[结案]", "index_row": 790, "who": "pm", "round_label": "PM-1827", "note": ""}
+{"at": "2027-01-01T14:09:15Z", "task": "DS-DEV-748", "event": "pm_close_gate_manual", "to": "test-review", "who": "pm", "reason": "PM-1827 结案评审：R11 DS-QA-391 PASS_WITH_CAVEAT（阻塞 0）；DS-DEV-748 attempt 1 五步齐，进入结案评审"}
+{"at": "2027-01-01T14:09:15Z", "task": "DS-DEV-748", "event": "hold_resolved"}
+{"at": "2027-01-01T14:09:58Z", "task": "DS-DEV-748", "event": "close_review_passed", "to": "done", "who": "pm", "reason": "PM-1827 结案：五步齐（受理/粗评 PASS/r11 PASS_WITH_CAVEAT 阻塞 0）；close_release rc=0（patch 声明 6 文件、4 文件本次入库）；worktree DS-DEV-748-R11 已清理；交付件头部 patch 字段为 PM-1827 形式代改（改前 72babada→改后 694e4320，登记于粗评§六）", "back_to": null}
+{"at": "2027-01-01T14:09:58Z", "task": "DS-DEV-748", "event": "writeback_state[结案]", "index_row": 789, "who": "pm", "round_label": "PM-1827", "note": ""}
+{"at": "2027-01-01T14:10:02Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-01T14:10:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T14:10:03Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T14:10:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-01T14:10:03Z", "task": "SL-DEV-071", "event": "hold", "kind": "drift", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-501 · 2027-01-01 · C-1 预注册冻结（SL2-C1-01，m=643+84+1=728）；SL-DEV-07）"]}
+{"at": "2027-01-01T14:10:04Z", "task": "SL-QA-170", "event": "hold_resolved"}
+{"at": "2027-01-01T14:10:04Z", "task": "SL-QA-170", "event": "index_view_hint", "card_state": "test", "index_word": "已派发", "hint": "刷新为 待复核 视图"}
+{"at": "2027-01-01T14:10:04Z", "task": "SL-QA-170", "event": "ticket_bridge", "stage": "test", "role": "qa", "issued": false, "attempt": 1, "status": "accepted_no_reissue", "reason": "(tid,attempt=1) 已 accepted，不重派骨架"}
