@@ -1350,6 +1350,22 @@ def cmd_claim(args) -> int:
     ordered_t = ordered(tickets)
     claimant = args.claimant or os.environ.get("FT_SESSION_ID") or _session_claimant()
     for t in ordered_t:
+        # 长任务单例预检（纲领/05 §十六）：同 tid 已登记长进程还活着时不领票
+        # （票留 inbox），防会话死亡重投后旧 screen 未死、新会话再起一份双跑。
+        # 登记表为空/损坏时 fail-open，不阻断正常 claim。
+        try:
+            import task_singleton as _ts
+            _st = _ts.status(q.state / "task_singleton", str(t.get("tid") or ""))
+            if _st.get("alive"):
+                log_line(q, "claim_singleton_blocked", tid=t.get("tid"),
+                         role=role, attempt=t.get("attempt"),
+                         singleton_pid=_st.get("pid"),
+                         marker=_st.get("marker"))
+                print(f"[claim] 跳过 {t.get('tid')}：同单长进程 pid="
+                      f"{_st.get('pid')} 仍存活（单例锁），票留 inbox 不双跑")
+                continue
+        except Exception:
+            pass
         src = Path(t["_path"])
         dst = q.claimed_role(role) / src.name
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -1370,6 +1386,15 @@ def cmd_claim(args) -> int:
         seg = segment_resume(q, t.get("tid"),
                              attempt=int(t.get("attempt", "1") or 1), role=role,
                              repo_root=getattr(args, "repo_root", None))
+        # checkpoint 续跑提示显式注入 claim 输出（纲领/05 §十六）：新会话
+        # 不必自己猜从哪段续、长任务如何防双跑。
+        try:
+            import task_singleton as _ts
+            resume_hint = _ts.format_resume_hint(seg, str(t.get("tid") or ""))
+        except Exception:
+            resume_hint = (f"【checkpoint续跑】resume={seg['resume']}，"
+                           f"从第 {seg['next_segment']} 段继续，"
+                           "已封章段不重做、缺段不跳段。")
         if args.json:
             print(json.dumps({"status": "claimed", "tid": t.get("tid"), "role": role,
                               "attempt": int(t.get("attempt", "1") or 1),
@@ -1377,7 +1402,9 @@ def cmd_claim(args) -> int:
                               "stage": fm.get("stage"), "pointer": fm.get("pointer"),
                               "resume": seg["resume"],
                               "next_segment": seg["next_segment"],
-                              "segment_total": seg["total"]},
+                              "segment_total": seg["total"],
+                              "segments": seg["segments"],
+                              "resume_hint": resume_hint},
                              ensure_ascii=False))
         else:
             print(f"[claim] 领到 {t.get('tid')}（{role}，第 {t.get('attempt')} 次）")
@@ -1385,6 +1412,7 @@ def cmd_claim(args) -> int:
             print(f"[claim] claimant={claimant} lease_until={lease_until}")
             print(f"[claim] resume: {seg['resume']}（下一段 {seg['next_segment']}"
                   f"{'/' + str(seg['total']) if seg['total'] else ''}，已封章段 {seg['segments']}）")
+            print(f"[claim] {resume_hint}")
             print("-" * 60)
             print(body.rstrip())
             print("-" * 60)
@@ -1560,7 +1588,8 @@ def cmd_seal(args) -> int:
         _ep = _ilu.module_from_spec(_spec)
         _spec.loader.exec_module(_ep)
         _hard, _hints = _ep.check_evidence(
-            _doc, repo_root or REPO_ROOT, q.outbox / f"{args.tid}.{attempt}")
+            _doc, repo_root or REPO_ROOT, q.outbox / f"{args.tid}.{attempt}",
+            citation_mode=getattr(args, "citation_mode", "block") or "block")
         for _h in _hints:
             print(f"[seal] 证据机检提示：{_h}")
         if _hard:
@@ -1955,6 +1984,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--segment", default=None,
                     help="段封章 k/total（DS-DEV-738）：只写段回执 status=partial，"
                          "不推进整单")
+    sp.add_argument("--citation-mode", choices=("block", "warn"), default="block",
+                    help="源码引用内容机检档位：block=硬拦当场退回（默认）；"
+                         "warn=只提示（应急，须留痕说明）")
     sp.set_defaults(func=cmd_seal)
 
     sp = sub.add_parser("return", help="退回（attempt+1）")

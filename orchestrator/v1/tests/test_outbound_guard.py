@@ -28,6 +28,7 @@ CATALOG_MD5 = "a456070fa1560268f6211e772bb3dc05"
 @pytest.fixture()
 def trace_env(tmp_path, monkeypatch):
     monkeypatch.setenv("OUTBOUND_TRACE_FILE", str(tmp_path / "outbound_trace.jsonl"))
+    monkeypatch.setenv("SENSITIVE_AUDIT_FILE", str(tmp_path / "sensitive_audit.jsonl"))
     return tmp_path / "outbound_trace.jsonl"
 
 
@@ -44,7 +45,7 @@ def test_acceptance_a_factor_name_reroute_trusted(trace_env):
     assert d["action"] == "reroute_trusted"
     assert d["target_channel"] == "kaggle-ollama"
     assert d["target_channel"] not in g.load_route()["forbidden_channels"]
-    assert "magpie 主力组" in d["fallback_channels"] and "魔搭" in d["fallback_channels"]
+    assert "trusted-exec" in d["fallback_channels"] and "longcat" in d["fallback_channels"]
     assert d["masked"] is False and d["trace_ok"] is True
     recs = _lines(trace_env)
     assert len(recs) == 1
@@ -105,7 +106,8 @@ def test_r2_mask_all_four_identifier_categories_irreversible(trace_env):
     text = ("Bearer abc.def-123 token=tok999 user=alice "
             "/home/super/workbuddy/fusion-trade/secret.txt 10.0.0.8:8080 联系人：张三")
     d = g.guard(text, channel="freecode-bridge", task_id="DS-DEV-737")
-    assert d["tier"] == 2 and d["action"] == "mask" and d["masked"] is True
+    # 2027-01-01：含 fusion-trade 项目路径 → 档1打码改道可信，不再打码发原不可信渠道
+    assert d["tier"] == 1 and d["action"] == "mask_and_reroute_trusted" and d["masked"] is True
     out = d["payload"]
     for secret in ("abc.def-123", "tok999", "alice", "/home/super/workbuddy/fusion-trade/secret.txt",
                    "10.0.0.8:8080", "张三"):
@@ -113,7 +115,7 @@ def test_r2_mask_all_four_identifier_categories_irreversible(trace_env):
         assert base64.b64encode(secret.encode()).decode() not in out
         assert binascii.hexlify(secret.encode()).decode() not in out
         assert secret not in trace_env.read_text(encoding="utf-8")
-    assert set(d["hits"]) == {"api_key", "account", "path", "person"}
+    assert {"api_key", "account", "path", "person"}.issubset(set(d["hits"]))
     assert "***" in out
 
 
@@ -158,6 +160,7 @@ def test_c3_trace_write_failure_writes_fail_and_alerts(tmp_path, monkeypatch, ca
     blocker = tmp_path / "blocker_dir"
     blocker.mkdir()
     monkeypatch.setenv("OUTBOUND_TRACE_FILE", str(blocker))  # 目录不可当文件追加
+    monkeypatch.setenv("SENSITIVE_AUDIT_FILE", str(tmp_path / "sensitive_audit.jsonl"))
     d = g.guard("sk-xxxx", channel="freecode-bridge", task_id="DS-DEV-737")
     assert d["trace_ok"] is False and d["trace_error"]
     fail_file = tmp_path / "blocker_dir.fail"
@@ -173,9 +176,9 @@ def test_r4_classify_decide_pure_no_network(trace_env, monkeypatch):
     monkeypatch.setattr(socket, "socket", _boom)
     monkeypatch.setattr(socket, "create_connection", _boom)
     text = "IC_1D sk-xxxx"
-    assert g.classify(text) == 2  # 档 2 > 档 1
+    assert g.classify(text) == 1  # 项目+标识：档1改道+打码（2027-01-01 修复打码发原渠道漏放）
     d = g.decide(text, channel="freecode-bridge", task_id="DS-DEV-737")
-    assert d["action"] == "mask"
+    assert d["action"] == "mask_and_reroute_trusted"
     assert not trace_env.exists()
 
 
@@ -193,7 +196,7 @@ def test_r5_factor_catalog_readonly_and_no_skip_xfail():
 def test_tier_priority_and_clean_text():
     """档 3 > 档 2 > 档 1；无命中 = 档 0 allow。"""
     assert g.classify("普通行情文本，无敏感标识") == 0
-    assert g.classify("IC_1D sk-xxxx") == 2
+    assert g.classify("IC_1D sk-xxxx") == 1  # 项目+标识混合判档1（改道+打码）
     assert g.decide("普通行情文本，无敏感标识", channel="freecode-bridge")["action"] == "allow"
 
 
@@ -246,16 +249,18 @@ def test_c1_cn_labeled_account_masked():
 
 def test_c1_windows_backslash_path_masked():
     """C-1.3：Windows 反斜杠绝对路径判档 2 mask；Unix 路径仍生效。"""
-    for text, path in (
-        (r"C:\Users\q\a.txt", r"C:\Users\q\a.txt"),
-        (r"D:\home\bob\notes.md", r"D:\home\bob\notes.md"),
-        ("/home/super/workbuddy/fusion-trade/AGENTS.md", "/home/super/workbuddy/fusion-trade/AGENTS.md"),
+    for text, path, tier, action in (
+        (r"C:\Users\q\a.txt", r"C:\Users\q\a.txt", 2, "mask"),
+        (r"D:\home\bob\notes.md", r"D:\home\bob\notes.md", 2, "mask"),
+        # 2027-01-01：fusion-trade 项目路径判档1打码改道
+        ("/home/super/workbuddy/fusion-trade/AGENTS.md",
+         "/home/super/workbuddy/fusion-trade/AGENTS.md", 1, "mask_and_reroute_trusted"),
     ):
-        assert g.classify(text) == 2, text
+        assert g.classify(text) == tier, text
         d = g.decide(text, channel="freecode-bridge", task_id="DS-DEV-737")
-        assert d["action"] == "mask" and path not in d["payload"], text
-    # 反例：非命门目录的盘符路径不误伤
-    assert g.classify(r"C:\Windows\System32\cmd.exe") == 0
+        assert d["action"] == action and path not in d["payload"], text
+    # 2027-01-01 收紧：系统路径不再 allow 原文，至少打码（档2）
+    assert g.classify(r"C:\Windows\System32\cmd.exe") == 2
 
 
 def test_c1_cn_context_path_keywords_tier1():

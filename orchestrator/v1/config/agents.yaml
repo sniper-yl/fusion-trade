@@ -16,6 +16,7 @@ roles:
       #   pm/dev/de 三角色链首（与 qa 同款：一次性非 resume，无 resident_deactivated）。
       #   D1 修复 = (单号, 阶段) 复合键判据（done_receipt.done_landed），depend on 本单；
       #   观察期回滚：本行删去 zcode_oneshot 即回落 zcode_app（见交付件）。
+      - {type: codebuddy_resident, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}  # 2027-01-01 常驻唤醒链首（config/resident_dispatch.yaml；model_after 实测 invalid，01-16 前须换可用名）
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_PM_SESSION}"}
       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_PM_ORCA_SESSION}"}
@@ -35,6 +36,7 @@ roles:
       #   orca_cli），与本注释「两行」不符。本单按派单 §三 E1 字面只恢复两行
       #   `[zcode_oneshot, zcode_app, fs_queue]`，**不擅自补回 dev orca_cli**；
       #   是否补第四行交 PM 裁定（已登记为观察项）。
+      - {type: codebuddy_resident, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}  # 2027-01-01 常驻唤醒链首（config/resident_dispatch.yaml；model_after 实测 invalid，01-16 前须换可用名）
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DEV_SESSION}"}
       - {type: fs_queue}
@@ -44,10 +46,11 @@ roles:
       #   resident_deactivated(-32004)/turn_killed；完成判据=DONE（343 契约不变）。
       #   zcode_app 保留为兜底（oneshot 二进制缺失 retryable=False → 链式降级）。
       # DS-DEV-727 CodeBuddy 唤醒通道灰度（qa 先行，单角色）：链首插 codebuddy_oneshot，
-      #   会话出现在用户侧边栏（可观测），自定义模型 custom-local:never-stuck 走 magpie
+      #   会话出现在用户侧边栏（可观测），自定义模型 custom-local:trusted-exec 走 magpie
       #   never-stuck 组、cost 0 不扣积分。回滚口径：删本行即回落 zcode 链（零代码改动）。
       #   扩围须 qa 连续 3 张真实单走完「认领→交付→seal」观察期后经 PM/用户批准。
-      - {type: codebuddy_oneshot, binary: "", model: deepseek-v4.1-flash, model_until: "2027-01-15", model_after: "custom-local:never-stuck"}
+      - {type: codebuddy_resident, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}  # 2027-01-01 常驻唤醒链首（config/resident_dispatch.yaml；model_after 实测 invalid，01-16 前须换可用名）
+      - {type: codebuddy_oneshot, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_QA_SESSION}"}
       - {type: orca_cli, binary: "${ORCA_BIN}", session: "${FT_QA_ORCA_SESSION}"}
@@ -57,23 +60,27 @@ roles:
       # AR-077 A6/A8（DS-DEV-361 M2 · PM-1610）：ar 属 worker，链首改 oneshot 随用随建、
       #   永不 resume；zcode_app 降为可选兜底（A7），常驻面只留 PM/守门人。
       #   回滚口径：把下面两行换回顺序即回 DS-DEV-357 D9 的常驻优先链，零代码改动。
+      - {type: codebuddy_resident, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}  # 2027-01-01 常驻唤醒链首（config/resident_dispatch.yaml；model_after 实测 invalid，01-16 前须换可用名）
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_AR_SESSION}"}
       - {type: fs_queue}
   de:
     adapters:
+      - {type: codebuddy_resident, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}  # 2027-01-01 常驻唤醒链首（config/resident_dispatch.yaml；model_after 实测 invalid，01-16 前须换可用名）
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_DE_SESSION}"}
       - {type: fs_queue}
   guardian:
     adapters:
       # DS-DEV-357 D9：同上（回滚：删 zcode_oneshot 行即回 [zcode_app, fs_queue]）
+      - {type: codebuddy_resident, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}  # 2027-01-01 常驻唤醒链首（config/resident_dispatch.yaml；model_after 实测 invalid，01-16 前须换可用名）
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_GUARDIAN_SESSION}"}
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: fs_queue}
   supervisor:
     adapters:
       # DS-DEV-357 D9：同上（回滚：删 zcode_oneshot 行即回 [zcode_app, fs_queue]）
+      - {type: codebuddy_resident, binary: "", model: "custom-local:trusted-exec", model_until: "2027-01-15", model_after: "custom-local:trusted-exec"}  # 2027-01-01 常驻唤醒链首（config/resident_dispatch.yaml；model_after 实测 invalid，01-16 前须换可用名）
       - {type: zcode_app, binary: "${ZCODE_BIN}", session: "${FT_SUPERVISOR_SESSION}"}
       - {type: zcode_oneshot, binary: "${ZCODE_BIN}"}
       - {type: fs_queue}

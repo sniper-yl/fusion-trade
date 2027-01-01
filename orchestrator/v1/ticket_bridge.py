@@ -25,7 +25,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
+import re
 from pathlib import Path
 
 import safeio
@@ -179,6 +181,63 @@ def done_landed_current(queue_root: Path, done_path: Path, tid: str,
     return ok
 
 
+
+# --------------------------------------------------------------------------- #
+# 防重复出票幂等（2027-01-01）：已 accepted 的 (tid, attempt) 不得重派骨架
+#   背景：已 accepted 单骨架被 auto_issue 重派 .2-.6——current_attempt 在无活动票时
+#   取 seen_max+1，卡片仍停执行阶段时每轮 advance 都新出一张。闸：无活动票且
+#   已见最大 attempt 已 accepted（outbox .accepted_manifest.json，或 DONE +
+#   pm_inbox/_accepted 摘要同 attempt）→ 不再出新 attempt。
+#   真返工逃生口：PM 手工发票（活动票存在即走原路）或移除 accepted manifest。
+# --------------------------------------------------------------------------- #
+def accepted_attempts(queue_root: Path, tid: str) -> set[int]:
+    qt = _qt()
+    q = qt.Queue(Path(queue_root))
+    out: set[int] = set()
+    if q.outbox.is_dir():
+        for dd in q.outbox.glob(f"{tid}.*"):
+            if not dd.is_dir():
+                continue
+            a = _attempt_of(dd.name + ".md", tid)
+            if a is not None and (dd / ".accepted_manifest.json").is_file():
+                out.add(a)
+    summary = q.pm_inbox / "_accepted" / f"{tid}.md"
+    if summary.is_file():
+        try:
+            text = summary.read_text(encoding="utf-8")
+            fm, _ = qt.split_frontmatter(text)
+            raw = str(fm.get("attempt") or "").strip()
+            if not raw:
+                m = re.search(r"attempt\s*=\s*(\d+)", text)
+                raw = m.group(1) if m else ""
+            att = int(raw)
+            if (q.outbox / f"{tid}.{att}" / f"DONE_{tid}.md").is_file():
+                out.add(att)
+        except (OSError, ValueError):
+            pass
+    return out
+
+
+def _idempotency_record(queue_root: Path, tid: str, stage: str,
+                        attempt: int, status: str) -> None:
+    """幂等键记录 _queue/_state/auto_issue_idempotency.json（best-effort，不阻断出票）。"""
+    try:
+        q = _qt().Queue(Path(queue_root))
+        p = q.state / "auto_issue_idempotency.json"
+        try:
+            data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+            if not isinstance(data, dict):
+                data = {}
+        except Exception:
+            data = {}
+        data[f"{tid}|{stage}|{attempt}"] = {"status": status, "ts": _qt().now_iso()}
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(f".{p.name}.tmp{os.getpid()}")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, p)
+    except Exception:
+        pass
+
 # --------------------------------------------------------------------------- #
 # 出票（幂等 + 原子）与旧轮次作废
 # --------------------------------------------------------------------------- #
@@ -188,6 +247,10 @@ def ensure_ticket(queue_root: Path, *, tid: str, role: str, stage: str, attempt:
     """保证 (tid, attempt) 这张票在盘：已在任一区 → no-op；否则 `O_EXCL` 原子写 inbox。"""
     qt = _qt()
     qr = Path(queue_root)
+    if attempt in accepted_attempts(qr, tid):
+        _idempotency_record(qr, tid, stage, attempt, "accepted_no_reissue")
+        return {"status": "accepted_no_reissue", "attempt": attempt,
+                "zones": qt.ticket_zone_state(qr, tid, attempt)}
     zones = qt.ticket_zone_state(qr, tid, attempt)
     if zones:
         return {"status": "exists", "attempt": attempt, "zones": zones}
@@ -196,6 +259,7 @@ def ensure_ticket(queue_root: Path, *, tid: str, role: str, stage: str, attempt:
     fm = qt.make_ticket_fm(tid, role, stage, priority, attempt, pointer, by)
     body = qt.make_ticket_body(tid, role, attempt, pointer, one_line)
     if qt.atomic_create_ticket(dst, fm, body):
+        _idempotency_record(qr, tid, stage, attempt, "issued")
         qt.log_line(q, "auto_issue", tid=tid, role=role, stage=stage,
                     attempt=attempt, path=str(dst))
         return {"status": "issued", "attempt": attempt, "path": str(dst)}
@@ -285,6 +349,20 @@ def reconcile(queue_root: Path, task: dict, stage: str, *, role: str,
         voided = void_stale(queue_root, tid=tid, keep_stage=stage, keep_attempt=-1,
                             reason=f"off_state:{why}")
         return {"issued": False, "reason": why, "voided": voided}
+    # 防重复出票：无活动票且已见最大 attempt 已 accepted → 不重派新 attempt 骨架
+    qt = _qt()
+    q = qt.Queue(Path(queue_root))
+    if qt.active_ticket_attempt(q, tid, stage=stage) is None:
+        seen_max = qt.seen_max_attempt(q, tid)
+        if seen_max > 0 and seen_max in accepted_attempts(queue_root, tid):
+            _idempotency_record(queue_root, tid, stage, seen_max,
+                                "accepted_no_reissue")
+            voided = void_stale(queue_root, tid=tid, keep_stage=stage,
+                                keep_attempt=-1, reason="accepted_no_reissue")
+            return {"issued": False, "status": "accepted_no_reissue",
+                    "attempt": seen_max,
+                    "reason": f"(tid,attempt={seen_max}) 已 accepted，不重派骨架",
+                    "voided": voided}
     attempt = current_attempt(queue_root, tid, stage)
     res = ensure_ticket(queue_root, tid=tid, role=role, stage=stage, attempt=attempt,
                         pointer=pointer)

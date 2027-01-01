@@ -1,0 +1,206 @@
+# 敏感过滤 · 渠道分级与内容分类单源（2027-01-01 清单第 11 项，DS-DEV-737 优化）
+# 权威分级（用户 2027-01-01 定版）：
+#   可信组接项目执行；不可信中转默认不接项目内容，只接脱敏判断/通用短任务；
+#   未登记渠道一律按不可信处理（fail-closed），拿不准的内容一律走可信组。
+# 本文件是渠道分级的唯一来源；config/outbound_route.yaml 只保留打码规则与档3阈值，
+# 其 trusted/forbidden 列表为同步副本，加载时以本文件为准并校验不冲突。
+# 修改分级只改本文件；改完跑 orchestrator/v1/tests/test_sensitive_routing.py。
+
+channels:
+  trusted:
+    - id: kaggle-ollama
+      label: Kaggle 本地模型
+      aliases: [kaggle, kaggle-ollama, ollama-kaggle]
+    - id: trusted-exec
+      label: magpie 可信组 trusted-exec（LongCat→商汤→词元所，7 角色常驻）
+      aliases: [trusted-exec, "custom-local:trusted-exec", magpie-trusted-exec]
+    - id: longcat
+      label: LongCat 官方
+      aliases: [longcat, LongCat]
+    - id: modelscope
+      label: 魔搭官方
+      aliases: [魔搭, modelscope, ModelScope, 魔搭官方]
+    - id: ciyuansuo
+      label: 词元所
+      aliases: [词元所, ciyuansuo]
+    - id: sensenova
+      label: 商汤官方
+      aliases: [商汤, 商汤官方, sensenova, SenseNova]
+    - id: codebuddy-builtin
+      label: CodeBuddy 内置模型
+      aliases: [codebuddy-builtin, CodeBuddy内置]  # 裸 codebuddy 不算内置（可能挂自定义中转模型）
+    # 历史契约名：magpie 主力组。仅当其成员全部在可信组内时才成立；
+    # 成员变更后须同步复核本条，不得把含中转赠额的组挂在此名下。
+    - id: magpie-main
+      label: magpie 主力组（成员须全为可信组）
+      aliases: ["magpie 主力组", magpie-main]
+  untrusted:
+    - id: djb
+      label: DJB 中转
+      aliases: [DJB, djb]
+    - id: x6
+      label: X6 中转（含旗舰组）
+      aliases: [X6, x6, x6-flagship, "group/x6-flagship", flagship]
+    - id: adaption
+      label: Adaption
+      aliases: [Adaption, adaption]
+    - id: picox
+      label: PicoX
+      aliases: [PicoX, picox, picox.ai]
+    - id: pirten
+      label: Pirten
+      aliases: [Pirten, pirten]
+    - id: freecode-bridge
+      label: freecode-bridge 免费聚合
+      aliases: [freecode-bridge, freecode]
+    - id: never-stuck
+      label: magpie never-stuck 混合兜底（含中转赠额，不接项目内容）
+      aliases: [never-stuck, "custom-local:never-stuck", auto-other, short-term-free, 短期限免]
+  # 名称含以下任一片段的渠道，未登记也按不可信处理
+  untrusted_name_patterns:
+    - 中转
+    - 赠额
+    - 公益
+    - relay
+    - free-bridge
+    - freecode
+  # 改道目标（可信组内顺序；第一顺位与 outbound_route.yaml 契约一致）
+  reroute_order: [kaggle-ollama, trusted-exec, longcat, modelscope, ciyuansuo, sensenova, codebuddy-builtin]
+
+policy:
+  unknown_channel: untrusted        # 未登记渠道 = 不可信
+  uncertain_content: trusted_only   # 拿不准 = 只走可信组，不推给用户判断
+  untrusted_scope: 脱敏判断与通用短任务   # 不可信只接这类
+  audit_log: orchestrator/v1/state/sensitive_audit.jsonl
+  audit_env_override: SENSITIVE_AUDIT_FILE
+
+# —— 信号 1：命门关键词（原 §十三.1 扩充；因子名另由 config/factor_catalog.json 逐票核对）——
+mengmen_keywords:
+  - IC
+  - ICIR
+  - α
+  - alpha
+  - m_cum
+  - admitted
+  - 席位 uid
+  - 席位uid
+  - 席位_uid
+  - seat_uid
+  - 龙虎榜
+  - 评分权重
+  - 仓位规则
+  # 2027-01-01 扩充
+  - 游资席位
+  - 席位明细
+  - 席位动向
+  - 因子暴露
+  - 因子检验
+  - 因子权重
+  - 策略参数
+  - 信号阈值
+  - 调仓频率
+  - 持仓名单
+  - 股票池名单
+  - 准入名单
+  - 评分模型
+  - 选股模型
+
+mengmen_paths:
+  - strategy/
+  - scoring/
+  - factor/
+  - panel/
+  - lhb/
+  - 纲领/
+  - 台账
+
+# —— 信号 2：策略逻辑特征（不带命门关键词也命中）——
+# strong：单个命中即判策略逻辑（ definitional 公开提问除外，见 public_framing ）
+strategy_strong:
+  - 选股
+  - 调仓
+  - 止损
+  - 止盈
+  - 回测
+  - 仓位上限
+  - 单票仓位
+  - 股票池
+  - 持仓
+  - 开仓
+  - 平仓
+  - stop_loss
+  - take_profit
+  - backtest
+  - rebalance
+  - position_size
+  - max_drawdown
+  - 最大回撤
+# weak groups：命中 >=2 个不同组才判策略逻辑（防单个通用词误伤）
+strategy_weak_groups:
+  selection: [候选池, universe, 排名筛选, top_n, 入选, 剔除名单]
+  signal: [信号, signal, 金叉, 死叉, 买入信号, 卖出信号]
+  position: [仓位, position, 权重分配, 等权, 市值加权]
+  risk: [回撤, drawdown, 波动率目标, 风险敞口, 敞口]
+  performance: [夏普, sharpe, 净值曲线, 年化收益, 胜率, 盈亏比]
+  trading: [买入, 卖出, 下单, 成交价, 滑点, 涨停, 跌停]
+  scoring: [打分, score, ranking, 因子分, 综合分]
+# 代码特征正则（策略函数/变量/调用形态）
+strategy_code_patterns:
+  - '(?i)\bdef\s+\w*(pick|select_stock|signal|rebalance|backtest|position|stop_loss|strategy)\w*\s*\('
+  - '(?i)\b(universe|portfolio|positions|holdings)\b\s*[=.\[]'
+  - '(?i)\b(buy|sell|place_order|submit_order)\s*\('
+  - '(?i)sorted\s*\([^)]*score[^)]*\)\s*\[:'
+  - '(?i)\b(weight|position_size|target_weight)\s*=\s*0?\.\d+'
+  - '(?i)\bif\s+\w*(drawdown|loss|pnl)\w*\s*[<>]=?\s*-?0?\.\d+'
+
+# —— 信号 3：文件路径/来源（项目内容默认标记）——
+project_source_markers:
+  - fusion-trade
+  - fusiontrade
+  - 虚拟团队
+  - orchestrator/v1
+  - 派单
+  - 台账
+  - 任务单
+  - factor_catalog
+  - outbound_route
+  - sensitive_routing
+project_ticket_pattern: '\b(?:DS|SL)-(?:DEV|DE|QA|AR|PM)-\d+\b'
+project_data_extensions: [.db, .sqlite, .sqlite3, .parquet]
+
+# —— 系统/凭据路径：凭据类直接拦截（block），普通系统/绝对路径至少打码（mask）——
+credential_path_patterns:
+  - '(?i)/etc/(passwd|shadow|sudoers)\b'
+  - '(?i)(^|[\s"''(=:])(~|/home/[^/\s]+|/root)/\.ssh(/|\b)'
+  - '(?i)\b(id_rsa|id_ed25519|id_ecdsa|authorized_keys)\b'
+  - '(?i)(^|[\s"''(=:/\\])\.env(\.[\w-]+)?\b'
+  - '(?i)\b(credentials|secrets)\.(json|ya?ml|toml|ini)\b'
+  - '(?i)\.(pem|key|p12|pfx)\b'
+  - '(?i)[A-Za-z]:\\Windows\\System32\\config\\(SAM|SYSTEM|SECURITY)\b'
+  - '(?i)/root/'
+system_path_patterns:
+  - '(?i)\b[A-Za-z]:[\\/][^\s"''<>|]+'
+  - '(?i)\\\\[^\s\\]+\\[^\s"''<>|]+'
+  - '(?<![\w:/])/(etc|usr|var|opt|srv|proc|sys|boot|dev|bin|sbin|lib|lib64)/[^\s"''<>|]*'
+
+# —— 拿不准信号：指代不明/内部上下文，默认可信组 ——
+uncertain_patterns:
+  - '这段代码'
+  - '这个函数'
+  - '该模块'
+  - '我们(的)?(项目|系统|代码|策略|模型|数据)'
+  - '内部(数据|文件|系统|口径|名单)'
+  - '这份(文件|数据|报告|名单)'
+  - '附件(里|中|的)'
+  - '上文(的|中)'
+  - '这个参数(调|设|改)'
+  - '该(策略|信号|模型|参数)'
+# 公开提问框架：仅豁免单个 strong 词的定义类提问，不豁免命门/因子/路径/凭据/组合信号
+public_framing_patterns:
+  - '什么是'
+  - '是什么意思'
+  - '的定义'
+  - '请解释'
+  - '介绍一下'
+  - '(?i)\bwhat is\b'
+  - '(?i)\bexplain\b'

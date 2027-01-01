@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -48,12 +49,14 @@ import queue_ticket as qt  # noqa: E402
 
 # 角色超时（oneshot 通道的 `timeout` 上限；AR-077 A8 随用随建）
 # PM-1765：dev/de 执行会话 7200s 与票租约 2h（LEASE_HOURS=2.0）对齐；qa/ar 保持 3600/1800。
-ROLE_TIMEOUT = {"dev": 7200, "qa": 3600, "de": 7200, "ar": 1800}
+ROLE_TIMEOUT = {"dev": 7200, "qa": 3600, "de": 7200, "ar": 1800,
+                "pm": 3600, "guardian": 3600, "supervisor": 3600}
 DEFAULT_COOLDOWN_S = 300  # 遗留值：--spawn-cooldown-s 已为 no-op，仅兼容旧引用
 POLL_COOLDOWN_DEFAULT = 1800  # 同角色轮询冷却下限 ≥30min（协议 v2 DS-DEV-361 T1）
 
 # 角色显示名（只用于进度板与消息首行，不进任何判定）
-ROLE_LABEL = {"dev": "开发", "qa": "测试质量", "de": "数据工程", "ar": "架构"}
+ROLE_LABEL = {"dev": "开发", "qa": "测试质量", "de": "数据工程", "ar": "架构",
+              "pm": "PM/守门人", "guardian": "守门人", "supervisor": "监督"}
 
 # §二 模板消息（不带单号；resume/send 失败时票留 inbox、不计 attempt）
 # 角色名在 poll_role 内按被唤醒角色填入（§十五 R7：模板不得留角色占位符）
@@ -63,6 +66,10 @@ MSG_POLL = (
     "claim --role {role}`，无票即返回、不干活；有票按票上指针读派单，"
     "交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` 后跑 `seal` 盖章，"
     "会话正文回报一行。没有票就什么都不做，不要向 PM 要活。"
+    "claim 输出含 checkpoint resume 指针：resume>0 从 next_segment 续跑、"
+    "已封章段不重做、缺段不跳段；长任务（screen/回测/入库）启动前必须用 "
+    "`scripts/task_singleton.py run/acquire` 登记单例，被拒说明同单旧进程"
+    "还活着，不得另起第二份（纲领/05 §十六）。"
 )
 
 
@@ -231,13 +238,18 @@ def _oneshot_spawn(role: str, content: str, q: qt.Queue, repo_root: Path) -> dic
             "detail": f"pid={proc.pid}", "log": str(outpath)}
 
 
-def _qa_model(repo_root):
+def _role_model(role, repo_root):
+    """按角色解析 CodeBuddy 模型（防扩围串模型；qa 行为不变）。"""
     try:
         sys.path.insert(0, str(repo_root / "orchestrator/v1"))
-        from adapters.model_resolve import qa_model
-        return qa_model(repo_root)
+        from adapters.model_resolve import role_model
+        return role_model(repo_root, role)
     except Exception:
         return "custom-local:never-stuck"
+
+
+def _qa_model(repo_root):
+    return _role_model("qa", repo_root)
 
 def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path,
                      *, tid: str | None = None, attempt: object = None) -> dict:
@@ -275,7 +287,7 @@ def _codebuddy_spawn(role: str, content: str, q: qt.Queue, repo_root: Path,
     sid = f"{role}-poll-{stamp}-{os.getpid()}"
     env["FT_SESSION_ID"] = f"sid-{sid}"
     argv = ["setsid", "-f", "timeout", str(timeout_s), cbin, "-p", content,
-            "-y", "--model", _qa_model(repo_root), "--session-id", sid]
+            "-y", "--model", _role_model(role, repo_root), "--session-id", sid]
     q.log.mkdir(parents=True, exist_ok=True)
     outpath = q.log / f"poll-{role}-{stamp}.log"
     try:
@@ -315,6 +327,302 @@ def _role_poll_head_type(role: str, repo_root: Path) -> str | None:
         return str(adapters[0].get("type") or "") or None
     except Exception:  # noqa: BLE001
         return None
+
+
+# --------------------------------------------------------------------------- #
+# 常驻会话唤醒（2027-01-01 用户拍板：7 角色全常驻、有任务自动唤醒）
+#   通道 = adapters/codebuddy_resident（固定 sid --resume 续聊，pid 存活不重 spawn）
+#   开关 = config/resident_dispatch.yaml（enabled/gray_roles/指纹闸/轮换阈值）
+#   防空转 = 待办指纹闸：同指纹冷却内不唤醒，累计达上限停唤醒 + report_pm 升级
+# --------------------------------------------------------------------------- #
+RESIDENT_ROLES = ("pm", "dev", "qa", "de", "ar", "guardian", "supervisor")
+RESIDENT_SID_RE = re.compile(
+    r"^ft-(pm|dev|qa|de|ar|guardian|supervisor)-resident-")
+
+
+def _is_resident_sid(sid: str | None) -> bool:
+    return bool(sid and RESIDENT_SID_RE.match(str(sid)))
+
+
+def _import_resident():
+    v1 = qt.REPO_ROOT / "orchestrator" / "v1"
+    if str(v1) not in sys.path:
+        sys.path.insert(0, str(v1))
+    import adapters.codebuddy_resident as cr  # noqa: E402
+    return cr
+
+
+def load_resident_config(repo_root: Path) -> dict:
+    try:
+        return _import_resident().load_resident_config(Path(repo_root))
+    except Exception:  # noqa: BLE001 配置读不到 → 常驻关，行为回落基线
+        return {"enabled": False, "gray_roles": [], "max_wakes_per_fingerprint": 3,
+                "cooldown_s": 1800, "rotate_after_age_days": 7, "rotate_after_wakes": 50}
+
+
+def _resident_active(role: str, repo_root: Path, cfg: dict | None = None) -> bool:
+    cfg = cfg if cfg is not None else load_resident_config(repo_root)
+    return bool(cfg.get("enabled")) and role in (cfg.get("gray_roles") or [])
+
+
+def _model_circuit(role: str, repo_root: Path, q: qt.Queue, *,
+                   persist: bool = False, now: datetime | None = None) -> dict:
+    """模型熔断判定（2027-01-01）：最新唤醒日志 429/使用量超出/invalid
+    completion 或 resident state 记录失败 → circuit_open，下次唤醒改用
+    兜底模型 trusted-exec 且绕过 poll/指纹闸冷却（上限放宽到 5 防风暴）。
+    判定单源在 adapters/codebuddy_resident.evaluate_circuit；异常 fail-safe
+    按未熔断处理（行为与改前一致，绝不拖垮值班员）。"""
+    try:
+        cr = _import_resident()
+        evaluate = getattr(cr, "evaluate_circuit", None)
+        if evaluate is None:
+            return {"circuit_open": False}
+        return evaluate(Path(repo_root), role, log_dir=q.log, now=now,
+                        persist=persist, claim_ts=_role_claim_ts(q, role))
+    except Exception:  # noqa: BLE001
+        return {"circuit_open": False}
+
+
+def _resident_spawn(role: str, content: str, q: qt.Queue, repo_root: Path,
+                    *, tid: str | None = None, attempt: object = None,
+                    fingerprint: str | None = None) -> dict:
+    """常驻通道投递：固定 sid resume；pid 存活返回 skipped_duplicate（不重 spawn）。"""
+    try:
+        cr = _import_resident()
+    except Exception as exc:  # noqa: BLE001
+        return {"role": role, "ok": False, "channel": "codebuddy_resident",
+                "detail": f"import: {exc}"}
+    stamp = datetime.now(qt.TZ).strftime("%Y%m%dT%H%M%S")
+    q.log.mkdir(parents=True, exist_ok=True)
+    outpath = q.log / f"poll-{role}-{stamp}.log"
+    info = cr.wake_resident(role, content, Path(repo_root),
+                            fingerprint=fingerprint, log_path=outpath)
+    if info.get("ok") and not info.get("skipped_duplicate"):
+        sid = str(info.get("session_id") or "")
+        if sid:
+            _write_heartbeat(sid)
+            _session_registry_append({
+                "ts": datetime.now(qt.TZ).isoformat(timespec="seconds"),
+                "session_id": sid, "role": role, "tid": tid, "attempt": attempt,
+                "pid": info.get("pid"), "channel": "codebuddy_resident",
+                "log": str(outpath),
+            })
+    return info
+
+
+def _fingerprint(items) -> str:
+    return hashlib.sha256("\n".join(sorted(str(x) for x in items)).encode()).hexdigest()[:16]
+
+
+def _wake_gate_path(q: qt.Queue) -> Path:
+    return q.state / "resident_wake_gate.json"
+
+
+def _load_wake_gate(q: qt.Queue) -> dict:
+    try:
+        data = json.loads(_wake_gate_path(q).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _save_wake_gate(q: qt.Queue, gate: dict) -> None:
+    try:
+        q.state.mkdir(parents=True, exist_ok=True)
+        p = _wake_gate_path(q)
+        tmp = p.with_name(f".{p.name}.tmp{os.getpid()}")
+        tmp.write_text(json.dumps(gate, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass
+
+
+def check_wake_gate(q: qt.Queue, role: str, fingerprint: str,
+                    now: datetime, cfg: dict, *,
+                    circuit_open: bool = False) -> tuple[bool, str, int]:
+    """指纹闸判定（只读）：(allow, reason, count)。同指纹冷却内/达上限 → 不唤醒。
+
+    熔断期（circuit_open）：绕过指纹闸冷却（模型已切兜底，立即重试），
+    累计上限保留但放宽到 5（防风暴，2027-01-01 模型熔断自动切换）。
+    """
+    entry = _load_wake_gate(q).get(f"{role}|{fingerprint}") or {}
+    count = int(entry.get("count") or 0)
+    max_wakes = int(cfg.get("max_wakes_per_fingerprint") or 3)
+    if circuit_open:
+        max_wakes = max(max_wakes, 5)
+    if count >= max_wakes:
+        return False, "max_wakes", count
+    if circuit_open:
+        return True, "", count
+    last = qt.parse_iso(entry.get("last_wake_at"))
+    cooldown = int(cfg.get("cooldown_s") or 1800)
+    if last is not None and (now - last).total_seconds() < cooldown:
+        return False, "cooldown", count
+    return True, "", count
+
+
+def record_wake_gate(q: qt.Queue, role: str, fingerprint: str,
+                     now: datetime, cfg: dict) -> int:
+    """成功唤醒后记账：同指纹 count+1。指纹变化 = 新条目（自动重置）。"""
+    gate = _load_wake_gate(q)
+    key = f"{role}|{fingerprint}"
+    entry = gate.get(key) or {}
+    entry["count"] = int(entry.get("count") or 0) + 1
+    entry["last_wake_at"] = now.isoformat(timespec="seconds")
+    gate[key] = entry
+    # 剪枝：7 天未更新的旧指纹条目清掉，防无限膨胀
+    cutoff = now - timedelta(days=7)
+    gate = {k: v for k, v in gate.items()
+            if (qt.parse_iso((v or {}).get("last_wake_at")) or now) >= cutoff}
+    _save_wake_gate(q, gate)
+    return entry["count"]
+
+
+def _gate_escalate_once(q: qt.Queue, role: str, fingerprint: str) -> bool:
+    """达上限升级只报一次 report_pm（防每分钟刷屏）。返回是否本次新升级。"""
+    gate = _load_wake_gate(q)
+    key = f"{role}|{fingerprint}"
+    entry = gate.get(key) or {}
+    if entry.get("escalated"):
+        return False
+    entry["escalated"] = True
+    gate[key] = entry
+    _save_wake_gate(q, gate)
+    return True
+
+
+def _role_inbox_dir(repo_root: Path, role: str) -> Path:
+    env = (os.environ.get("FT_ROLE_INBOX_DIR") or "").strip()
+    base = Path(env) if env else Path(repo_root) / "orchestrator/v1/state/role_inbox"
+    return base / role
+
+
+def _resident_todo_items(role: str, q: qt.Queue, repo_root: Path) -> list[Path]:
+    """pm/guardian/supervisor 待办扫描（无待办 → 空 → 不唤醒）。"""
+    items: list[Path] = []
+    if role == "pm":
+        if q.pm_inbox.is_dir():
+            items += sorted(q.pm_inbox.glob("*.md"))  # 顶层未受理摘要（_accepted 不算）
+        for stage in ("pm-review", "test-review"):
+            d = Path(repo_root) / "orchestrator/v1/tasks" / stage
+            if d.is_dir():
+                items += sorted(d.glob("*.json"))
+    inbox = _role_inbox_dir(repo_root, role)
+    if inbox.is_dir():
+        items += sorted(inbox.glob("*.md"))
+    return items
+
+
+def _resident_todo_content(role: str, items: list[Path], repo_root: Path) -> str:
+    rel = []
+    for p in items:
+        try:
+            rel.append(str(p.relative_to(Path(repo_root))))
+        except ValueError:
+            rel.append(str(p))
+    listing = "；".join(rel)
+    if role == "pm":
+        return (f"【常驻唤醒·PM/守门人】有待粗评/受理件：{listing}。"
+                "请逐件粗评/受理并按五步流程推进（派复核/打回/受理补齐形式缺项）；"
+                "结案签字仍等用户，不得自行结案签字。无新件不要空转。")
+    return (f"【常驻唤醒·{ROLE_LABEL.get(role, role)}】有待办指针：{listing}。"
+            "请读指针文件按其指令处理，处理结果落盘回报；无新件不要空转。")
+
+
+def resident_trigger_round(q: qt.Queue, repo_root: Path, *, dry_run: bool = False,
+                           spawn: bool = True, now: datetime | None = None) -> list[dict]:
+    """pm/guardian/supervisor 触发扫描：有待办才唤醒常驻会话（指纹闸防空转）。
+
+    role_inbox 指针唤醒成功后移 _done/（防重复触发）；pm_inbox/review 卡片
+    留待 PM 处理，指纹不变时靠冷却+上限闸防重唤醒风暴。
+    """
+    now = now or datetime.now(qt.TZ)
+    repo_root = Path(repo_root)
+    cfg = load_resident_config(repo_root)
+    out: list[dict] = []
+    if not spawn or not cfg.get("enabled"):
+        return out
+    for role in ("pm", "guardian", "supervisor"):
+        if not _resident_active(role, repo_root, cfg):
+            continue
+        if _role_poll_head_type(role, repo_root) != "codebuddy_resident":
+            continue
+        items = _resident_todo_items(role, q, repo_root)
+        if not items:
+            continue  # 无待办不唤醒
+        # 指纹只认待办清单（文件名集合），不认 mtime：被唤醒会话自己改卡片
+        # mtime 会让指纹每轮都变、指纹闸失效（2027-01-01 pm 实测）。
+        fp = _fingerprint(p.name for p in items)
+        circuit = _model_circuit(role, repo_root, q,
+                                 persist=not dry_run, now=now)
+        allow, reason, count = check_wake_gate(
+            q, role, fp, now, cfg,
+            circuit_open=bool(circuit.get("circuit_open")))
+        rec = {"role": role, "items": [p.name for p in items], "fingerprint": fp,
+               "gate_count": count,
+               "circuit_open": bool(circuit.get("circuit_open"))}
+        if not allow:
+            rec.update(ok=False, skipped=reason)
+            if not dry_run:
+                qt.log_line(q, "resident_wake_gate", role=role, fingerprint=fp,
+                            reason=reason, count=count, items=rec["items"])
+                if reason == "max_wakes" and _gate_escalate_once(q, role, fp):
+                    qt.log_line(q, "report_pm", role=role, fingerprint=fp,
+                                detail=(f"{role} 同一待办指纹已唤醒 {count} 次仍未清，"
+                                        "停唤醒，请人工核"))
+            out.append(rec)
+            continue
+        if dry_run:
+            rec.update(ok=None, would_wake=True)
+            out.append(rec)
+            continue
+        info = _resident_spawn(role, _resident_todo_content(role, items, repo_root),
+                               q, repo_root, fingerprint=fp)
+        rec.update(ok=bool(info.get("ok")), channel=info.get("channel"),
+                   detail=info.get("detail"),
+                   skipped_duplicate=bool(info.get("skipped_duplicate")))
+        if info.get("ok") and not info.get("skipped_duplicate"):
+            rec["gate_count"] = record_wake_gate(q, role, fp, now, cfg)
+            # role_inbox 指针移 _done/（pm_inbox/review 卡片不动）
+            inbox = _role_inbox_dir(repo_root, role)
+            for p in items:
+                if p.parent == inbox and p.is_file():
+                    done_dir = inbox / "_done"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+                    dst = done_dir / p.name
+                    if dst.exists():
+                        dst = done_dir / f"{p.stem}-{now.strftime('%H%M%S')}{p.suffix}"
+                    try:
+                        os.replace(p, dst)
+                    except OSError:
+                        pass
+            qt.log_line(q, "resident_wake_sent", role=role, fingerprint=fp,
+                        items=rec["items"], channel=info.get("channel"),
+                        detail=info.get("detail"))
+        elif info.get("ok"):
+            qt.log_line(q, "resident_wake_busy", role=role, fingerprint=fp,
+                        detail=info.get("detail"))
+        else:
+            qt.log_line(q, "resident_wake_failed", role=role, fingerprint=fp,
+                        detail=info.get("detail"))
+        out.append(rec)
+    return out
+
+
+def resident_heartbeat_round(repo_root: Path) -> list[str]:
+    """常驻 pid 存活期间每轮刷新心跳（租约续期/判活同源）；pid 死则不刷。"""
+    refreshed: list[str] = []
+    try:
+        cr = _import_resident()
+        for role in RESIDENT_ROLES:
+            st = cr.read_state(Path(repo_root), role)
+            sid = str(st.get("session_id") or "")
+            if sid and cr.pid_alive(st.get("pid")):
+                _write_heartbeat(sid)
+                refreshed.append(role)
+    except Exception:  # noqa: BLE001 心跳刷新失败不拖垮值班员
+        pass
+    return refreshed
 
 
 def _poll_via_app(role: str, content: str, repo_root: Path) -> dict:
@@ -370,8 +678,16 @@ def poll_role(role: str, q: qt.Queue, repo_root: Path, *, content: str | None = 
     if content is None:
         content = msg_poll(role)
     attempts: list[dict] = []
+    head = _role_poll_head_type(role, repo_root)
+    # 2027-01-01 常驻：链首 codebuddy_resident 且灰度含该角色 → 先唤醒常驻会话，
+    # 失败回退原链（只影响新唤醒，不干扰在跑 claimed 票的会话）。
+    if head == "codebuddy_resident" and _resident_active(role, repo_root):
+        info = _resident_spawn(role, content, q, repo_root, tid=tid, attempt=attempt)
+        attempts.append(info)
+        if info["ok"]:
+            return {**info, "attempts": attempts}
     # DS-DEV-731：qa 链首为 codebuddy_oneshot 时先走 CodeBuddy，失败回退 zcode 链。
-    if _role_poll_head_type(role, repo_root) == "codebuddy_oneshot":
+    if head == "codebuddy_oneshot":
         info = _codebuddy_spawn(role, content, q, repo_root, tid=tid, attempt=attempt)
         attempts.append(info)
         if info["ok"]:
@@ -510,7 +826,8 @@ def _tickets_conflict(ticket: dict, other: dict,
 # 计划（dry-run 可读）
 # --------------------------------------------------------------------------- #
 def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
-               no_spawn: bool, parallel_cfg: dict | None = None) -> tuple[list[dict], dict]:
+               no_spawn: bool, parallel_cfg: dict | None = None,
+               repo_root: Path | None = None) -> tuple[list[dict], dict]:
     """返回 (candidates, inbox_by_role)。
 
     v2（DS-DEV-361 T1）：不再 spawn 一次性会话；改为按 role 分组对**有票**的角色
@@ -520,6 +837,15 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
     """
     inbox_by_role: dict[str, list[dict]] = {r: [] for r in qt.ROLES}
     pcfg = parallel_cfg if parallel_cfg is not None else load_parallel_config()
+    _repo = Path(repo_root) if repo_root is not None else qt.REPO_ROOT
+    _circuit_cache: dict[str, bool] = {}
+
+    def _circuit_open(role: str) -> bool:
+        # 模型熔断（只读判定，不落盘）：熔断期绕过 poll 冷却立即重试兜底模型。
+        if role not in _circuit_cache:
+            _circuit_cache[role] = bool(
+                _model_circuit(role, _repo, q, now=now).get("circuit_open"))
+        return _circuit_cache[role]
     for t in qt.iter_tickets(q.inbox):
         r = t.get("role")
         if r in inbox_by_role:
@@ -567,11 +893,16 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
                         key_t = f"poll|{role}|{tid_t}|{t.get('attempt')}"
                         ts = qt.parse_iso(ledger.get(key_t))
                         if ts is not None and (now - ts).total_seconds() < cooldown_s:
-                            cooldown_skipped.append(tid_t)
-                            qt.log_line(q, "poll_cooldown", role=role, tid=tid_t,
-                                        remain_s=int(cooldown_s - (now - ts).total_seconds()),
-                                        detail="同票冷却内 → 本轮不重复投")
-                            continue
+                            if _circuit_open(role):
+                                qt.log_line(q, "poll_cooldown_bypass", role=role,
+                                            tid=tid_t,
+                                            detail="模型熔断（已切兜底）→ 绕过同票冷却重试")
+                            else:
+                                cooldown_skipped.append(tid_t)
+                                qt.log_line(q, "poll_cooldown", role=role, tid=tid_t,
+                                            remain_s=int(cooldown_s - (now - ts).total_seconds()),
+                                            detail="同票冷却内 → 本轮不重复投")
+                                continue
                         if len(selected) >= cap:
                             limit_skipped.append(tid_t)
                             continue
@@ -648,14 +979,16 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
                 #  · 无活 claimed 且 inbox 仍有票 → 穿透冷却照常投（T1：下一轮 cron ≤1min
                 #    即被唤醒，不必等 1800s）。
                 claimed_open = _claimed_open_count(q, role)
-                if claimed_open > 0:
+                if claimed_open > 0 and not _circuit_open(role):
                     qt.log_line(q, "poll_claimed_busy", role=role,
                                 inbox_count=len(tickets), claimed_open=claimed_open,
                                 detail="claimed 未 seal（正在干活）→ 本轮不唤醒")
                     continue
                 qt.log_line(q, "poll_cooldown_bypass", role=role,
                             inbox_count=len(tickets),
-                            detail="D-1：inbox 有票且无活 claimed → 穿透冷却投")
+                            detail=("模型熔断（已切兜底）→ 绕过 poll 冷却重试"
+                                    if claimed_open > 0 else
+                                    "D-1：inbox 有票且无活 claimed → 穿透冷却投"))
             # 冷却外 → 原行为不变（T3 单票回归：票领走后 inbox 空 → 上方「无票不打扰」）。
             candidates.append({"role": role, "ticket": best, "key": key,
                                "claimed_count": claimed_counts.get(role, 0),
@@ -797,6 +1130,8 @@ def _archive_session(session_id: str, *, tid: str | None, reason: str,
     只处理 `session_id` 精确匹配的会话；重复归档（无心跳且无登记）幂等返回 None。
     `removed` 记录被删的 CodeBuddy 会话记录文件（找不到则为空列表，不算失败）。
     """
+    if _is_resident_sid(session_id):
+        return None  # 常驻会话绝不归档删记录（跨任务续聊靠它）
     hb = _heartbeat_path(session_id)
     reg = _session_registry_find(session_id)
     if not hb.is_file() and reg is None:
@@ -902,6 +1237,8 @@ def cleanup_round(q: qt.Queue, dry_run: bool = False,
     now = time.time()
     for hpath in sorted(d.glob("*.heartbeat")):
         sid = hpath.stem
+        if _is_resident_sid(sid):
+            continue  # 常驻会话不进清理归档
         reg = _session_registry_find(sid) or {}
         tid = reg.get("tid")
         reason: str | None = None
@@ -1236,6 +1573,16 @@ def probe_claimant(claimant: str | None, lease_until: str | None = None) -> bool
         return None
     sid = _session_id_of(s)
     if sid:
+        if _is_resident_sid(sid):
+            # 常驻判活以 state/resident 的 pid 为准（心跳每轮刷新只作租约续期）
+            try:
+                cr = _import_resident()
+                role = RESIDENT_SID_RE.match(sid).group(1)
+                st = cr.read_state(qt.REPO_ROOT, role)
+                if st.get("session_id") == sid:
+                    return cr.pid_alive(st.get("pid"))
+            except Exception:  # noqa: BLE001 落回心跳判据
+                pass
         if _lease_expired(lease_until):
             return False
         hb = _parse_heartbeat(sid)
@@ -1803,6 +2150,55 @@ def _accepted_tids(q: qt.Queue) -> set[str]:
     return tids
 
 
+def _legacy_dir(q: qt.Queue) -> Path:
+    """遗留单登记目录（预留扫描面）：orchestrator/v1/state/legacy/*.md。
+
+    格式由域C定义前先按此目录扫描；FT_LEGACY_DIR 供测试注入。
+    q.root 标准形态为 <repo>/虚拟团队/流转/_queue，向上三级即仓根。
+    """
+    env = (os.environ.get("FT_LEGACY_DIR") or "").strip()
+    if env:
+        return Path(env)
+    return q.root.parents[2] / "orchestrator/v1/state/legacy"
+
+
+def legacy_overdue(q: qt.Queue, now: datetime,
+                   default_due_days: int = 7) -> tuple[list[dict], int]:
+    """扫遗留单登记，返回 (超期件, 总件数)。
+
+    期限取文件头 期限/due/deadline/到期 字段（YYYY-MM-DD）；无期限字段按
+    mtime + default_due_days 天。超期 = 期限已过仍未关（文件仍在登记目录）。
+    """
+    d = _legacy_dir(q)
+    if not d.is_dir():
+        return [], 0
+    overdue: list[dict] = []
+    files = sorted(d.glob("*.md"))
+    for p in files:
+        due = None
+        try:
+            head = p.read_text(encoding="utf-8", errors="replace")[:2000]
+        except OSError:
+            head = ""
+        m = re.search(r"(?:期限|due|deadline|到期)\s*[:：]?\s*(\d{4}-\d{2}-\d{2})",
+                      head, re.IGNORECASE)
+        if m:
+            try:
+                due = datetime.fromisoformat(m.group(1)).replace(tzinfo=qt.TZ)
+            except ValueError:
+                due = None
+        if due is None:
+            try:
+                due = datetime.fromtimestamp(p.stat().st_mtime, qt.TZ) + timedelta(
+                    days=default_due_days)
+            except OSError:
+                continue
+        if due < now:
+            overdue.append({"name": p.name, "due": due.strftime("%Y-%m-%d"),
+                            "overdue_days": max(0, (now - due).days)})
+    return overdue, len(files)
+
+
 def write_status_board(q: qt.Queue, *, now: datetime | None = None,
                        board_path: Path | None = None) -> Path:
     """把待办盘当前状态重写成一块人可读进度板（默认 `_queue/STATUS.md`，git 忽略）。
@@ -1896,6 +2292,16 @@ def write_status_board(q: qt.Queue, *, now: datetime | None = None,
         L.append("- 无")
     L.append("")
 
+    # ⑥ 遗留单（部分结案遗留：超期未关报警；登记目录 state/legacy/*.md）
+    overdue, n_legacy = legacy_overdue(q, now)
+    L += [f"## 遗留单 {n_legacy} 件 · 超期 {len(overdue)} 件", ""]
+    for it in overdue:
+        L.append(f"- ⚠️ 遗留单超期未关：`{it['name']}` 期限 {it['due']}"
+                 f"（超期 {it['overdue_days']} 天）")
+    if not overdue:
+        L.append("- 无超期遗留单")
+    L.append("")
+
     # ⑤ 最近事件
     L += ["## 最近事件", ""]
     L += _board_events(q) or ["- 无"]
@@ -1917,6 +2323,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     q = qt.Queue(queue_root)
     now = datetime.now(qt.TZ)
     ledger = load_ledger(q)
+    if not dry_run:
+        resident_heartbeat_round(repo_root or qt.REPO_ROOT)
     # C2（DS-DEV-733）：先隔离 seal 失败达上限的票，再排本轮唤醒（避免同轮又投出去）
     # 租约心跳续期先行：心跳新鲜的 claimed 票延长 lease_until，不被判死/超时回收
     lease_renewed = lease_renew_round(q, dry_run=dry_run) if q.claimed.is_dir() else []
@@ -1927,7 +2335,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     archived = cleanup_round(q, dry_run)
     candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now,
                                            no_spawn=not spawn,
-                                           parallel_cfg=load_parallel_config())
+                                           parallel_cfg=load_parallel_config(),
+                                           repo_root=repo_root or qt.REPO_ROOT)
 
     # SYS-9：模型健康熔断（默认关；开启后死亡判定 + 熔断停投 + 半开探活）
     mh = _import_model_health()
@@ -1971,15 +2380,44 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     _selected_paths = {c["ticket"].get("_path") for c in candidates}
     if spawn:
         for c in candidates:
+            _repo = repo_root or qt.REPO_ROOT
+            _rcfg = load_resident_config(_repo)
+            _fp = None
+            if (_resident_active(c["role"], _repo, _rcfg)
+                    and _role_poll_head_type(c["role"], _repo) == "codebuddy_resident"):
+                _fp = _fingerprint(
+                    f"{t.get('tid')}.{t.get('attempt')}"
+                    for t in inbox_by_role[c["role"]])
+                _circuit = _model_circuit(c["role"], _repo, q,
+                                          persist=not dry_run, now=now)
+                _allow, _reason, _cnt = check_wake_gate(
+                    q, c["role"], _fp, now, _rcfg,
+                    circuit_open=bool(_circuit.get("circuit_open")))
+                if not _allow:
+                    qt.log_line(q, "resident_wake_gate", role=c["role"],
+                                tid=c["ticket"].get("tid"), fingerprint=_fp,
+                                reason=_reason, count=_cnt)
+                    if _reason == "max_wakes" and _gate_escalate_once(q, c["role"], _fp):
+                        qt.log_line(q, "report_pm", role=c["role"],
+                                    tid=c["ticket"].get("tid"), fingerprint=_fp,
+                                    detail=(f"{c['role']} 同一待办指纹已唤醒 {_cnt} 次"
+                                            "仍未清，停唤醒，请人工核"))
+                    polled.append({"role": c["role"], "tid": c["ticket"].get("tid"),
+                                   "ok": False, "inbox_count": c["inbox_count"],
+                                   "skipped": _reason, "fingerprint": _fp})
+                    continue
             if dry_run:
                 would_poll.append({"role": c["role"], "tid": c["ticket"].get("tid"),
-                                   "inbox_count": c["inbox_count"]})
+                                   "inbox_count": c["inbox_count"],
+                                   "fingerprint": _fp})
                 continue
-            info = poll_role(c["role"], q, repo_root or qt.REPO_ROOT,
+            info = poll_role(c["role"], q, _repo,
                              tid=c["ticket"].get("tid"),
                              attempt=c["ticket"].get("attempt"))
             if info["ok"]:
                 ledger[c["key"]] = qt.now_iso()
+                if _fp and not info.get("skipped_duplicate"):
+                    record_wake_gate(q, c["role"], _fp, now, _rcfg)
                 if mh_enabled:
                     try:
                         mh.write_poll_marker(q.root, c["role"], log=info.get("log"),
@@ -2022,6 +2460,9 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
 
     expired = expire_round(q, now, dry_run) if q.claimed.is_dir() else []
     routed = route_round(q, repo_root, baseline, dry_run) if q.outbox.is_dir() else []
+    # pm/guardian/supervisor 常驻触发（route 后扫，新 pm_inbox 摘要本轮即触发粗评）
+    resident_wakes = resident_trigger_round(
+        q, repo_root or qt.REPO_ROOT, dry_run=dry_run, spawn=spawn, now=now)
 
     pm_pending = len(qt.iter_tickets(q.pm_inbox)) if q.pm_inbox.is_dir() else 0
     role_ready = {r: len(ordered_list) for r, ordered_list in
@@ -2056,6 +2497,7 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "seal_isolated": isolated,
         "archived": archived,
         "pm_pending": pm_pending,
+        "resident_wakes": resident_wakes,
         "board": board,
         "model_health": {
             "enabled": mh_enabled,
