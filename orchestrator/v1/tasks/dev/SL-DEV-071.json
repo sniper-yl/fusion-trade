@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "SL",
   "title": "C-1 zb_cnt_30d IS 检验执行（预注册冻结 SL2-C1-01）",
-  "state": "test",
+  "state": "dev",
   "created_at": "2027-01-01T12:59:48Z",
   "history": [
     {
@@ -45,18 +45,30 @@
       "who": "gk",
       "reason": "粗评 PASS，派 R11 独立复核（SL-QA-170）",
       "back_to": null
+    },
+    {
+      "event": "r11_fail_return",
+      "to": "dev",
+      "at": "2027-01-01T14:11:38Z",
+      "who": "gk",
+      "reason": "SL-503 R11 SL-QA-170 FAIL（阻塞 C12：交付件 Evidence Matrix E3 行 A1c.txt MD5 与实物不一致；粗评亲跑复写同名证据文件所致，C1–C11 全 PASS）→ 打回 dev 返工 attempt 2，按派单 §十一 返工指令重生成证据矩阵后重投",
+      "back_to": "dev",
+      "blocking": [
+        "C12 证据矩阵 E3 行 MD5 不一致"
+      ]
     }
   ],
   "last_check": {
-    "at": "2027-01-01T13:45:04Z",
+    "at": "2027-01-01T14:15:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "已派发"
+    "index_word": "执行中"
   },
   "pending_at": {
     "check": 1798808389.4185326,
-    "test": 1798811075.2470653
+    "test": 1798811075.2470653,
+    "dev": 1798812855.1230595
   },
   "pm_step": null
 }

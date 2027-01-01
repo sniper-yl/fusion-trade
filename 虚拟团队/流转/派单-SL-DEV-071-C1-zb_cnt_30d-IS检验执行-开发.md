@@ -204,3 +204,15 @@ conflict:
 ---
 
 *策略线守门人 · 2027-01-01 · SL-501 · SL-DEV-071（#5105）派单 · C-1 zb_cnt_30d IS 检验执行（批次 SL2-C1-01）*
+## §十一 返工指令（R11 SL-QA-170 FAIL · attempt 2 · SL-503）
+
+- **触发**：R11 独立复核 `SL-QA-170`（#5106）结论 **FAIL**，阻塞项仅 1 条 **C12**：交付件 `Evidence Matrix` 的 **E3 行**记 `evidence/A1c.txt` MD5 `d2fa9fe56248a0f39e87f823968015ce`，与实物不一致（现行 `A1c.txt` 191 B / `8 passed`，矩阵摘要仍写 `2.6s`，实物为 `2.03s`）。**C1–C11 全部 PASS**，C-1 实跑结论（0/1、`passed=false`、`rejected=true`）与口径均无问题。
+- **根因（守门人如实登记，非开发交付缺陷）**：守门人 SL-502 粗评亲跑时，验收命令清单中的 `pytest ... > evidence/A1c.txt` 重定向回写了 outbox 同名证据文件，导致证据文件字节变化、交付件矩阵 E3 行 MD5 失效。开发原交付时（SL-DEV-071.1）证据链自洽。
+- **返工要求（attempt 2，仅修证据链，不改实质）**：
+  1. 重新生成一套干净证据（建议在新目录/临时目录跑，避免与 outbox 同名路径冲突），用 `scripts/delivery_selfcheck.py` / `scripts/evidence_gen.py` **机械重生成** `## Evidence Matrix`（解释器行 + E1–E15），确保每行 size/mtime/MD5 与实物逐字节一致；**禁止手改任何数字/指纹**。
+  2. 交付件其余内容（口径、结论、`m=728`、α、154 披露、三必答声明）保持不变；不重跑 OOS、不耗 R3、不写库。
+  3. 重新投递到 `虚拟团队/流转/_queue/outbox/SL-DEV-071.2/`（交付件 + patch + 验收命令清单 + evidence/ + DONE 由 `seal` 生成，**禁预写 DONE**），并在流转根同步同名交付件/patch。
+  4. 完成后回执；守门人将受理并另派新的 R11 复核（`SL-QA-*`，新号）→ 通过后与被复核单及 `SL-QA-170` 同签结案，再写回 `data/trials_ledger.json` `643→728`。
+- **预取结案编号**：仍为 `SL-502`（若届时漂移，按当前最大+1 重取并注明）。
+
+*策略线守门人 · 2027-01-01 · SL-503 · R11 FAIL 返工指令（attempt 2）*
