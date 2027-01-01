@@ -1,0 +1,6 @@
+$ A1(worktree)
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-748-R11/../../.venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/super/workbuddy/fusion-trade/.venv, got /home/super/workbuddy/fusion-trade/.worktrees/DS-DEV-748-R11/../../.venv
+qa 7200 7200 7200
+ttl 7200 7200
+rc=0

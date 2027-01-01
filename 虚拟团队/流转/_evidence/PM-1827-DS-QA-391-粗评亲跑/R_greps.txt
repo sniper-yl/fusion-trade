@@ -1,0 +1,8 @@
+$ R1/R2/R3 greps
+0
+3
+27
+--- cooldown ---
+18:  · 同角色轮询冷却 ≥30min（--poll-cooldown-s，硬下限 1800s），冷却内跳过并留痕 poll_cooldown。
+19:  · 消息不带单号（防贴错窗口）；三硬规则见 §二。`--no-spawn`/`--spawn-cooldown-s` 保留为 no-op。
+25:  python scripts/queue_monitor.py --poll-cooldown-s 1800
