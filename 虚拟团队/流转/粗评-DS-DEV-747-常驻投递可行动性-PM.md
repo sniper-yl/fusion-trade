@@ -44,3 +44,43 @@
 
 - **更正（阻塞级）**：原 A1/R1「hold 文件存在即不可行动」口径作废——实证 `DS-DEV-747` 在 `pm-review`（pm_step=accept）时 advance 生成 `await_sign` hold，被 `ticket_held_await_sign` 排除；新交付卡会被过滤（空唤醒变漏唤醒）。新判据：仅 `user_pause` hold 与 `test-review` 结案评审阶段（`pm_step=close` 或 history 末 `pm_close_gate_manual`）排除；`pm-review` accept/review/r11 的卡即使有 `await_sign` hold 也必须进待办。
 - **落盘**：派单件追加 `§十三 判据更正`；新增阻塞判据 **A7** 命令 `.venv/bin/python -m pytest orchestrator/v1/tests/test_resident_actionable_delivery.py -q -k test_t_a7_hold_scope`；§十一 固定函数名追加 `test_t_a7_hold_scope`（合计 10 名）。返工 attempt 3 须一并满足 A7；原 FAIL 结论不因更正改变（反而更严）。
+## 七、attempt 3 复评（PM-1820 · 2027-01-01）→ **FAIL（打回 attempt 4）**
+
+> **复核对象**：outbox `DS-DEV-747.3`（交付件 8,431 B / MD5 `427ca49584f8488ad19dcaad83425ea6`；patch `patch-DS-DEV-747-actionable-delivery.patch` 11,892 B / `65529c0d9ee7a5fdd6cee235003c2404`；DONE；证据 E0/E4/E5/E6/E7/E8/E9/E_A6/E_t_a1…/E_r1…；2027-01-01T19:09 accepted）
+> **证据目录**：`虚拟团队/流转/_evidence/PM-1820-DS-DEV-747-attempt3-亲跑/`（E1-A1-A7-commands、E2-A5-A6、E3-prechecks）
+> **隔离 worktree**：`.worktrees/DS-DEV-747-PM3`（基线 `434c6912` + patch，`git apply` rc=0）
+
+### 7.1 受理检查（已过，`sign accept`）
+
+`form_precheck.py` 5/5 PASS；`interpreter_version_check.py` PASS（3.14.10）；`evidence_precheck.py` rc=0（E7/E8 提示 rc=1：回归套件 3 例失败与干净 HEAD 基线一致，受理人核为既有基线失败不阻断）。
+
+### 7.2 PM 亲跑表（照抄派单 §三-A + §十三）
+
+| 判据 | 命令 | rc | 输出摘录 | 达标/不达标 |
+|---|---|---|---|---|
+| A1 | `-k t_a1_hold_cards_excluded` | 0 | `1 passed, 10 deselected` | 命令达标（语义按旧口径，见 7.3） |
+| A2 | `-k "t_a2_mixed or t_a2_empty"` | 0 | `2 passed, 9 deselected` | 命令达标（语义按旧口径） |
+| A3 | `-k t_a3_busy_no_ledger` | 0 | `1 passed, 10 deselected` | 达标 |
+| A4 | `-k t_a4_busy_events` | 0 | `1 passed, 10 deselected` | 达标 |
+| A7（§十三阻塞） | `-k test_t_a7_hold_scope` | **5** | `11 deselected in 0.04s`（0 用例收集） | **不达标** |
+| 全文件 | `test_resident_actionable_delivery.py -q` | 0 | `11 passed` | 达标（缺 A7 用例） |
+| A5 | 四文件回归 `-q` | 1 | `3 failed, 67 passed`（同基线 3 例既有失败） | 带保留 |
+| A6 | dry-run 脚本 | 0 | `pm_items= []` | 达标 |
+
+- **A7 阻塞不达**：交付测试仅 9 个函数名（§十一 9 名齐全），**缺 §十三 追加的 `test_t_a7_hold_scope`**（§十一 合计 10 名）。
+- **A5 保留**：3 失败（`test_config_defaults_from_repo_yaml`、`test_run_round_parallel_two_spawned`、`test_c3_live_claim_blocks_second_wakeup`）与干净 HEAD 基线一致，非本 patch 引入；交付件已给口径说明。
+
+### 7.3 实质判据违反 §十三（判据更正未落实）
+
+- 交付 `scripts/queue_monitor.py` 的 `_has_hold` / `_resident_todo_items` 仍是**旧口径**：「hold 文件存在（任何 type）即不可行动」——`_resident_todo_items` docstring 明写「任何 type 即不可行动，pm-review/test-review 卡不进待办集」。
+- 交付测试把旧口径写死：`test_t_a1_hold_cards_excluded` 断言 `pm-review` + `await_sign` hold 卡被排除；`test_t_a2_mixed_scan_only_actionable` 把 `await_sign` 卡当「挂起卡」排除；`test_r1_user_pause_excluded` 参数化断言 `user_pause/await_done/drift` 全排除。均与 §十三 新判据相反（`pm-review` accept/review/r11 的卡即使有 `await_sign` hold 也必须进待办；仅 `user_pause` hold 与 `test-review` 结案评审阶段 `pm_step=close`/history 末 `pm_close_gate_manual` 排除）。
+- 生产后果：本单自身在 `pm-review`（accept）时 advance 生成的 `await_sign` hold 会被该实现过滤 → PM 永远收不到待办（空唤醒变漏唤醒），正是指针纠正要修的缺陷。
+- **时序说明**：§十三（PM-1819）落盘于 19:05，attempt 3 交付于 19:08，交付件引用仅「§十一/§十二」——判断开发读取派单早于 §十三 追加；attempt 4 开工须重读派单 §十三 全文后再实现。
+
+### 7.4 裁定
+
+**FAIL（打回开发重做，返工 attempt 4）**。返工项：
+1. 按 §十三 改写 `_resident_todo_items` 可行动性判据：仅 `user_pause` hold 与 `test-review` 结案评审阶段（`pm_step=close` 或 history 末 `pm_close_gate_manual`）排除；`pm-review` accept/review/r11 卡即使有 `await_sign` hold 也必须计入待办。
+2. 新增固定函数 `test_t_a7_hold_scope`（§十一 合计 10 名），使 A7 命令 rc=0：覆盖 `pm-review` + `await_sign` hold 进待办、`test-review` + close 阶段排除、`user_pause` 排除。
+3. 同步改写 A1/A2/R1 测试为 §十三 新语义（A1 只验 test-review 结案评审等签字卡排除 + 无 hold pm-review 卡/pm_inbox 摘要计入；R1 仅 `user_pause` 排除，非 user_pause hold 不得单独排除可行动闸门卡）。
+4. 保持 attempt 3 已修好的部分（9 固定名、A2/A4/R1–R3 实质断言、签名恢复 list、A5 基线口径说明）。

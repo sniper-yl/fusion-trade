@@ -143,3 +143,17 @@ PASS（A1–A6 全过）/ PASS_WITH_CAVEAT / FAIL（阻塞不达 = 打回）。
 - **R1 改写**：`user_pause` hold 仍排除；`await_done` / `drift` 等非 `user_pause` hold 不得单独作为排除 PM 可行动闸门卡的依据（须结合卡状态与结案评审阶段判据）。
 
 *PM 判据更正 · PM-1819 · 2027-01-01*
+
+## §十四 返工指令（PM-1820 粗评 FAIL · attempt 4）
+
+> 粗评件 `虚拟团队/流转/粗评-DS-DEV-747-常驻投递可行动性-PM.md` §七；证据 `_evidence/PM-1820-DS-DEV-747-attempt3-亲跑/`；返工交付 `outbox/DS-DEV-747.4`（attempt=4，P0）。
+
+1. **先重读本派单 §十三（判据更正）**：attempt 3 未落实 §十三，仍按旧「任意 hold 即排除」实现（`_has_hold` 任何 type），生产会把 `pm-review` accept/review/r11 的卡（含本单自身）过滤掉。
+2. **改写可行动性判据**：仅 ① `user_pause` hold（任何卡）与 ② `test-review` 且结案评审阶段（`pm_step=close` 或 history 末事件 `pm_close_gate_manual`）排除；`pm-review` accept/review/r11 的卡即使存在 `await_sign` hold 也必须进待办；`pm_inbox` 摘要仍计入；非 `user_pause` hold 不得单独排除可行动闸门卡。
+3. **新增固定函数 `test_t_a7_hold_scope`**（§十一 合计 10 名，须 pytest 可收集），使 A7 命令 rc=0：
+   `.venv/bin/python -m pytest orchestrator/v1/tests/test_resident_actionable_delivery.py -q -k test_t_a7_hold_scope`
+   覆盖：`pm-review` + `await_sign` hold（accept/review/r11）进待办；`test-review` + close 阶段（`pm_close_gate_manual`/`pm_step=close`）排除；`user_pause` hold 排除。
+4. **同步改写 A1/A2/R1 测试**为 §十三 新语义（不得再把「任意 hold 即排除」写进断言）。
+5. **保留 attempt 3 已达标项**：§十一 9 个固定名、A2 混合样本/无唤醒/`resident_wake_nothing`、A4 busy 留痕/不 `record_wake_gate`、R2 精确 tid、R3 无 hold 目录、签名恢复 `list`、A5 基线 3 例口径说明；A1/A2/A3/A4/A5/A7 验收命令逐条 rc=0（A5 既有 3 例基线失败照实登记）。
+
+*PM 返工 · PM-1820 · 2027-01-01*

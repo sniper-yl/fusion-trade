@@ -1,0 +1,16 @@
+### form_precheck
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: PASS - 三必答三字段在位
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+### interpreter_version_check
+VERDICT: PASS - 解释器行版本 3.14.10（3.14.x）
+rc=0
+### evidence_precheck
+[evidence_precheck] 提示：E7 输出摘要含 rc≠0（['1']），受理人核说明/复跑证据（派单模板 §六）
+[evidence_precheck] 提示：E8 输出摘要含 rc≠0（['1']），受理人核说明/复跑证据（派单模板 §六）
+[evidence_precheck] 放行：交付-DS-DEV-747-常驻投递可行动性-开发.md Evidence Matrix 逐项产物/size/MD5/rc 机检通过（提示 2 项，受理人补齐）
+rc=0

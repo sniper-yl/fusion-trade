@@ -37,10 +37,31 @@
       "who": "pm",
       "reason": "PM-1818 粗评 FAIL：阻塞 A1/A2/A4 验收命令 rc=5（派单 §十一 固定测试函数名 9 缺 8、仅 t_a3 一致）+ A2 混合样本/无唤醒断言、A4 busy 留痕断言、R1–R3 反例测试缺失；打回开发重做 attempt 3，详见粗评-DS-DEV-747-常驻投递可行动性-PM.md",
       "back_to": null
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2027-01-01T11:10:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T11:18:59Z",
+      "who": "pm",
+      "reason": "PM-1820 受理检查通过：交付件齐全+三必答+形式 5/5+解释器 3.14.10+证据预检 rc=0，转粗评",
+      "back_to": null
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2027-01-01T11:18:59Z",
+      "who": "pm",
+      "reason": "PM-1820 粗评 FAIL：未落实 §十三 判据更正（A7 命令 -k test_t_a7_hold_scope rc=5 缺 test_t_a7_hold_scope；实现与 A1/A2/R1 测试仍按旧口径任意 hold 即排除，pm-review+await_sign hold 被过滤漏唤醒）；打回开发 attempt 4，详见粗评 §七",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-01T11:01:39Z",
+    "at": "2027-01-01T11:20:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -48,7 +69,7 @@
   },
   "pending_at": {
     "check": 1798799801.8550737,
-    "dev": 1798800997.3658092
+    "dev": 1798802403.2126365
   },
   "pm_step": null
 }
