@@ -1,0 +1,7 @@
+COMMISSION_BPS= 2.5 STAMP_BPS= 5.0 TRANSFER_BPS= 0.1 SLIP_BPS= (10, 20)
+ROUNDTRIP_BPS_SLIP10= 30.2
+ROUNDTRIP_BPS_SLIP20= 50.2
+MIN_NOTIONAL= 20000.0
+commission_cost_19999= 5.0
+commission_cost_20000= 5.0
+roundtrip_bp_used_by_G5(turnover=1)= 30.2

@@ -1,0 +1,1 @@
+[screen] 拒绝起跑：--m-batch=474 != --frozen-m-batch=473（R6）。

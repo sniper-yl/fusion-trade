@@ -1,0 +1,10 @@
+=== R2/R3/R6 reject cases (screen CLI) ===
+--- screen --m-batch 474 --frozen-m-batch 473 ---
+[screen] 拒绝起跑：--m-batch=474 != --frozen-m-batch=473（R6）。
+rc=2
+--- screen --m-batch 473 (no frozen) ---
+[screen] 拒绝起跑：守门人预注册未冻结 m_batch（SL-1 §四 / 派单 §三）。
+rc=2
+--- screen (no args) ---
+[screen] 拒绝起跑：守门人预注册未冻结 m_batch（SL-1 §四 / 派单 §三）。
+rc=2

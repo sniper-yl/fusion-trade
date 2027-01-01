@@ -1,0 +1,41 @@
+{
+ "mode": "m-correction",
+ "ledger": "/home/super/workbuddy/fusion-trade/data/trials_ledger.json",
+ "cases": {
+  "no_prereg": {
+   "raised": true,
+   "error": "m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。"
+  },
+  "missing_ledger": {
+   "raised": true,
+   "error": "试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/tmp/no_such_ledger_sl2.json'"
+  },
+  "over_frozen": {
+   "raised": true,
+   "error": "m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。"
+  },
+  "ok_m_batch_6": {
+   "raised": false,
+   "result": {
+    "m_cum": 170,
+    "m_batch": 6,
+    "frozen_m_batch": 6,
+    "m": 176,
+    "alpha": 0.05,
+    "alpha_bonf": 0.00028409090909090913
+   }
+  },
+  "cli_m_batch": {
+   "raised": false,
+   "result": {
+    "m_cum": 170,
+    "m_batch": 473,
+    "frozen_m_batch": 473,
+    "m": 643,
+    "alpha": 0.05,
+    "alpha_bonf": 7.776049766718508e-05
+   }
+  }
+ },
+ "pass": true
+}

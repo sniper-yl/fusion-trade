@@ -1,0 +1,9 @@
+[verify-dispatch] 派单-SL-DEV-070-SL2段3全量过筛执行-开发.md
+  ✓ 虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md  11432B / 148870790940531266e8f62a6faa498f
+  ✓ 虚拟团队/流转/附件-SL2全量过筛预注册名册-守门人.json  76679B / 62f5dbc4b17e569aa514b5a71d716f16
+  ✓ 虚拟团队/流转/派单-SL-DEV-069-SL2-panel检验管线组装-开发.md  30501B / 83e2b2eba26497efef58c06cd2c11da9
+  ✓ 虚拟团队/流转/裁定-SL-AR-042-检验管线口径裁定-架构.md  32186B / d010fb78baf12a899945324b3861e0cf
+  ✓ 虚拟团队/流转/裁定-SL-AR-042-A5成本参数确认-守门人.md  3996B / 3bc4fbae6e7b79baba1270a1252fb28b
+  ✓ 虚拟团队/纲领/03-开发规范.md  38966B / 532eb6f8b57c7fd47fbbeacb9eb4fbdb
+  ✓ 虚拟团队/纲领/04-红线与约束.md  26513B / b7fbb5e7d17636c1344783c2f8d737f9
+[verify-dispatch] PASS：7 行全部一致
