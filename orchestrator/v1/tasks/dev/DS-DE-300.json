@@ -1,0 +1,54 @@
+{
+  "task_id": "DS-DE-300",
+  "index_row": 781,
+  "role": "DE",
+  "line": "DS",
+  "title": "交易日历休市日判定修复",
+  "state": "dev",
+  "created_at": "2027-01-01T02:07:30Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T02:07:30Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T02:08:03Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T03:40:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T05:51:39Z",
+      "who": "pm",
+      "reason": "PM-1807 受理检查通过：交付件原件/outbox 一致（形式项由 form_precheck 自动补齐解释器行，证据数字未改，可复算）；三必答在位；patch 仅 scripts/live_sampler_sina.py + tests/test_live_sampler_calendar.py 界内",
+      "back_to": null
+    },
+    {
+      "event": "sign_back_to",
+      "to": "dev",
+      "at": "2027-01-01T05:52:11Z",
+      "who": "pm",
+      "reason": "PM-1807 粗评 FAIL：A7 消费侧休市行为清单行4/5/6 与源码不符（monitor_tasks 覆盖内无行返closed非missing且L700非仅--date调用；rt_realtime_poll L211-228 实读 trade_calendar 并 skip_non_trading_day；refresh_calendar 闸门为TARGET_MAX 2027-12-31+2027条目240-250非count>=4）；代码实现经亲跑通过，仅更正证据后重走粗评",
+      "back_to": "dev"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T05:52:32Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798769283.8117695,
+    "dev": 1798782752.7693202
+  },
+  "pm_step": null
+}

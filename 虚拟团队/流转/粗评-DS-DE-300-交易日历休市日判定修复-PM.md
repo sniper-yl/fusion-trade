@@ -1,0 +1,55 @@
+# 粗评：DS-DE-300 · 交易日历休市日判定修复（PM 自查，非独立复核）
+
+> **单号**：DS-DE-300（#781）｜**派单回合**：PM-1806｜**粗评回合**：PM-1807（2027-01-01）
+> **交付件**：`虚拟团队/流转/交付-DS-DE-300-交易日历休市日判定修复-数据工程.md`（mtime 11:30；原件 MD5 `c0bb801011440029e285ca49b4829b6f`，受理补正后 `1090f84c4c2b08f104e9b8adbf571a54`）
+> **outbox**：`虚拟团队/流转/_queue/outbox/DS-DE-300.1/`（11:37 seal）｜**patch**：`DS-DE-300.patch`（12,167 B / `ac053876932a3bd0f8d4e60d41d96253`）
+> **结论**：**FAIL（打回 dev 返工，仅证据事实更正；代码实现经 PM 亲跑通过）**
+
+## A. 流量 / 交付面
+
+| 检查 | 结果 | 证据 |
+|---|---|---|
+| 交付件首行 / 三必答 | 原地通过（三必答三字段在位） | `form_precheck.py` 3/5 PASS |
+| 受理补正项（05 §十二） | **有**：`解释器` 行缺失，`form_precheck.py` 自动补写一行（版本 3.14.10，命令列 `.venv/bin/python -c "import sys;print(sys.version)"`）；交付件 MD5 `c0bb8010…`→`1090f84c…`；outbox 封章原件未改（`c0bb8010…`），证据数字与实质内容未改；`interpreter_version_check.py` 复检 PASS（rc=0） | 工具输出 + md5sum |
+| 证据机检 | `evidence_precheck.py --outbox-dir … --tid DS-DE-300 --role de` rc=0（2 项提示：E4/E6 摘要含 rc=3，属预期 fail-closed，已核） | 命令输出 |
+| 范围 | patch `git apply --check` + `apply` 于 clean `2513f8b1` 通过；仅 `scripts/live_sampler_sina.py`（改）+ `tests/test_live_sampler_calendar.py`（新增）2 文件；无越界 | PM 自建临时 worktree 实测 |
+| 生产库零写入 | 自测前后 `trade_calendar` 9,040 行 / `is_open=0` 行 0 / `db_size=9380708352` / mtime `1798725917` 未变；PM 复算一致 | 只读 URI immutable=1 |
+
+## B. PM 亲跑（非采信交付自述）
+
+在临时 worktree `/tmp/pmde300ck`（基线 `2513f8b1`）apply patch 后亲跑：
+
+| 项 | 命令 | 实跑结果 | 判定 |
+|---|---|---|---|
+| A1 | `.venv/bin/python scripts/live_sampler_sina.py --once --db data/fusiontrader.db` | `NOT_TRADING_DAY: 2027-01-01 不在 trade_calendar 交易日集合（覆盖内休市日）`，rc=0 | PASS |
+| A2 | `--date 2027-01-04 --db data/fusiontrader.db` | `CALENDAR_STATE: 2027-01-04 open`，rc=0 | PASS |
+| A3 | `--date 2028-01-01 --db …` | `beyond` + `CALENDAR_BEYOND`，rc=3 | PASS |
+| A4 | `--date 2027-01-02` / `2027-01-03` | `closed`，rc=0 | PASS |
+| A5 | `--date 1989-01-01`（<min）与 `--db /nonexistent/x.db` | `missing` + `CALENDAR_MISSING`，rc=3 | PASS |
+| A6 | 只读对拍 2027 243 日 / 首尾 `2027-01-04`/`2027-12-31` / 全量 9,040 与 `data/de030/trade_calendar_hist.json` | 一致（243、首尾一致、len 9040） | PASS |
+| 单测 | `.venv/bin/python tests/test_live_sampler_calendar.py` | `ALL OK`，rc=0（10 例） | PASS |
+| R1 | `data/dsde116` 查无 `samples_2027-01-01*` | 无 2027-01-01 样本 | PASS |
+| R2 | 直接调 `trading_calendar_state`：01-01/01-02/01-03 closed、01-04 open；`is_open=0` 行 0 | 不依赖 `is_open=0` 行 | PASS |
+| R5 | 补丁无 `weekday` 判定、trade_calendar 单一入口 | 仅注释出现；函数唯一入口 | PASS |
+
+## C. 产品面（02-产品定义 / 派单验收口径）
+
+- 功能完整性：覆盖内休市日 → closed/exit 0/不产样本；交易日 open；覆盖外/库缺失/早于覆盖 fail-closed exit 3——实跑与设计一致。**功能达标**。
+- 易用性/可诊断性：新增 `--date` 只读诊断入口（不采样不落盘，默认行为不变），`NOT_TRADING_DAY` 措辞与表口径一致。达标。
+- 产品价值：静态评估「只存交易日」表口径与采样器判定对齐，消除休市日误报（2027-01-01 09:30 实发故障），未引入写库/第三套口径。达标。
+
+## D. FAIL 原因（实质不合格：A7 证据清单与源码事实不符，须更正）
+
+派单 §三-A **A7** 要求「逐个核查读 `trade_calendar` 的消费侧并输出休市日行为清单」。交付件 E8/A7 清单 6 行中 **3 行与源码不符**（PM 逐行读源码核出）：
+
+1. **行 4 `monitor_tasks.py`**：写「缺行且 date<=max→missing（仅 `--date` 覆盖时告警）」「计划任务不带 `--date` → 不进该分支」。实为 `scripts/monitor_tasks.py:185-212` `_trading_calendar_state`：覆盖内无行 → **`closed`**（非 missing）；且 L700 在采样心跳检查中每次运行都会调用（**非仅 `--date` 时**）。行为结果（休市日不报断链）正确，但描述错误。
+2. **行 5 `rt_realtime_poll.py`**：写「不读 `trade_calendar`（0 引用）」。实为 `scripts/rt_realtime_poll.py:211-228` **有引用**：`SELECT is_open FROM trade_calendar WHERE trade_date=?`，休市日（无行/!=1）**记 warning `[DS-DE-228] … skip_non_trading_day`、本轮 0 写入**（行为安全，但「0 引用」与事实不符）。
+3. **行 6 `dsde213/refresh_calendar.py`**：写闸门「count>=4 且覆盖到当年 12-31」。实为 `scripts/dsde213/refresh_calendar.py:45-50,153-156`：`TARGET_MAX="2027-12-31"`、`TARGET_COUNT_RANGE=(240,250)` + 结构/空档/跨年校验。描述错误。
+
+按真实性硬规则（`纲领/05 §四`）与 05 §十二「证据与实物不符照实质不合格」：**A7 未过**，判据 1 不成立 → 粗评 **FAIL**，打回开发（原承接角色数据工程）更正证据后重走 ④→⑤（修复建议：更正交付件/A7 证据行描述为实测口径，附对应源码行号与休市日实跑或等价核查输出；代码实现本身无需改动）。
+
+## E. 判定
+
+**FAIL（打回 dev 返工）**；需返工 ONLY 证据事实更正（A7 行 4/5/6），代码实现经 PM 亲跑通过可不再改；返工后重走受理（仅证据更新）+ 粗评 → 通过后派 R11 `DS-QA-386`（#782）。
+
+*PM 自查 · 非独立复核 · PM-1807 · 2027-01-01*

@@ -171,3 +171,21 @@ conflict:
 ---
 
 *PM 派单 · 2027-01-01 · DS-DE-300*
+
+---
+
+## §十六 返工指令（PM-1807 · 2027-01-01 · 粗评 FAIL 打回，仅更正证据）
+
+**粗评结论**：FAIL（`虚拟团队/流转/粗评-DS-DE-300-交易日历休市日判定修复-PM.md`）。代码实现经 PM 在 clean `2513f8b1` 上 apply patch 亲跑 **全部通过**（A1–A6、R1–R6、单测 10 例）；**唯一不通过项 = 派单 §三-A A7「消费侧休市行为清单」有 3 行与源码不符**：
+
+| 行 | 交付件/A7 原写法（错） | 源码实况（以 `scripts/` 齐头核为准） | 必须改成 |
+|---|---|---|---|
+| 行 4 `monitor_tasks.py` | 「缺行且 date<=max→missing（仅 `--date` 覆盖时告警）」「计划任务不带 `--date` → 不进该分支」 | `scripts/monitor_tasks.py:185-212` `_trading_calendar_state`：覆盖内无行 → **`closed`**（docstring 与 L209 `return 'closed' if lo<=d<=hi else 'unknown'`）；且 L700 在采样心跳检查中**每次运行都调用**（非仅 `--date`） | 按实测写：覆盖内无行→closed；L700 常驻调用；休市日 is_td=False→不报断链（结果正确） |
+| 行 5 `rt_realtime_poll.py` | 「不读 `trade_calendar`（0 引用）」 | `scripts/rt_realtime_poll.py:211-228` 实际 `SELECT is_open FROM trade_calendar WHERE trade_date=?`；无行或 !=1 → `log.warning("[DS-DE-228] … skip_non_trading_day，本轮 0 写入")` 返回 `written=0` | 按实测写：**有引用**，休市日 skip_non_trading_day / 0 写入 |
+| 行 6 `dsde213/refresh_calendar.py` | 闸门「count>=4 且覆盖到当年 12-31」 | `scripts/dsde213/refresh_calendar.py:45-50,153-156`：`TARGET_MAX="2027-12-31"`、`TARGET_YEAR="2027"`、`TARGET_COUNT_RANGE=(240,250)` + 结构/空档/跨年校验 | 按实测写三常量 + 校验项 |
+
+**返工范围（最小）**：仅更正 A7 证据文件（`evidence/A7_holiday_day_behavior_checklist.md`）与交付件 E8/§三 对应文字，附源码行号与实测输出（命令 + 输出 + rc）；**代码实现无需改动**（如仍改代码，须重新证明无回归）。
+**要求**：返工交付（outbox `DS-DE-300.2`，新 ticket `DS-DE-300.2`、attempt=2、P0）须更新 Evidence Matrix 对应行 size/MD5，仍按 §五/§六 全部例规（解释器行、三必答、seal 前 `evidence_precheck` rc=0、禁预写 DONE）。
+**边界不变**：writes_tables=[] 零写库；仅 `scripts/live_sampler_sina.py` + `tests/test_live_sampler_calendar.py` 两路径；不碰策略线。
+
+*PM 返工指令 · PM-1807 · 2027-01-01*
