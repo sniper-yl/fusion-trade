@@ -1,0 +1,41 @@
+# 粗评：DS-DEV-747 · 常驻投递可行动性 · attempt 2
+
+> **单号** DS-DEV-747（#787，系统线）｜**粗评回合** PM-1818（2027-01-01）｜**角色** PM（系统线）
+> **复核对象**：outbox `DS-DEV-747.2`（交付件 6,968 B / MD5 `f2ae5acc1edfa4fea3969e61aacdd608`；patch `patch-DS-DEV-747-resident-actionable-delivery.patch` 12,541 B / `3e7b9fba51440e95861da2aa63553997`；DONE；证据件 E0/E4/E5/E6/E_t_a1…；2027-01-01T18:45 accepted）
+> **粗评结论**：**打回（FAIL · 阻塞 A1/A2/A4 验收命令不可执行 + A2/A4/R1–R3 覆盖缺口）**
+
+## 一、受理检查（形式件已过，`sign accept`）
+
+交付件首行/三必答在位；`form_precheck.py --delivery --patch` 5/5 PASS；`interpreter_version_check.py` PASS（3.14.10）；`evidence_precheck.py --delivery --outbox-dir …DS-DEV-747.2 --tid DS-DEV-747 --role dev` rc=0（1 条引用路径提示，不阻断）。patch 反打基线 `7fd81606` 干净树正打 rc=0（隔离 worktree `.worktrees/DS-DEV-747-PM`），改动范围 `scripts/queue_monitor.py`（73+/9−）+ 新增 `orchestrator/v1/tests/test_resident_actionable_delivery.py`（169 行）。形式代改登记：**无**（未代改任何交付内容）。
+
+## 二、PM 亲跑复核（不采信自述，验收命令逐条照抄派单 §三-A/§十一）
+
+证据目录：`虚拟团队/流转/_evidence/PM-1818-DS-DEV-747-attempt2-亲跑/`
+
+| 判据 | 命令（原文） | rc | 输出摘录（关键行） | 达标/不达标 |
+|---|---|---|---|---|
+| A1 | `.venv/bin/python -m pytest orchestrator/v1/tests/test_resident_actionable_delivery.py -q -k t_a1_hold_cards_excluded` | **5** | `6 deselected in 0.05s`（0 用例收集，无 `t_a1_hold_cards_excluded`） | **不达标** |
+| A2 | 同上 `-k "t_a2_mixed or t_a2_empty"` | **5** | `6 deselected in 0.07s`（无对应函数） | **不达标** |
+| A3 | 同上 `-k t_a3_busy_no_ledger` | 0 | `1 passed, 5 deselected in 0.13s` | 达标 |
+| A4 | 同上 `-k t_a4_busy_events` | **5** | `6 deselected in 0.05s`（无对应函数） | **不达标** |
+| A5 | 同命令：新测试 + `test_resident_dispatch.py` + `test_sys11_parallel_dispatch.py` + `test_codebuddy_wakeup_hardening.py` `-q` | 1 | 新测试单跑 `6 passed`；合计 `3 failed, 62 passed`（失败三项与基线同） | 达标（带保留） |
+| A6 | 交付件 §附 dry-run 脚本（`resident_trigger_round(q, Path("."), dry_run=True)` 取 pm items） | 0 | `pm_items= []`，生产零写入 | 达标 |
+
+- **A5 保留**：3 项失败为 `test_sys11_parallel_dispatch.py::test_config_defaults_from_repo_yaml` / `::test_run_round_parallel_two_spawned` / `test_codebuddy_wakeup_hardening.py::C3SingleFlight::test_c3_live_claim_blocks_second_wakeup`。在**未打 patch 的基线 worktree** `.worktrees/DS-DEV-747-base`（`7fd81606`）复跑同三文件为 `3 failed, 56 passed`，失败集完全相同 → 属既有基线失败，非本 patch 引入（E2/E4）。但 A5 字面「全过」未达，需在返工单说明基线失败口径，不得以「全过」计。
+- **§十一 固定命名比对（E0）**：派单 §十一 固定 9 个函数名；交付测试 6 个函数中仅 `test_t_a3_busy_no_ledger` 1 个一致。缺 `test_t_a1_hold_cards_excluded`、`test_t_a2_mixed_scan_only_actionable`、`test_t_a2_empty_scan_no_wake`、`test_t_a4_busy_events`、`test_t_a5_regression_all_green`、`test_r1_user_pause_excluded`、`test_r2_tid_exact_match`、`test_r3_no_hold_dir_ok`；交付另自拟 `test_t_a1_hold_filters_card_nonempty` / `test_t_a2_hold_filters_all_empty` / `test_t_a4_allow_writes_ledger` / `test_t_a5_content_readiness_tail` / `test_t_a6_hold_does_not_filter_pm_inbox`。三条阻塞验收命令因函数名不匹配机械失败（rc=5），按派单 §四「阻塞不达 = 打回」。
+
+## 三、实质覆盖缺口（不采信交付件自述映射）
+
+1. **A2 未证**：交付 `test_t_a2_hold_filters_all_empty` 仅覆盖「2 张纯 hold 卡 → items 空 + held=2 + 无 resident_wake_sent」，未覆盖派单 A2 要求的「2 等签字卡 + 1 `pm_inbox` 摘要混合样本 → 仅摘要」；也未调用 `resident_trigger_round(dry_run=True)` 断言不产生唤醒、未断言 `resident_wake_nothing` 落账。
+2. **A4 未证**：交付测试全文无 `poll_claimed_busy` / `resident_wake_busy` / `record_wake_gate` 断言（仅测 allow 路径写 ledger + busy 不写 `poll|` ledger），未证「busy 事件留痕保留」与「busy 不 record_wake_gate（不消耗 max_wakes）」。
+3. **R1–R3 三反例无测试**：交付测试仅用 `await_sign` 一种 hold 类型（`_mk_hold(kind="await_sign")`），无 `user_pause`（R1）、无 `task_id`/文件名精确匹配反例（R2，如 `DS-QA-38` vs `DS-QA-388`）、无 `state/hold` 缺失/空目录行为（R3）用例。
+4. **超派单范围观测（返工同步澄清）**：`_resident_todo_items` 返回值由 `list[Path]` 改为 3 元组 `(items, held_sign, skipped_pm_inbox)`（派单未约定该签名，交付件未写「澄清记录」）；`_resident_todo_content` 新增「待办事件：受理」尾行（非派单 A1–A6 要求）。返工时须在交付件澄清记录给出依据或回退/去掉，不得以未裁定扩展混入。
+
+## 四、证据与产物
+
+- 亲跑证据：`_evidence/PM-1818-DS-DEV-747-attempt2-亲跑/`（E0-testnames、E1-A1-A4-commands、E2-A5-delivered、E3-A6-dryrun、E4-A5-baseline、E5-approved-mechanical）。
+- 隔离 worktree：`.worktrees/DS-DEV-747-PM`（`7fd81606` + patch，apply rc=0）；对照 `.worktrees/DS-DEV-747-base`（`7fd81606` 未打 patch）。
+
+## 五、裁定
+
+**FAIL（打回开发重做，返工 attempt 3）**。返工项：① 按派单 §十一 9 个固定函数名重排/补齐测试使 A1/A2/A4 验收命令 rc=0；② 补 A2 混合样本 + `resident_trigger_round(dry_run=True)` + `resident_wake_nothing` 断言；③ 补 A4 busy 事件留痕 + busy 不 `record_wake_gate` 断言；④ 补 R1/R2/R3 三反例测试（`user_pause`、精确 tid、无 hold 目录）；⑤ 交付件「澄清记录」说明函数签名变更与「待办事件：受理」尾行依据或回退；⑥ A5 中对既有 3 项基线失败给出口径说明。

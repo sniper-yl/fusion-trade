@@ -115,3 +115,16 @@ PASS（A1–A6 全过）/ PASS_WITH_CAVEAT / FAIL（阻塞不达 = 打回）。
 - `test_r1_user_pause_excluded` / `test_r2_tid_exact_match` / `test_r3_no_hold_dir_ok`
 
 *PM 派单 · PM-1816 · 2027-01-01*
+
+## §十二 返工指令（PM-1818 粗评 FAIL · attempt 3）
+
+> 粗评件 `虚拟团队/流转/粗评-DS-DEV-747-常驻投递可行动性-PM.md`（结论 FAIL）；证据 `虚拟团队/流转/_evidence/PM-1818-DS-DEV-747-attempt2-亲跑/`；返工交付 `outbox/DS-DEV-747.3`（attempt=3，P0）。
+
+1. **阻塞 A1/A2/A4 验收命令 rc=5**（`6 deselected, 0 collected`）：派单 §十一 固定 9 个函数名仅 `test_t_a3_busy_no_ledger` 一致（交付自拟 `test_t_a1_hold_filters_card_nonempty` 等 5 个名）。须按 §十一 9 个固定函数名重排/补齐测试，使 §三-A 的 A1/A2/A3/A4 命令逐条 rc=0。
+2. **补 A2 实质断言**：混合样本「2 张 await_sign 等签字卡 + 1 条 `pm_inbox` 未受理摘要」→ 扫描仅含摘要；纯等签字样本 → 空集合并以 `resident_trigger_round(dry_run=True)` 断言不产生 `resident_wake_sent`、`resident_wake_nothing` 落账。
+3. **补 A4 实质断言**：busy 路径（`ok=True` + `skipped_duplicate=True`）仍写 `poll_claimed_busy` / `resident_wake_busy` 留痕，且不 `record_wake_gate`（不消耗 max_wakes）。
+4. **补 R1/R2/R3 反例测试**：R1 `user_pause`（及 `await_done`/`drift`）hold 同样排除；R2 `task_id`/文件名精确匹配（`DS-QA-38` 不得因 `DS-QA-388` 被误排）；R3 `state/hold` 目录不存在/空目录行为等价无 hold、不抛异常、不清空待办。
+5. **澄清记录**：`_resident_todo_items` 返回值由 `list` 改 3 元组、`_resident_todo_content` 新增「待办事件：受理」尾行均超出派单 A1–A6 范围 → 在交付件「澄清记录」给出依据或回退/删除（不得以未裁定扩展混入）。
+6. **A5 口径**：新测试单跑 6 passed 已达；四文件回归命令 `3 failed, 62 passed`，未打 patch 基线同为 `3 failed, 56 passed`（同三项既有基线失败，非本 patch 引入）。返工交付件须写明该 3 项基线失败口径，其余既有常驻/并行/唤醒单测不得新增失败。
+
+*PM 返工 · PM-1818 · 2027-01-01*

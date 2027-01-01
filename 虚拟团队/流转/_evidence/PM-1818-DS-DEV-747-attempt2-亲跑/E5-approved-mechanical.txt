@@ -1,0 +1,28 @@
+### form_precheck
+[form_precheck] 1/5 精确标题: PASS - 精确标题 `## Evidence Matrix` 在位
+[form_precheck] 2/5 解释器行: PASS - 解释器行版本 3.14.10（3.14.x）
+[form_precheck] 3/5 三必答字段: PASS - 三必答三字段在位
+[form_precheck] 4/5 patch 新增文件: PASS - patch 含新增文件
+[form_precheck] 5/5 路径范围: PASS - 交付件路径未越出仓库根
+[form_precheck] rc=0（不阻断，可受理）
+rc=0
+
+### interpreter_version_check
+usage: interpreter_version_check.py [-h] [--json] [--selftest]
+                                    [--verify-spawn-env] [--audit-constraints]
+                                    [--selftest-constraints] [--root ROOT]
+                                    [deliverable]
+interpreter_version_check.py: error: unrecognized arguments: --delivery
+rc=2
+
+### evidence_precheck
+[evidence_precheck] 提示：[引用] 交付-DS-DEV-747-常驻投递可行动性-开发.md:41 裸文件名 `test_sys11_parallel_dispatch.py` 仓库内 2 处同名，取 orchestrator/v1/tests/test_sys11_parallel_dispatch.py 核验（引用请写全路径）
+[evidence_precheck] 放行：交付-DS-DEV-747-常驻投递可行动性-开发.md Evidence Matrix 逐项产物/size/MD5/rc 机检通过（提示 1 项，受理人补齐）
+rc=0
+
+### patch apply --check on baseline worktree
+ scripts/queue_monitor.py | 82 ++++++++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 73 insertions(+), 9 deletions(-)
+### interpreter_version_check (positional)
+VERDICT: PASS - 解释器行版本 3.14.10（3.14.x）
+rc=0

@@ -1,0 +1,4 @@
+### A6 dry-run (worktree code via PYTHONPATH)
+pm_items= []
+A6 rc=0
+rc=0

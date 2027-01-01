@@ -1,0 +1,19 @@
+### A1 cmd
+
+6 deselected in 0.05s
+rc=5
+
+### A2 cmd
+
+6 deselected in 0.07s
+rc=5
+
+### A3 cmd
+.                                                                        [100%]
+1 passed, 5 deselected in 0.13s
+rc=0
+
+### A4 cmd
+
+6 deselected in 0.05s
+rc=5

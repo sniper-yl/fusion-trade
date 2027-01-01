@@ -1,0 +1,54 @@
+{
+  "task_id": "DS-DEV-747",
+  "index_row": 787,
+  "role": "DEV",
+  "line": "DS",
+  "title": "常驻投递可行动性（hold 卡不进 PM 待办 + busy 不记同票冷却）",
+  "state": "dev",
+  "created_at": "2027-01-01T10:36:36Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T10:36:36Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T10:36:41Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T10:45:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T10:54:42Z",
+      "who": "pm",
+      "reason": "PM-1818 受理检查通过：交付件齐全+三必答+形式 5/5+解释器 3.14.10+证据预检 rc=0，转粗评",
+      "back_to": null
+    },
+    {
+      "event": "reject_back_to_dev",
+      "to": "dev",
+      "at": "2027-01-01T10:54:51Z",
+      "who": "pm",
+      "reason": "PM-1818 粗评 FAIL：阻塞 A1/A2/A4 验收命令 rc=5（派单 §十一 固定测试函数名 9 缺 8、仅 t_a3 一致）+ A2 混合样本/无唤醒断言、A4 busy 留痕断言、R1–R3 反例测试缺失；打回开发重做 attempt 3，详见粗评-DS-DEV-747-常驻投递可行动性-PM.md",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T11:01:39Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "执行中"
+  },
+  "pending_at": {
+    "check": 1798799801.8550737,
+    "dev": 1798800997.3658092
+  },
+  "pm_step": null
+}
