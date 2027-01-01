@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DEV-747",
+  "index_row": 787,
+  "role": "DEV",
+  "line": "DS",
+  "title": "常驻投递可行动性（hold 卡不进 PM 待办 + busy 不记同票冷却）",
+  "state": "check",
+  "created_at": "2027-01-01T10:36:36Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T10:36:36Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T10:36:41Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T10:36:41Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798799801.8550737
+  }
+}
