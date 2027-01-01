@@ -1,0 +1,28 @@
+$ .venv/bin/python - <<'P'
+import subprocess, re
+old=subprocess.run(["git","show","HEAD:scripts/flow_append.py"],capture_output=True,text=True).stdout.splitlines()
+new=open("scripts/flow_append.py").read().splitlines()
+def find(lines,pat): return [l for l in lines if re.search(pat,l)]
+assert find(old,r"^VALID\s*=")==find(new,r"^VALID\s*=")
+assert find(old,r"^\s*new\s*=")==find(new,r"^\s*new\s*=")
+def seg(lines,name):
+    for i,l in enumerate(lines):
+        if l.startswith("def "+name):
+            j=i+1
+            while j<len(lines) and not lines[j].startswith("def "): j+=1
+            return lines[i:j]
+    return []
+assert seg(old,"parse_index")==seg(new,"parse_index")
+diff=subprocess.run(["git","diff","--","scripts/flow_append.py"],capture_output=True,text=True).stdout
+print("VALID_diff_lines=", len([l for l in diff.splitlines() if l.startswith("+VALID =") or l.startswith("-VALID =")]))
+print("format_line_identical=", find(old,r"^\s*new\s*=")==find(new,r"^\s*new\s*="))
+print("parse_index_identical=", seg(old,"parse_index")==seg(new,"parse_index"))
+print("R3_OK")
+P
+rc=0
+--- stdout ---
+VALID_diff_lines= 0
+format_line_identical= True
+parse_index_identical= True
+R3_OK
+--- stderr ---

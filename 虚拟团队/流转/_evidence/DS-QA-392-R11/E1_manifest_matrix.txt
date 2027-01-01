@@ -1,0 +1,40 @@
+$ .venv/bin/python - <<'P'
+import json, hashlib, os, re
+out="虚拟团队/流转/_queue/outbox/DS-DEV-749.2"
+man=json.load(open(out+"/.accepted_manifest.json"))
+assert len(man)==2
+for m in man:
+    b=open(os.path.join(out,m["name"]),"rb").read()
+    print(m["name"],len(b),hashlib.md5(b).hexdigest())
+    assert len(b)==m["size"] and hashlib.md5(b).hexdigest()==m["MD5"]
+assert os.path.exists(out+"/DONE_DS-DEV-749.md")
+ev="虚拟团队/流转/_evidence/DS-DEV-749"
+for need in ["A1.txt","A2.txt","A3.txt","R1.txt","R2.txt","R3.txt","commands.json","env.txt"]:
+    assert need in os.listdir(ev), need
+d=out+"/交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md"
+t=open(d).read(); n=0
+for l in t.splitlines():
+    if re.match(r"^\|\s*(E\d+|解释器)\s*\|", l):
+        c=[x.strip() for x in l.strip("|").split("|")]
+        path=c[3].strip("`"); size=int(c[5]); md5=c[6].strip("`")
+        b=open(path,"rb").read(); got=hashlib.md5(b).hexdigest()
+        ok=len(b)==size and got==md5
+        print("matrix",c[0],path.split("/")[-1],len(b),got,ok); assert ok; n+=1
+assert n==7
+for k in ["数据口径声明","指标来源声明","未成交·未执行记录声明"]:
+    assert k in t, k
+print("C1_C7_MANIFEST_MATRIX_OK")
+P
+rc=0
+--- stdout ---
+交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md 7059 8f5678ad888b42d620e102cd862f7088
+patch-DS-DEV-749-flowappend快照脏值TypeError修复.patch 11446 9a2e08536f01b8c973a749d060b3c4b6
+matrix E1 A1.txt 247 be12392066010ffbf91c7e4bb0f08272 True
+matrix E2 A2.txt 248 cec2febca1d48bad6daf17730b2f0474 True
+matrix E3 A3.txt 262 bdb6692de003c88fee5992bf4033f93e True
+matrix E4 R1.txt 763 ffd489279c77cdef4c9c9114180e27b4 True
+matrix E5 R2.txt 239 d4a165f62872a8bd8646ec396dbec511 True
+matrix E6 R3.txt 786 f76eb6fbcf45ce199e13cb58887a0285 True
+matrix 解释器 env.txt 15 b701ed1bd823fffa52594f323a9e488e True
+C1_C7_MANIFEST_MATRIX_OK
+--- stderr ---

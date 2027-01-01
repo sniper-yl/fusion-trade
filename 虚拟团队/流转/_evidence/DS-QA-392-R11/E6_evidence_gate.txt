@@ -1,0 +1,10 @@
+$ set -e
+.venv/bin/python scripts/evidence_gen.py --check 虚拟团队/流转/_queue/outbox/DS-DEV-749.2/交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md
+.venv/bin/python scripts/evidence_precheck.py --delivery 虚拟团队/流转/_queue/outbox/DS-DEV-749.2/交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md --outbox-dir 虚拟团队/流转/_queue/outbox/DS-DEV-749.2 --tid DS-DEV-749
+echo C7_EVIDENCE_GATE_OK
+rc=0
+--- stdout ---
+[evidence_gen] --check 通过：虚拟团队/流转/_queue/outbox/DS-DEV-749.2/交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md 为生成器产物（标记/指纹/摘要格式一致）
+[evidence_precheck] 放行：交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md Evidence Matrix 逐项产物/size/MD5/rc 机检通过
+C7_EVIDENCE_GATE_OK
+--- stderr ---

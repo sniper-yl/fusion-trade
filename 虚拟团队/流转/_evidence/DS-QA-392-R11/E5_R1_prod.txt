@@ -1,0 +1,34 @@
+$ .venv/bin/python - <<'P'
+import hashlib, json, subprocess
+s=json.load(open("虚拟团队/流转/.flow_snapshot.json"))
+b=open("虚拟团队/流转/.flow_snapshot.json","rb").read()
+print("snapshot", len(b), hashlib.md5(b).hexdigest(), "key744_type=", type(s["744"]).__name__)
+assert hashlib.md5(b).hexdigest()=="420ec176f2d3b2351e4e38d4d6ee7766"
+assert isinstance(s["744"], dict)
+for f in ["虚拟团队/流转/01-任务变更流水.md","虚拟团队/流转/00-任务闭环索引.md"]:
+    bb=open(f,"rb").read(); print(f, len(bb), hashlib.md5(bb).hexdigest())
+print("--- external concurrent diff (PM-1831) ---")
+d=subprocess.run(["git","diff","--","虚拟团队/流转/01-任务变更流水.md","虚拟团队/流转/00-任务闭环索引.md"],capture_output=True,text=True).stdout
+print(d[-1200:])
+assert ("DS-DEV-750" in d) or ("PM-1831" in d) or (d.strip()=="")
+print("R1_PROD_SNAPSHOT_UNCHANGED_OK")
+P
+rc=0
+--- stdout ---
+snapshot 10333 420ec176f2d3b2351e4e38d4d6ee7766 key744_type= dict
+虚拟团队/流转/01-任务变更流水.md 341997 0f2b563143ec97ff82d8338a0a03edd5
+虚拟团队/流转/00-任务闭环索引.md 800223 4bcf6e19196d601dc36e5ab2e05c5c2f
+--- external concurrent diff (PM-1831) ---
+\264.md"
+index 01befa58..b4940b82 100644
+--- "a/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/01-\344\273\273\345\212\241\345\217\230\346\233\264\346\265\201\346\260\264.md"
++++ "b/\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/01-\344\273\273\345\212\241\345\217\230\346\233\264\346\265\201\346\260\264.md"
+@@ -1544,3 +1544,5 @@ exit "$__zcode_status"
+ | 2027-01-02 | SL-DEV-072 / #5108 | 新增 → 已派发 | SL-506 | C-2 dzjy_inst_net_30d IS 检验执行立单派发（预注册 SL2-C2-01；m=729；6 阻塞判据；票 SL-DEV-072.2） |
+ | 2027-01-02 | DS-DEV-749 / #791 | 已派发 → 待复核 | PM-1830 | attempt 2 受理+粗评 PASS（阻塞 0、3 caveat；PM 亲跑 A1/A2/A3/R2 计数与 dev 一致、R1 三文件 MD5 全等、R3 三断言通过；patch=HEAD+工作区逐字节一致）→ 派 R11 DS-QA-392（#793） |
+ | 2027-01-02 | DS-QA-392 / #793 | 新增 → 已派发 | PM-1830 | R11 独立复核 DS-DEV-749 attempt 2 派单（C1–C8+R1–R3；基线=HEAD+工作区 patch；隔离复核禁覆写证据；G-4 4 行已登记） |
++| 2027-01-02 | DS-DEV-750 / #792 | 已派发 → 待复核 | PM-1831 | attempt 2 受理+粗评 PASS（阻塞 0、2 caveat；A1 5/5、A2 total=17、A3 manifest 81/81、R1 3/7、R2 SL 16 零移动、R3 2/8；patch=HEAD+工作区一致）→ 派 R11 DS-QA-393（#794） |
++| 2027-01-02 | DS-QA-393 / #794 | 新增 → 已派发 | PM-1831 | R11 独立复核 DS-DEV-750 attempt 2 派单（C1–C8+R1–R3；禁真跑 apply；G-4 已登记） |
+
+R1_PROD_SNAPSHOT_UNCHANGED_OK
+--- stderr ---

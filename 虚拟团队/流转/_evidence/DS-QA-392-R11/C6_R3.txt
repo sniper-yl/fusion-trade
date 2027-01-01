@@ -1,0 +1,18 @@
+$ matrix rows
+| E 项 | 命令 | 输出摘要 | 产物路径 | mtime | size | MD5 |
+|---|---|---|---|---|---|---|
+| E1 | .venv/bin/python -m pytest orchestrator/v1/tests/test_dev749_flow_append.py -q -k "dirty or dict" | [A1] rc=0，1.5s，首行：.... [100%] | 虚拟团队/流转/_evidence/DS-DEV-749/A1.txt | 1798820167 | 247 | be
+| E2 | .venv/bin/python -m pytest orchestrator/v1/tests/test_dev749_flow_append.py -q -k "append or idempotent or diff" | [A2] rc=0，1.9s，首行：....... [100%] | 虚拟团队/流转/_evidence/DS-DEV-749/A2.txt | 179
+| E3 | .venv/bin/python -m pytest orchestrator/v1/tests/test_dev749_flow_append.py -q -k "snapshot or save or baseline" | [A3] rc=0，1.4s，首行：... [100%] | 虚拟团队/流转/_evidence/DS-DEV-749/A3.txt | 1798820
+| E4 | .venv/bin/python -c "import hashlib,pathlib; fs={'虚拟团队/流转/.flow_snapshot.json':'420ec176f2d3b2351e4e38d4d6ee7766','虚拟团队/流转/01-任务变更流水.md':'89525e2ee13d96fa5c815dc4b855083a','虚�
+| E5 | .venv/bin/python -m pytest orchestrator/v1/tests/test_dev749_flow_append.py -q -k invalid | [R2] rc=0，1.1s，首行：.. [100%] | 虚拟团队/流转/_evidence/DS-DEV-749/R2.txt | 1798820172 | 239 | d4a165f62872
+| E6 | .venv/bin/python -c "import subprocess,pathlib; old=subprocess.check_output(['git','show','HEAD:scripts/flow_append.py'],text=True); new=pathlib.Path('scripts/flow_append.py').read_text(encoding='utf-8'); ol=next(
+| 解释器 | .venv/bin/python -V | Python 3.14.10（rc=0） | 虚拟团队/流转/_evidence/DS-DEV-749/env.txt | 1798820179 | 15 | b701ed1bd823fffa52594f323a9e488e |
+$ R3 compare HEAD vs current
+VALID equal OK
+状态变化格式行 old: ['    new = [f"| {dt} | {tid} | {old}→{new_} | {round_no} | |" for tid, old, new_ in rows]']
+状态变化格式行 new: ['    new = [f"| {dt} | {tid} | {old}→{new_} | {round_no} | |" for tid, old, new_ in rows]']
+parse_index old==new: True
+R3_THREE_ASSERTIONS_OK
+$ diff VALID lines count
+0

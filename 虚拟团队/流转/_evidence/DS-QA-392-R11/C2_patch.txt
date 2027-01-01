@@ -1,0 +1,14 @@
+$ patch -p1 --dry-run < patch
+checking file scripts/flow_append.py
+checking file orchestrator/v1/tests/test_dev749_flow_append.py
+dry_rc=0
+$ patch -p1 < patch
+patching file scripts/flow_append.py
+patching file orchestrator/v1/tests/test_dev749_flow_append.py
+apply_rc=0
+--- sandbox md5 ---
+0db9ad34a9d65ac0987e32964b553778  scripts/flow_append.py
+260086b1f004e33e146426ebea2eda01  orchestrator/v1/tests/test_dev749_flow_append.py
+--- worktree md5 ---
+0db9ad34a9d65ac0987e32964b553778  /home/super/workbuddy/fusion-trade/scripts/flow_append.py
+260086b1f004e33e146426ebea2eda01  /home/super/workbuddy/fusion-trade/orchestrator/v1/tests/test_dev749_flow_append.py

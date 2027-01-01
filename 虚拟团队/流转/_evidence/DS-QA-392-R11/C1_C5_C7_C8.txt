@@ -1,0 +1,18 @@
+$ manifest & DONE & evidence
+manifest entries 2
+交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md 7059 8f5678ad888b42d620e102cd862f7088 7059 8f5678ad888b42d620e102cd862f7088
+patch-DS-DEV-749-flowappend快照脏值TypeError修复.patch 11446 9a2e08536f01b8c973a749d060b3c4b6 11446 9a2e08536f01b8c973a749d060b3c4b6
+DONE size 255
+evidence files ['A1.txt', 'A2.txt', 'A3.txt', 'R1.txt', 'R2.txt', 'R3.txt', 'commands.json', 'env.txt', 'matrix.md']
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+AssertionError
+$ after baseline compare
+420ec176f2d3b2351e4e38d4d6ee7766  虚拟团队/流转/.flow_snapshot.json
+a908935270fba41cfc9ac6765db395f0  虚拟团队/流转/01-任务变更流水.md
+c8d4048778ec22906eaf50f35d137870  虚拟团队/流转/00-任务闭环索引.md
+$ outbox/evidence unchanged check
+EVIDENCE_UNCHANGED_OK
+$ git status relevant
+ M scripts/flow_append.py
+?? orchestrator/v1/tests/test_dev749_flow_append.py

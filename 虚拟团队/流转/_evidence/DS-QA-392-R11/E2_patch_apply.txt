@@ -1,0 +1,23 @@
+$ set -e
+rm -rf /tmp/qa392-r11 && mkdir -p /tmp/qa392-r11
+git archive HEAD | tar -x -C /tmp/qa392-r11
+cd /tmp/qa392-r11
+patch -p1 --dry-run < /home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-749.2/patch-DS-DEV-749-flowappend快照脏值TypeError修复.patch
+patch -p1 < /home/super/workbuddy/fusion-trade/虚拟团队/流转/_queue/outbox/DS-DEV-749.2/patch-DS-DEV-749-flowappend快照脏值TypeError修复.patch
+md5sum scripts/flow_append.py orchestrator/v1/tests/test_dev749_flow_append.py
+md5sum /home/super/workbuddy/fusion-trade/scripts/flow_append.py /home/super/workbuddy/fusion-trade/orchestrator/v1/tests/test_dev749_flow_append.py
+test "$(md5sum scripts/flow_append.py | cut -d' ' -f1)" = "0db9ad34a9d65ac0987e32964b553778"
+test "$(md5sum orchestrator/v1/tests/test_dev749_flow_append.py | cut -d' ' -f1)" = "260086b1f004e33e146426ebea2eda01"
+echo C2_PATCH_APPLY_OK
+rc=0
+--- stdout ---
+checking file scripts/flow_append.py
+checking file orchestrator/v1/tests/test_dev749_flow_append.py
+patching file scripts/flow_append.py
+patching file orchestrator/v1/tests/test_dev749_flow_append.py
+0db9ad34a9d65ac0987e32964b553778  scripts/flow_append.py
+260086b1f004e33e146426ebea2eda01  orchestrator/v1/tests/test_dev749_flow_append.py
+0db9ad34a9d65ac0987e32964b553778  /home/super/workbuddy/fusion-trade/scripts/flow_append.py
+260086b1f004e33e146426ebea2eda01  /home/super/workbuddy/fusion-trade/orchestrator/v1/tests/test_dev749_flow_append.py
+C2_PATCH_APPLY_OK
+--- stderr ---

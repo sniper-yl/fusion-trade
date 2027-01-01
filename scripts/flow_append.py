@@ -12,9 +12,10 @@ import argparse, json, os, re, sys
 from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INDEX = os.path.join(ROOT, "虚拟团队", "流转", "00-任务闭环索引.md")
-FLOW  = os.path.join(ROOT, "虚拟团队", "流转", "01-任务变更流水.md")
-SNAP  = os.path.join(ROOT, "虚拟团队", "流转", ".flow_snapshot.json")
+# 路径可由环境变量注入（测试全程 tempfile 沙箱，R1；不改变生产默认值）
+INDEX = os.environ.get("FT_FLOW_INDEX") or os.path.join(ROOT, "虚拟团队", "流转", "00-任务闭环索引.md")
+FLOW  = os.environ.get("FT_FLOW_FLOW") or os.path.join(ROOT, "虚拟团队", "流转", "01-任务变更流水.md")
+SNAP  = os.environ.get("FT_FLOW_SNAP") or os.path.join(ROOT, "虚拟团队", "流转", ".flow_snapshot.json")
 
 VALID = {"已派发", "执行中", "待复核", "复核通过", "结案", "暂缓", "作废"}
 
@@ -44,13 +45,54 @@ def parse_index(path=INDEX):
         out[tid] = concl
     return out
 
-def load_snapshot():
-    if os.path.exists(SNAP):
-        return json.load(open(SNAP, encoding="utf-8"))
-    return {}
+def _norm_snapshot_value(key, value, warns):
+    """把快照条目归一为受控状态字符串；无法归一则丢弃并告警，不把脏值当状态。"""
+    if isinstance(value, str):
+        status = value.strip()
+        if status in VALID:
+            return status
+        warns.append(f"WARN 快照条目归一：{key} 非法状态 {value!r} 已丢弃")
+        return None
+    if isinstance(value, dict):
+        status = value.get("status")
+        if isinstance(status, str) and status.strip() in VALID:
+            normalized = status.strip()
+            warns.append(f"WARN 快照条目归一：{key} 的 dict 归一为 {normalized}")
+            return normalized
+        warns.append(f"WARN 快照条目归一：{key} 的 dict 缺合法 status，已丢弃")
+        return None
+    warns.append(f"WARN 快照条目归一：{key} 非 str/dict 值 {value!r} 已丢弃")
+    return None
 
-def save_snapshot(states):
-    json.dump(states, open(SNAP, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+def load_snapshot(path=SNAP, warns=None):
+    """fail-soft 加载快照：dict 取 status，非法/非 str 值丢弃并 WARN，不崩溃。"""
+    warns = warns if warns is not None else []
+    if not os.path.exists(path):
+        return {}
+    try:
+        obj = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        warns.append("WARN 快照条目归一：快照不可读/非 JSON，按空基线处理")
+        return {}
+    if not isinstance(obj, dict):
+        warns.append("WARN 快照条目归一：快照顶层非对象，按空基线处理")
+        return {}
+    out = {}
+    for key, value in obj.items():
+        normalized = _norm_snapshot_value(str(key), value, warns)
+        if normalized is not None:
+            out[str(key)] = normalized
+    return out
+
+def save_snapshot(states, path=SNAP):
+    """保存归一：只写受控状态字符串，保证下次 diff 可恢复（无脏值）。"""
+    clean = {str(k): str(v) for k, v in states.items() if str(v) in VALID}
+    parent = os.path.dirname(os.path.abspath(path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    json.dump(clean, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return clean
 
 def append_flow(rows, dt, round_no):
     lines = open(FLOW, encoding="utf-8").read().splitlines()
@@ -79,7 +121,10 @@ def main():
         print(f"快照已建/更新：{len(cur)} 个单号" + ("（未追加流水）" if a.snapshot else "（首建基线，无 diff 可追加）"))
         return
 
-    old = load_snapshot()
+    warns = []
+    old = load_snapshot(warns=warns)
+    for line in warns:
+        print(line)
     diffs = []
     for tid, new_s in cur.items():
         old_s = old.get(tid)

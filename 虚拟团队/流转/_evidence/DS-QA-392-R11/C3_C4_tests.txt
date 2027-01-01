@@ -1,0 +1,20 @@
+$ A1
+....                                                                     [100%]
+4 passed, 3 deselected in 0.79s
+rc=0
+$ A2
+.......                                                                  [100%]
+7 passed in 1.29s
+rc=0
+$ A3
+...                                                                      [100%]
+3 passed, 4 deselected in 0.54s
+rc=0
+$ R2
+..                                                                       [100%]
+2 passed, 5 deselected in 0.40s
+rc=0
+$ full file
+.......                                                                  [100%]
+7 passed in 1.37s
+rc=0

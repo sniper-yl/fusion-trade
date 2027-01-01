@@ -1,0 +1,15 @@
+evidence files ['A1.txt', 'A2.txt', 'A3.txt', 'R1.txt', 'R2.txt', 'R3.txt', 'commands.json', 'env.txt', 'matrix.md']
+C1_EVIDENCE_SET_OK
+matrix E1 A1.txt 247 be12392066010ffbf91c7e4bb0f08272 True
+matrix E2 A2.txt 248 cec2febca1d48bad6daf17730b2f0474 True
+matrix E3 A3.txt 262 bdb6692de003c88fee5992bf4033f93e True
+matrix E4 R1.txt 763 ffd489279c77cdef4c9c9114180e27b4 True
+matrix E5 R2.txt 239 d4a165f62872a8bd8646ec396dbec511 True
+matrix E6 R3.txt 786 f76eb6fbcf45ce199e13cb58887a0285 True
+matrix 解释器 env.txt 15 b701ed1bd823fffa52594f323a9e488e True
+matrix_rows= 7
+decl 数据口径声明 True
+decl 指标来源声明 True
+decl 未成交·未执行记录声明 True
+744 type dict {'status': '已派发', 'updated': '2026-12-29T07:40:00Z'}
+C7_DECLS_MATRIX_OK

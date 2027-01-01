@@ -1,0 +1,665 @@
+$ .venv/bin/python - <<'P'
+import subprocess, pathlib, re
+st=subprocess.run(["git","status","--short"],capture_output=True,text=True).stdout
+lines=[l for l in st.splitlines() if l.strip()]
+print(st)
+assert any(l.strip()=="M scripts/flow_append.py" for l in lines), lines
+assert any("test_dev749_flow_append.py" in l for l in lines), lines
+assert not subprocess.run(["git","diff","--cached","--name-only"],capture_output=True,text=True).stdout.strip()
+patch=pathlib.Path("虚拟团队/流转/_queue/outbox/DS-DEV-749.2/patch-DS-DEV-749-flowappend快照脏值TypeError修复.patch").read_text()
+heads=re.findall(r"^diff --git a/(\S+)",patch,re.M)
+print("patch_heads=",heads)
+assert heads==["scripts/flow_append.py","orchestrator/v1/tests/test_dev749_flow_append.py"]
+assert "data/" not in "".join(heads)
+print("C8_SCOPE_OK")
+P
+rc=0
+--- stdout ---
+ M .zcode/config.json
+ M HANDOFF.md
+ M config/resident_dispatch.yaml
+ M orchestrator/v1/artifacts.py
+ M orchestrator/v1/config/versioning_policy.md
+ M orchestrator/v1/orchestrator.py
+ M orchestrator/v1/sessions/ar/DONE_SL-AR-042.md
+ M orchestrator/v1/sessions/de/DONE_SL-DE-147.md
+ D orchestrator/v1/sessions/dev/DONE_DS-DEV-728.md
+ D orchestrator/v1/sessions/dev/PENDING_DS-DEV-728.md
+ D orchestrator/v1/sessions/dev/PENDING_DS-DEV-747.md
+ M orchestrator/v1/state/alarm.jsonl
+ M orchestrator/v1/state/history.jsonl
+ D orchestrator/v1/state/hold/DS-DE-300.md
+ D orchestrator/v1/state/hold/DS-DEV-728.md
+ D orchestrator/v1/state/hold/DS-DEV-746.md
+ D orchestrator/v1/state/hold/DS-QA-345.md
+ D orchestrator/v1/state/hold/DS-QA-386.md
+ D orchestrator/v1/state/hold/DS-QA-387.md
+ D orchestrator/v1/state/hold/DS-QA-388.md
+ D orchestrator/v1/state/hold/DS-QA-389.md
+ D orchestrator/v1/state/hold/SL-AR-041.md
+ D orchestrator/v1/state/hold/SL-DEV-070.md
+ M orchestrator/v1/state/hold/_resolved/DS-AR-072_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DE-244_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DE-293_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DE-300_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DEV-051_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DEV-061_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DEV-069_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DEV-075_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DEV-360_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DEV-736_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-DEV-746_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-QA-344_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-QA-345_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-QA-386_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/DS-QA-389_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/SL-AR-032_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/SL-AR-041_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/SL-DE-141_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/SL-DE-145_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/SL-DEV-070_resolved_latest.md
+ M orchestrator/v1/state/hold/_resolved/SL-QA-155_resolved_latest.md
+ D orchestrator/v1/state/todo/R11_DS-AR-071.md
+ D orchestrator/v1/state/todo/R11_DS-DE-270.md
+ D orchestrator/v1/state/todo/R11_DS-DE-271.md
+ D orchestrator/v1/state/todo/R11_DS-DE-272.md
+ D orchestrator/v1/state/todo/R11_DS-DE-273.md
+ D orchestrator/v1/state/todo/R11_DS-DE-274.md
+ D orchestrator/v1/state/todo/R11_DS-DE-275.md
+ D orchestrator/v1/state/todo/R11_DS-DE-277.md
+ D orchestrator/v1/state/todo/R11_DS-DE-279.md
+ D orchestrator/v1/state/todo/R11_DS-DE-280.md
+ D orchestrator/v1/state/todo/R11_DS-DE-281.md
+ D orchestrator/v1/state/todo/R11_DS-DE-282.md
+ D orchestrator/v1/state/todo/R11_DS-DE-283.md
+ D orchestrator/v1/state/todo/R11_DS-DE-284.md
+ D orchestrator/v1/state/todo/R11_DS-DE-285.md
+ D orchestrator/v1/state/todo/R11_DS-DE-286.md
+ D orchestrator/v1/state/todo/R11_DS-DE-287.md
+ D orchestrator/v1/state/todo/R11_DS-DE-293.md
+ D orchestrator/v1/state/todo/R11_DS-DE-300.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-057.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-058.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-061.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-062.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-063.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-064.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-065.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-066.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-067.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-068.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-069.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-070.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-071.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-072.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-073.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-074.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-075.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-076.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-077.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-078.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-079.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-080.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-081.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-083.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-084.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-086.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-086R.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-289.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-314.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-316.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-318.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-324.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-325.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-336.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-340.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-341.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-344.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-353.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-354.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-355.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-356.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-357.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-359.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-360.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-361.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-362.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-727.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-740.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-741.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-746.md
+ D orchestrator/v1/state/todo/R11_DS-DEV-748.md
+ D orchestrator/v1/tasks/check/DS-DEV-735.json
+ D orchestrator/v1/tasks/check/DS-DEV-749.json
+ D orchestrator/v1/tasks/check/DS-DEV-750.json
+ M orchestrator/v1/tasks/check/DS-QA-392.json
+ D orchestrator/v1/tasks/check/SL-DEV-068.json
+ M orchestrator/v1/tasks/check/SL-DEV-072.json
+ D orchestrator/v1/tasks/dev/DS-DEV-734.json
+ D orchestrator/v1/tasks/dev/DS-DEV-747.json
+ M orchestrator/v1/tasks/done/DS-AR-070.json
+ M orchestrator/v1/tasks/done/DS-AR-071.json
+ M orchestrator/v1/tasks/done/DS-AR-072.json
+ M orchestrator/v1/tasks/done/DS-AR-074.json
+ M orchestrator/v1/tasks/done/DS-AR-075.json
+ M orchestrator/v1/tasks/done/DS-AR-076.json
+ M orchestrator/v1/tasks/done/DS-AR-077.json
+ M orchestrator/v1/tasks/done/DS-DE-244.json
+ M orchestrator/v1/tasks/done/DS-DE-256.json
+ M orchestrator/v1/tasks/done/DS-DE-267.json
+ M orchestrator/v1/tasks/done/DS-DE-268.json
+ M orchestrator/v1/tasks/done/DS-DE-269.json
+ M orchestrator/v1/tasks/done/DS-DE-270.json
+ M orchestrator/v1/tasks/done/DS-DE-271.json
+ M orchestrator/v1/tasks/done/DS-DE-272.json
+ M orchestrator/v1/tasks/done/DS-DE-273.json
+ M orchestrator/v1/tasks/done/DS-DE-274.json
+ M orchestrator/v1/tasks/done/DS-DE-275.json
+ M orchestrator/v1/tasks/done/DS-DE-277.json
+ M orchestrator/v1/tasks/done/DS-DE-278.json
+ M orchestrator/v1/tasks/done/DS-DE-279.json
+ M orchestrator/v1/tasks/done/DS-DE-280.json
+ M orchestrator/v1/tasks/done/DS-DE-281.json
+ M orchestrator/v1/tasks/done/DS-DE-282.json
+ M orchestrator/v1/tasks/done/DS-DE-283.json
+ M orchestrator/v1/tasks/done/DS-DE-284.json
+ M orchestrator/v1/tasks/done/DS-DE-285.json
+ M orchestrator/v1/tasks/done/DS-DE-286.json
+ M orchestrator/v1/tasks/done/DS-DE-287.json
+ M orchestrator/v1/tasks/done/DS-DE-288.json
+ M orchestrator/v1/tasks/done/DS-DE-289-A.json
+ M orchestrator/v1/tasks/done/DS-DE-291.json
+ M orchestrator/v1/tasks/done/DS-DE-292.json
+ M orchestrator/v1/tasks/done/DS-DE-293.json
+ M orchestrator/v1/tasks/done/DS-DE-294.json
+ M orchestrator/v1/tasks/done/DS-DE-296.json
+ M orchestrator/v1/tasks/done/DS-DE-297.json
+ M orchestrator/v1/tasks/done/DS-DE-299.json
+ M orchestrator/v1/tasks/done/DS-DE-300.json
+ M orchestrator/v1/tasks/done/DS-DEV-051.json
+ M orchestrator/v1/tasks/done/DS-DEV-058.json
+ M orchestrator/v1/tasks/done/DS-DEV-059.json
+ M orchestrator/v1/tasks/done/DS-DEV-060.json
+ M orchestrator/v1/tasks/done/DS-DEV-061.json
+ M orchestrator/v1/tasks/done/DS-DEV-062.json
+ M orchestrator/v1/tasks/done/DS-DEV-063.json
+ M orchestrator/v1/tasks/done/DS-DEV-064.json
+ M orchestrator/v1/tasks/done/DS-DEV-065.json
+ M orchestrator/v1/tasks/done/DS-DEV-066.json
+ M orchestrator/v1/tasks/done/DS-DEV-067.json
+ M orchestrator/v1/tasks/done/DS-DEV-068.json
+ M orchestrator/v1/tasks/done/DS-DEV-069.json
+ M orchestrator/v1/tasks/done/DS-DEV-070.json
+ M orchestrator/v1/tasks/done/DS-DEV-071.json
+ M orchestrator/v1/tasks/done/DS-DEV-072.json
+ M orchestrator/v1/tasks/done/DS-DEV-073.json
+ M orchestrator/v1/tasks/done/DS-DEV-074.json
+ M orchestrator/v1/tasks/done/DS-DEV-075.json
+ M orchestrator/v1/tasks/done/DS-DEV-076.json
+ M orchestrator/v1/tasks/done/DS-DEV-077.json
+ M orchestrator/v1/tasks/done/DS-DEV-078.json
+ M orchestrator/v1/tasks/done/DS-DEV-079.json
+ M orchestrator/v1/tasks/done/DS-DEV-080.json
+ M orchestrator/v1/tasks/done/DS-DEV-081.json
+ M orchestrator/v1/tasks/done/DS-DEV-082.json
+ M orchestrator/v1/tasks/done/DS-DEV-083.json
+ M orchestrator/v1/tasks/done/DS-DEV-084.json
+ M orchestrator/v1/tasks/done/DS-DEV-085.json
+ M orchestrator/v1/tasks/done/DS-DEV-086.json
+ M orchestrator/v1/tasks/done/DS-DEV-087.json
+ M orchestrator/v1/tasks/done/DS-DEV-289.json
+ M orchestrator/v1/tasks/done/DS-DEV-290.json
+ M orchestrator/v1/tasks/done/DS-DEV-291.json
+ M orchestrator/v1/tasks/done/DS-DEV-292.json
+ M orchestrator/v1/tasks/done/DS-DEV-293.json
+ M orchestrator/v1/tasks/done/DS-DEV-294.json
+ M orchestrator/v1/tasks/done/DS-DEV-304.json
+ M orchestrator/v1/tasks/done/DS-DEV-305.json
+ M orchestrator/v1/tasks/done/DS-DEV-306.json
+ M orchestrator/v1/tasks/done/DS-DEV-307.json
+ M orchestrator/v1/tasks/done/DS-DEV-308.json
+ M orchestrator/v1/tasks/done/DS-DEV-309.json
+ M orchestrator/v1/tasks/done/DS-DEV-310.json
+ M orchestrator/v1/tasks/done/DS-DEV-311.json
+ M orchestrator/v1/tasks/done/DS-DEV-312.json
+ M orchestrator/v1/tasks/done/DS-DEV-313.json
+ M orchestrator/v1/tasks/done/DS-DEV-314.json
+ M orchestrator/v1/tasks/done/DS-DEV-316.json
+ M orchestrator/v1/tasks/done/DS-DEV-317.json
+ M orchestrator/v1/tasks/done/DS-DEV-318.json
+ M orchestrator/v1/tasks/done/DS-DEV-320.json
+ M orchestrator/v1/tasks/done/DS-DEV-333.json
+ M orchestrator/v1/tasks/done/DS-DEV-334.json
+ M orchestrator/v1/tasks/done/DS-DEV-335.json
+ M orchestrator/v1/tasks/done/DS-DEV-336.json
+ M orchestrator/v1/tasks/done/DS-DEV-337.json
+ M orchestrator/v1/tasks/done/DS-DEV-338.json
+ M orchestrator/v1/tasks/done/DS-DEV-339.json
+ M orchestrator/v1/tasks/done/DS-DEV-340.json
+ M orchestrator/v1/tasks/done/DS-DEV-341.json
+ M orchestrator/v1/tasks/done/DS-DEV-342.json
+ M orchestrator/v1/tasks/done/DS-DEV-343.json
+ M orchestrator/v1/tasks/done/DS-DEV-344.json
+ M orchestrator/v1/tasks/done/DS-DEV-345.json
+ M orchestrator/v1/tasks/done/DS-DEV-346.json
+ M orchestrator/v1/tasks/done/DS-DEV-351.json
+ M orchestrator/v1/tasks/done/DS-DEV-353.json
+ M orchestrator/v1/tasks/done/DS-DEV-354.json
+ M orchestrator/v1/tasks/done/DS-DEV-355.json
+ M orchestrator/v1/tasks/done/DS-DEV-356.json
+ M orchestrator/v1/tasks/done/DS-DEV-357.json
+ M orchestrator/v1/tasks/done/DS-DEV-358.json
+ M orchestrator/v1/tasks/done/DS-DEV-359.json
+ M orchestrator/v1/tasks/done/DS-DEV-360.json
+ M orchestrator/v1/tasks/done/DS-DEV-361.json
+ M orchestrator/v1/tasks/done/DS-DEV-362.json
+ M orchestrator/v1/tasks/done/DS-DEV-363.json
+ M orchestrator/v1/tasks/done/DS-DEV-713.json
+ M orchestrator/v1/tasks/done/DS-DEV-714.json
+ M orchestrator/v1/tasks/done/DS-DEV-715.json
+ M orchestrator/v1/tasks/done/DS-DEV-716.json
+ M orchestrator/v1/tasks/done/DS-DEV-727.json
+ M orchestrator/v1/tasks/done/DS-DEV-728.json
+ M orchestrator/v1/tasks/done/DS-DEV-734.json
+ M orchestrator/v1/tasks/done/DS-DEV-737.json
+ M orchestrator/v1/tasks/done/DS-DEV-739.json
+ M orchestrator/v1/tasks/done/DS-DEV-740.json
+ M orchestrator/v1/tasks/done/DS-DEV-741.json
+ M orchestrator/v1/tasks/done/DS-DEV-746.json
+ M orchestrator/v1/tasks/done/DS-DEV-747.json
+ M orchestrator/v1/tasks/done/DS-DEV-748.json
+ M orchestrator/v1/tasks/done/DS-QA-331.json
+ M orchestrator/v1/tasks/done/DS-QA-332.json
+ M orchestrator/v1/tasks/done/DS-QA-334.json
+ M orchestrator/v1/tasks/done/DS-QA-335.json
+ M orchestrator/v1/tasks/done/DS-QA-336.json
+ M orchestrator/v1/tasks/done/DS-QA-337.json
+ M orchestrator/v1/tasks/done/DS-QA-339.json
+ M orchestrator/v1/tasks/done/DS-QA-340.json
+ M orchestrator/v1/tasks/done/DS-QA-341.json
+ M orchestrator/v1/tasks/done/DS-QA-342.json
+ M orchestrator/v1/tasks/done/DS-QA-343.json
+ M orchestrator/v1/tasks/done/DS-QA-344.json
+ M orchestrator/v1/tasks/done/DS-QA-345.json
+ M orchestrator/v1/tasks/done/DS-QA-346.json
+ M orchestrator/v1/tasks/done/DS-QA-347.json
+ M orchestrator/v1/tasks/done/DS-QA-348.json
+ M orchestrator/v1/tasks/done/DS-QA-349.json
+ M orchestrator/v1/tasks/done/DS-QA-350.json
+ M orchestrator/v1/tasks/done/DS-QA-351.json
+ M orchestrator/v1/tasks/done/DS-QA-352.json
+ M orchestrator/v1/tasks/done/DS-QA-363.json
+ M orchestrator/v1/tasks/done/DS-QA-368.json
+ M orchestrator/v1/tasks/done/DS-QA-369.json
+ M orchestrator/v1/tasks/done/DS-QA-377.json
+ M orchestrator/v1/tasks/done/DS-QA-378.json
+ M orchestrator/v1/tasks/done/DS-QA-379.json
+ M orchestrator/v1/tasks/done/DS-QA-380.json
+ M orchestrator/v1/tasks/done/DS-QA-386.json
+ M orchestrator/v1/tasks/done/DS-QA-387.json
+ M orchestrator/v1/tasks/done/DS-QA-388.json
+ M orchestrator/v1/tasks/done/DS-QA-389.json
+ M orchestrator/v1/tasks/done/DS-QA-390.json
+ M orchestrator/v1/tasks/done/DS-QA-391.json
+ M orchestrator/v1/tasks/done/SL-AR-031.json
+ M orchestrator/v1/tasks/done/SL-AR-032.json
+ M orchestrator/v1/tasks/done/SL-AR-041.json
+ M orchestrator/v1/tasks/done/SL-AR-043.json
+ M orchestrator/v1/tasks/done/SL-DE-141.json
+ M orchestrator/v1/tasks/done/SL-DE-145.json
+ M orchestrator/v1/tasks/done/SL-DE-150.json
+ M orchestrator/v1/tasks/done/SL-DE-151.json
+ M orchestrator/v1/tasks/done/SL-DE-152.json
+ M orchestrator/v1/tasks/done/SL-DE-153.json
+ M orchestrator/v1/tasks/done/SL-DE-154.json
+ M orchestrator/v1/tasks/done/SL-DE-155.json
+ M orchestrator/v1/tasks/done/SL-DEV-053.json
+ M orchestrator/v1/tasks/done/SL-DEV-054.json
+ M orchestrator/v1/tasks/done/SL-DEV-055.json
+ M orchestrator/v1/tasks/done/SL-DEV-065.json
+ M orchestrator/v1/tasks/done/SL-DEV-066.json
+ M orchestrator/v1/tasks/done/SL-DEV-067.json
+ M orchestrator/v1/tasks/done/SL-DEV-069.json
+ M orchestrator/v1/tasks/done/SL-DEV-070.json
+ M orchestrator/v1/tasks/done/SL-DEV-071.json
+ M orchestrator/v1/tasks/done/SL-QA-155.json
+ M orchestrator/v1/tasks/done/SL-QA-156.json
+ M orchestrator/v1/tasks/done/SL-QA-157.json
+ M orchestrator/v1/tasks/done/SL-QA-158.json
+ M orchestrator/v1/tasks/done/SL-QA-159.json
+ M orchestrator/v1/tasks/done/SL-QA-160.json
+ M orchestrator/v1/tasks/done/SL-QA-161.json
+ M orchestrator/v1/tasks/done/SL-QA-163.json
+ M orchestrator/v1/tasks/done/SL-QA-164.json
+ M orchestrator/v1/tasks/done/SL-QA-170.json
+ M orchestrator/v1/tasks/done/SL-QA-171.json
+ D orchestrator/v1/tasks/inbox/DS-DEV-734.json
+ M orchestrator/v1/tasks/inbox/DS-DEV-736.json
+ M orchestrator/v1/tasks/inbox/DS-DEV-742.json
+ M orchestrator/v1/tasks/inbox/DS-DEV-743.json
+ D orchestrator/v1/tasks/test-review/DS-DE-300.json
+ D orchestrator/v1/tasks/test-review/DS-QA-386.json
+ D orchestrator/v1/tasks/test-review/DS-QA-387.json
+ M orchestrator/v1/tasks/test/DS-DEV-749.json
+ M orchestrator/v1/tests/test_dev715_matrix_gate.py
+ M orchestrator/v1/tests/test_dev721_seal_fail_note.py
+ M orchestrator/v1/tests/test_done_stage_352.py
+ M orchestrator/v1/tests/test_receipt_lifecycle.py
+ M orchestrator/v1/tests/test_receipt_recovery.py
+ M orchestrator/v1/v1bridge.py
+ M scripts/backup_guard.py
+ M scripts/commit_release.py
+ M scripts/dsde118_disclosure_scheduler.py
+ M scripts/flow_append.py
+ M scripts/freshness_update.py
+ M tests/test_evidence_citations.py
+ M "\350\231\232\346\213\237\345\233\242\351\230\237/05-\345\217\260\350\264\246.md"
+ M "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/00-\344\273\273\345\212\241\351\227\255\347\216\257\347\264\242\345\274\225.md"
+ M "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/01-\344\273\273\345\212\241\345\217\230\346\233\264\346\265\201\346\260\264.md"
+ M "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\345\276\205\350\275\254\345\217\221\346\270\205\345\215\225.md"
+?? .worktrees/
+?? .zcode/plans/
+?? orchestrator/v1/sessions/qa/DONE_C5-QA-1.md
+?? orchestrator/v1/sessions/qa/DONE_DS-QA-372.md
+?? orchestrator/v1/sessions/qa/DONE_DS-QA-373.md
+?? orchestrator/v1/sessions/qa/DONE_DS-QA-374.md
+?? orchestrator/v1/sessions/qa/DONE_DS-QA-375.md
+?? orchestrator/v1/sessions/qa/DONE_DS-QA-376.md
+?? orchestrator/v1/sessions/qa/PENDING_DS-DEV-749.md
+?? orchestrator/v1/sessions/qa/PENDING_DS-DEV-750.md
+?? orchestrator/v1/sessions/qa/PENDING_DS-QA-369.md
+?? orchestrator/v1/sessions/qa/PENDING_DS-QA-392.md
+?? orchestrator/v1/sessions/qa/PENDING_DS-QA-393.md
+?? orchestrator/v1/state/.tasks.lock
+?? orchestrator/v1/state/codebuddy_oneshot/
+?? orchestrator/v1/state/done_inbox/DS-DEV-725__check.json
+?? orchestrator/v1/state/done_inbox/DS-DEV-726__check.json
+?? orchestrator/v1/state/done_inbox/DS-DEV-734__dev.json
+?? orchestrator/v1/state/done_inbox/DS-DEV-737__dev.json
+?? orchestrator/v1/state/done_inbox/DS-QA-364__check.json
+?? orchestrator/v1/state/done_inbox/DS-QA-366__check.json
+?? orchestrator/v1/state/done_inbox/DS-QA-387__check.json
+?? orchestrator/v1/state/done_inbox/DS-QA-388__check.json
+?? orchestrator/v1/state/done_inbox/DS-QA-389__check.json
+?? orchestrator/v1/state/done_inbox/DS-QA-390__check.json
+?? orchestrator/v1/state/done_inbox/DS-QA-391__check.json
+?? orchestrator/v1/state/done_inbox/SL-DEV-065__dev.json
+?? orchestrator/v1/state/done_inbox/SL-DEV-071__dev.json
+?? orchestrator/v1/state/done_inbox/_superseded/
+?? orchestrator/v1/state/heartbeat.json
+?? orchestrator/v1/state/hold/DS-DEV-749.md
+?? orchestrator/v1/state/hold/DS-DEV-750.md
+?? orchestrator/v1/state/hold/DS-QA-392.md
+?? orchestrator/v1/state/hold/SL-DEV-072.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-725_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-726_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-728_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-729_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-730_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-731_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-732_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-733_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-734_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-735_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-737_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-742_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-749_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-DEV-750_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-363_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-364_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-365_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-366_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-367_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-368_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-369_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-370_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-371_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-387_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-388_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/DS-QA-392_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/SL-DEV-068_resolved_latest.md
+?? orchestrator/v1/state/hold/_resolved/SL-DEV-072_resolved_latest.md
+?? orchestrator/v1/state/levels.json
+?? orchestrator/v1/state/outbound_trace.jsonl
+?? orchestrator/v1/state/outbound_trace.jsonl.lock
+?? orchestrator/v1/state/receipts/DONE_DS-DE-300.md
+?? orchestrator/v1/state/receipts/DONE_DS-DE-300_20270101060003.md
+?? orchestrator/v1/state/receipts/DONE_DS-DE-300_20270101072003.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-725.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-726.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-727.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-727_20261230143003.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-728.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-728_20261230024503.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-730.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-732.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-733.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-734.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-734_20261230052004.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-735.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-737.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-737_20261230084502.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-739.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-742.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-746.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-746_20270101094004.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-747.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-747_20270101111003.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-747_20270101112752.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-748.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-749.md
+?? orchestrator/v1/state/receipts/DONE_DS-DEV-750.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-364.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-366.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-370.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-371.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-378.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-378_20261231015002.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-379.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-379_20261231032503.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-386.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-387.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-388.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-389.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-390.md
+?? orchestrator/v1/state/receipts/DONE_DS-QA-391.md
+?? orchestrator/v1/state/receipts/DONE_SL-DEV-065.md
+?? orchestrator/v1/state/receipts/DONE_SL-DEV-065_20261230003003.md
+?? orchestrator/v1/state/receipts/DONE_SL-DEV-065_20261230015503.md
+?? orchestrator/v1/state/receipts/DONE_SL-DEV-065_20261230054504.md
+?? orchestrator/v1/state/rejected_DS-DE-300.json
+?? orchestrator/v1/state/rejected_DS-DEV-725.json
+?? orchestrator/v1/state/rejected_DS-DEV-727.json
+?? orchestrator/v1/state/rejected_DS-DEV-729.json
+?? orchestrator/v1/state/rejected_DS-DEV-731.json
+?? orchestrator/v1/state/rejected_DS-DEV-732.json
+?? orchestrator/v1/state/rejected_DS-DEV-739.json
+?? orchestrator/v1/state/rejected_DS-DEV-747.json
+?? orchestrator/v1/state/rejected_DS-DEV-748.json
+?? orchestrator/v1/state/rejected_DS-QA-365.json
+?? orchestrator/v1/state/rejected_DS-QA-367.json
+?? orchestrator/v1/state/rejected_DS-QA-371.json
+?? orchestrator/v1/state/rejected_DS-QA-378.json
+?? orchestrator/v1/state/rejected_DS-QA-379.json
+?? orchestrator/v1/state/rejected_DS-QA-391.json
+?? orchestrator/v1/state/rejected_SL-DEV-065.json
+?? orchestrator/v1/state/resident/
+?? orchestrator/v1/state/role_inbox/
+?? orchestrator/v1/state/sensitive_audit.jsonl
+?? orchestrator/v1/state/sensitive_audit.jsonl.lock
+?? orchestrator/v1/state/todo/R11_DS-DEV-749.md
+?? orchestrator/v1/state/todo/R11_DS-DEV-750.md
+?? orchestrator/v1/state/todo/_done/
+?? orchestrator/v1/tasks/archive/DS-DE-300_20270101055139.json
+?? orchestrator/v1/tasks/archive/DS-DE-300_20270101062136.json
+?? orchestrator/v1/tasks/archive/DS-DE-300_20270101072707.json
+?? orchestrator/v1/tasks/archive/DS-DE-300_20270101072728.json
+?? orchestrator/v1/tasks/archive/DS-DEV-725_20261230090715.json
+?? orchestrator/v1/tasks/archive/DS-DEV-725_20261230090721.json
+?? orchestrator/v1/tasks/archive/DS-DEV-726_20261229085943.json
+?? orchestrator/v1/tasks/archive/DS-DEV-726_20261229085946.json
+?? orchestrator/v1/tasks/archive/DS-DEV-728_20261230033123.json
+?? orchestrator/v1/tasks/archive/DS-DEV-728_20261230033211.json
+?? orchestrator/v1/tasks/archive/DS-DEV-730_20261229124030.json
+?? orchestrator/v1/tasks/archive/DS-DEV-732_20261230034121.json
+?? orchestrator/v1/tasks/archive/DS-DEV-732_20261230034122.json
+?? orchestrator/v1/tasks/archive/DS-DEV-733_20261230114018.json
+?? orchestrator/v1/tasks/archive/DS-DEV-733_20261230114239.json
+?? orchestrator/v1/tasks/archive/DS-DEV-734_20261230031329.json
+?? orchestrator/v1/tasks/archive/DS-DEV-734_20261230093712.json
+?? orchestrator/v1/tasks/archive/DS-DEV-734_20261230100258.json
+?? orchestrator/v1/tasks/archive/DS-DEV-735_20261230080958.json
+?? orchestrator/v1/tasks/archive/DS-DEV-735_20261230080959.json
+?? orchestrator/v1/tasks/archive/DS-DEV-737_20261230070310.json
+?? orchestrator/v1/tasks/archive/DS-DEV-737_20261230070313.json
+?? orchestrator/v1/tasks/archive/DS-DEV-737_20261230091423.json
+?? orchestrator/v1/tasks/archive/DS-DEV-746_20270101090250.json
+?? orchestrator/v1/tasks/archive/DS-DEV-746_20270101090325.json
+?? orchestrator/v1/tasks/archive/DS-DEV-746_20270101095232.json
+?? orchestrator/v1/tasks/archive/DS-DEV-746_20270101095302.json
+?? orchestrator/v1/tasks/archive/DS-DEV-747_20270101114655.json
+?? orchestrator/v1/tasks/archive/DS-DEV-747_20270101114708.json
+?? orchestrator/v1/tasks/archive/DS-DEV-747_20270101131302.json
+?? orchestrator/v1/tasks/archive/DS-DEV-748_20270101132710.json
+?? orchestrator/v1/tasks/archive/DS-DEV-748_20270101132942.json
+?? orchestrator/v1/tasks/archive/DS-DEV-749_20270101162353.json
+?? orchestrator/v1/tasks/archive/DS-DEV-749_20270101162354.json
+?? orchestrator/v1/tasks/archive/DS-DEV-750_20270101163302.json
+?? orchestrator/v1/tasks/archive/DS-DEV-750_20270101163303.json
+?? orchestrator/v1/tasks/archive/DS-QA-364_20261229113605.json
+?? orchestrator/v1/tasks/archive/DS-QA-370_20261230035047.json
+?? orchestrator/v1/tasks/archive/DS-QA-370_20261230035052.json
+?? orchestrator/v1/tasks/archive/DS-QA-371_20261230040542.json
+?? orchestrator/v1/tasks/archive/DS-QA-371_20261230040545.json
+?? orchestrator/v1/tasks/archive/DS-QA-386_20270101065921.json
+?? orchestrator/v1/tasks/archive/DS-QA-386_20270101065926.json
+?? orchestrator/v1/tasks/archive/DS-QA-387_20270101083835.json
+?? orchestrator/v1/tasks/archive/DS-QA-387_20270101083925.json
+?? orchestrator/v1/tasks/archive/DS-QA-388_20270101093221.json
+?? orchestrator/v1/tasks/archive/DS-QA-389_20270101112636.json
+?? orchestrator/v1/tasks/archive/DS-QA-390_20270101131152.json
+?? orchestrator/v1/tasks/archive/DS-QA-390_20270101131302.json
+?? orchestrator/v1/tasks/archive/DS-QA-391_20270101140647.json
+?? orchestrator/v1/tasks/archive/SL-DE-155_20261231054444.json
+?? orchestrator/v1/tasks/archive/SL-DE-155_20261231075855.json
+?? orchestrator/v1/tasks/archive/SL-DE-155_20261231075926.json
+?? orchestrator/v1/tasks/archive/SL-DE-155_20261231095652.json
+?? orchestrator/v1/tasks/archive/SL-DE-155_20261231095714.json
+?? orchestrator/v1/tasks/archive/SL-DEV-065_20261229171503.json
+?? orchestrator/v1/tasks/archive/SL-DEV-065_20261230015029.json
+?? orchestrator/v1/tasks/archive/SL-DEV-069_20261231061150.json
+?? orchestrator/v1/tasks/archive/SL-DEV-069_20261231124645.json
+?? orchestrator/v1/tasks/archive/SL-DEV-069_20261231124646.json
+?? orchestrator/v1/tasks/archive/SL-DEV-069_20270101020853.json
+?? orchestrator/v1/tasks/archive/SL-DEV-069_20270101020928.json
+?? orchestrator/v1/tasks/check/DS-QA-393.json
+?? orchestrator/v1/tasks/done/DS-DEV-725.json
+?? orchestrator/v1/tasks/done/DS-DEV-726.json
+?? orchestrator/v1/tasks/done/DS-DEV-729.json
+?? orchestrator/v1/tasks/done/DS-DEV-730.json
+?? orchestrator/v1/tasks/done/DS-DEV-731.json
+?? orchestrator/v1/tasks/done/DS-DEV-732.json
+?? orchestrator/v1/tasks/done/DS-DEV-733.json
+?? orchestrator/v1/tasks/done/DS-DEV-735.json
+?? orchestrator/v1/tasks/done/DS-QA-364.json
+?? orchestrator/v1/tasks/done/DS-QA-365.json
+?? orchestrator/v1/tasks/done/DS-QA-366.json
+?? orchestrator/v1/tasks/done/DS-QA-367.json
+?? orchestrator/v1/tasks/done/DS-QA-370.json
+?? orchestrator/v1/tasks/done/DS-QA-371.json
+?? orchestrator/v1/tasks/done/SL-QA-169.json
+?? orchestrator/v1/tasks/rejected/DONE_DS-DE-300.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-725.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-726.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-727.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-727_20261229091004.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-729.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-729_20261229093504.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-731.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-732.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-739.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-747.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-DEV-747_20270101123504.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-QA-363.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-QA-364.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-QA-365.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-QA-367.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-QA-369.md
+?? orchestrator/v1/tasks/rejected/DONE_DS-QA-371.md
+?? orchestrator/v1/tasks/rejected/DONE_SL-DEV-065.md
+?? orchestrator/v1/tasks/test/DS-DEV-750.json
+?? orchestrator/v1/tests/test_approved_next_steps.py
+?? orchestrator/v1/tests/test_dev749_flow_append.py
+?? orchestrator/v1/tests/test_dev750_todo_stale.py
+?? scripts/approved_next_steps.py
+?? scripts/hooks/
+?? scripts/pm_status_scan.py
+?? scripts/slde143_build_pit_universe.py
+?? scripts/todo_stale_scan.py
+?? src/factors/c2_dzjy_inst.py
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/SL-DE-155/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/DS-DEV-748/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/DS-DEV-749/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/DS-DEV-750/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/DS-QA-378/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/DS-QA-379/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/DS-QA-392-R11/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/PM-1756-732\345\205\215\345\244\215\346\240\270\350\257\257\345\221\275\344\270\255\345\256\241\350\256\241/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/PM-1773-735-\347\273\223\346\241\210\350\257\204\345\256\241\345\256\241\350\256\241/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/PM-1776-725-R11\345\275\242\345\274\217\345\217\227\347\220\206\345\256\241\350\256\241/\344\270\273\344\273\223model_health-\346\201\242\345\244\215\345\211\215.bak"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/PM-1780-733-\347\273\223\346\241\210\350\257\204\345\256\241\345\256\241\350\256\241/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/PM-1789-739-\347\262\227\350\257\204/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/PM-1794-379-\347\273\223\346\241\210\350\257\204\345\256\241\345\256\241\350\256\241/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/PM-1830-DS-DEV-750-\347\262\227\350\257\204\344\272\262\350\267\221/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-502-SL-DEV-071-\347\262\227\350\257\204\344\272\262\350\267\221/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/E1_scoring_inventory.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/E2_level_dup.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/E3_pending_isolation.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/E4_outlets.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/E5_cross_section_diff.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/E6_regression_and_scope.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/attempt2/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-065/attempt3/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-DEV-069.4/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-QA-161/E1_f1_dedup_pytest.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-QA-161/E2_f3_selector_vs_sql.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-QA-161/E3_f2_web_endpoint.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-QA-161/E4_patch_apply_md5.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/SL-QA-161/E5_regression_landing_req.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/_evidence/\345\207\206\346\230\237-734-345-20270101231931/"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/evidence-C1C2C3C5-\346\234\252\350\276\276\346\210\220\351\230\273\345\241\236.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/evidence-C4-\345\233\236\346\273\232\346\274\224\347\273\203.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/evidence-E4-\345\233\236\345\275\222\345\257\271\346\257\224.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/patch-DS-DEV-749-flowappend\345\277\253\347\205\247\350\204\217\345\200\274TypeError\344\277\256\345\244\215.patch"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/patch-DS-DEV-750-todoR11\346\273\236\347\225\231\346\262\273\347\220\206.patch"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\344\272\213\346\225\205\350\256\260\345\275\225-DS-TEST-5-\345\215\225\346\265\213\350\257\257spawn\347\234\237\344\274\232\350\257\235\344\272\213\346\225\205-\345\244\215\345\217\221\346\200\201\344\270\216\351\201\227\347\225\231\345\234\260\351\233\267-\346\265\213\350\257\225\350\264\250\351\207\217.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\344\272\244\344\273\230-DS-DEV-742-qa\345\224\244\351\206\222\351\223\276\346\250\241\345\236\213\345\210\207CodeBuddy\345\206\205\347\275\256DeepSeek\345\210\260\346\234\237\345\233\236\350\220\275magpie-\345\274\200\345\217\221.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\344\272\244\344\273\230-DS-DEV-749-flowappend\345\277\253\347\205\247\350\204\217\345\200\274TypeError\344\277\256\345\244\215-\345\274\200\345\217\221.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\344\272\244\344\273\230-DS-DEV-750-todoR11\346\273\236\347\225\231\346\262\273\347\220\206-\345\274\200\345\217\221.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\345\244\207\344\273\275\346\270\205\347\220\206\346\270\205\345\215\225-20261229.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\345\244\207\344\273\275\346\270\205\347\220\206\346\270\205\345\215\225-20261231.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\345\244\207\344\273\275\346\270\205\347\220\206\346\270\205\345\215\225-20270101.txt"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\346\264\276\345\215\225-DS-QA-393-R11\347\213\254\347\253\213\345\244\215\346\240\270-DS-DEV-750-todoR11\346\273\236\347\225\231\346\262\273\347\220\206-\346\265\213\350\257\225\350\264\250\351\207\217.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\346\264\276\345\215\225-SL-DEV-065-SL3\344\270\273\351\223\276\350\257\204\345\210\206\346\255\242\350\241\200-\345\274\200\345\217\221.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\347\247\257\345\216\213\345\210\206\346\265\201\347\272\246\345\256\232-20261228.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\347\262\227\350\257\204-DS-DEV-750-todoR11\346\273\236\347\225\231\346\262\273\347\220\206-PM.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\347\262\227\350\257\204-SL-DEV-065-SL3\344\270\273\351\223\276\350\257\204\345\210\206\346\255\242\350\241\200-\345\256\210\351\227\250\344\272\272-R2.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\350\247\204\346\240\274\346\213\206\350\247\243-SL2-panel\346\243\200\351\252\214\347\256\241\347\272\277-\345\256\210\351\227\250\344\272\272.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\350\257\201\346\215\256-20270101-\345\215\225\344\276\213\351\224\201checkpoint\344\270\216\345\220\257\345\212\250\350\257\215\347\230\246\350\272\253-\345\207\206\346\230\237.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\350\257\201\346\215\256-SL-DE-145-\345\220\214\345\220\215\345\244\232\347\240\201\345\274\202\345\270\270\346\270\205\345\215\225.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\350\257\201\346\215\256-SL-DE-145-\351\252\214\346\224\266\350\207\252\346\243\200.json"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\200\200\344\273\266\346\227\245\345\277\227-SL-AR-042-K1\345\201\207\351\230\263\346\200\247-\346\236\266\346\236\204.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\200\200\344\273\266\346\227\245\345\277\227-SL-DE-145-K1\345\201\207\351\230\263\346\200\247-\346\225\260\346\215\256\345\267\245\347\250\213.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\200\200\345\233\236\350\241\245\346\255\243-SL-DEV-065-\347\274\272\347\212\266\346\200\201\347\246\201\344\277\241\345\217\267\344\270\216\345\207\272\345\217\243\345\256\236\350\257\201-\345\256\210\351\227\250\344\272\272.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-CodeBuddy\345\224\244\351\206\222\351\200\232\351\201\223\347\201\260\345\272\246-qa\345\205\210\350\241\214-MUSE.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-PM\345\256\210\351\227\250\344\272\272\350\207\252\345\212\250\345\224\244\351\206\222\347\262\227\350\257\204-MUSE.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-SYS9-11-\346\250\241\345\236\213\347\206\224\346\226\255\345\206\262\347\252\201\346\240\207\346\263\250\350\207\252\345\212\250\345\271\266\350\241\214-MUSE.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-token\351\231\215\346\234\254\344\270\212\344\270\213\346\226\207\347\230\246\350\272\253-MUSE.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-\344\272\244\346\230\223\346\227\245\345\216\206\344\274\221\345\270\202\346\227\245\345\210\244\345\256\232\344\277\256\345\244\215-MUSE.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-\345\216\206\345\217\262\345\244\207\344\273\275\344\277\235\347\225\231\347\255\226\347\225\245-MUSE.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-\347\243\201\347\233\230\345\244\207\344\273\275\351\230\262\347\210\206\347\233\230-MUSE.md"
+?? "\350\231\232\346\213\237\345\233\242\351\230\237/\346\265\201\350\275\254/\351\241\276\351\227\256\350\247\204\346\240\274-\347\255\226\347\225\245\347\272\277\344\270\213\344\270\200\346\255\245-SL3\346\255\242\350\241\200SL2\347\256\241\347\272\277SL4\345\270\255\344\275\215\350\275\264-MUSE.md"
+
+patch_heads= ['scripts/flow_append.py', 'orchestrator/v1/tests/test_dev749_flow_append.py']
+C8_SCOPE_OK
+--- stderr ---

@@ -1,0 +1,22 @@
+--- baseline production three files ---
+420ec176f2d3b2351e4e38d4d6ee7766  虚拟团队/流转/.flow_snapshot.json
+a908935270fba41cfc9ac6765db395f0  虚拟团队/流转/01-任务变更流水.md
+c8d4048778ec22906eaf50f35d137870  虚拟团队/流转/00-任务闭环索引.md
+10333 1798530353 虚拟团队/流转/.flow_snapshot.json
+341559 1798820678 虚拟团队/流转/01-任务变更流水.md
+799509 1798820664 虚拟团队/流转/00-任务闭环索引.md
+--- outbox + evidence baseline ---
+89c09ac8e2e6573509f2441be83948cb  虚拟团队/流转/_evidence/DS-DEV-749/commands.json
+89c09ac8e2e6573509f2441be83948cb  虚拟团队/流转/_queue/outbox/DS-DEV-749.2/验收命令清单.json
+8f5678ad888b42d620e102cd862f7088  虚拟团队/流转/_queue/outbox/DS-DEV-749.2/交付-DS-DEV-749-flowappend快照脏值TypeError修复-开发.md
+9a2e08536f01b8c973a749d060b3c4b6  虚拟团队/流转/_queue/outbox/DS-DEV-749.2/patch-DS-DEV-749-flowappend快照脏值TypeError修复.patch
+b701ed1bd823fffa52594f323a9e488e  虚拟团队/流转/_evidence/DS-DEV-749/env.txt
+bdb6692de003c88fee5992bf4033f93e  虚拟团队/流转/_evidence/DS-DEV-749/A3.txt
+be12392066010ffbf91c7e4bb0f08272  虚拟团队/流转/_evidence/DS-DEV-749/A1.txt
+c9d8a9a3b187793785f8541cb8f65ac4  虚拟团队/流转/_evidence/DS-DEV-749/matrix.md
+cec2febca1d48bad6daf17730b2f0474  虚拟团队/流转/_evidence/DS-DEV-749/A2.txt
+d4a165f62872a8bd8646ec396dbec511  虚拟团队/流转/_evidence/DS-DEV-749/R2.txt
+e0c2838c51be6042e78bbb980da15eca  虚拟团队/流转/_queue/outbox/DS-DEV-749.2/DONE_DS-DEV-749.md
+f76eb6fbcf45ce199e13cb58887a0285  虚拟团队/流转/_evidence/DS-DEV-749/R3.txt
+f959427ffc8044c03e433480624e5ebc  虚拟团队/流转/_queue/outbox/DS-DEV-749.2/.accepted_manifest.json
+ffd489279c77cdef4c9c9114180e27b4  虚拟团队/流转/_evidence/DS-DEV-749/R1.txt
