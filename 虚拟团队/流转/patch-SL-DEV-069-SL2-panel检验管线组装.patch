@@ -1,3 +1,810 @@
+diff --git a/scripts/sldev069_panel_screen.py b/scripts/sldev069_panel_screen.py
+new file mode 100644
+index 00000000..d2d4803e
+--- /dev/null
++++ b/scripts/sldev069_panel_screen.py
+@@ -0,0 +1,801 @@
++#!/usr/bin/env python
++"""SL-2 panel 检验管线 · 过筛唯一入口（SL-DEV-069）。
++
++子命令：
++  sl1-regression   A1：复跑 SL-1 锁定算例（F-1/F-6 取自 061 is_matrix per_period；
++                   limit_streak 取自 factor_validation_results is_latest=1 截面行）
++  repro            A3：同输入同代码同配置两次运行 → 产物哈希对拍
++  counter          R1–R5 反例（R6 文案门禁见 tests/test_sl2_copy_gate.py）
++  pit-probe        B1 取证：双表取交 / 零成交剔除 / 行业 as-of（命令+输出+rc）
++  adj-probe        B2 取证：_apply_adj 比值口径 vs 唯一入口 apply_hfq（22 日探针）
++  align-a4         A4 统计标签 vs 可执行收益分列
++  m-correction     多重检验分母修正（m_cum 只从 trials_ledger 读，缺则 fail-closed）
++  screen           A2 全量过筛：必须有守门人预注册冻结 m_batch；无 → fail-closed rc=2
++
++约束：
++- 只读 URI（file:...?mode=ro&immutable=1）；本脚本无任何 INSERT/UPDATE/DELETE/REPLACE；
++- 解释器一律 .venv/bin/python；
++- 全量过筛在预注册前拒绝起跑（SL-1 §四 / 派单 §三）。
++"""
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import os
++import sqlite3
++import sys
++
++_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++if _ROOT not in sys.path:
++    sys.path.insert(0, _ROOT)
++
++import numpy as np  # noqa: E402
++import pandas as pd  # noqa: E402
++
++from src.factors import validation, testing, cost_model  # noqa: E402
++
++DB = os.path.join(_ROOT, "data", "fusiontrader.db")
++IS_MATRIX = os.path.join(_ROOT, "data", "sldev061", "is_matrix_20261224_085521.json")
++LEDGER = os.path.join(_ROOT, "data", "trials_ledger.json")
++
++SL1_EXAMPLES = [
++    ("F-1", "m_intraday_rev_20d", 0.0357, 0.0729, 1.72, 2.34),
++    ("F-6", "m_amihud_20d", 0.0316, 0.0527, 2.28, 3.11),
++]
++
++
++def _ro_conn(db_path=DB):
++    return sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True)
++
++
++def _num(x):
++    return None if x is None or (isinstance(x, float) and np.isnan(x)) else float(x)
++
++
++def _gate_report(gates):
++    return {k: {"value": v["value"], "passed": v["passed"]} for k, v in gates.items()}
++
++
++def a1_regression():
++    """A1：SL-1 锁定算例逐门预期/实值/原因对照表。"""
++    d = json.load(open(IS_MATRIX, encoding="utf-8"))
++    rows = []
++    for fid, name, exp_ic, exp_ric, exp_icir_ann, exp_teff in SL1_EXAMPLES:
++        r = d["results"][name]
++        per = r["per_period"]
++        ics = [float(p["ic"]) for p in per]
++        rics = [float(p["rankic"]) for p in per]
++        ic = float(np.mean(ics))
++        rankic = float(np.mean(rics))
++        icir_p = validation.icir(ics)
++        t_v = validation.t_value(ics)
++        icir_ann = validation.icir_annualized(icir_p, validation.SL1_PERIODS_PER_YEAR["daily"])
++        t_eff = validation.t_effective(t_v, horizon=5)
++        decay = r.get("ic_decay")
++        gates = validation.evaluate_sl1_gates(
++            ic=ic, rankic=rankic, icir_period=icir_p, t_value=t_v, horizon=5,
++            periods_per_year=validation.SL1_PERIODS_PER_YEAR["daily"], decay=decay)
++        expected = {
++            "IC": exp_ic, "RankIC": exp_ric,
++            "ICIR_ann": exp_icir_ann, "t_eff": exp_teff,
++            "G1": True, "G2": True, "G3": True, "G6": True,
++        }
++        actual = {
++            "IC": round(ic, 4), "RankIC": round(rankic, 4),
++            "ICIR_ann": round(icir_ann, 4), "t_eff": round(t_eff, 4),
++            "G1": gates["G1"]["passed"], "G2": gates["G2"]["passed"],
++            "G3": gates["G3"]["passed"], "G6": gates["G6"]["passed"],
++        }
++        ok = (abs(ic - exp_ic) < 5e-4 and abs(rankic - exp_ric) < 5e-4
++              and abs(icir_ann - exp_icir_ann) < 5e-2 and abs(t_eff - exp_teff) < 5e-2
++              and gates["G1"]["passed"] and gates["G2"]["passed"] and gates["G3"]["passed"])
++        rows.append({
++            "factor_id": fid, "factor": name, "source": "061_is_matrix.per_period",
++            "periods": len(per), "expected": expected, "actual": actual,
++            "match": bool(ok),
++            "reason": "G1/G2/G3 全过（ICIR_ann=ICIR_period*sqrt(50)，t_eff=t/sqrt(5)）"
++            if ok else "回归不符（先查管线实现，不得改预期）",
++        })
++
++    # limit_streak：全量（194 期 / 313,984 样本）截面行
++    con = _ro_conn()
++    try:
++        row = con.execute(
++            "SELECT ic, rankic, icir, t_value, n_samples, cross_section_periods "
++            "FROM factor_validation_results WHERE factor='limit_streak' "
++            "AND is_latest=1 AND evaluation_method='CALIBRATED_CROSS_SECTIONAL' "
++            "AND code='CROSS_SECTION' ORDER BY id DESC LIMIT 1").fetchone()
++    finally:
++        con.close()
++    if row is None:
++        raise SystemExit("limit_streak 全量截面行不存在（fail-closed）")
++    ic, rankic, icir_p, t_v, n_samples, n_periods = row
++    icir_ann = validation.icir_annualized(icir_p, validation.SL1_PERIODS_PER_YEAR["monthly"])
++    gates = validation.evaluate_sl1_gates(
++        ic=ic, rankic=rankic, icir_period=icir_p, t_value=t_v, horizon=5,
++        periods_per_year=validation.SL1_PERIODS_PER_YEAR["monthly"])
++    flip_ok = validation.flip_allowed(ic, rankic, econ_justified=True)
++    ls_ok = (not gates["G1"]["passed"]) and abs(ic - 0.0361) < 5e-4 \
++        and abs(rankic - (-0.0011)) < 5e-4 and not flip_ok
++    rows.append({
++        "factor_id": "limit_streak", "factor": "limit_streak",
++        "source": "factor_validation_results is_latest=1 CROSS_SECTION",
++        "periods": n_periods, "n_samples": n_samples,
++        "expected": {"IC": 0.0361, "RankIC": -0.0011, "G1": False, "flip_allowed": False},
++        "actual": {"IC": round(ic, 4), "RankIC": round(rankic, 4),
++                   "ICIR_ann": round(icir_ann, 4),
++                   "G1": gates["G1"]["passed"], "G2": gates["G2"]["passed"],
++                   "G3": gates["G3"]["passed"], "flip_allowed": flip_ok},
++        "match": bool(ls_ok),
++        "reason": "G1 RankIC 否决（异号且 <0.03）；G2/G3 过亦不得救活；翻转入口拒绝",
++    })
++    return {"mode": "sl1-regression", "rows": rows,
++            "all_match": all(r["match"] for r in rows)}
++
++
++def _stable_digest(obj):
++    return hashlib.md5(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
++
++
++def repro():
++    """A3：同输入两次运行逐值一致（哈希对拍）。"""
++    a = a1_regression()
++    b = a1_regression()
++    ha, hb = _stable_digest(a), _stable_digest(b)
++    return {"mode": "repro", "run1_md5": ha, "run2_md5": hb, "identical": ha == hb,
++            "all_match": a["all_match"] and b["all_match"]}
++
++
++def counter():
++    """R1–R5 反例（R6 见 copy gate 测试）。
++
++    SL-QA-167 N2 加固：R1 验**新管线接线**（不只验选择器）、R4 扫**全部新增/改动
++    文件**（不只本脚本）、R5 用真实库行为对拍（不用 hasattr）。
++    """
++    out = {}
++    from src.data import pit_snapshot
++    from src.factors import panel_engine, pit_filters
++
++    # R1：未来快照必须拒绝 —— 既验 step-function 选择器，也验 industry_asof /
++    #     load_universe 的真实接线不得取 `snapshot_date > as_of` 的行
++    con = _ro_conn()
++    con.row_factory = sqlite3.Row
++    try:
++        r_before = pit_snapshot.select_stock_industry(con, "sh.600000", "2000-01-01")
++
++        # ① 管线接线：as_of 之前只准用 <= as_of 的最近快照
++        as_of = "2026-11-12"  # 首个快照日 2026-11-11 之后、次快照 2026-12-06 之前
++        sample = [r[0] for r in con.execute(
++            "SELECT DISTINCT code FROM stock_industry LIMIT 40").fetchall()]
++        _ind, ind_stats = pit_filters.industry_asof(con, sample, as_of)
++        future_rows = [d for d in ind_stats["snapshot_dates"] if d > as_of]
++
++        # ② 真实接线对拍：load_universe 必须等于 pit_filters.pit_universe，
++        #    且必须**不等于**旧的非 PIT universe_snapshot 口径
++        reb = "2026-11-20"
++        lu = panel_engine.load_universe(con, reb)
++        pi, pi_stats = pit_filters.pit_universe(reb, DB, conn=con)
++        nonpit = [r[0] for r in con.execute(
++            "SELECT code FROM universe_snapshot WHERE rebalance_date=? "
++            "AND rule_version=? AND included=1",
++            (reb, panel_engine.RULE_VERSION)).fetchall()]
++    finally:
++        con.close()
++    out["R1"] = {
++        "selector_future_rejected": not bool(r_before.get("available", True)),
++        "selector_result": {k: r_before.get(k) for k in
++                            ("available", "as_of", "snapshot_date")},
++        "pipeline_asof": as_of,
++        "pipeline_snapshot_dates": ind_stats["snapshot_dates"],
++        "pipeline_future_rows": future_rows,
++        "pipeline_available": ind_stats["available"],
++        "pipeline_missing": ind_stats["missing"],
++        "load_universe_eq_pit_universe": lu == pi,
++        "load_universe_n": len(lu),
++        "pit_universe_stats": pi_stats,
++        "nonpit_universe_snapshot_n": len(nonpit),
++        "nonpit_differs_from_pit": sorted(nonpit) != sorted(pi),
++        "pass": (not bool(r_before.get("available", True)))
++                and not future_rows and lu == pi,
++    }
++
++    # R2：limit_streak 异号禁翻；翻转不救活 G1
++    flip_ok = validation.flip_allowed(0.0361, -0.0011, econ_justified=True)
++    out["R2"] = {"flip_allowed": flip_ok, "rejected": not flip_ok}
++
++    # R3：缺账本 / 未预注册 / 超冻结格数 → fail-closed
++    r3 = {}
++    try:
++        testing.resolve_m(10, ledger_path="/tmp/no_such_ledger_sl2.json", frozen_m_batch=10)
++        r3["missing_ledger"] = "NO_RAISE"
++    except testing.CorrectionInputError as e:
++        r3["missing_ledger"] = "raised: " + str(e)[:80]
++    try:
++        testing.resolve_m(None, ledger_path=LEDGER)
++        r3["no_prereg"] = "NO_RAISE"
++    except testing.CorrectionInputError as e:
++        r3["no_prereg"] = "raised: " + str(e)[:80]
++    try:
++        testing.resolve_m(999, ledger_path=LEDGER, frozen_m_batch=10)
++        r3["over_frozen"] = "NO_RAISE"
++    except testing.CorrectionInputError as e:
++        r3["over_frozen"] = "raised: " + str(e)[:80]
++    ok = testing.resolve_m(6, ledger_path=LEDGER, frozen_m_batch=6)
++    r3["ok_case"] = {"m_cum": ok["m_cum"], "m_batch": ok["m_batch"], "m": ok["m"],
++                     "alpha_bonf": ok["alpha_bonf"]}
++    out["R3"] = r3
++
++    # R4：**全部新增/改动代码文件**静态扫描无写库语句；连接只准只读 URI
++    import re
++    files = [
++        "src/factors/pit_filters.py",
++        "src/factors/panel_engine.py",
++        "src/factors/preprocess.py",
++        "src/factors/validation.py",
++        "src/factors/testing.py",
++        "src/factors/deflated_sharpe.py",
++        "src/factors/cost_model.py",
++        "scripts/sldev069_panel_screen.py",
++        "src/data/pit_snapshot.py",
++        "src/data/adjust.py",
++    ]
++    write_re = re.compile(
++        r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO"
++        r"|CREATE\s+TABLE|DROP\s+TABLE|ATTACH\s+DATABASE)\b", re.I)
++    per_file = {}
++    for rel in files:
++        p = os.path.join(_ROOT, rel)
++        src_txt = open(p, encoding="utf-8").read()
++        hits = sorted({m.group(0) for m in write_re.finditer(src_txt)})
++        connects = re.findall(r"sqlite3\.connect\((.{0,120}?)\)", src_txt)
++        ro_ok = all(("mode=ro" in c) or ("get_conn" in c) for c in connects)
++        per_file[rel] = {"write_sql_hits": hits,
++                         "connect_calls": len(connects),
++                         "read_only_only": ro_ok}
++    total_hits = sum(len(v["write_sql_hits"]) for v in per_file.values())
++    out["R4"] = {
++        "files_scanned": len(files),
++        "per_file": per_file,
++        "total_write_sql_hits": total_hits,
++        "read_only_all": all(v["read_only_only"] for v in per_file.values()),
++        "pass": total_hits == 0
++                and all(v["read_only_only"] for v in per_file.values()),
++    }
++
++    # R5：不可成交样本不得计入可成交收益（顺延 ≤2 / 逾期弃单）
++    #     + 复权比值口径与唯一入口 apply_hfq 真实库对拍（B2 交叉验证）
++    out["R5"] = r5_counter()
++    return {"mode": "counter", "results": out}
++
++
++def _calendar_tail(con, n: int = 60, anchor: str | None = None) -> list[str]:
++    """取 anchor（缺省=stock_tradability 最新日）往前 n 个开市交易日，升序返回。
++
++    注意：trade_calendar 覆盖到未来（2027），直接取尾部会落到无行情/无停牌数据的
++    未来区间，故以真实数据末日为锚。
++    """
++    if anchor is None:
++        row = con.execute("SELECT MAX(trade_date) FROM stock_tradability").fetchone()
++        anchor = row[0] if row and row[0] else None
++    if not anchor:
++        return []
++    rows = con.execute(
++        "SELECT trade_date FROM trade_calendar WHERE is_open=1 AND trade_date<=? "
++        "ORDER BY trade_date DESC LIMIT ?", (anchor, n)).fetchall()
++    return [r[0] for r in rows][::-1]
++
++
++def r5_counter():
++    """R5 反例（真实库样本）：入场日停牌 → 顺延；顺延耗尽 → 弃单留痕，不计可成交收益。
++
++    SL-QA-167 N2 加固：改为**真实行为对拍**（不再用 `hasattr` 当证据）——
++      ① 真实停牌样本（stock_tradability is_suspended=1）驱动 align_entry_exit；
++      ② 零成交剔除的真实库行为（pit_universe 在 2013-02-28 的 zero_volume 计数）；
++      ③ 复权比值口径与唯一入口 `apply_hfq` 在 sh.600000 真实 22 日窗口逐点一致。
++    纯读，不写库。
++    """
++    from src.data.adjust import apply_hfq
++    from src.factors import panel_engine, pit_filters
++
++    con = _ro_conn()
++    try:
++        sus = con.execute(
++            "SELECT code, trade_date FROM stock_tradability "
++            "WHERE is_suspended=1 AND trade_date=(SELECT MAX(trade_date) "
++            "  FROM stock_tradability WHERE is_suspended=1) LIMIT 3").fetchall()
++        cal = _calendar_tail(con, 60)
++        # 真实停牌样本：以真实可买性构造 buy_ok 闭包（不是 hasattr）
++        real_case = None
++        if sus and cal:
++            code0, t0 = sus[0]
++            rows0 = con.execute(
++                "SELECT trade_date, is_suspended, tradable_buy FROM stock_tradability "
++                "WHERE code=? AND trade_date<=? ORDER BY trade_date", (code0, t0)).fetchall()
++            buy_ok_map = {r[0]: bool(r[2]) for r in rows0}
++            real_aligned = validation.align_entry_exit(
++                t0, cal, horizon=2,
++                buy_ok=lambda d: buy_ok_map.get(d, True), sell_ok=lambda d: True)
++            real_case = {
++                "code": code0, "signal_date": t0,
++                "entry_defer_days": real_aligned["entry_defer_days"],
++                "entry_deferred": real_aligned["entry_deferred"],
++                "dropped": real_aligned["dropped"],
++                "exec_dates": real_aligned["exec"],
++            }
++        # B2：22 日探针，_apply_adj vs apply_hfq 逐点一致
++        adj_rows = con.execute(
++            "SELECT trade_date, close, adj_factor FROM stock_daily "
++            "WHERE code=? AND trade_date BETWEEN ? AND ? ORDER BY trade_date",
++            ("sh.600000", "2026-11-01", "2026-12-01")).fetchall()
++        base_map = panel_engine._latest_adj_map(con, ["sh.600000"])
++    finally:
++        con.close()
++
++    # 零成交剔除的真实库行为（B1：该 reb 日确有 zero_volume 行）
++    _kept_zv, zv_stats = pit_filters.pit_universe("2013-02-28", DB)
++
++    if not cal:
++        return {"error": "trade_calendar 无数据"}
++    # 合成连续 3 个停牌日（相对日历尾部），验证顺延耗尽的弃单口径
++    cal_synth = list(cal)
++    susp = {cal_synth[-3], cal_synth[-2], cal_synth[-1]}
++    dropped = validation.align_entry_exit(
++        cal_synth[-4], cal_synth, horizon=2,
++        buy_ok=lambda d: d not in susp, sell_ok=lambda d: d not in susp)
++    deferred_ok = validation.align_entry_exit(
++        cal_synth[-4], cal_synth, horizon=2,
++        buy_ok=lambda d: d != cal_synth[-3], sell_ok=lambda d: True)
++
++    res = {
++        "real_suspended_samples": [{"code": c, "trade_date": d} for c, d in sus],
++        "real_suspended_align": real_case,
++        "real_zero_volume_filter": {
++            "reb": "2013-02-28",
++            "zero_volume_excluded": zv_stats["zero_volume"],
++            "kept": zv_stats["kept"],
++            "total": zv_stats["total"],
++        },
++        "synth_drop_case": {
++            "signal_date": cal_synth[-4], "entry_defer_days": dropped["entry_defer_days"],
++            "dropped": dropped["dropped"], "drop_reason": dropped["drop_reason"],
++            "exec_available": dropped["exec_available"],
++            "exec_dates": dropped["exec"],
++        },
++        "synth_defer_ok_case": {
++            "signal_date": cal_synth[-4], "entry_defer_days": deferred_ok["entry_defer_days"],
++            "entry_deferred": deferred_ok["entry_deferred"],
++            "exec_dates": deferred_ok["exec"], "exec_available": deferred_ok["exec_available"],
++        },
++    }
++
++    # B2 真实库对拍：_apply_adj(close, base) 必须逐点等于 apply_hfq(..., base_factor=base)
++    adj_check = {"rows": len(adj_rows)}
++    if adj_rows:
++        dfp = pd.DataFrame(adj_rows, columns=["trade_date", "close", "adj_factor"])
++        base = base_map.get("sh.600000")
++        new_vals = panel_engine._apply_adj(dfp, base)
++        ref = apply_hfq(dfp.copy(), price_cols=["close"], base_factor=base)
++        ref_vals = ref["close"].to_numpy(dtype=float)
++        rel = float(np.max(np.abs(new_vals - ref_vals) / np.maximum(np.abs(ref_vals), 1e-12)))
++        adj_arr = dfp["adj_factor"].to_numpy(dtype=float)
++        mult = np.cumprod(adj_arr)
++        old_vals = dfp["close"].to_numpy(dtype=float) * mult / mult[-1]
++        adj_check.update({
++            "base_factor": base,
++            "first_trade_date": dfp["trade_date"].iloc[0],
++            "last_trade_date": dfp["trade_date"].iloc[-1],
++            "new_first_hfq": float(new_vals[0]),
++            "new_last_hfq": float(new_vals[-1]),
++            "apply_hfq_first": float(ref_vals[0]),
++            "apply_hfq_last": float(ref_vals[-1]),
++            "max_rel_diff_vs_apply_hfq": rel,
++            "old_cumprod_first_hfq": float(old_vals[0]),
++            "old_cumprod_last_hfq": float(old_vals[-1]),
++            "old_cumprod_max_rel_diff_vs_apply_hfq": float(
++                np.max(np.abs(old_vals - ref_vals) / np.maximum(np.abs(ref_vals), 1e-12))),
++        })
++        adj_check["pass"] = rel < 1e-9
++    else:
++        adj_check["pass"] = False
++        adj_check["reason"] = "sh.600000 22 日窗口无数据"
++    res["adj_ratio_vs_apply_hfq"] = adj_check
++
++    # 判据：弃单样本必须 dropped 且 exec_available=False（不计可成交收益）
++    #       零成交分支不在 reb 日触发（日频数据事实），由单测覆盖，见
++    #       tests/test_sl2_pipeline.py::test_pit_universe_zero_volume_excluded
++    res["pass"] = bool(
++        dropped["dropped"] and not dropped["exec_available"]
++        and deferred_ok["entry_deferred"] and deferred_ok["exec_available"]
++        and adj_check["pass"])
++    return res
++
++
++def align_a4():
++    """A4：截面执行对齐对拍（真实日历 + 真实可交易性 + 真实行情，只读）。
++
++    覆盖三类样本：①正常 t+1 开盘入 / t+1+H 开盘出；②入场日停牌 → 顺延 ≤2；
++    ③顺延耗尽 → 弃单留痕。统计标签收益与可执行收益分列（真实 open/close 对拍）。
++
++    日历锚点取 stock_tradability 最新日（trade_calendar 覆盖到未来，不能取尾部）。
++    """
++    con = _ro_conn()
++    try:
++        cal = _calendar_tail(con, 60)
++        # 真实停牌样本：窗口内有停牌记录的股票（停牌日通常无日线行，故 join 用区间而非同日）
++        cands = con.execute(
++            "SELECT DISTINCT t.code FROM stock_tradability t "
++            "WHERE t.is_suspended=1 AND t.trade_date BETWEEN ? AND ? "
++            "  AND t.code NOT LIKE 'bj.%' "
++            "ORDER BY t.code", (cal[0], cal[-1])).fetchall()
++        code = None
++        px: dict = {}
++        sus_days: set[str] = set()
++        for (c,) in cands:
++            p = {r[0]: (r[1], r[2]) for r in con.execute(
++                "SELECT trade_date, open, close FROM stock_daily "
++                "WHERE code=? AND trade_date BETWEEN ? AND ?",
++                (c, cal[0], cal[-1])).fetchall()}
++            if len(p) < len(cal) - 5:   # 行情覆盖不足则换下一只
++                continue
++            code = c
++            px = p
++            sus_days = {r[0] for r in con.execute(
++                "SELECT trade_date FROM stock_tradability "
++                "WHERE code=? AND is_suspended=1 AND trade_date BETWEEN ? AND ?",
++                (c, cal[0], cal[-1])).fetchall()}
++            break
++    finally:
++        con.close()
++
++    open_price = lambda d: (px.get(d) or (None, None))[0]
++
++    rows = []
++    # 信号日取窗口中段，确保 t+1+H 及顺延窗口都在日历内
++    for sig in (cal[-12], cal[-9]):
++        i = cal.index(sig)
++        # ①正常样本（无不可成交）
++        a = validation.align_entry_exit(sig, cal, horizon=5)
++        ra = validation.compute_exec_returns(a, open_price=open_price)
++        # ②入场日停牌 1 日 → 顺延 1 日
++        suspend_entry = {cal[i + 1]} if i + 1 < len(cal) else set()
++        b = validation.align_entry_exit(
++            sig, cal, horizon=5, buy_ok=lambda d: d not in suspend_entry,
++            sell_ok=lambda d: True)
++        rb = validation.compute_exec_returns(b, open_price=open_price)
++        # ③顺延耗尽弃单（连续 3 日不可买，超过 max_defer=2）
++        susp3 = set(cal[i + 1:i + 4]) if i + 4 <= len(cal) else set()
++        c = validation.align_entry_exit(
++            sig, cal, horizon=5, buy_ok=lambda d: d not in susp3,
++            sell_ok=lambda d: d not in susp3)
++        rc = validation.compute_exec_returns(c, open_price=open_price)
++        # B3：统计标签锚点独立复算（open(t+1) → open(t+1+H)），与实现对拍
++        _o0 = open_price(a["stat"]["entry_date"])
++        _o1 = open_price(a["stat"]["exit_date"])
++        stat_recomputed = (float(_o1) / float(_o0) - 1.0) if (_o0 and _o1) else None
++        rows.append({
++            "signal_date": sig,
++            "normal": {
++                "stat_entry": a["stat"]["entry_date"], "stat_exit": a["stat"]["exit_date"],
++                "exec_entry": a["exec"]["entry_date"], "exec_exit": a["exec"]["exit_date"],
++                "stat_anchor": ra["stat_anchor"],
++                "entry_defer_days": a["entry_defer_days"], "exec_available": a["exec_available"],
++                "stat_label_return": ra["stat_label_return"],
++                "stat_label_return_recomputed": stat_recomputed,
++                "stat_t_plus_1_anchor_ok": (ra["stat_label_return"] == stat_recomputed),
++                "exec_return": ra["exec_return"],
++                "stat_equals_exec_dates": a["stat"] == a["exec"],
++            },
++            "suspended_entry_defer": {
++                "exec_entry": b["exec"]["entry_date"], "exec_exit": b["exec"]["exit_date"],
++                "entry_defer_days": b["entry_defer_days"], "entry_deferred": b["entry_deferred"],
++                "exec_available": b["exec_available"], "exec_return": rb["exec_return"],
++            },
++            "suspended_drop": {
++                "dropped": c["dropped"], "drop_reason": c["drop_reason"],
++                "entry_defer_days": c["entry_defer_days"], "exec_available": c["exec_available"],
++                "exec_return": rc["exec_return"],
++            },
++        })
++
++    # 对齐不变式
++    ok = True
++    reasons = []
++    for r in rows:
++        n = r["normal"]
++        if not (n["exec_entry"] and n["exec_entry"] > r["signal_date"]):
++            ok = False; reasons.append(f"{r['signal_date']} 入场日未晚于信号日")
++        if n["entry_defer_days"] > 2:
++            ok = False; reasons.append("顺延超过 2 个交易日")
++        if not n["stat_equals_exec_dates"]:
++            ok = False; reasons.append("无停牌时统计窗口与执行窗口应一致")
++        if not n["stat_t_plus_1_anchor_ok"]:
++            ok = False; reasons.append("统计标签收益与 open(t+1)→open(t+1+H) 复算不一致")
++        sd = r["suspended_entry_defer"]
++        if not (sd["entry_defer_days"] == 1 and sd["exec_available"]):
++            ok = False; reasons.append("停牌 1 日样本未按顺延 1 日对齐")
++        s = r["suspended_drop"]
++        if not (s["dropped"] and s["exec_available"] is False):
++            ok = False; reasons.append("弃单样本未被标记为 dropped")
++        if s["exec_return"] is not None:
++            ok = False; reasons.append("弃单样本不得产出可执行收益")
++    return {
++        "mode": "align-a4",
++        "sample_code": code,
++        "calendar_window": [cal[0], cal[-1]],
++        "rows": rows,
++        "suspended_days_in_window": sorted(sus_days)[:5],
++        "pass": ok,
++        "reasons": reasons,
++        "stat_vs_exec": "stat=统计标签窗口（t+1 开盘→t+1+H 开盘，SL-1 §5.1；不受可交易性影响）；"
++                        "exec=顺延后可成交窗口（顺延后开盘入/开盘出）",
++    }
++
++
++def pit_probe(reb="2026-11-20", zero_reb="2013-02-28", as_of="2026-11-20"):
++    """B1 取证：双表取交（PIT 两表）+ 零成交剔除 + 行业 as-of（真实库，只读）。"""
++    from src.data import pit_snapshot
++    from src.factors import panel_engine, pit_filters
++
++    con = _ro_conn()
++    try:
++        snap = pit_filters.snapshot_included(con, reb)
++        trad = pit_filters.tradable_pit(con, reb)
++        inter = set(snap) & set(trad)
++        kept, stats = pit_filters.pit_universe(reb, DB, conn=con)
++        zv_kept, zv_stats = pit_filters.pit_universe(zero_reb, DB, conn=con)
++        zv_codes = [r[0] for r in con.execute(
++            "SELECT code FROM stock_tradability "
++            "WHERE trade_date=? AND suspend_basis='zero_volume' ORDER BY code",
++            (zero_reb,)).fetchall()]
++        # 行业 as-of：取有 >=2 个快照日的票，验证只取 <= as_of 的最近快照
++        multi_codes = [r[0] for r in con.execute(
++            "SELECT code FROM stock_industry GROUP BY code "
++            "HAVING COUNT(DISTINCT snapshot_date)>=2 ORDER BY code LIMIT 3").fetchall()]
++        _ind, ind_stats = pit_filters.industry_asof(con, multi_codes, as_of)
++        per_code = []
++        for c in multi_codes:
++            r = pit_snapshot.select_stock_industry(con, c, as_of)
++            all_dates = [x[0] for x in con.execute(
++                "SELECT snapshot_date FROM stock_industry WHERE code=? "
++                "ORDER BY snapshot_date", (c,)).fetchall()]
++            chosen = r.get("snapshot_date")
++            per_code.append({
++                "code": c,
++                "all_snapshot_dates": all_dates,
++                "chosen_snapshot_date": chosen,
++                "chosen_industry": (r.get("industry") or {}).get("sw_l1"),
++                "available": bool(r.get("available")),
++                "future_rows_used": bool(chosen and str(chosen) > as_of),
++            })
++        # 真实接线：load_universe 必须逐票等于 pit_filters.pit_universe
++        load_universe_codes = panel_engine.load_universe(con, reb)
++        # 旧口径对照（非 PIT universe_snapshot），证明已切换
++        nonpit = [r[0] for r in con.execute(
++            "SELECT code FROM universe_snapshot WHERE rebalance_date=? "
++            "AND rule_version=? AND included=1",
++            (reb, panel_engine.RULE_VERSION)).fetchall()]
++    finally:
++        con.close()
++
++    excluded = {k: stats[k] for k in
++                ("not_in_snapshot", "not_tradable_at_t", "north", "st",
++                 "zero_volume", "suspended", "limit_buy", "limit_sell",
++                 "no_tradability")}
++    excl = sum(excluded.values())
++    # 零成交分支的真实库数据事实：stock_tradability 的 zero_volume 行是**日频**，
++    # 当前库 204 个 rebalance 日上 0 行（故该分支在真实 reb 日不触发，
++    # 由 tests/test_sl2_pipeline.py::test_pit_universe_zero_volume_excluded 用真实行值沙箱覆盖）
++    zv_rows_total = 0
++    con2 = _ro_conn()
++    try:
++        zv_rows_total = con2.execute(
++            "SELECT COUNT(*) FROM stock_tradability WHERE suspend_basis='zero_volume'"
++        ).fetchone()[0]
++        zv_rows_on_reb = con2.execute(
++            "SELECT COUNT(*) FROM stock_tradability "
++            "WHERE suspend_basis='zero_volume' AND trade_date IN "
++            "  (SELECT DISTINCT rebalance_date FROM universe_snapshot_pit)"
++        ).fetchone()[0]
++    finally:
++        con2.close()
++    ok = (
++        set(kept) <= inter
++        and len(kept) == (stats["snapshot_included"] - excl)
++        and all(not p["future_rows_used"] for p in per_code)
++        and load_universe_codes == kept
++        and sorted(nonpit) != sorted(kept)
++    )
++    return {
++        "mode": "pit-probe",
++        "reb": reb,
++        "snapshot_pit_included": stats["snapshot_included"],
++        "tradable_pit_tradable": len(trad),
++        "dual_table_intersection": len(inter),
++        "kept": stats["kept"],
++        "excluded": excluded,
++        "source": stats["source"],
++        "caveats": stats["caveats"],
++        "zero_volume_data_fact": {
++            "stock_tradability_zero_volume_rows": zv_rows_total,
++            "zero_volume_rows_on_rebalance_dates": zv_rows_on_reb,
++            "branch_coverage": (
++                "tests/test_sl2_pipeline.py::test_pit_universe_zero_volume_excluded"
++                "（真实行值沙箱：sz.000805 @ 2013-02-28 suspend_basis=zero_volume）"),
++        },
++        "zero_volume_case": {
++            "reb": zero_reb,
++            "zero_volume_codes_in_tradability": zv_codes,
++            "zero_volume_excluded": zv_stats["zero_volume"],
++            "kept_overlaps_zero_volume": sorted(set(zv_kept) & set(zv_codes)),
++        },
++        "industry_asof": {"as_of": as_of, "stats": ind_stats, "per_code": per_code},
++        "load_universe": {"n": len(load_universe_codes),
++                          "equals_pit_universe": load_universe_codes == kept},
++        "legacy_non_pit_snapshot": {"n": len(nonpit),
++                                    "differs_from_pit": sorted(nonpit) != sorted(kept)},
++        "pass": ok,
++    }
++
++
++def adj_probe(code="sh.600000", start="2026-11-01", end="2026-12-01"):
++    """B2 取证：`_apply_adj` 比值口径 vs 唯一入口 `apply_hfq`（真实库 22 日探针）。"""
++    from src.data.adjust import apply_hfq
++    from src.factors import panel_engine
++
++    con = _ro_conn()
++    try:
++        rows = con.execute(
++            "SELECT trade_date, close, adj_factor FROM stock_daily WHERE code=? "
++            "AND trade_date BETWEEN ? AND ? ORDER BY trade_date",
++            (code, start, end)).fetchall()
++        base_map = panel_engine._latest_adj_map(con, [code])
++    finally:
++        con.close()
++    if not rows:
++        return {"mode": "adj-probe", "code": code, "rows": 0, "pass": False,
++                "reason": "窗口无数据"}
++
++    df = pd.DataFrame(rows, columns=["trade_date", "close", "adj_factor"])
++    base = base_map.get(code)
++    new_vals = panel_engine._apply_adj(df, base)
++    ref = apply_hfq(df.copy(), price_cols=["close"], base_factor=base)
++    ref_vals = ref["close"].to_numpy(dtype=float)
++    adj = df["adj_factor"].to_numpy(dtype=float)
++    mult = np.cumprod(adj)
++    old_vals = df["close"].to_numpy(dtype=float) * mult / mult[-1]
++    rel = np.abs(new_vals - ref_vals) / np.maximum(np.abs(ref_vals), 1e-12)
++    old_rel = np.abs(old_vals - ref_vals) / np.maximum(np.abs(ref_vals), 1e-12)
++
++    series = [{
++        "trade_date": r.trade_date,
++        "close": float(r.close),
++        "adj_factor": float(r.adj_factor),
++        "hfq_ratio_new": float(nv),
++        "hfq_ratio_apply_hfq": float(rv),
++        "hfq_cumprod_old": float(ov),
++    } for r, nv, rv, ov in zip(df.itertuples(index=False), new_vals, ref_vals, old_vals)]
++
++    ok = bool(len(rows) == 22 and float(np.max(rel)) < 1e-9)
++    return {
++        "mode": "adj-probe",
++        "code": code,
++        "window": [start, end],
++        "rows": len(rows),
++        "base_factor": base,
++        "semantics": "hfq = close * adj_factor / base_factor",
++        "first_day": {"date": series[0]["trade_date"],
++                      "close": series[0]["close"],
++                      "old_cumprod": series[0]["hfq_cumprod_old"],
++                      "new_ratio": series[0]["hfq_ratio_new"],
++                      "apply_hfq": series[0]["hfq_ratio_apply_hfq"]},
++        "last_day": {"date": series[-1]["trade_date"],
++                     "close": series[-1]["close"],
++                     "old_cumprod": series[-1]["hfq_cumprod_old"],
++                     "new_ratio": series[-1]["hfq_ratio_new"],
++                     "apply_hfq": series[-1]["hfq_ratio_apply_hfq"]},
++        "max_rel_diff_new_vs_apply_hfq": float(np.max(rel)),
++        "max_rel_diff_old_vs_apply_hfq": float(np.max(old_rel)),
++        "series": series,
++        "pass": ok,
++    }
++
++
++def m_correction(m_batch=None, frozen_m_batch=None):
++    """A6/N2：多重检验分母修正（m_cum 只从 trials_ledger 读，缺账本/未冻结 fail-closed）。"""
++    out = {"mode": "m-correction", "ledger": LEDGER, "cases": {}}
++    cases = {
++        "no_prereg": dict(m_batch=None, ledger_path=LEDGER, frozen_m_batch=None),
++        "missing_ledger": dict(m_batch=10, ledger_path="/tmp/no_such_ledger_sl2.json",
++                               frozen_m_batch=10),
++        "over_frozen": dict(m_batch=999, ledger_path=LEDGER, frozen_m_batch=10),
++        "ok_m_batch_6": dict(m_batch=6, ledger_path=LEDGER, frozen_m_batch=6),
++    }
++    if m_batch is not None:
++        cases["cli_m_batch"] = dict(m_batch=m_batch, ledger_path=LEDGER,
++                                    frozen_m_batch=frozen_m_batch)
++    for name, kw in cases.items():
++        try:
++            r = testing.resolve_m(**kw)
++            out["cases"][name] = {"raised": False, "result": r}
++        except testing.CorrectionInputError as e:
++            out["cases"][name] = {"raised": True, "error": str(e)}
++    ok = (out["cases"]["no_prereg"]["raised"]
++          and out["cases"]["missing_ledger"]["raised"]
++          and out["cases"]["over_frozen"]["raised"]
++          and not out["cases"]["ok_m_batch_6"]["raised"]
++          and out["cases"]["ok_m_batch_6"]["result"]["m_cum"] == 170
++          and out["cases"]["ok_m_batch_6"]["result"]["m_batch"] == 6)
++    out["pass"] = ok
++    return out
++
++
++def screen(args):
++    """A2：全量过筛。预注册未冻结 m_batch → 拒绝起跑（rc=2）。"""
++    if not args.frozen_m_batch:
++        print("[screen] 拒绝起跑：守门人预注册未冻结 m_batch（SL-1 §四 / 派单 §三）。")
++        return 2
++    m = testing.resolve_m(args.m_batch or args.frozen_m_batch,
++                          ledger_path=LEDGER, frozen_m_batch=args.frozen_m_batch)
++    print(f"[screen] m={m['m']} alpha_bonf={m['alpha_bonf']:.6g}（全量过筛清单未实现，见派单段3）")
++    return 3
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser(description="SL-2 panel 检验管线 · 过筛唯一入口")
++    sub = ap.add_subparsers(dest="cmd", required=True)
++    sub.add_parser("sl1-regression")
++    sub.add_parser("repro")
++    sub.add_parser("counter")
++    sp_pit = sub.add_parser("pit-probe")
++    sp_pit.add_argument("--reb", default="2026-11-20")
++    sp_pit.add_argument("--zero-reb", default="2013-02-28")
++    sp_pit.add_argument("--as-of", default="2026-11-20")
++    sp_adj = sub.add_parser("adj-probe")
++    sp_adj.add_argument("--code", default="sh.600000")
++    sp_adj.add_argument("--start", default="2026-11-01")
++    sp_adj.add_argument("--end", default="2026-12-01")
++    sub.add_parser("align-a4")
++    sp_m = sub.add_parser("m-correction")
++    sp_m.add_argument("--m-batch", type=int, default=None)
++    sp_m.add_argument("--frozen-m-batch", type=int, default=None)
++    sp = sub.add_parser("screen")
++    sp.add_argument("--m-batch", type=int, default=None)
++    sp.add_argument("--frozen-m-batch", type=int, default=None)
++    args = ap.parse_args(argv)
++
++    if args.cmd == "sl1-regression":
++        out = a1_regression()
++        print(json.dumps(out, ensure_ascii=False, indent=1))
++        return 0 if out["all_match"] else 1
++    if args.cmd == "repro":
++        out = repro()
++        print(json.dumps(out, ensure_ascii=False, indent=1))
++        return 0 if out["identical"] and out["all_match"] else 1
++    if args.cmd == "counter":
++        out = counter()
++        print(json.dumps(out, ensure_ascii=False, indent=1))
++        return 0 if out["results"]["R5"].get("pass", False) else 1
++    if args.cmd == "pit-probe":
++        out = pit_probe(reb=args.reb, zero_reb=args.zero_reb, as_of=args.as_of)
++        print(json.dumps(out, ensure_ascii=False, indent=1))
++        return 0 if out["pass"] else 1
++    if args.cmd == "adj-probe":
++        out = adj_probe(code=args.code, start=args.start, end=args.end)
++        print(json.dumps(out, ensure_ascii=False, indent=1))
++        return 0 if out["pass"] else 1
++    if args.cmd == "align-a4":
++        out = align_a4()
++        print(json.dumps(out, ensure_ascii=False, indent=1))
++        return 0 if out["pass"] else 1
++    if args.cmd == "m-correction":
++        out = m_correction(args.m_batch, args.frozen_m_batch)
++        print(json.dumps(out, ensure_ascii=False, indent=1))
++        return 0 if out["pass"] else 1
++    if args.cmd == "screen":
++        return screen(args)
++    return 2
++
++
++if __name__ == "__main__":
++    sys.exit(main())
 diff --git a/src/factors/cost_model.py b/src/factors/cost_model.py
 new file mode 100644
 index 00000000..a039722e
@@ -62,33 +869,147 @@ index 00000000..a039722e
 +    """往返成本（bp）。"""
 +    return CostModel(slip_bps=slip_bps, **kwargs).roundtrip_bps
 \ No newline at end of file
+diff --git a/src/factors/deflated_sharpe.py b/src/factors/deflated_sharpe.py
+index cdecb568..5fcf4d31 100644
+--- a/src/factors/deflated_sharpe.py
++++ b/src/factors/deflated_sharpe.py
+@@ -515,4 +515,39 @@ def scan_source_for_auto_write(source_text: str | None = None) -> dict[str, Any]
+         "has_auto_write_path": bool(db_writes),
+         "has_admission_judgement": has_admission_judgement,
+         "is_readonly_diagnostic": not db_writes and not has_admission_judgement,
+-    }
+\ No newline at end of file
++    }
++
++# =============================================================================
++# SL-1（SL-AR-042 §四）：m = m_cum + m_batch，α_Bonf = 0.05 / m
++# m_cum 唯一来源 = data/trials_ledger.json 的 r6_ledger.trial_cells（现行 170）。
++# 缺账本 / 未预注册 / 超预注册冻结格数 → fail-closed。
++# =============================================================================
++
++def resolve_m_total(m_batch: int | None = None, *, ledger_path: str | None = None,
++                    frozen_m_batch: int | None = None) -> dict:
++    """解析 SL-1 多重检验校正的 m 与 α_Bonf（只读台账，不自造）。
++
++    - m_cum：`resolve_n_trials` 读 r6_ledger.trial_cells（缺账本 → TrialCountNotRegistered）
++    - m_batch 必须已预注册且不超过冻结格数（未预注册/超格数 → ValueError，fail-closed）
++    - 返回 {m_cum, m_batch, frozen_m_batch, m, alpha, alpha_bonf}
++    """
++    if m_batch is None:
++        raise ValueError("m_batch 未预注册（冻结格数缺失）→ 拒绝起跑。")
++    if frozen_m_batch is None:
++        raise ValueError("未提供预注册冻结格数 frozen_m_batch → 拒绝起跑。")
++    mb = int(m_batch)
++    fb = int(frozen_m_batch)
++    if mb < 1:
++        raise ValueError(f"m_batch={mb} < 1，非法。")
++    if mb > fb:
++        raise ValueError(f"m_batch={mb} 超过预注册冻结格数 {fb} → 拒绝起跑（R3）。")
++    m_cum = int(resolve_n_trials(ledger_path))
++    m = m_cum + mb
++    return {
++        "m_cum": m_cum,
++        "m_batch": mb,
++        "frozen_m_batch": fb,
++        "m": m,
++        "alpha": 0.05,
++        "alpha_bonf": 0.05 / m,
++    }
 diff --git a/src/factors/panel_engine.py b/src/factors/panel_engine.py
-index fcf584b3..baf8956a 100644
+index fcf584b3..a6496f41 100644
 --- a/src/factors/panel_engine.py
 +++ b/src/factors/panel_engine.py
-@@ -177,24 +177,72 @@ def build_cross_section_fns(reb_codes: list, hfq_panel: dict) -> CrossSection:
+@@ -30,6 +30,7 @@ _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ sys.path.insert(0, _ROOT)
+ 
+ from src.data.adjust import apply_hfq  # noqa: E402
++from src.factors import pit_filters  # noqa: E402
+ from src.factors.alpha158 import FACTOR_FUNCS as A158_FUNCS, ALPHA158_COUNT  # noqa: E402
+ from src.factors.alpha158_expressions import EXPRESSIONS as A158_EXPR  # noqa: E402
+ from src.factors.alpha101 import FACTOR_FUNCS as A101_FUNCS, ALPHA101_COUNT  # noqa: E402
+@@ -94,18 +95,24 @@ def connect_ro():
+     return sqlite3.connect(f"file:{DB}?mode=ro&query_only=1", uri=True)
+ 
+ 
+-def load_universe(con, reb):
+-    return [r[0] for r in con.execute(
+-        "SELECT code FROM universe_snapshot "
+-        "WHERE rebalance_date=? AND rule_version=? AND included=1",
+-        (reb, RULE_VERSION))]
++def load_universe(con, reb, db_path=None):
++    """PIT 候选池：`universe_snapshot_pit(included=1)` ∩ `universe_tradable_pit(tradable=1)`
++    再叠加日频可交易性/ST/北交所排除（SL-QA-167 B1）。
++
++    唯一权威 = `src/factors/pit_filters.py::pit_universe`；**不得**回退非 PIT
++    `universe_snapshot`（该表是当前口径，非 point-in-time）。
++    """
++    kept, _stats = pit_filters.pit_universe(
++        reb, db_path or DB, conn=con, exclude_north=True)
++    return kept
+ 
+ 
+ def load_rebalance_dates(con):
++    """调仓日序列也走 PIT 表（与候选池同源），末段未收盘日丢弃（保留原语义）。"""
+     rbs = [r[0] for r in con.execute(
+-        "SELECT DISTINCT rebalance_date FROM universe_snapshot "
+-        "WHERE rule_version=? AND included=1 AND rebalance_date<=? "
+-        "ORDER BY rebalance_date", (RULE_VERSION, ASOF_MAX))]
++        "SELECT DISTINCT rebalance_date FROM universe_snapshot_pit "
++        "WHERE rebalance_date<=? "
++        "ORDER BY rebalance_date", (ASOF_MAX,))]
+     return rbs[:-1] if len(rbs) > 1 else rbs
+ 
+ 
+@@ -177,24 +184,103 @@ def build_cross_section_fns(reb_codes: list, hfq_panel: dict) -> CrossSection:
      )
  
  
+-def build_panel_for_reb(reb: str, reb_codes: list) -> tuple:
+-    """为单个 rebalance 日构造 panel：加载所有成分股 HFQ 数据。
 +def _shift_date(date_str: str, days: int) -> str:
 +    """calendar 平移（SQL 窗口边界；实际对齐由交易日日历/取数侧校验）。"""
 +    from datetime import datetime, timedelta
 +    return (datetime.strptime(date_str, "%Y-%m-%d") + timedelta(days=days)).strftime("%Y-%m-%d")
 +
 +
-+def _apply_adj(df: pd.DataFrame) -> np.ndarray:
-+    """HFQ 复权（R11 口径）：adj_factor 累积还原到基准日；全 0/空回退原价。"""
++def _latest_adj_map(con, codes: list) -> dict:
++    """每票「全库最新 adj_factor」（PK `(code, trade_date)` 倒序取第一条非空）。
++
++    R5：基准只能取全库最新，**禁**用本次时间窗口切片推断基准。
++    """
++    out = {}
++    for c in codes:
++        row = con.execute(
++            "SELECT adj_factor FROM stock_daily "
++            "WHERE code=? AND adj_factor IS NOT NULL AND adj_factor>0 "
++            "ORDER BY trade_date DESC LIMIT 1", (c,)).fetchone()
++        if row and row[0]:
++            out[c] = float(row[0])
++    return out
++
++
++def _apply_adj(df: pd.DataFrame, base_factor: float | None = None) -> np.ndarray:
++    """HFQ 复权**比值口径**（唯一入口 `src/data/adjust.py::apply_hfq`）。
++
++        hfq = close * adj_factor / base_factor      （base_factor = 全库最新 adj_factor）
++
++    SL-QA-167 B2：不得用 `cumprod(adj)/last` 的累乘近似——那会在长窗口上把
++    数值衰减到 ~1e-25，并与 `apply_hfq` 构成两套口径（AGENTS 红线 11）。
++    base_factor 缺失 / adj 全空时**不臆造**，回退原始价并留痕（下游以
++    `adj_ratio_applied` 判别）。
++    """
 +    close = df["close"].to_numpy(dtype=float)
-+    adj = df["adj_factor"].to_numpy(dtype=float)
-+    if np.all(~np.isfinite(adj)) or np.all(adj == 0):
++    if "adj_factor" not in df.columns:
 +        return close
-+    mult = np.cumprod(adj)
-+    last = mult[-1]
-+    return close * mult / last if last else close
++    adj = df["adj_factor"].to_numpy(dtype=float)
++    valid = np.isfinite(adj) & (adj > 0)
++    if base_factor is None or not (base_factor > 0) or not valid.any():
++        return close
++    factor = np.where(valid, adj / float(base_factor), 1.0)
++    return close * factor
 +
 +
- def build_panel_for_reb(reb: str, reb_codes: list) -> tuple:
--    """为单个 rebalance 日构造 panel：加载所有成分股 HFQ 数据。
++def build_panel_for_reb(reb: str, reb_codes: list, con=None) -> tuple:
 +    """为单个 rebalance 日构造 panel：批量加载全部成分股 HFQ 数据。
  
      Returns:
@@ -108,18 +1029,22 @@ index fcf584b3..baf8956a 100644
 +        return hfq_panel, np.array([], dtype=float), code_order
 +
 +    horizon = HORIZON
-+    con = connect_ro()
++    own_conn = con is None
++    conn = con if con is not None else connect_ro()
 +    try:
 +        qmarks = ",".join("?" * len(reb_codes))
-+        rows = con.execute(
++        rows = conn.execute(
 +            "SELECT code, trade_date, close, adj_factor, level_tag "
 +            f"FROM stock_daily WHERE code IN ({qmarks}) "
 +            "AND trade_date BETWEEN ? AND ? "
 +            "ORDER BY code, trade_date",
 +            (*reb_codes, _shift_date(reb, -horizon - 5), _shift_date(reb, horizon + 5)),
 +        ).fetchall()
++        # R5：基准取全库最新 adj_factor（索引倒序取一条），不得用窗口切片推断
++        base_map = _latest_adj_map(conn, list(reb_codes))
 +    finally:
-+        con.close()
++        if own_conn:
++            conn.close()
 +
 +    from collections import defaultdict
 +    buf = defaultdict(list)
@@ -130,24 +1055,26 @@ index fcf584b3..baf8956a 100644
      for code in reb_codes:
 -        # 简化：实际应批量加载所有代码
 -        pass
+-
+-    return hfq_panel, np.array(close_vals), code_order
 +        recs = buf.get(code, [])
 +        if not recs:
 +            continue
 +        df = pd.DataFrame(recs, columns=["trade_date", "close", "adj_factor", "level_tag"])
 +        df["trade_date"] = pd.to_datetime(df["trade_date"])
 +        df = df.sort_values("trade_date").reset_index(drop=True)
-+        df["hfq"] = _apply_adj(df)
++        df["hfq"] = _apply_adj(df, base_map.get(code))
++        df.attrs["adj_base_factor"] = base_map.get(code)
 +        hfq_panel[code] = df
 +        post = df[df["trade_date"] >= reb_ts]
 +        close_vals.append(float(post["close"].iloc[-1]) if len(post) else np.nan)
 +        code_order.append(code)
- 
--    return hfq_panel, np.array(close_vals), code_order
++
 +    return hfq_panel, np.array(close_vals, dtype=float), code_order
  
  
  # =============================================================================
-@@ -226,11 +274,64 @@ def run_panel_entry(
+@@ -226,11 +312,69 @@ def run_panel_entry(
          from src.factors import cross_section
          return cross_section.run_cross_sectional(write=False)
  
@@ -177,7 +1104,9 @@ index fcf584b3..baf8956a 100644
 +        if len(codes) < min_cs_n:
 +            continue
 +        # 可交易性/行业/市值（PIT 双表 + 北交所默认排除）由 preprocess 接线
-+        mv, industry = _load_mv_industry(reb, codes, asof_max)
++        mv, industry, ind_stats = _load_mv_industry(reb, codes, asof_max)
++        log(f"  {reb}：PIT 池 {len(codes)} 票；行业 as-of {ind_stats['as_of']} "
++            f"可用 {ind_stats['available']}/{ind_stats['total']}")
 +        frame = cross_section.build_period_frame(reb, codes, DB)
 +        for name, (factor, fwd) in frame.items():
 +            # preprocess 接线：截面去极值 + 行业/规模中性化（fail-closed）
@@ -195,39 +1124,52 @@ index fcf584b3..baf8956a 100644
 +
 +
 +def _load_mv_industry(reb: str, codes: list, asof_max: str):
-+    """加载单期市值与行业（PIT 时点 = reb 收盘定稿）。"""
++    """加载单期市值与行业（PIT 时点 = reb 收盘定稿）。
++
++    SL-QA-167 B1：
++    - 市值唯一源 `universe_snapshot_pit.circulating_mv_at_screen`（非 PIT
++      `universe_snapshot` 不再使用）；
++    - 行业**必须**走 `pit_filters.industry_asof` → `pit_snapshot.select_stock_industry`
++      step-function 时点选择（`snapshot_date <= reb` 的最近快照），禁 `stock_industry`
++      全表无时点过滤；无可用快照置 NaN，由 `preprocess` 标缺失 fail-closed。
++    """
 +    con = connect_ro()
 +    try:
 +        mv_map = dict(con.execute(
-+            "SELECT code, circulating_mv_at_screen FROM universe_snapshot "
-+            "WHERE rebalance_date=? AND rule_version=? AND included=1",
-+            (reb, RULE_VERSION)).fetchall())
-+        ind_map = {}
-+        try:
-+            ind_map = dict(con.execute(
-+                "SELECT code, sw_l1 FROM stock_industry").fetchall())
-+        except sqlite3.OperationalError:
-+            ind_map = {}
++            "SELECT code, circulating_mv_at_screen FROM universe_snapshot_pit "
++            "WHERE rebalance_date=? AND included=1",
++            (reb,)).fetchall())
++        industry, ind_stats = pit_filters.industry_asof(con, codes, reb)
 +    finally:
 +        con.close()
 +    mv = pd.Series({c: float(mv_map.get(c, np.nan)) for c in codes})
-+    industry = pd.Series({c: ind_map.get(c) for c in codes})
-+    return mv, industry
++    industry = industry.reindex(list(codes))
++    return mv, industry, ind_stats
  
  
  # =============================================================================
 diff --git a/src/factors/pit_filters.py b/src/factors/pit_filters.py
 new file mode 100644
-index 00000000..881440b3
+index 00000000..a965a83e
 --- /dev/null
 +++ b/src/factors/pit_filters.py
-@@ -0,0 +1,77 @@
-+"""SL-2 PIT 池与可交易性接线（SL-AR-042 六：PIT 候选池）。
+@@ -0,0 +1,279 @@
++"""SL-2 PIT 池与可交易性接线（SL-AR-042 六：PIT 候选池；SL-DEV-069 B1 重写）。
 +
-+规则（R11）：
-+- 双表取交：stock_tradability（停牌/涨跌停/方向/零成交）∩ stock_st_history（ST 段）
-+- 默认排除北交所（代码 83/87/92 开头）；sz.000078 来源与价格行为差异 caveat 原样保留
-+- 欠费/不可成交顺延 ≤2 交易日，逾期弃单留痕（A4）
++规则（R11 / SL-QA-167 B1）：
++- **双表取交**：`universe_snapshot_pit(included=1)` ∩ `universe_tradable_pit(tradable=1)`
++  —— 候选池唯一权威是 PIT 两表，不得回退到非 PIT `universe_snapshot`；
++- 日频可交易性 `stock_tradability`：停牌 / 零成交（`suspend_basis='zero_volume'`）/
++  涨停不可买 / 跌停不可卖，逐类剔除并在 stats 留痕（A5 口径）；
++- ST 段 `stock_st_history` 照实叠加（`universe_snapshot_pit` 已标 `exclude_reason='st'`
++  的票本就不在候选内，此处为独立兜底，防上游 snapshot 口径漂移）；
++- 默认排除北交所（`bj.` 前缀或代码 `83/87/92` 开头）；
++- **sz.000078 caveat 代码级保留**（SL-DE-152）：该票来源与价格行为差异不因入池/剔除而消失，
++  出现在候选内即在 `stats["caveats"]` 留痕，下游不得静默用主源价格覆盖；
++- 行业取数只准走 `src/data/pit_snapshot.py::select_stock_industry`（step-function 时点选择），
++  禁 `stock_industry` 全表无时点过滤。
++
++本模块只读：仅 SELECT，连接用 `mode=ro`（调用方传入的连接沿用其只读属性）。
 +"""
 +from __future__ import annotations
 +
@@ -237,75 +1179,696 @@ index 00000000..881440b3
 +import pandas as pd
 +
 +NORTH_PREFIXES = ("83", "87", "92")
++NORTH_EXCHANGES = ("bj",)
++PIT_RULE_VERSION = "research_universe_v1_pit"
++
++# sz.000078：ST 来源与价格行为差异 caveat（SL-DE-152）。代码级常量，docstring 不替代代码留痕。
++CAVEAT_CODES: dict[str, str] = {
++    "sz.000078": (
++        "来源与价格行为差异 caveat 原样保留（SL-DE-152）："
++        "PIT 池不得以主源价格覆盖该票价格行，入池/剔除均需留痕"
++    ),
++}
 +
 +
 +def _connect_ro(db_path: str) -> sqlite3.Connection:
-+    return sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True)
++    """只读连接（禁止 `immutable=1` 与写库并发时的陈旧读，这里沿用项目惯例 ro）。"""
++    return sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
 +
 +
-+def _is_north(code: str) -> bool:
++def _is_north(code: str, exchange: str | None = None) -> bool:
++    """北交所判定：交易场所 `bj` 或代码前缀 `83/87/92`（两表口径并集，取严）。"""
++    if exchange is not None and str(exchange).strip().lower() in NORTH_EXCHANGES:
++        return True
 +    return str(code)[:2] in NORTH_PREFIXES
 +
 +
-+def pit_universe(codes: Iterable[str], reb: str, db_path: str,
-+                 exclude_north: bool = True) -> tuple[list[str], dict]:
-+    """PIT 可交易池：双表取交（tradability ∩ ST），默认排除北交所。
++def _rows(con: sqlite3.Connection, sql: str, params: tuple = ()) -> list:
++    """只读执行；仅「表不存在」（单测内存库裁剪）静默为空，其余错误照抛（fail-closed）。"""
++    try:
++        return list(con.execute(sql, params).fetchall())
++    except sqlite3.OperationalError as e:
++        if "no such table" in str(e):
++            return []
++        raise
++
++
++def snapshot_included(con: sqlite3.Connection, reb: str) -> dict[str, str | None]:
++    """`universe_snapshot_pit(included=1)` → {code: exclude_reason}（PIT 候选第一表）。"""
++    rows = _rows(
++        con,
++        "SELECT code, exclude_reason FROM universe_snapshot_pit "
++        "WHERE rebalance_date=? AND included=1 ORDER BY code",
++        (reb,),
++    )
++    return {str(c): r for c, r in rows}
++
++
++def tradable_pit(con: sqlite3.Connection, reb: str) -> dict[str, str]:
++    """`universe_tradable_pit(tradable=1)` → {code: exchange}（PIT 候选第二表）。"""
++    rows = _rows(
++        con,
++        "SELECT code, exchange FROM universe_tradable_pit "
++        "WHERE rebalance_date=? AND tradable=1 ORDER BY code",
++        (reb,),
++    )
++    return {str(c): (r or "") for c, r in rows}
++
++
++def st_segments(con: sqlite3.Connection, reb: str) -> set[str]:
++    """`stock_st_history` 在 reb 当日 `is_st=1` 的票（独立兜底）。
++
++    该表为**日频行**（PK `(code, trade_date)`），不是 ST 段区间表；按日取截面。
++    """
++    rows = _rows(
++        con,
++        "SELECT DISTINCT code FROM stock_st_history "
++        "WHERE trade_date=? AND is_st=1",
++        (reb,),
++    )
++    return {str(r[0]) for r in rows}
++
++
++def daily_tradability(con: sqlite3.Connection, reb: str) -> pd.DataFrame:
++    """`stock_tradability` 当日截面（停牌/零成交/涨跌停方向），PK `(code, trade_date)`。"""
++    rows = _rows(
++        con,
++        "SELECT code, is_suspended, suspend_basis, tradable_buy, tradable_sell "
++        "FROM stock_tradability WHERE trade_date=?",
++        (reb,),
++    )
++    return pd.DataFrame(
++        rows,
++        columns=["code", "is_suspended", "suspend_basis", "tradable_buy", "tradable_sell"],
++    )
++
++
++def caveats_for(codes: Iterable[str]) -> list[dict[str, str]]:
++    """候选内命中 caveat 常量表的票（代码级留痕，docstring 不替代）。"""
++    out = []
++    for c in codes:
++        reason = CAVEAT_CODES.get(str(c))
++        if reason:
++            out.append({"code": str(c), "caveat": reason})
++    return out
++
++
++def pit_universe(
++    reb: str,
++    db_path: str | None = None,
++    *,
++    codes: Iterable[str] | None = None,
++    exclude_north: bool = True,
++    conn: sqlite3.Connection | None = None,
++) -> tuple[list[str], dict]:
++    """PIT 可交易池：**双表取交** + 日频可交易性 + ST + 北交所排除。
++
++    Args:
++        reb: 调仓日（PIT 语义：只用 `<= reb` 的截面，本函数按 `rebalance_date == reb` 取）。
++        db_path: `conn` 未给时的只读库路径。
++        codes: 为 None 时以 `universe_snapshot_pit(included=1)` 全量为候选；给了则先按此
++            交集（用于「锁定池 → 当日可交易」场景）。
++        exclude_north: 默认 True，排除北交所。
++        conn: 调用方已有的只读连接（避免重复开库）。
 +
 +    Returns:
-+        (kept_codes, stats) ；stats 含剔除计数（north/st/suspended/limit），留痕可审。
++        `(kept_codes, stats)`；`stats` 键：
++        `reb, total, snapshot_included, not_in_snapshot, not_tradable_at_t, north,
++         st, zero_volume, suspended, limit_buy, limit_sell, no_tradability,
++         kept, source, caveats`
 +    """
-+    codes = [str(c) for c in codes]
-+    stats = {"total": len(codes), "north": 0, "st": 0, "suspended": 0,
-+             "limit_buy": 0, "limit_sell": 0, "zero_volume": 0, "kept": 0}
-+    if not codes:
-+        return [], stats
-+
-+    con = _connect_ro(db_path)
++    if db_path is None and conn is None:
++        raise ValueError("pit_universe 需要 db_path 或 conn")
++    own = conn is None
++    con = conn if conn is not None else _connect_ro(str(db_path))
 +    try:
-+        qmarks = ",".join("?" * len(codes))
-+        rows = con.execute(
-+            f"SELECT code, trade_date, is_suspended, tradable_buy, tradable_sell, first_day "
-+            f"FROM stock_tradability WHERE code IN ({qmarks}) AND trade_date=?",
-+            (*codes, reb)).fetchall()
-+        st_rows = con.execute(
-+            f"SELECT code, trade_date, is_st FROM stock_st_history "
-+            f"WHERE code IN ({qmarks}) AND trade_date=?", (*codes, reb)).fetchall()
++        # ── ① PIT 第一表：snapshot_pit(included=1) ─────────────────────────────
++        snap = snapshot_included(con, reb)
++        # ── ② PIT 第二表：tradable_pit(tradable=1) ─────────────────────────────
++        trad = tradable_pit(con, reb)
++        # ── ③ ST 段（独立兜底） ────────────────────────────────────────────────
++        st = st_segments(con, reb)
++        # ── ④ 日频可交易性 ─────────────────────────────────────────────────────
++        df = daily_tradability(con, reb)
++        daily = {}
++        for r in df.itertuples(index=False):
++            daily[str(r.code)] = r
 +    finally:
-+        con.close()
++        if own and con is not None:
++            con.close()
 +
-+    tradable = {r[0]: r for r in rows}
-+    st_flag = {r[0]: r[2] for r in st_rows}
++    if codes is None:
++        cand = list(snap.keys())
++        total = len(cand)
++    else:
++        cand = [str(c) for c in codes]
++        total = len(cand)
 +
-+    kept = []
-+    for c in codes:
-+        if _is_north(c) and exclude_north:
++    stats = {
++        "reb": reb,
++        "total": total,
++        "snapshot_included": len(snap),
++        "not_in_snapshot": 0,
++        "not_tradable_at_t": 0,
++        "north": 0,
++        "st": 0,
++        "zero_volume": 0,
++        "suspended": 0,
++        "limit_buy": 0,
++        "limit_sell": 0,
++        "no_tradability": 0,
++        "kept": 0,
++        "source": "universe_snapshot_pit∩universe_tradable_pit",
++        "caveats": [],
++    }
++    caveat_seed: list[str] = []
++
++    kept: list[str] = []
++    for c in cand:
++        # ① 双表取交：两表同时命中才可能是候选
++        if c not in snap:
++            stats["not_in_snapshot"] += 1
++            continue
++        if c not in trad:
++            stats["not_tradable_at_t"] += 1
++            continue
++        # ② 北交所（先记 caveat 再剔，caveat 不因剔除消失）
++        if exclude_north and _is_north(c, trad.get(c)):
 +            stats["north"] += 1
++            caveat_seed.append(c)
 +            continue
-+        t = tradable.get(c)
-+        if t is None:
-+            stats["suspended"] += 1  # 无可交易性记录 = 视不可交易（fail-closed）
-+            continue
-+        _, _, is_susp, buy_ok, sell_ok, _first = t
-+        if is_susp:
-+            stats["suspended"] += 1
-+            continue
-+        if not buy_ok or not sell_ok:
-+            stats["limit_buy" if buy_ok else "limit_sell"] += 1
-+            continue
-+        if st_flag.get(c, 0):
++        # ③ ST 段
++        if c in st:
 +            stats["st"] += 1
++            caveat_seed.append(c)
++            continue
++        # ④ 日频可交易性
++        row = daily.get(c)
++        if row is None:
++            stats["no_tradability"] += 1
++            continue
++        if str(row.suspend_basis) == "zero_volume":
++            stats["zero_volume"] += 1
++            caveat_seed.append(c)
++            continue
++        if int(row.is_suspended or 0) == 1:
++            stats["suspended"] += 1
++            caveat_seed.append(c)
++            continue
++        if int(row.tradable_buy if row.tradable_buy is not None else 0) == 0:
++            stats["limit_buy"] += 1
++            caveat_seed.append(c)
++            continue
++        if int(row.tradable_sell if row.tradable_sell is not None else 0) == 0:
++            stats["limit_sell"] += 1
++            caveat_seed.append(c)
 +            continue
 +        kept.append(c)
++        caveat_seed.append(c)
 +
 +    stats["kept"] = len(kept)
++    stats["caveats"] = caveats_for(caveat_seed)
 +    return kept, stats
-\ No newline at end of file
++
++
++def industry_asof(
++    con: sqlite3.Connection, codes: Iterable[str], as_of: str
++) -> tuple[pd.Series, dict]:
++    """行业 PIT as-of：逐票走 `pit_snapshot.select_stock_industry`（step-function）。
++
++    禁 `stock_industry` 全表无时点过滤；无 `<= as_of` 快照的票置 NaN（缺失照实，
++    下游 `preprocess` fail-closed 标缺失），不得取未来快照、不得前向填充。
++
++    Returns:
++        `(Series[code→industry], stats)`；stats 键：
++        `as_of, total, available, missing, multi_rows, snapshot_dates`
++    """
++    from src.data import pit_snapshot
++
++    idx: list[str] = []
++    vals: list[str] = []
++    missing = 0
++    multi = 0
++    dates: dict[str, int] = {}
++    for c in codes:
++        c = str(c)
++        r = pit_snapshot.select_stock_industry(con, c, as_of)
++        idx.append(c)
++        if r.get("available") and r.get("industry"):
++            vals.append(str(r["industry"]["sw_l1"]))
++            d = str(r.get("snapshot_date"))
++            dates[d] = dates.get(d, 0) + 1
++            if int(r.get("multi_rows") or 0) > 1:
++                multi += 1
++        else:
++            vals.append(None)  # type: ignore[arg-type]
++            missing += 1
++    s = pd.Series(vals, index=idx, name="industry", dtype=object)
++    stats = {
++        "as_of": str(as_of),
++        "total": len(idx),
++        "available": len(idx) - missing,
++        "missing": missing,
++        "multi_rows": multi,
++        "snapshot_dates": dict(sorted(dates.items())),
++    }
++    return s, stats
+diff --git a/src/factors/testing.py b/src/factors/testing.py
+index df376884..b67a4f50 100644
+--- a/src/factors/testing.py
++++ b/src/factors/testing.py
+@@ -333,3 +333,108 @@ def run_suite(factors, *, existing=None, horizons_by_factor=None,
+         "is_admission_basis": IS_ADMISSION_BASIS,
+     }
+     return {"summary": summary, "results": results}
++
++
++# =============================================================================
++# SL-1（SL-AR-042 §四）多重检验校正入口
++# m 唯一来源 = data/trials_ledger.json 的 r6_ledger.trial_cells（现行 170）；
++# m = m_cum + m_batch；α_Bonf = 0.05 / m；缺账本 / 未预注册 / 超格数一律 fail-closed。
++# =============================================================================
++import json as _json
++
++SL1_ALPHA = 0.05
++DEFAULT_TRIALS_LEDGER = "data/trials_ledger.json"
++
++
++class CorrectionInputError(ValueError):
++    """SL-1 校正入口 fail-closed：缺账本 / 未预注册 / 超预注册冻结格数。"""
++
++
++def resolve_m_cum(ledger_path=None):
++    """读 r6_ledger.trial_cells 作为 m_cum；缺账本或字段缺失 → raise（fail-closed）。"""
++    path = ledger_path or DEFAULT_TRIALS_LEDGER
++    try:
++        with open(path, encoding="utf-8") as fh:
++            ledger = _json.load(fh)
++    except (OSError, ValueError) as exc:
++        raise CorrectionInputError(f"试验次数台账不可读（{path}）：{exc}") from exc
++    r6 = ledger.get("r6_ledger") if isinstance(ledger, dict) else None
++    if not isinstance(r6, dict) or r6.get("trial_cells") is None:
++        raise CorrectionInputError(
++            f"试验次数台账缺 r6_ledger.trial_cells（{path}），不得自造 m_cum。")
++    try:
++        m_cum = int(r6["trial_cells"])
++    except (TypeError, ValueError) as exc:
++        raise CorrectionInputError(f"r6_ledger.trial_cells 非整数：{r6['trial_cells']!r}") from exc
++    if m_cum < 1:
++        raise CorrectionInputError(f"r6_ledger.trial_cells={m_cum} < 1，非法。")
++    return m_cum
++
++
++def resolve_m(m_batch, *, ledger_path=None, frozen_m_batch=None):
++    """SL-1 m 解析：m = m_cum + m_batch，α_Bonf = 0.05 / m。
++
++    m_batch 必须来自预注册（frozen_m_batch 给出冻结格数）：
++      - m_batch is None → 未预注册 → raise（fail-closed，拒绝起跑）
++      - m_batch > frozen_m_batch → 超预注册冻结格数 → raise
++    """
++    if m_batch is None:
++        raise CorrectionInputError("m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。")
++    if frozen_m_batch is None:
++        raise CorrectionInputError("未提供预注册冻结格数 frozen_m_batch → 拒绝起跑。")
++    try:
++        mb = int(m_batch)
++        fb = int(frozen_m_batch)
++    except (TypeError, ValueError) as exc:
++        raise CorrectionInputError("m_batch / frozen_m_batch 须为整数。") from exc
++    if mb < 1:
++        raise CorrectionInputError(f"m_batch={mb} < 1，非法。")
++    if mb > fb:
++        raise CorrectionInputError(
++            f"m_batch={mb} 超过预注册冻结格数 {fb} → 拒绝起跑（R3）。")
++    m_cum = resolve_m_cum(ledger_path)
++    m = m_cum + mb
++    return {
++        "m_cum": m_cum,
++        "m_batch": mb,
++        "frozen_m_batch": fb,
++        "m": m,
++        "alpha": SL1_ALPHA,
++        "alpha_bonf": SL1_ALPHA / m,
++    }
++
++
++def bonferroni_sl1(p, m):
++    """Bonferroni 主判：p ≤ α_Bonf = 0.05 / m。"""
++    if m is None or m < 1:
++        raise CorrectionInputError("m 非法，无法做 Bonferroni 校正。")
++    return bool(p <= SL1_ALPHA / m)
++
++
++def holm(pvals, alpha=SL1_ALPHA):
++    """Holm 诊断（非主判）：返回逐步拒绝标记列表。"""
++    idx = sorted(range(len(pvals)), key=lambda i: pvals[i])
++    rejected = [False] * len(pvals)
++    m = len(pvals)
++    for rank, i in enumerate(idx):
++        if pvals[i] <= alpha / (m - rank):
++            rejected[i] = True
++        else:
++            break
++    return rejected
++
++
++def bh(pvals, alpha=SL1_ALPHA):
++    """Benjamini-Hochberg 诊断（非主判）：返回拒绝标记列表。"""
++    m = len(pvals)
++    idx = sorted(range(m), key=lambda i: pvals[i], reverse=True)
++    rejected = [False] * m
++    kmax = 0
++    for k in range(m, 0, -1):
++        i = idx[m - k]
++        if pvals[i] <= k / m * alpha:
++            kmax = k
++            break
++    for k in range(1, kmax + 1):
++        rejected[idx[m - k]] = True
++    return rejected
+diff --git a/src/factors/validation.py b/src/factors/validation.py
+index 645098bf..1a912e7a 100644
+--- a/src/factors/validation.py
++++ b/src/factors/validation.py
+@@ -465,3 +465,266 @@ def validate_factor_cross_sectional(name, periods, existing_factors=None):
+             "G7_corr_neutral": bool(gate7),
+         },
+     }
++
++
++# =============================================================================
++# SL-1（SL-AR-042）检验管线口径：方向翻转 / 门槛重定 / 成本 / 截面时序
++# 口径唯一源：虚拟团队/流转/裁定-SL-AR-042-检验管线口径裁定-架构.md
++# 本段只新增函数，不改既有六门槛（validate_factor_cross_sectional）的门槛值。
++# =============================================================================
++import math
++
++SL1_IC_MIN = 0.03          # G1：IC ≥ 0.03
++SL1_RANKIC_MIN = 0.03      # G1：RankIC ≥ 0.03（双门、不取绝对值）
++SL1_ICIR_ANN_MIN = 0.5     # G2：年化 ICIR ≥ 0.5
++SL1_T_MIN = 2.0            # G3：|t| ≥ 2（重叠样本须 T_eff = T/H 折减）
++SL1_DECAY_MIN = 0.5        # G6：IC 衰减 ≥ 0.5
++SL1_ALPHA = 0.05           # 多重检验：α_Bonf = 0.05 / m
++SL1_DECAY_WINDOWS = {      # 交易日口径（日频 H=5 用 daily）
++    "daily": (60, 126),
++    "weekly": (12, 26),
++    "monthly": (12, 24),
++}
++SL1_PERIODS_PER_YEAR = {"daily": 50, "weekly": 52, "monthly": 12}  # daily H=5 → 250/5=50
++
++
++def icir_annualized(icir_period, periods_per_year=PERIODS_PER_YEAR):
++    """G2：ICIR_ann = ICIR_period × sqrt(P)。raw ICIR 仅列示，不作门。"""
++    if icir_period is None or np.isnan(icir_period):
++        return None
++    return float(icir_period) * math.sqrt(float(periods_per_year))
++
++
++def t_effective(t, horizon=5):
++    """G3：重叠样本 T_eff = T/H 折减（t_eff = t / sqrt(H)）；horizon<=1 原值。"""
++    if t is None or np.isnan(t):
++        return None
++    h = max(float(horizon), 1.0)
++    return float(t) / math.sqrt(h)
++
++
++def gate5_net_return(gross_ret, turnover, cost_bps):
++    """G5：net_ret = gross_ret − turnover × C / 10000（货币净收益，禁用 IC 减费用）。"""
++    return float(gross_ret) - float(turnover) * float(cost_bps) / 10000.0
++
++
++def flip_allowed(ic, rankic, econ_justified=False):
++    """SL-1 方向翻转三条件：IC 与 RankIC 同为负且同号、|RankIC|≥0.03、经济学可反向解释。"""
++    if ic is None or rankic is None or np.isnan(ic) or np.isnan(rankic):
++        return False
++    return bool(ic < 0 and rankic < 0 and abs(rankic) >= SL1_RANKIC_MIN and econ_justified)
++
++
++def apply_flip(series):
++    """翻转 = 因子整体乘以 −1（同截面同一样本整体重算；禁逐期取绝对值）。"""
++    return -pd.Series(series).astype(float)
++
++
++def sl1_decay_window(freq="daily"):
++    """按交易日口径返回 (recent, early) 窗口；未知频率显式报错。"""
++    if freq not in SL1_DECAY_WINDOWS:
++        raise ValueError(f"未知频率 {freq!r}，须为 {sorted(SL1_DECAY_WINDOWS)}")
++    return SL1_DECAY_WINDOWS[freq]
++
++
++def evaluate_sl1_gates(*, ic, rankic, icir_period, t_value, horizon=5,
++                       periods_per_year=PERIODS_PER_YEAR, decay=None,
++                       gross_ret=None, turnover=None, cost_bps=None):
++    """按 SL-1 写死口径逐门判定，返回 {gate: {value, threshold, passed}}。
++
++    None 一律 pending（不计通过）；不修改门槛值。
++    """
++    out = {}
++
++    def _num(x):
++        return None if x is None or (isinstance(x, float) and np.isnan(x)) else float(x)
++
++    ic_v, ric_v = _num(ic), _num(rankic)
++    out["G1"] = {
++        "value": {"IC": ic_v, "RankIC": ric_v},
++        "threshold": f"IC>={SL1_IC_MIN} and RankIC>={SL1_RANKIC_MIN}",
++        "passed": bool(ic_v is not None and ric_v is not None
++                       and ic_v >= SL1_IC_MIN and ric_v >= SL1_RANKIC_MIN),
++    }
++    icir_ann = icir_annualized(icir_period, periods_per_year)
++    out["G2"] = {
++        "value": icir_ann,
++        "threshold": f"ICIR_ann>={SL1_ICIR_ANN_MIN} (ICIR_period*sqrt(P), P={periods_per_year})",
++        "passed": bool(icir_ann is not None and icir_ann >= SL1_ICIR_ANN_MIN),
++    }
++    t_eff = t_effective(t_value, horizon)
++    out["G3"] = {
++        "value": t_eff,
++        "threshold": f"|t_eff|>={SL1_T_MIN} (T_eff=T/H, H={horizon})",
++        "passed": bool(t_eff is not None and abs(t_eff) >= SL1_T_MIN),
++    }
++    if gross_ret is not None and turnover is not None and cost_bps is not None:
++        net = gate5_net_return(gross_ret, turnover, cost_bps)
++        out["G5"] = {
++            "value": net,
++            "threshold": "net_ret>=0 (gross_ret - turnover*C/10000)",
++            "passed": bool(net >= 0),
++        }
++    else:
++        out["G5"] = {"value": None, "threshold": "net_ret>=0", "passed": None}
++    if decay is not None and _num(decay) is not None:
++        d = _num(decay)
++        out["G6"] = {
++            "value": d,
++            "threshold": f"decay>={SL1_DECAY_MIN}",
++            "passed": bool(d >= SL1_DECAY_MIN),
++        }
++    else:
++        out["G6"] = {"value": None, "threshold": f"decay>={SL1_DECAY_MIN}", "passed": None}
++    return out
++
++
++# =============================================================================
++# A4 截面执行对齐（派单 §三-A A4）：t 收盘定稿 → t+1 开盘入 → t+1+H 开盘出
++# 不可成交顺延 <=2 交易日、逾期弃单留痕；统计标签收益与可执行收益分列。
++# 纯函数、不查库：日历与可交易性由调用方注入，便于锁定算例对拍。
++# =============================================================================
++
++def _idx_after(dates: list[str], d: str) -> int:
++    """返回第一个 > d 的交易日下标；无则 len(dates)。"""
++    for i, x in enumerate(dates):
++        if x > d:
++            return i
++    return len(dates)
++
++
++def align_entry_exit(
++    signal_date: str,
++    calendar: list[str],
++    horizon: int = 5,
++    *,
++    buy_ok=None,
++    sell_ok=None,
++    max_defer: int = 2,
++) -> dict:
++    """A4 执行对齐：信号 t 收盘定稿，计划 t+1 开盘入、t+1+H 开盘出。
++
++    Args:
++        signal_date: 信号日（收盘定稿日 t）
++        calendar: 升序交易日列表（含 t）
++        horizon: 持有交易日数 H
++        buy_ok / sell_ok: 可交易性谓词 date -> bool；None 视为可交易
++        max_defer: 不可成交最大顺延交易日数（默认 2）
++
++    Returns:
++        {
++          "signal_date", "horizon",
++          "stat":   {"entry_date", "exit_date"},          # 统计标签窗口（不受可交易性影响）
++          "exec":   {"entry_date", "exit_date"},          # 可执行窗口（顺延后实际成交日）
++          "entry_defer_days", "exit_defer_days",
++          "entry_deferred", "exit_deferred",              # 顺延标记（产物可见，不静默）
++          "dropped", "drop_reason",                       # 逾期弃单留痕
++          "exec_available": bool,
++        }
++    """
++    dates = sorted(set(calendar))
++    i = _idx_after(dates, signal_date)
++    out = {
++        "signal_date": signal_date,
++        "horizon": int(horizon),
++        "stat": {"entry_date": None, "exit_date": None},
++        "exec": {"entry_date": None, "exit_date": None},
++        "entry_defer_days": 0,
++        "exit_defer_days": 0,
++        "entry_deferred": False,
++        "exit_deferred": False,
++        "dropped": False,
++        "drop_reason": None,
++        "exec_available": False,
++    }
++    if i >= len(dates):
++        out["dropped"] = True
++        out["drop_reason"] = "无后续交易日（信号日之后日历耗尽）"
++        return out
++    entry_plan = dates[i]
++    j = i + int(horizon)
++    exit_plan = dates[j] if j < len(dates) else None
++    out["stat"] = {"entry_date": entry_plan, "exit_date": exit_plan}
++    if exit_plan is None:
++        out["dropped"] = True
++        out["drop_reason"] = f"计划出场日超出日历（t+{horizon} 不存在）"
++        return out
++
++    def _defer(start_idx: int, ok) -> tuple[str | None, int]:
++        """从 start_idx 起最多顺延 max_defer 个交易日找可成交日。"""
++        last = min(len(dates) - 1, start_idx + int(max_defer))
++        for k in range(start_idx, last + 1):
++            d = dates[k]
++            if ok is None or ok(d):
++                return d, k - start_idx
++        return None, last - start_idx + 1
++
++    entry_actual, entry_defer = _defer(i, buy_ok)
++    out["entry_defer_days"] = entry_defer
++    if entry_actual is None:
++        out["dropped"] = True
++        out["drop_reason"] = f"入场日顺延 {max_defer} 个交易日仍不可买入（逾期弃单）"
++        return out
++    out["entry_deferred"] = entry_defer > 0
++    out["exec"]["entry_date"] = entry_actual
++
++    # 出场计划 = 计划入场 + H 个交易日（不是实际入场 + H：口径写死在派单 A4）
++    k = i + int(horizon)
++    exit_actual, exit_defer = _defer(k, sell_ok)
++    out["exit_defer_days"] = exit_defer
++    out["exit_deferred"] = exit_defer > 0
++    if exit_actual is None:
++        out["dropped"] = True
++        out["drop_reason"] = f"出场日顺延 {max_defer} 个交易日仍不可卖出（逾期弃单）"
++        return out
++    out["exec"]["exit_date"] = exit_actual
++    out["exec_available"] = True
++    return out
++
++
++def compute_exec_returns(
++    aligned: dict,
++    *,
++    open_price,
++    close_price=None,
++) -> dict:
++    """A4 收益分列：**统计标签收益**与**可执行收益**（SL-1 §5.1 唯一口径）。
++
++    - 统计标签（主）＝ `open(t+1) → open(t+1+H)`：信号日 t 只用「数据 ≤ t 收盘」，
++      入场在 t+1 开盘，故 t 日收盘价不得进入标签（SL-QA-167 B3 修）。
++      `stat` 锚点由 `align_entry_exit` 给出（entry=t+1，exit=t+1+H）。
++    - 可执行（参考）＝ 顺延后的实际 `open(exec.entry) → open(exec.exit)`。
++
++    open_price: (date) -> float | None；价格缺失按不可执行留痕，不伪造。
++    close_price: 仅为旧调用方保留的兼容参数，**不参与**任何收益计算。
++    """
++    stat = aligned["stat"]
++    ex = aligned["exec"]
++    out = {
++        "stat_label_return": None,
++        "exec_return": None,
++        "stat_label_dates": dict(stat),
++        "exec_dates": dict(ex),
++        "exec_available": bool(aligned.get("exec_available")),
++        "stat_anchor": "open(t+1)→open(t+1+H)",
++        "note": None,
++    }
++    try:
++        o0, o1 = open_price(stat["entry_date"]), open_price(stat["exit_date"])
++        if o0 and o1:
++            out["stat_label_return"] = float(o1) / float(o0) - 1.0
++        else:
++            out["note"] = "统计标签窗口价格缺失，stat_label_return 留空（不伪造）"
++    except (KeyError, TypeError):
++        out["stat_label_return"] = None
++
++    if aligned.get("exec_available"):
++        try:
++            o0, o1 = open_price(ex["entry_date"]), open_price(ex["exit_date"])
++            if o0 and o1:
++                out["exec_return"] = float(o1) / float(o0) - 1.0
++            else:
++                out["note"] = "可执行窗口价格缺失，exec_return 留空（不伪造）"
++        except (KeyError, TypeError):
++            out["note"] = "可执行窗口价格缺失，exec_return 留空（不伪造）"
++    return out
+diff --git a/tests/test_sl2_copy_gate.py b/tests/test_sl2_copy_gate.py
+new file mode 100644
+index 00000000..dc7be851
+--- /dev/null
++++ b/tests/test_sl2_copy_gate.py
+@@ -0,0 +1,40 @@
++"""SL-DEV-069 A8 文案门禁：旧文案 0 残留 + DashboardView 引用 UNVERIFIED 常量。"""
++import os
++import re
++import subprocess
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++OLD_STRINGS = ["未验证 · 仅供研究参考", "未校准，仅供研究参考"]
++TARGETS = ["web/src/components/DashboardView.tsx", "web/server.py"]
++
++
++def _read(rel):
++    with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
++        return fh.read()
++
++
++def test_old_copy_strings_gone():
++    for rel in TARGETS:
++        text = _read(rel)
++        for old in OLD_STRINGS:
++            assert old not in text, f"{rel} 仍含旧文案：{old}"
++
++
++def test_dashboard_uses_unverified_constant():
++    text = _read("web/src/components/DashboardView.tsx")
++    assert re.search(r"import\s*\{\s*UNVERIFIED\s*\}\s*from\s*'\.\./copy'", text)
++    assert "{UNVERIFIED}" in text
++    assert "Tag color=\"warning\">未" not in text
++
++
++def test_server_docstring_matches_constant():
++    text = _read("web/server.py")
++    assert 'UNVERIFIED = "未校准，仅供研究"' in text
++    assert "页面固定「未校准，仅供研究」" in text
++
++
++def test_web_dist_untouched():
++    """web/dist 不得被改动（git status 证明）；且禁 npm run build。"""
++    out = subprocess.run(["git", "status", "--porcelain", "--", "web/dist"],
++                         cwd=ROOT, capture_output=True, text=True, check=False)
++    assert out.stdout.strip() == "", f"web/dist 有改动：{out.stdout}"
 diff --git a/tests/test_sl2_pipeline.py b/tests/test_sl2_pipeline.py
 new file mode 100644
-index 00000000..2e7efc2c
+index 00000000..525e4aed
 --- /dev/null
 +++ b/tests/test_sl2_pipeline.py
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,332 @@
 +"""SL-DEV-069 段1/段2 单测：panel 引擎、成本模型、PIT 池（不依赖生产库，mock 数据）。"""
 +import os
 +import sqlite3
@@ -317,7 +1880,7 @@ index 00000000..2e7efc2c
 +
 +sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 +
-+from src.factors import cost_model, pit_filters, preprocess
++from src.factors import cost_model, pit_filters, preprocess, validation
 +
 +
 +def test_cost_roundtrip_30_2bp():
@@ -358,44 +1921,390 @@ index 00000000..2e7efc2c
 +    assert not pit_filters._is_north("000001")
 +
 +
-+def test_pit_filters_dual_table_intersection(tmp_path):
-+    """双表取交：tradability ∩ ST；无记录视不可交易（fail-closed）。"""
-+    db = tmp_path / "test.db"
++def test_pit_universe_dual_table_intersection(tmp_path):
++    """B1：候选池 = `universe_snapshot_pit(included=1)` ∩ `universe_tradable_pit(tradable=1)`。
++
++    只出现在单表的票必须被剔除（双表取交），且不再依赖非 PIT `universe_snapshot`。
++    """
++    db = tmp_path / "pit_dual.db"
 +    con = sqlite3.connect(db)
-+    con.execute("CREATE TABLE stock_tradability(code TEXT, trade_date TEXT, is_suspended INT, "
-+                "tradable_buy INT, tradable_sell INT, first_day INT)")
++    con.execute("CREATE TABLE universe_snapshot_pit(rebalance_date TEXT, code TEXT, "
++                "included INT, exclude_reason TEXT, circulating_mv_at_screen REAL, "
++                "rule_version TEXT, n_cross_section INT, level_tag TEXT)")
++    con.execute("CREATE TABLE universe_tradable_pit(rebalance_date TEXT, code TEXT, "
++                "exchange TEXT, tradable INT, traded_at_t INT)")
++    con.execute("CREATE TABLE stock_tradability(code TEXT, trade_date TEXT, "
++                "is_suspended INT, suspend_basis TEXT, tradable_buy INT, tradable_sell INT)")
 +    con.execute("CREATE TABLE stock_st_history(code TEXT, trade_date TEXT, is_st INT)")
-+    con.executemany("INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)", [
-+        ("000001", "2026-11-20", 0, 1, 1, 0),
-+        ("000002", "2026-11-20", 1, 0, 0, 0),   # 停牌
-+        ("000003", "2026-11-20", 0, 1, 0, 0),   # 涨停（可买不可卖）
-+        ("000004", "2026-11-20", 0, 0, 0, 0),   # 无记录/不可交易
-+        ("830799", "2026-11-20", 0, 1, 1, 0),   # 北交所（默认排除）
-+    ])
-+    con.executemany("INSERT INTO stock_st_history VALUES (?,?,?)", [
-+        ("000005", "2026-11-20", 1),           # ST（在 tradability 里但 ST）
-+    ])
-+    con.executemany("INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)", [
-+        ("000005", "2026-11-20", 0, 1, 1, 0),
-+    ])
++    reb = "2026-11-20"
++    # 快照池：A(两表都有) B(仅快照) D(停牌) E(零成交) H(北交所) I(ST) J(无日频行)
++    con.executemany(
++        "INSERT INTO universe_snapshot_pit VALUES (?,?,?,?,?,?,?,?)",
++        [(reb, c, 1, None, 1e9, "research_universe_v1_pit", 5000, "advice")
++         for c in ("sz.000001", "sz.000002", "sz.000004", "sz.000005",
++                   "bj.830799", "sz.000006", "sz.000007")])
++    # 可交易池：A 有；B 无；D/E/H/I/J 有
++    con.executemany(
++        "INSERT INTO universe_tradable_pit VALUES (?,?,?,?,?)",
++        [(reb, c, c[:2], 1, 1) for c in ("sz.000001", "sz.000004", "sz.000005",
++                                         "bj.830799", "sz.000006", "sz.000007")])
++    con.executemany(
++        "INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)",
++        [("sz.000001", reb, 0, "trading", 1, 1),
++         ("sz.000004", reb, 1, "trading", 1, 1),          # 停牌
++         ("sz.000005", reb, 1, "zero_volume", 1, 1),      # 零成交
++         ("bj.830799", reb, 0, "trading", 1, 1),
++         ("sz.000006", reb, 0, "trading", 1, 1)])         # ST（无日频记录 J=000007）
++    con.execute("INSERT INTO stock_st_history VALUES (?,?,?)", ("sz.000006", reb, 1))
 +    con.commit()
 +    con.close()
 +
-+    kept, stats = pit_filters.pit_universe(
-+        ["000001", "000002", "000003", "000004", "830799", "000005"],
-+        "2026-11-20", str(db))
-+    assert "000001" in kept
-+    assert "000002" not in kept  # 停牌
-+    assert "000003" not in kept  # 涨停（不可卖）
-+    assert "000004" not in kept  # 无记录
-+    assert "830799" not in kept  # 北交所
-+    assert "000005" not in kept  # ST
-+    assert stats["north"] == 1 and stats["suspended"] == 1
-+    assert stats["limit_sell"] == 1 and stats["st"] == 1
++    kept, stats = pit_filters.pit_universe(reb, str(db))
++    assert kept == ["sz.000001"]
++    assert stats["source"] == "universe_snapshot_pit∩universe_tradable_pit"
++    assert stats["snapshot_included"] == 7
++    assert stats["not_tradable_at_t"] == 1      # B：只在快照表 → 第二表未命中
++    assert stats["north"] == 1                  # 北交所
++    assert stats["st"] == 1
++    assert stats["suspended"] == 1
++    assert stats["zero_volume"] == 1
++    assert stats["no_tradability"] == 1         # J：无日频记录（fail-closed）
 +    assert stats["kept"] == 1
-\ No newline at end of file
++
++
++def test_pit_universe_zero_volume_excluded(tmp_path):
++    """B1：`suspend_basis='zero_volume'` 必须落码剔除（真实行值：sz.000805 @ 2013-02-28）。"""
++    db = tmp_path / "pit_zero_volume.db"
++    con = sqlite3.connect(db)
++    con.execute("CREATE TABLE universe_snapshot_pit(rebalance_date TEXT, code TEXT, "
++                "included INT, exclude_reason TEXT, circulating_mv_at_screen REAL, "
++                "rule_version TEXT, n_cross_section INT, level_tag TEXT)")
++    con.execute("CREATE TABLE universe_tradable_pit(rebalance_date TEXT, code TEXT, "
++                "exchange TEXT, tradable INT, traded_at_t INT)")
++    con.execute("CREATE TABLE stock_tradability(code TEXT, trade_date TEXT, "
++                "is_suspended INT, suspend_basis TEXT, tradable_buy INT, tradable_sell INT)")
++    con.execute("CREATE TABLE stock_st_history(code TEXT, trade_date TEXT, is_st INT)")
++    reb = "2013-02-28"   # 真实库该日存在 zero_volume 行
++    con.executemany(
++        "INSERT INTO universe_snapshot_pit VALUES (?,?,?,?,?,?,?,?)",
++        [(reb, c, 1, None, 5e8, "research_universe_v1_pit", 2400, "advice")
++         for c in ("sz.000805", "sz.000002")])
++    con.executemany(
++        "INSERT INTO universe_tradable_pit VALUES (?,?,?,?,?)",
++        [(reb, "sz.000805", "sz", 1, 1), (reb, "sz.000002", "sz", 1, 1)])
++    con.executemany(
++        "INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)",
++        [("sz.000805", reb, 1, "zero_volume", 1, 1),   # 真实行值（零成交）
++         ("sz.000002", reb, 0, "trading", 1, 1)])
++    con.commit()
++    con.close()
++
++    kept, stats = pit_filters.pit_universe(reb, str(db))
++    assert kept == ["sz.000002"]
++    assert stats["zero_volume"] == 1
++    assert "sz.000805" not in kept
++
++
++def test_pit_universe_sz_000078_caveat_recorded(tmp_path):
++    """B1：sz.000078 caveat 必须是**代码级**留痕（docstring 不算），入池内即进 stats。"""
++    db = tmp_path / "pit_caveat.db"
++    con = sqlite3.connect(db)
++    con.execute("CREATE TABLE universe_snapshot_pit(rebalance_date TEXT, code TEXT, "
++                "included INT, exclude_reason TEXT, circulating_mv_at_screen REAL, "
++                "rule_version TEXT, n_cross_section INT, level_tag TEXT)")
++    con.execute("CREATE TABLE universe_tradable_pit(rebalance_date TEXT, code TEXT, "
++                "exchange TEXT, tradable INT, traded_at_t INT)")
++    con.execute("CREATE TABLE stock_tradability(code TEXT, trade_date TEXT, "
++                "is_suspended INT, suspend_basis TEXT, tradable_buy INT, tradable_sell INT)")
++    con.execute("CREATE TABLE stock_st_history(code TEXT, trade_date TEXT, is_st INT)")
++    reb = "2026-11-20"
++    con.execute("INSERT INTO universe_snapshot_pit VALUES (?,?,?,?,?,?,?,?)",
++                (reb, "sz.000078", 1, None, 1e9, "research_universe_v1_pit", 5000, "advice"))
++    con.execute("INSERT INTO universe_tradable_pit VALUES (?,?,?,?,?)",
++                (reb, "sz.000078", "sz", 1, 1))
++    con.execute("INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)",
++                ("sz.000078", reb, 0, "trading", 1, 1))
++    con.commit()
++    con.close()
++
++    kept, stats = pit_filters.pit_universe(reb, str(db))
++    assert kept == ["sz.000078"]
++    assert stats["caveats"] and stats["caveats"][0]["code"] == "sz.000078"
++    assert "caveat" in stats["caveats"][0]
++    # 常量必须在模块层（代码级），不是仅写在 docstring
++    assert "sz.000078" in pit_filters.CAVEAT_CODES
++
++
++def test_load_universe_uses_pit_dual_table(tmp_path):
++    """B1 接线：`panel_engine.load_universe` 必须等于 PIT 双表取交结果。"""
++    from src.factors import panel_engine
++
++    db = tmp_path / "pit_wiring.db"
++    con = sqlite3.connect(db)
++    con.execute("CREATE TABLE universe_snapshot_pit(rebalance_date TEXT, code TEXT, "
++                "included INT, exclude_reason TEXT, circulating_mv_at_screen REAL, "
++                "rule_version TEXT, n_cross_section INT, level_tag TEXT)")
++    con.execute("CREATE TABLE universe_tradable_pit(rebalance_date TEXT, code TEXT, "
++                "exchange TEXT, tradable INT, traded_at_t INT)")
++    con.execute("CREATE TABLE stock_tradability(code TEXT, trade_date TEXT, "
++                "is_suspended INT, suspend_basis TEXT, tradable_buy INT, tradable_sell INT)")
++    con.execute("CREATE TABLE stock_st_history(code TEXT, trade_date TEXT, is_st INT)")
++    reb = "2026-11-20"
++    con.executemany("INSERT INTO universe_snapshot_pit VALUES (?,?,?,?,?,?,?,?)",
++                    [(reb, c, 1, None, 1e9, "research_universe_v1_pit", 1, "advice")
++                     for c in ("sh.600000", "sz.000001", "sz.000002")])
++    con.executemany("INSERT INTO universe_tradable_pit VALUES (?,?,?,?,?)",
++                    [(reb, c, c[:2], 1, 1) for c in ("sh.600000", "sz.000001")])
++    con.executemany("INSERT INTO stock_tradability VALUES (?,?,?,?,?,?)",
++                    [("sh.600000", reb, 0, "trading", 1, 1),
++                     ("sz.000001", reb, 1, "trading", 1, 1)])
++    con.commit()
++    kept_pit, stats = pit_filters.pit_universe(reb, str(db))
++    assert kept_pit == ["sh.600000"]
++    con.close()
++
++    con = sqlite3.connect(db)
++    try:
++        assert panel_engine.load_universe(con, reb) == kept_pit
++    finally:
++        con.close()
++
++
++def test_industry_asof_never_uses_future_snapshot(tmp_path):
++    """B1：行业 as-of 只准取 `snapshot_date <= as_of` 的最近快照；无则缺失（不取未来行）。"""
++    db = tmp_path / "industry_asof.db"
++    con = sqlite3.connect(db)
++    con.execute("CREATE TABLE stock_industry(code TEXT, tdx_l1 TEXT, tdx_l2 TEXT, tdx_l3 TEXT, "
++                "sw_l1 TEXT, sw_l2 TEXT, sw_l3 TEXT, source_tag TEXT, snapshot_date TEXT)")
++    con.executemany("INSERT INTO stock_industry VALUES (?,?,?,?,?,?,?,?,?)", [
++        ("sh.600000", None, None, None, "银行", None, None, "baostock", "2026-11-11"),
++        ("sh.600000", None, None, None, "非银金融", None, None, "baostock", "2026-12-06"),
++    ])
++    con.commit()
++
++    s, stats = pit_filters.industry_asof(con, ["sh.600000"], "2026-11-20")
++    assert s["sh.600000"] == "银行"
++    assert stats["snapshot_dates"] == {"2026-11-11": 1}
++    assert stats["available"] == 1 and stats["missing"] == 0
++
++    # as_of 早于首个快照 → 缺失（不得取未来行）
++    s2, stats2 = pit_filters.industry_asof(con, ["sh.600000"], "2000-01-01")
++    assert s2["sh.600000"] is None
++    assert stats2["available"] == 0 and stats2["missing"] == 1
++    assert stats2["snapshot_dates"] == {}
++    con.close()
++
++
++def test_apply_adj_ratio_semantics_matches_apply_hfq():
++    """B2：`_apply_adj` 必须是比值口径 close*adj/base，逐点等于唯一入口 apply_hfq。"""
++    from src.data.adjust import apply_hfq
++    from src.factors import panel_engine
++
++    df = pd.DataFrame({
++        "trade_date": ["2026-11-02", "2026-11-03", "2026-11-04"],
++        "close": [10.06, 10.10, 10.26],
++        "adj_factor": [2.0, 4.0, 5.0],
++    })
++    base = 5.0
++    out = panel_engine._apply_adj(df, base)
++    assert out == pytest.approx([10.06 * 2.0 / 5.0, 10.10 * 4.0 / 5.0, 10.26 * 5.0 / 5.0])
++    ref = apply_hfq(df.copy(), price_cols=["close"], base_factor=base)
++    assert out == pytest.approx(ref["close"].to_numpy(dtype=float))
++
++    # 必须**不是** cumprod 口径（旧实现首日会衰减到 ~1e-25）
++    adj = df["adj_factor"].to_numpy(dtype=float)
++    mult = np.cumprod(adj)                                            # [2, 8, 40]
++    old = df["close"].to_numpy(dtype=float) * mult / mult[-1]
++    assert old[0] == pytest.approx(10.06 * 2.0 / 40.0)   # cumprod 与比值口径数值不同
++    assert not np.allclose(old, out)
++
++    # base 缺失：不臆造，回退原始价
++    assert panel_engine._apply_adj(df, None) == pytest.approx(df["close"].to_numpy(dtype=float))
++
++
++# ---- A4 截面执行对齐（SL-DEV-069 返工补：t 收盘定稿→t+1 开盘入→t+1+H 开盘出）----
++CAL = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07",
++       "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14",
++       "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21"]
++
++
++def test_a4_normal_alignment():
++    """t 收盘定稿 → t+1 开盘入 → t+1+H 开盘出；无停牌时统计窗口=执行窗口。"""
++    a = validation.align_entry_exit("2026-12-01", CAL, horizon=5)
++    assert a["stat"] == {"entry_date": "2026-12-02", "exit_date": "2026-12-09"}
++    assert a["exec"] == a["stat"]
++    assert a["exec_available"] is True
++    assert a["dropped"] is False
++    assert a["entry_defer_days"] == 0 and a["exit_defer_days"] == 0
++
++
++def test_a4_entry_suspended_defer_one_day():
++    """入场日停牌 → 顺延 1 个交易日；顺延标记可见，不静默。"""
++    a = validation.align_entry_exit(
++        "2026-12-01", CAL, horizon=5,
++        buy_ok=lambda d: d != "2026-12-02", sell_ok=lambda d: True)
++    assert a["exec"]["entry_date"] == "2026-12-03"
++    assert a["entry_defer_days"] == 1
++    assert a["entry_deferred"] is True
++    # 出场窗口锚定计划入场 + H（口径写死），不随实际入场漂移
++    assert a["exec"]["exit_date"] == "2026-12-09"
++    assert a["exec_available"] is True
++
++
++def test_a4_defer_exhausted_drops_order():
++    """连续停牌超过 max_defer=2 → 弃单留痕，不得产出可执行收益。"""
++    susp = {"2026-12-02", "2026-12-03", "2026-12-04"}
++    a = validation.align_entry_exit(
++        "2026-12-01", CAL, horizon=5,
++        buy_ok=lambda d: d not in susp, sell_ok=lambda d: d not in susp)
++    assert a["dropped"] is True
++    assert a["exec_available"] is False
++    assert "逾期弃单" in a["drop_reason"]
++    px = lambda d: 10.0
++    out = validation.compute_exec_returns(a, open_price=px, close_price=px)
++    assert out["exec_return"] is None      # 弃单不得计入可成交收益
++    assert out["exec_available"] is False
++
++
++def test_a4_stat_vs_exec_returns_separated():
++    """B3：统计标签收益 = `open(t+1) → open(t+1+H)`，不得用 t 日收盘价做锚。"""
++    a = validation.align_entry_exit("2026-12-01", CAL, horizon=5)
++    assert a["stat"] == {"entry_date": "2026-12-02", "exit_date": "2026-12-09"}
++    # 刻意让「t 收盘→t+H 收盘」与「t+1 开盘→t+1+H 开盘」给出不同数值
++    closes = {"2026-12-01": 10.0, "2026-12-08": 11.0, "2026-12-09": 10.5}
++    opens = {"2026-12-02": 10.2, "2026-12-09": 10.6}
++    out = validation.compute_exec_returns(
++        a, open_price=lambda d: opens.get(d), close_price=lambda d: closes.get(d))
++    assert out["stat_label_return"] == pytest.approx(10.6 / 10.2 - 1)   # t+1 开盘 → t+1+H 开盘
++    assert out["exec_return"] == pytest.approx(10.6 / 10.2 - 1)
++    assert out["stat_anchor"] == "open(t+1)→open(t+1+H)"
++    # 反证：旧口径（t 收盘 10.0 → stat.exit 收盘 10.5 = 0.05）不得复现
++    assert out["stat_label_return"] != pytest.approx(10.5 / 10.0 - 1)
++
++
++def test_a4_stat_label_is_t_plus_1_anchor_not_close_of_signal_day():
++    """B3 回归：统计标签收益等于 t+1 开盘价的比值，且与 t 日收盘无关。"""
++    a = validation.align_entry_exit("2026-12-01", CAL, horizon=5)
++    opens = {"2026-12-02": 20.0, "2026-12-09": 22.0}
++
++    def close_that_would_change_answer(d):
++        # 若实现偷用信号日收盘价，返回 100 会让结果明显偏离
++        return 100.0 if d == "2026-12-01" else 21.0
++
++    out = validation.compute_exec_returns(
++        a, open_price=lambda d: opens.get(d), close_price=close_that_would_change_answer)
++    assert out["stat_label_return"] == pytest.approx(22.0 / 20.0 - 1)
++    assert out["stat_label_dates"] == a["stat"]
++
++    # 价格缺失 → 留空不伪造
++    out2 = validation.compute_exec_returns(a, open_price=lambda d: None)
++    assert out2["stat_label_return"] is None
++    assert out2["note"]
++    assert out["exec_available"] is True
+diff --git a/tests/test_sl2_sl1_wiring.py b/tests/test_sl2_sl1_wiring.py
+new file mode 100644
+index 00000000..168a04a2
+--- /dev/null
++++ b/tests/test_sl2_sl1_wiring.py
+@@ -0,0 +1,96 @@
++"""SL-DEV-069 段2 返工：SL-1 门槛/校正接线单测（不依赖生产库，mock 数据）。"""
++import json
++import math
++import os
++import sys
++
++import numpy as np
++import pytest
++
++sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++
++from src.factors import validation, testing, cost_model, deflated_sharpe  # noqa: E402
++
++
++# ---- G1 / G2 / G3 / G6 / G5 -------------------------------------------------
++def test_g1_double_gate_no_abs():
++    g = validation.evaluate_sl1_gates(ic=0.0361, rankic=-0.0011, icir_period=0.40,
++                                      t_value=5.589, periods_per_year=12)
++    assert g["G1"]["passed"] is False          # 异号 + RankIC<0.03 → G1 否决
++    assert g["G2"]["passed"] is True           # 0.40*sqrt(12)=1.39 ≥0.5
++    assert g["G3"]["passed"] is True           # 5.589 ≥2
++    g2 = validation.evaluate_sl1_gates(ic=0.0357, rankic=0.0729, icir_period=0.2436,
++                                       t_value=5.2406, horizon=5, periods_per_year=50)
++    assert g2["G1"]["passed"] is True
++    assert abs(g2["G2"]["value"] - 0.2436 * math.sqrt(50)) < 1e-6
++    assert abs(g2["G2"]["value"] - 1.722) < 0.01
++    assert abs(g2["G3"]["value"] - 5.2406 / math.sqrt(5)) < 1e-6
++    assert abs(g2["G3"]["value"] - 2.34) < 0.01
++
++
++def test_g2_annualized_icir():
++    assert abs(validation.icir_annualized(0.2436, 50) - 1.722) < 0.01
++    assert validation.icir_annualized(None, 50) is None
++
++
++def test_g3_t_effective():
++    assert abs(validation.t_effective(5.2406, 5) - 2.3437) < 0.001
++    assert validation.t_effective(3.0, 1) == 3.0
++
++
++def test_g5_net_return_monetary():
++    net = validation.gate5_net_return(gross_ret=0.00698, turnover=0.10,
++                                      cost_bps=cost_model.ROUNDTRIP_BPS_SLIP10)
++    assert abs(net - (0.00698 - 0.10 * 30.2 / 10000)) < 1e-12
++    assert cost_model.ROUNDTRIP_BPS_SLIP10 == 30.2
++    assert cost_model.ROUNDTRIP_BPS_SLIP20 == 50.2
++
++
++def test_flip_gate_rejects_opposite_sign():
++    assert validation.flip_allowed(0.0361, -0.0011, econ_justified=True) is False
++    assert validation.flip_allowed(-0.0308, -0.0440, econ_justified=True) is True
++    assert validation.flip_allowed(-0.0308, -0.0440, econ_justified=False) is False
++    flipped = validation.apply_flip([0.1, -0.2])
++    assert list(flipped) == [-0.1, 0.2]
++
++
++# ---- m = m_cum + m_batch / α_Bonf = 0.05/m / fail-closed --------------------
++def _write_ledger(path, cells=170):
++    with open(path, "w", encoding="utf-8") as fh:
++        json.dump({"r6_ledger": {"trial_cells": cells}}, fh)
++
++
++def test_resolve_m_uses_ledger(tmp_path):
++    lp = tmp_path / "ledger.json"
++    _write_ledger(lp, 170)
++    r = testing.resolve_m(6, ledger_path=str(lp), frozen_m_batch=6)
++    assert r["m_cum"] == 170 and r["m_batch"] == 6 and r["m"] == 176
++    assert abs(r["alpha_bonf"] - 0.05 / 176) < 1e-15
++    r2 = deflated_sharpe.resolve_m_total(6, ledger_path=str(lp), frozen_m_batch=6)
++    assert r2["m"] == 176 and abs(r2["alpha_bonf"] - 0.05 / 176) < 1e-15
++
++
++def test_resolve_m_fail_closed_missing_ledger(tmp_path):
++    with pytest.raises(testing.CorrectionInputError):
++        testing.resolve_m(6, ledger_path=str(tmp_path / "nope.json"), frozen_m_batch=6)
++    with pytest.raises(Exception):
++        deflated_sharpe.resolve_m_total(6, ledger_path=str(tmp_path / "nope.json"),
++                                        frozen_m_batch=6)
++
++
++def test_resolve_m_fail_closed_no_prereg_or_over(tmp_path):
++    lp = tmp_path / "ledger.json"
++    _write_ledger(lp, 170)
++    with pytest.raises(testing.CorrectionInputError):
++        testing.resolve_m(None, ledger_path=str(lp))
++    with pytest.raises(testing.CorrectionInputError):
++        testing.resolve_m(999, ledger_path=str(lp), frozen_m_batch=10)
++    with pytest.raises(testing.CorrectionInputError):
++        testing.resolve_m(6, ledger_path=str(lp))
++
++
++def test_bonferroni_holm_bh():
++    assert testing.bonferroni_sl1(0.0001, 170) is True
++    assert testing.bonferroni_sl1(0.01, 170) is False
++    assert testing.holm([0.001, 0.5, 0.6])[0] is True
++    assert testing.bh([0.001, 0.5, 0.6])[0] is True
 diff --git a/web/server.py b/web/server.py
-index 75d62d8d..8d53e125 100644
+index 75d62d8d..0afd71b3 100644
 --- a/web/server.py
 +++ b/web/server.py
 @@ -3442,7 +3442,7 @@ def s14_auto_run_endpoint(req: S14Request):
@@ -403,20 +2312,28 @@ index 75d62d8d..8d53e125 100644
  
      线别：系统线（不挂 gate1 前置、不写生产库、不产出买卖指令/信号方向）。
 -    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未验证 · 仅供研究参考」。
-+    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未校准，仅供研究参考」。
++    仅写独立模拟库 data/fusiontrader_sim.db；页面固定「未校准，仅供研究」。
      """
      from src.scheduler import s14
      try:
 diff --git a/web/src/components/DashboardView.tsx b/web/src/components/DashboardView.tsx
-index 24bacabc..26a05b90 100644
+index 24bacabc..7fc01281 100644
 --- a/web/src/components/DashboardView.tsx
 +++ b/web/src/components/DashboardView.tsx
-@@ -682,7 +682,7 @@ export const DashboardView: React.FC = () => {
+@@ -9,6 +9,7 @@
+ import React, { useEffect, useState } from 'react';
+ import { Card, Table, Empty, Tag, Space, Typography, Drawer } from 'antd';
+ import { api } from '../api';
++import { UNVERIFIED } from '../copy';
+ import { useApp } from '../context/AppContext';
+ import { LazyChart, tokenColor } from './common/LazyChart';
+ import { TradingChart } from './TradingChart';
+@@ -682,7 +683,7 @@ export const DashboardView: React.FC = () => {
    return (
      <Card
        title={`${titleMap[sub] ?? '看板'} · 市场看板`}
 -      extra={<Tag color="warning">未验证 · 仅供研究参考</Tag>}
-+      extra={<Tag color="warning">未校准，仅供研究参考</Tag>}
++      extra={<Tag color="warning">{UNVERIFIED}</Tag>}
        style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
      >
        <div style={{ padding: 'calc(6px * var(--density)) calc(12px * var(--density))', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-tertiary)' }}>

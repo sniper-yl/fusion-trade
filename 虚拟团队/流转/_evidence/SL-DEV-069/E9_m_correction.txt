@@ -1,8 +1,0 @@
-$ .venv/bin/python -c "from src.factors import testing, deflated_sharpe; ..."
-A7/A5-口径：m 只从 data/trials_ledger.json r6_ledger.trial_cells 读
-m_batch=None frozen=None -> RAISED: CorrectionInputError: m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。
-m_batch=6 frozen=6 -> {"m_cum": 170, "m_batch": 6, "frozen_m_batch": 6, "m": 176, "alpha": 0.05, "alpha_bonf": 0.00028409090909090913}
-m_batch=8 frozen=6 -> RAISED: CorrectionInputError: m_batch=8 超过预注册冻结格数 6 → 拒绝起跑（R3）。
-缺账本 -> RAISED: CorrectionInputError 试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/t
-deflated_sharpe.resolve_m_total ok
-rc=0

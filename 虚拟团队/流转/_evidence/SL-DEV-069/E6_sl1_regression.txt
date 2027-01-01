@@ -1,4 +1,3 @@
-$ .venv/bin/python scripts/sldev069_panel_screen.py sl1-regression
 {
  "mode": "sl1-regression",
  "rows": [
@@ -85,4 +84,3 @@ $ .venv/bin/python scripts/sldev069_panel_screen.py sl1-regression
  ],
  "all_match": true
 }
-rc=0
