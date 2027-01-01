@@ -1,0 +1,32 @@
+{
+ "batch": "SL2-C1-01",
+ "title": "C-1 zb_cnt_30d 预注册名册（冻结）",
+ "frozen_at": "2027-01-01",
+ "frozen_by": "策略线守门人（SL-501）",
+ "totals": {
+  "factor_cells": 1,
+  "combo_layer_cells_backfill": 84,
+  "m_batch": 85,
+  "m_cum": 643,
+  "m": 728,
+  "alpha_bonf": 6.868131868131868e-05,
+  "alpha_sensitivity_ex84": 7.763975155279503e-05
+ },
+ "cells_rule": "1 格 = 因子 zb_cnt_30d × 1 构造（30 自然日 as-of 计数，同日同码去重计 1）× 1 持有期 H=5 × 1 方向（预注册负向，正向等价 F = -count）；不得事后翻向。",
+ "denominator_rule": "m = m_cum(643) + 组合层历史格补计(84：SL-DEV-062 14 构造 × 3 段 × 2 小盘档，SL-DE-154 裁定自下一批起计入累计) + 本批因子级格(1) = 728；按 SL-DE-154 裁定并列披露对照（不含 84）m=644。",
+ "rows": [
+  {
+   "id": "zb_cnt_30d",
+   "axis": "炸板轴（适配）",
+   "source_table": "stock_zhaaban",
+   "window": "过去 30 自然日 [rb-29, rb]",
+   "dedupe": "同日同码多行先按 code+trade_date 去重计 1",
+   "empty_rule": "无事件票不入截面",
+   "cross_section": "与 PIT 名册交集后 MIN_N=30",
+   "direction": "negative（RankIC 期望为负；报告同步给 F = -count 正向等价；主方向以预注册为准，不得事后翻向）",
+   "horizon": 5,
+   "cells": 1,
+   "flip_allowed": false
+  }
+ ]
+}
