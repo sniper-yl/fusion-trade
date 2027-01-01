@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "DS",
   "title": "交易日历休市日判定修复",
-  "state": "dev",
+  "state": "test",
   "created_at": "2027-01-01T02:07:30Z",
   "history": [
     {
@@ -74,19 +74,48 @@
       "who": "pm",
       "back_to": "dev",
       "reason": "PM-1809 R11 DS-QA-386（#782）结论 FAIL：仅 C6 不通过——A7 证据行2 run_daily_chain.py 与行3 freshness_update.py 描述与源码不符（行号/返回类型/行为/数据源/有无交易日判定），行4 calendar=closed 表述不精确、行6 判据行号范围偏窄；代码实现及 A1-A6/R1-R6/单测10例/零写库均 PASS；打回仅更正 A7 三处 → 返工票 DS-DE-300.3 P0"
+    },
+    {
+      "event": "stage_done[dev]",
+      "to": "pm-review",
+      "at": "2027-01-01T07:20:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T07:27:07Z",
+      "who": "pm",
+      "reason": "PM-1810 返工 .4 受理通过：交付件/outbox MD5 一致 8cfcb5ff…；解释器行在位、form/evidence/interpreter precheck PASS；patch 未改 ac053876…",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T07:27:28Z",
+      "who": "pm",
+      "reason": "PM-1810 二次返工 .4 粗评 PASS：A7 行2/3/4/6 已按源码逐行更正（run_daily_chain:64-73/600-605、freshness_update 无 _in_session/L182/186、monitor_tasks:185-212/700/708-709、refresh_calendar:46/48/138-155）；patch/代码未改，PM 亲跑单测10例 ALL OK rc=0 + 4 项日历行为 rc 符合预期；C6 闭合",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T07:28:06Z",
+      "who": "pm",
+      "reason": "PM-1810 粗评 PASS 后派 R11 DS-QA-387（#783）独立复核返工 .4",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-01T07:05:04Z",
+    "at": "2027-01-01T07:28:55Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
-    "index_word": "执行中"
+    "index_word": "待复核"
   },
   "pending_at": {
     "check": 1798769283.8117695,
     "dev": 1798787099.2396643,
-    "test": 1798784567.8770726
+    "test": 1798788486.2215202
   },
   "pm_step": null
 }

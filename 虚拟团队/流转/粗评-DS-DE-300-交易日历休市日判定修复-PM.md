@@ -66,3 +66,29 @@
 - **结论**：A1–A8 全过、R1–R6 全过 → **粗评 PASS**（流程/交付面 + 产品面均达标），可进入 R11 独立复核（`DS-QA-386` / #782）。
 
 *PM 返工复评 · PM-1808 · 2027-01-01*
+
+---
+
+## G. 二次返工 `.4` 复评（PM-1810 · 2027-01-01）→ **粗评 PASS**（supersede §D FAIL；§F 保留为历史事实）
+
+> 触发：R11 DS-QA-386（#782）结论 FAIL（仅 C6 A7 行 2/3/4/6 与源码不符）；PM-1809 按 01 §三 R11 FAIL 回边打回 dev。
+
+- **返工交付面（实测）**：`outbox/DS-DE-300.4`（15:18 accepted）；交付件 11,354 B / MD5 `8cfcb5ffd6f80fb30aa8c5596dc87930`，流转根同 MD5（mtime 1798787806）；patch MD5 `ac053876932a3bd0f8d4e60d41d96253`（与 .1/.2 完全相同 → 代码未改）；A7 证据新件 22,124 B / MD5 `45c9996c3ef5152364da47aabc2846a8`（mtime 1798787662）。
+- **受理（PM-1810，通过）**：交付件首行/三必答在位；`form_precheck.py` 5/5 PASS（无自动补正）；`interpreter_version_check.py` PASS（解释器行 3.14.10）；`evidence_precheck.py --outbox-dir …DS-DE-300.4 --tid DS-DE-300 --role de` rc=0（仅 E4/E6 摘要含 rc=3 提示，属预期 fail-closed，已核）。形式代改登记：无（解释器行产物列为既定占位，与 .2 受理口径一致）。
+- **R11 FAIL 点闭合（PM 逐行对照源码复核，亲跑命令 + rc）**：
+  - 行 2 `run_daily_chain.py`：`sed -n '60,76p;598,608p'` → L64-73 `load_trade_calendar` 返回 `list[str]`（`return [r[0] for r in rows]`，无 `set(`）、数据源 `cfg["runtime"]["trade_calendar_db"]`、无 `trade_calendar_hist`/JSON 读取；L600 调用、L603 `if today not in cal:`→打印「不在 trade_calendar（非交易日），静默退出」→ `return 0`（无 sleep）。A7 行 2 描述一致 ✓
+  - 行 3 `freshness_update.py`：`grep -n "_in_session\|weekday\|monday\|d-3\|expected_trading_day\|load_trade_calendar"` → 全文件无 `_in_session`/`weekday`/`monday`/`d-3`（`_in_session` 在 `monitor_tasks.py:180`）；L46-59 为 `BACKUP_DIR`/`PHASE1_TABLES`/`TABLE_THRESHOLDS` 常量；L112 `min_value`、L116 函数体内 `try:`；L182 `cal = load_trade_calendar(cfg)`、L186 `expected_trading_day(...)` 确参与休市判定。A7 行 3 描述一致 ✓
+  - 行 4 `monitor_tasks.py`：`grep -n "calendar"` → L185-212 `_trading_calendar_state`（覆盖内无行→`closed`）、L700 每轮调用、`calendar` 仅在 L708-709 critical 结果字典（info 心跳 payload 无 `calendar`）。A7 行 4 已更正为「info payload 不含 calendar，仅 critical 字典有」✓
+  - 行 6 `dsde213/refresh_calendar.py`：`grep -n "TARGET_MAX\|TARGET_COUNT_RANGE\|reasons\|complete"` → L46 `TARGET_MAX="2027-12-31"`、L48 `(240,250)`、L138-155 结构/空档/跨年否决与 reasons 追加（完整判据至 L155）。A7 行 6 已更正为 L138-155 ✓
+  - 行 5 `rt_realtime_poll.py`（原 .2 已闭合）：`grep` → L217-218 读 `is_open`、L222-231 `skip_non_trading_day`/0 写入 ✓；A7 文首已如实声明 2–6 行为**消费方代码核查、未逐条运行**，仅行 1 行为实测；附录 C-1–C-7 实测命令输出在位 ✓
+- **PM 亲跑（非采信自述，worktree `.worktrees/DS-DE-300` @ `2513f8b1` + patch，dirty 仅 2 文件 `live_sampler_sina.py` 693f8bfe… / `tests/test_live_sampler_calendar.py` db69ae05…）**：
+  - `.venv/bin/python tests/test_live_sampler_calendar.py` → `ALL OK`，rc=0（10 例）
+  - `--date 2027-01-04 --db data/fusiontrader.db` → `CALENDAR_STATE: 2027-01-04 open`，rc=0
+  - `--date 2027-01-02` → `closed`，rc=0
+  - `--date 2028-01-01` → `beyond` + `CALENDAR_BEYOND`，rc=3（预期）
+  - `--date 1989-01-01` → `missing` + `CALENDAR_MISSING`，rc=3（预期）
+  - 代码与 patch MD5 未变 → 原 PM 亲跑 A1–A6 / R1–R6 / 单测 10 例 / 零写库 / 界内 2 文件结论继续成立；本轮重跑上述 5 项复核无回退。
+- **产品面**：功能/易用性/产品价值同 §C，无回退；A7 证据现与源码一致，消费侧 5 链路结论（无误判、无第三套口径）经 PM 逐行核源码成立。
+- **结论**：C6 已闭合，A1–A8 / R1–R6 全过 → **粗评 PASS**，可派新一轮 R11 独立复核（新取号 `DS-QA-387` / #783；DS-QA-386 停 test-review 待结案签字）。
+
+*PM 二次返工复评 · PM-1810 · 2027-01-01*
