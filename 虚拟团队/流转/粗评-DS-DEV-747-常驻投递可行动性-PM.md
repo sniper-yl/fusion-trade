@@ -39,3 +39,8 @@
 ## 五、裁定
 
 **FAIL（打回开发重做，返工 attempt 3）**。返工项：① 按派单 §十一 9 个固定函数名重排/补齐测试使 A1/A2/A4 验收命令 rc=0；② 补 A2 混合样本 + `resident_trigger_round(dry_run=True)` + `resident_wake_nothing` 断言；③ 补 A4 busy 事件留痕 + busy 不 `record_wake_gate` 断言；④ 补 R1/R2/R3 三反例测试（`user_pause`、精确 tid、无 hold 目录）；⑤ 交付件「澄清记录」说明函数签名变更与「待办事件：受理」尾行依据或回退；⑥ A5 中对既有 3 项基线失败给出口径说明。
+
+## 六、判据更正登记（PM-1819 · 来源指针 `role_inbox/pm/747判据纠正-hold非不可行动-20270101.md`）
+
+- **更正（阻塞级）**：原 A1/R1「hold 文件存在即不可行动」口径作废——实证 `DS-DEV-747` 在 `pm-review`（pm_step=accept）时 advance 生成 `await_sign` hold，被 `ticket_held_await_sign` 排除；新交付卡会被过滤（空唤醒变漏唤醒）。新判据：仅 `user_pause` hold 与 `test-review` 结案评审阶段（`pm_step=close` 或 history 末 `pm_close_gate_manual`）排除；`pm-review` accept/review/r11 的卡即使有 `await_sign` hold 也必须进待办。
+- **落盘**：派单件追加 `§十三 判据更正`；新增阻塞判据 **A7** 命令 `.venv/bin/python -m pytest orchestrator/v1/tests/test_resident_actionable_delivery.py -q -k test_t_a7_hold_scope`；§十一 固定函数名追加 `test_t_a7_hold_scope`（合计 10 名）。返工 attempt 3 须一并满足 A7；原 FAIL 结论不因更正改变（反而更严）。

@@ -128,3 +128,18 @@ PASS（A1–A6 全过）/ PASS_WITH_CAVEAT / FAIL（阻塞不达 = 打回）。
 6. **A5 口径**：新测试单跑 6 passed 已达；四文件回归命令 `3 failed, 62 passed`，未打 patch 基线同为 `3 failed, 56 passed`（同三项既有基线失败，非本 patch 引入）。返工交付件须写明该 3 项基线失败口径，其余既有常驻/并行/唤醒单测不得新增失败。
 
 *PM 返工 · PM-1818 · 2027-01-01*
+
+## §十三 判据更正（PM-1819 · 2027-01-01 · 来源指针 `role_inbox/pm/747判据纠正-hold非不可行动-20270101.md`）
+
+> **更正对象：A1 / R1 的「hold 文件存在即不可行动」口径作废**。实证：DS-DEV-747 在 `pm-review`（pm_step=accept）时 advance 生成 `state/hold/DS-DEV-747.md`（await_sign，闸门未签字标记），18:51–18:53 queue_monitor 记为 `drop_reason=ticket_held_await_sign` 被排除——PM 可行动的新交付卡会被过滤，空唤醒变漏唤醒。
+
+- **可行动性新判据（唯一）**：
+  - **排除**：① hold 类型 `user_pause`（任何卡均排除）；② `test-review` 且结案评审阶段（`pm_step=close` 或 history 末事件 `pm_close_gate_manual`，等用户签字）的卡（hold=`await_sign`）。
+  - **必须计入**：`pm-review` 的 accept/review/r11 子步卡，即使 `state/hold/<tid>.md` 存在（类型 `await_sign`）也必须计入待办；`pm_inbox` 顶层未受理摘要仍计入；`test-review` 非结案评审阶段无排除依据。
+- **A1 改写（阻塞，仍用原命令）**：`-k test_t_a1_hold_cards_excluded` 只验「`test-review` 结案评审等签字卡（hold=`await_sign` + history 末 `pm_close_gate_manual`）被排除；无 hold 的 `pm-review` 卡与 `pm_inbox` 摘要仍计入」；**不得**再以「任意 hold 存在即排除」实现。
+- **新增阻塞判据 A7（阻塞）**：`pm-review` + hold(`await_sign`, accept/review/r11) 样本必须进待办；`test-review` + close 阶段（history 末 `pm_close_gate_manual`）样本必须排除；`user_pause` hold 仍排除。
+  - 命令：`.venv/bin/python -m pytest orchestrator/v1/tests/test_resident_actionable_delivery.py -q -k test_t_a7_hold_scope`
+- **§十一 固定函数名追加**：`test_t_a7_hold_scope`（与前述 9 名合计 10 名，须全部被 pytest 收集，A1/A2/A3/A4/A7 命令逐条 rc=0）。
+- **R1 改写**：`user_pause` hold 仍排除；`await_done` / `drift` 等非 `user_pause` hold 不得单独作为排除 PM 可行动闸门卡的依据（须结合卡状态与结案评审阶段判据）。
+
+*PM 判据更正 · PM-1819 · 2027-01-01*
