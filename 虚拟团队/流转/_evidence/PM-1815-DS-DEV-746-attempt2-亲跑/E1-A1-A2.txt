@@ -1,0 +1,35 @@
+== E0 interpreter ==
+Python 3.14.10
+rc=0
+== E1 A1 ==
+ISSUED DS-DEV-999 -> /tmp/tmp.RcmHBYMno0/q/inbox/DS-DEV-999.1.md
+SUMMARY scanned=1 issued=1 skipped=0 alerts=0
+rc=0
+inbox=1
+--- ticket ---
+---
+tid: DS-DEV-999
+role: dev
+stage: check
+priority: P1
+attempt: 1
+pointer: /tmp/tmp.RcmHBYMno0/l/legacy-dsdev999.md
+created_at: 2027-01-01T17:50:15+08:00
+created_by: legacy_auto_issue
+starved: 0
+---
+# 待办：DS-DEV-999（遗留 · 开发）
+
+> 遗留单号：DS-DEV-999
+> 来源单：DS-DEV-100（PM-0000）
+> 遗留项：示例证据行文更正
+> 验收命令：`echo ok`
+> 关闭条件：rc=0 且输出 ok
+> 期限：2027-01-08
+> 承接角色：开发
+== E2 A2 rerun ==
+SKIP_DUPLICATE DS-DEV-999
+SUMMARY scanned=1 issued=0 skipped=1 alerts=0
+rc=0
+inbox=1
+{"legacy_id": "DS-DEV-999", "ticket": "inbox/DS-DEV-999.1.md", "at": "2027-01-01T17:50:15+08:00"}
