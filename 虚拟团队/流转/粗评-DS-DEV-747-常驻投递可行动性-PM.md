@@ -84,3 +84,50 @@
 2. 新增固定函数 `test_t_a7_hold_scope`（§十一 合计 10 名），使 A7 命令 rc=0：覆盖 `pm-review` + `await_sign` hold 进待办、`test-review` + close 阶段排除、`user_pause` 排除。
 3. 同步改写 A1/A2/R1 测试为 §十三 新语义（A1 只验 test-review 结案评审等签字卡排除 + 无 hold pm-review 卡/pm_inbox 摘要计入；R1 仅 `user_pause` 排除，非 user_pause hold 不得单独排除可行动闸门卡）。
 4. 保持 attempt 3 已修好的部分（9 固定名、A2/A4/R1–R3 实质断言、签名恢复 list、A5 基线口径说明）。
+
+---
+
+## 八、attempt 4 复评（PM-1822 · 2027-01-01）→ **PASS（派 R11）**
+
+> 复评对象：`outbox/DS-DEV-747.4`（19:28 accepted）｜交付件 `交付-DS-DEV-747-常驻投递可行动性-开发.md` 11,492 B / `93ca499a86b7973302ebc483de679cca`；patch `patch-DS-DEV-747-actionable-delivery.patch` 16,404 B / `a288c54abc9a31af7ec9280896d67971`；解释器 3.14.10。
+> PM 自建隔离 worktree（`18533f9a` + attempt4 patch）亲跑，不采信开发自述。
+
+### 1. 受理（通过）
+
+- `form_precheck.py` 5/5 PASS；`interpreter_version_check.py` PASS（3.14.10）；`evidence_precheck.py` rc=0（3 条 rc≠0 提示：E6 A6 字面命令、E7 回归、E9 基线，均已核口径，见下）。
+- patch 仅 2 文件 `scripts/queue_monitor.py`（+84/−5）、`orchestrator/v1/tests/test_resident_actionable_delivery.py`（新增 256 行），与 §一 接口契约一致；`git apply --check` 于 `18533f9a` rc=0，正打后两文件与交付 MD5 一致。
+
+### 2. PM 亲跑（§十四 四条逐项）
+
+| 项 | 命令 | rc | 结果 | 判定 |
+|---|---|---|---|---|
+| A1 | `-k test_t_a1_hold_cards_excluded` | 0 | `1 passed` | 达标（§十三 新语义） |
+| A2 | `-k test_t_a2_mixed_scan_only_actionable` | 0 | `1 passed` | 达标（§十三 新语义） |
+| A2' | `-k test_t_a2_empty_scan_no_wake` | 0 | `1 passed` | 达标 |
+| A3 | `-k test_t_a3_busy_no_ledger` | 0 | `1 passed` | 达标 |
+| A4 | `-k test_t_a4_busy_events` | 0 | `1 passed` | 达标 |
+| A7 | `-k test_t_a7_hold_scope` | **0** | `1 passed` | **达标**（attempt 3 为 rc=5 缺用例） |
+| R1 | `-k test_r1_user_pause_excluded` | 0 | `1 passed` | 达标 |
+| R2 | `-k test_r2_tid_exact_match` | 0 | `1 passed` | 达标 |
+| R3 | `-k test_r3_no_hold_dir_ok` | 0 | `1 passed` | 达标 |
+| 全文件 | `test_resident_actionable_delivery.py -q` | 0 | `11 passed` | 达标（固定名 10 个，R1 参数化 2 例） |
+| A5 | 四文件回归 `-q` | 1 | `3 failed, 67 passed` | 与基线 `18533f9a` 同 3 例既有失败（基线 `3 failed, 49 passed`）→ 非本单引入，带保留 |
+| A6 | 字面断言脚本 | **1** | 见下 §3 判据裁定 | 断言口径过时，非实现缺陷 |
+
+### 3. 实现核对（读 patch 源码）
+
+- `_card_exclusion(repo_root, stage, card)` 与 §十三 逐字一致：① `user_pause` hold 任意卡排除；② `test-review` 且（`pm_step=close` 或 history 末事件 `pm_close_gate_manual`）排除；其余（含 `pm-review` accept/review/r11 + `await_sign`）计入。
+- 新增 `test_t_a7_hold_scope` 覆盖四条：pm-review+await_sign 保留、test-review close 排除、test-review 非 close 保留、user_pause 排除；A1/A2/R1 测试已改写为 §十三 新语义（非旧「任意 hold 即排除」）。
+
+### 4. A6 判据冲突裁定（→ 派单 §十五）
+
+- E6 字面命令 rc=1 系断言文本仍写旧口径（「不得含 DS-DE-300 / DS-QA-38」），与 §十三「以本条为准」冲突；且该输出取自 19:21（当时 DS-QA-389 尚在 pm-review，按新口径本应计入）。**裁定：A6 的断言文本更正为 §十三 口径，零写入意图保留**（已登记派单 §十五）。生产实测（PM 只读复跑，`dry_run=True`）：`pm_items = ['DS-DEV-747.json', 'SL-DEV-070.json']`；DS-QA-389 / DS-QA-388 / DS-DEV-746 三卡因 `pm_close_gate_manual` 已正确排除；扫描前后 `orchestrator/v1/state` 与 `_queue` 文件指纹零变化。
+
+### 5. 非阻塞观察（不阻断，转跨线跟进）
+
+1. **SL-DEV-070 仍会被计入 PM 待办**：该卡在 `test-review` 且 hold=`await_sign`（守门人线 SL-499 置待签），但卡片 `pm_step=None`、history 末事件为 `sync_from_index[复核通过]`（非 `pm_close_gate_manual`），故不命中 §十三 排除判据。属守门人线卡面标记与 §十三 判据的错位，非本单实现缺陷 → 记跨线提报，建议守门人线补 close 标记或由后续小单补判据。
+2. A5 回归 3 例既有失败（`test_sys11_parallel_dispatch` 2 例、`test_codebuddy_wakeup_hardening` 1 例）在基线 `18533f9a` 同样失败，与本单无关。
+
+### 6. 结论
+
+**PASS（阻塞 0）**：§十四 四条返工全部落实，A1–A5、A7、R1–R3 亲跑达标，A6 按 §十五 裁定口径；非阻塞观察 2 条已登记。→ 派 R11 独立复核（DS-QA-390 / #788）。
