@@ -1,0 +1,56 @@
+{
+  "batch": "SL2-SL4-01",
+  "axis": "lhb_seat",
+  "frozen_by": "策略线守门人",
+  "frozen_date": "2027-01-02",
+  "ledger_round": "SL-509",
+  "prereg_doc": "虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md",
+  "source_table": "stock_lhb_seat_history",
+  "seat_uid_ruling": "SL-AR-041",
+  "totals": {
+    "factor_cells": 2,
+    "combo_layer_cells": 0,
+    "m_batch": 2,
+    "m_cum": 729,
+    "m": 731,
+    "alpha_bonf": 6.839945280437756e-05,
+    "alpha_sensitivity_ex84": 7.727975270479135e-05,
+    "m_prime_ex84": 647,
+    "ceiling": 848,
+    "post_close_writeback": {"trial_cells_before": 729, "trial_cells_after": 731, "delta": 2}
+  },
+  "testing_caliber": {
+    "type": "event_cohort",
+    "full_crosssection_required": false,
+    "zero_fill": false,
+    "entry": "as_of（次一交易日）开盘",
+    "holding_days": 5,
+    "pit_check": "as_of_mismatch=0",
+    "sample_floor_events": 60,
+    "is_window": "2024-11-01 ~ 2026-11-20",
+    "data_start": "2024-05-01",
+    "identity_pit_ruling": "hm_map/label_dict/alias 为 2026-11-11 事后盘点，禁用作史期身份源；C-3b 用 trailing 统计定义；三表仅诊断不计格"
+  },
+  "factors": [
+    {
+      "factor_id": "lhb_inst_net_ratio",
+      "cell": 1,
+      "event_def": "code 在交易日 e 上榜且 ≥1 行 seat_type='institution'（seat_uid='S0'）",
+      "formula": "F = (Σbuy_amt_inst − Σsell_amt_inst) / Σ(buy_amt+sell_amt)_all",
+      "range": "[-1,1]",
+      "direction": "positive",
+      "flip_allowed": false,
+      "sample_floor_events": 60
+    },
+    {
+      "factor_id": "lhb_hotseat_follow",
+      "cell": 2,
+      "event_def": "code 在 e 上榜且 ≥1 买方行属热席位（seat_uid 非 NULL 非 S0，trailing [e−120 交易日, e−1] 净买入上榜 ≥3 次，只用 trade_date<e 行）",
+      "formula": "F = Σbuy_amt_hotseat / Σbuy_amt_all",
+      "range": "[0,1]",
+      "direction": "positive",
+      "flip_allowed": false,
+      "sample_floor_events": 60
+    }
+  ]
+}
