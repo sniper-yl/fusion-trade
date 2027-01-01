@@ -34,6 +34,7 @@ import fcntl
 import functools
 import json
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -59,6 +60,7 @@ from safeio import V1_ROOT, v1_write  # noqa: E402
 
 TASKS = V1_ROOT / "tasks"
 STATE = V1_ROOT / "state"
+TERMINAL_STATES = ("done", "archive", "rejected")  # DS-DEV-750：终态；入此态回收 R11 todo
 HOLD = STATE / "hold"
 SESSIONS = V1_ROOT / "sessions"
 FLOW_DIR = safeio.REPO_ROOT / "虚拟团队" / "流转"  # 派单/交付/复核报告权威落点
@@ -243,7 +245,35 @@ def move_task(task_id: str, to_state: str, event: str, extra: dict | None = None
         except OSError:
             pass
     task.pop("pending_at", None)
+    # DS-DEV-750：任务卡入终态（done/archive/rejected）→ 回收 todo/R11_<tid>.md 到 todo/_done/
+    if to_state in TERMINAL_STATES:
+        cleanup_todo_r11(task_id)
     return dst
+
+
+def cleanup_todo_r11(task_id: str) -> list[str]:
+    """DS-DEV-750：任务卡入终态时回收 state/todo/R11_<tid>.md（含 R 变体）到 todo/_done/。
+    不直接删除；幂等（无对应 todo / 已在 _done 时零动作）。"""
+    todo_dir = STATE / "todo"
+    if not todo_dir.is_dir():
+        return []
+    moved: list[str] = []
+    for name in (f"R11_{task_id}.md", f"R11_{task_id}R.md"):
+        src = todo_dir / name
+        if not src.exists():
+            continue
+        done_dir = todo_dir / "_done"
+        done_dir.mkdir(parents=True, exist_ok=True)
+        dst = done_dir / name
+        if dst.exists():
+            dst = done_dir / f"{src.stem}__{int(time.time())}.md"
+        try:
+            src.rename(dst)
+        except OSError:
+            shutil.move(str(src), str(dst))
+        moved.append(str(dst))
+        log_event(task=task_id, event="todo_r11_cleaned", todo=name, moved=str(dst))
+    return moved
 
 
 # ---------- hold（state/hold/，§一.3/§一.4） ----------

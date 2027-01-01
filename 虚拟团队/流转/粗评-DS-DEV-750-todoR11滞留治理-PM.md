@@ -30,7 +30,7 @@
 
 ## 三、Caveat（均非阻断）
 
-1. **A2 输出 `live=1`**：当前仍有 1 个 live R11 todo（`R11_DS-DEV-736.md`，对应卡为 `user_pause` 受保护 HOLD，非滞留）。扫描器按设计把它列 LIVE，符合「不误杀活 todo」；但「live 应为 0」在存在受保护 HOLD 时不成立，后续验收口径建议写「live 仅允许 user_pause 受保护单」。
+1. **A2 输出 `live=1`**：交付时点仍有 1 个 live R11 todo（`R11_DS-DEV-749.md`，对应卡 DS-DEV-749 当时在途；该单 PM-1832 已结案）。扫描器按设计把它列 LIVE，符合「不误杀活 todo」；验收口径建议写「live 仅允许在途/受保护单」。〔PM-1837 按 QA-393 复核 §四.1 更正：原误写 `R11_DS-DEV-736.md`（该文件从未存在）。〕
 2. **清扫属不可逆动作，回退依赖 manifest**：81 个 `_done` 文件按 manifest 可回移；但 manifest 在 `_done/` 目录内（与目标同目录），若目录被整体清理会连回退凭据一起丢。建议后续把 sweep manifest 同时落一份到 `虚拟团队/流转/_evidence/<单号>/`（dev 已交付一份副本，属人工动作，未固化进脚本）。
 
 ## 四、五步流程记录

@@ -1,0 +1,68 @@
+{
+  "task_id": "DS-QA-393",
+  "index_row": 794,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11独立复核DS-DEV-750",
+  "state": "done",
+  "created_at": "2027-01-01T16:33:35Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T16:33:35Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T16:33:40Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T18:04:10Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T18:19:08Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-QA-393.1 manifest 1/1 与流转根同 MD5（复核报告 25,769 B / 54a411b744a9c202cf1cc8e786b38e55）；evidence_gen --check rc=0；evidence_precheck 放行；三必答+行首结论齐；卡 last_check ok",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T18:21:50Z",
+      "who": "pm",
+      "reason": "粗评 PASS（阻塞 0）：机器门槛全过（manifest 1/1、evidence_gen rc=0、precheck 放行、三必答+行首结论+矩阵 E1–E8）；PM 亲跑一致（工作文件指纹、单测 10/5-5/3-7、scan total=18 stale_ds=0 stale_sl=16、manifest 81/81+43032d5e…、SL 16 聚合 875aa8d6…、patch dry-run rc=0 且与工作区 cmp 全等、git 范围干净）；C4 派单期望单号误已更正粗评 caveat ①；C6 摘要 hash 笔误以 E6 为准不阻断",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2027-01-01T18:24:00Z",
+      "who": "pm",
+      "reason": "QA 单即 R11 单：复核报告已到账（sessions/qa/DONE_DS-QA-393.md），粗评 PASS 阻塞 0 → test-review，直接签 close（不派第二张票）",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2027-01-01T18:49:06Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T19:21:37Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798821220.6002455,
+    "test": 1798827840.6595068
+  },
+  "pm_step": null
+}
