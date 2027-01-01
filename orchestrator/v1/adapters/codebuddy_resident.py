@@ -9,7 +9,13 @@
     codebuddy -p <msg> -y --model <role_model> --resume <sid> --resume-create-missing
 
 约定：
-  · pid 存活不重 spawn（同角色单飞；per-role 文件锁串行化唤醒决策）。
+  · pid 存活不重 spawn（同角色单飞；per-role 文件锁串行化唤醒决策，
+    拿不到锁 fail-closed 直接 skipped_duplicate，绝不无锁 spawn）。
+  · 状态/锁/注册表单一来源：默认锚定主工作树（git common dir 的父目录），
+    worktree/测试 checkout 里触发也读写同一份 state，不各起一个同 sid 会话。
+  · pytest 进程内禁止真实 spawn（command 未注入的真二进制路径直接
+    skipped_duplicate；单测注入 fake command 不受影响）——2027-01-01
+    双 PM 进程根因即测试 run_round 误触真实唤醒，见台账/提交说明。
   · 首次 bootstrap 消息前置角色文件指针（虚拟团队/agents/<角色>.md + HANDOFF.md）。
   · 状态落 ``orchestrator/v1/state/resident/<role>.json``
     （session_id/pid/bootstrapped/wake_count/created_at/last_wake_at/rotated_from）。
@@ -63,14 +69,50 @@ def default_repo_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
+_MAIN_ROOT_CACHE: dict[str, Path] = {}
+
+
+def _main_worktree_root(repo_root: Path) -> Path:
+    """主工作树根目录：git common dir 的父目录；非 git/失败回落 repo_root。
+
+    worktree 与主树共享同一 .git，common dir 指向主树 .git——据此把
+    resident state/锁/注册表锚定到主树，消除「每个 checkout 一份 state、
+    各自判 pid 不存活、各起一个同 sid 会话」的双进程来源。
+    """
+    key = str(Path(repo_root).resolve())
+    cached = _MAIN_ROOT_CACHE.get(key)
+    if cached is not None:
+        return cached
+    root = Path(repo_root)
+    try:
+        out = subprocess.run(
+            ["git", "-C", key, "rev-parse", "--git-common-dir"],
+            capture_output=True, text=True, timeout=5)
+        if out.returncode == 0 and out.stdout.strip():
+            common = Path(out.stdout.strip())
+            if not common.is_absolute():
+                common = (Path(key) / common).resolve()
+            if common.name == ".git":
+                root = common.parent
+    except Exception:
+        pass
+    _MAIN_ROOT_CACHE[key] = root
+    return root
+
+
 def state_dir(repo_root: Path) -> Path:
     env = (os.environ.get("FT_RESIDENT_STATE_DIR") or "").strip()
-    return Path(env) if env else Path(repo_root) / "orchestrator/v1/state/resident"
+    if env:
+        return Path(env)
+    return _main_worktree_root(repo_root) / "orchestrator/v1/state/resident"
 
 
 def registry_path(repo_root: Path) -> Path:
     env = (os.environ.get("FT_AGENTS_RUNTIME") or "").strip()
-    return Path(env) if env else Path(repo_root) / "orchestrator/v1/state/agents_runtime.json"
+    if env:
+        return Path(env)
+    return (_main_worktree_root(repo_root)
+            / "orchestrator/v1/state/agents_runtime.json")
 
 
 def config_path(repo_root: Path) -> Path:
@@ -132,7 +174,7 @@ def _write_registry_sid(repo_root: Path, role: str, sid: str) -> None:
     entry[ADAPTER_TYPE] = sid
     reg[role] = entry
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(f".{p.name}.tmp{os.getpid()}")
+    tmp = p.with_name(f".{p.name}.tmp{os.getpid()}.{time.time_ns()}")
     tmp.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     os.replace(tmp, p)
 
@@ -152,7 +194,7 @@ def read_state(repo_root: Path, role: str) -> dict:
 def write_state(repo_root: Path, role: str, data: dict) -> None:
     p = state_path(repo_root, role)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(f".{p.name}.tmp{os.getpid()}")
+    tmp = p.with_name(f".{p.name}.tmp{os.getpid()}.{time.time_ns()}")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     os.replace(tmp, p)
 
@@ -182,34 +224,65 @@ def pid_alive(pid: object) -> bool:
 
 
 class _RoleLock:
-    """per-role 唤醒锁：O_EXCL 锁文件，30s 陈旧自动接管，决策+spawn 串行化。"""
+    """per-role 唤醒锁：O_EXCL 锁文件串行化「读 state→判 pid→spawn→写回」。
+
+    fail-closed：等待超时拿不到锁 → acquired=False，调用方必须
+    skipped_duplicate 不 spawn（旧实现 fail-open 无锁继续，是双进程隐患）。
+    陈旧接管仅当锁主 pid 已死（或内容不可解析且 mtime>30s）；锁主存活
+    绝不偷锁。释放时核对 token，防误删他人接管后的锁。
+    等待时长 FT_RESIDENT_LOCK_WAIT_S（默认 5s；cron 每分钟一轮，下轮重试）。
+    """
 
     def __init__(self, repo_root: Path, role: str):
         self.path = state_dir(repo_root) / f"{role}.lock"
         self.acquired = False
+        self._token = f"{os.getpid()}-{time.time_ns()}"
+
+    def _owner_dead(self) -> bool:
+        try:
+            head = self.path.read_text(encoding="utf-8").split()
+            owner = int(head[0]) if head else 0
+        except (OSError, ValueError):
+            owner = 0
+        if owner > 0:
+            return not pid_alive(owner)
+        try:
+            return time.time() - self.path.stat().st_mtime > 30
+        except OSError:
+            return True
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        for _ in range(50):
+        try:
+            wait_s = float(os.environ.get("FT_RESIDENT_LOCK_WAIT_S") or 5)
+        except ValueError:
+            wait_s = 5.0
+        deadline = time.time() + max(0.0, wait_s)
+        while True:
             try:
-                fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
-                os.write(fd, f"{os.getpid()} {time.time():.0f}\n".encode())
+                fd = os.open(str(self.path),
+                             os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+                os.write(fd, f"{os.getpid()} {self._token} "
+                             f"{time.time():.0f}\n".encode())
                 os.close(fd)
                 self.acquired = True
                 return self
             except FileExistsError:
-                try:
-                    if time.time() - self.path.stat().st_mtime > 30:
-                        self.path.unlink(missing_ok=True)
-                        continue
-                except OSError:
-                    pass
-                time.sleep(0.1)
-        return self  # 拿不到锁也不阻塞主流程：pid 存活检查仍兜底单飞
+                if self._owner_dead():
+                    self.path.unlink(missing_ok=True)
+                    continue
+                if time.time() >= deadline:
+                    return self  # fail-closed：acquired=False，调用方不 spawn
+                time.sleep(0.05)
 
     def __exit__(self, *exc):
         if self.acquired:
-            self.path.unlink(missing_ok=True)
+            try:
+                if self._token in self.path.read_text(encoding="utf-8"):
+                    self.path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            self.acquired = False
         return False
 
 
@@ -392,8 +465,20 @@ def _close_circuit(repo_root: Path, role: str, cur: dict, now: datetime,
 
 
 def _persist_circuit(repo_root: Path, role: str, circuit: dict, *,
-                     clear_state_error: bool = False) -> None:
-    """熔断字段合并写回 state（写前重读最新 state，防覆盖并发写的 pid 等）。"""
+                     clear_state_error: bool = False,
+                     _locked: bool = False) -> None:
+    """熔断字段合并写回 state（写前重读最新 state，防覆盖并发写的 pid 等）。
+
+    写回须在 per-role 锁内完成「重读→合并→写」整段，否则与唤醒写回
+    交错仍可覆盖 pid；拿不到锁直接跳过（下一轮重新判定，fail-closed）。
+    """
+    if not _locked:
+        with _RoleLock(repo_root, role) as lock:
+            if not lock.acquired:
+                return
+            _persist_circuit(repo_root, role, circuit,
+                             clear_state_error=clear_state_error, _locked=True)
+        return
     st = read_state(repo_root, role)
     for key in _CIRCUIT_FIELDS:
         st[key] = circuit.get(key)
@@ -454,7 +539,16 @@ def wake_resident(role: str, content: str, repo_root: Path, *,
     repo_root = Path(repo_root)
     cfg = load_resident_config(repo_root)
     now = datetime.now(TZ)
-    with _RoleLock(repo_root, role):
+    with _RoleLock(repo_root, role) as lock:
+        if not lock.acquired:
+            # fail-closed：拿不到锁说明另一唤醒正在决策/spawn，本轮跳过，
+            # 绝不无锁 spawn（cron 下一轮重试；待办不会丢）。
+            st = read_state(repo_root, role)
+            return {"role": role, "ok": True, "channel": ADAPTER_TYPE,
+                    "detail": "lock_busy: 另一唤醒持锁，本轮跳过不 spawn",
+                    "session_id": st.get("session_id")
+                    or resident_sid(repo_root, role),
+                    "pid": st.get("pid"), "skipped_duplicate": True}
         st = read_state(repo_root, role)
         if st and pid_alive(st.get("pid")):
             return {"role": role, "ok": True, "channel": ADAPTER_TYPE,
@@ -466,6 +560,15 @@ def wake_resident(role: str, content: str, repo_root: Path, *,
         if not _SID_RE.match(sid):
             return {"role": role, "ok": False, "channel": ADAPTER_TYPE,
                     "detail": f"session-id 非法：{sid!r}", "session_id": sid}
+        if command is None and os.environ.get("PYTEST_CURRENT_TEST") \
+                and not os.environ.get("FT_RESIDENT_ALLOW_PYTEST_SPAWN"):
+            # 测试进程绝不真实 spawn：2027-01-01 双 PM 根因即单测
+            # run_round（tmp queue + 真实 repo_root）误触真实唤醒并
+            # 覆盖生产 state。单测注入 fake command 时不受此闸影响。
+            return {"role": role, "ok": True, "channel": ADAPTER_TYPE,
+                    "detail": "pytest_no_spawn: 测试进程禁止真实唤醒",
+                    "session_id": sid, "pid": st.get("pid"),
+                    "skipped_duplicate": True}
         bootstrapped = bool(st.get("bootstrapped"))
         msg = content if bootstrapped else bootstrap_prefix(role) + content
         # 模型熔断：上次唤醒失败（429 等）→ 本次改用兜底模型；成功后自动关闭。
@@ -482,7 +585,7 @@ def wake_resident(role: str, content: str, repo_root: Path, *,
             cbin = _resolve_binary()
             if not cbin:
                 if circuit["changed"]:
-                    _persist_circuit(repo_root, role, circuit)
+                    _persist_circuit(repo_root, role, circuit, _locked=True)
                 return {"role": role, "ok": False, "channel": ADAPTER_TYPE,
                         "detail": "no_codebuddy_bin", "session_id": sid,
                         "circuit_open": circuit["circuit_open"], "model": model}
@@ -507,13 +610,29 @@ def wake_resident(role: str, content: str, repo_root: Path, *,
                                         env=env, start_new_session=True, close_fds=True)
         except OSError as exc:
             if circuit["changed"]:
-                _persist_circuit(repo_root, role, circuit)
+                _persist_circuit(repo_root, role, circuit, _locked=True)
             return {"role": role, "ok": False, "channel": ADAPTER_TYPE,
                     "detail": f"spawn_failed: {exc!r}", "session_id": sid,
                     "circuit_open": circuit["circuit_open"], "model": model}
+        latest = read_state(repo_root, role)
+        if latest.get("pid") not in (None, proc.pid) \
+                and pid_alive(latest.get("pid")):
+            # 锁外来源（如 env 隔离的另一 state 目录）已登记存活会话：
+            # 终止刚 spawn 的自家进程且不覆盖 state，保单飞与单一来源。
+            try:
+                proc.terminate()
+            except OSError:
+                pass
+            return {"role": role, "ok": True, "channel": ADAPTER_TYPE,
+                    "detail": f"state_raced: 已有存活 pid={latest.get('pid')}，"
+                              "自家 spawn 已终止不覆盖",
+                    "session_id": latest.get("session_id") or sid,
+                    "pid": latest.get("pid"), "skipped_duplicate": True}
         new_st = {
+            **latest,
             "role": role, "session_id": sid, "pid": proc.pid, "bootstrapped": True,
-            "wake_count": int(st.get("wake_count") or 0) + 1,
+            "wake_count": max(int(st.get("wake_count") or 0),
+                              int(latest.get("wake_count") or 0)) + 1,
             "created_at": st.get("created_at") or now.isoformat(timespec="seconds"),
             "last_wake_at": now.isoformat(timespec="seconds"),
             "last_fingerprint": fingerprint,
