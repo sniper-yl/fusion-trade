@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-DEV-070",
+  "index_row": 5103,
+  "role": "DEV",
+  "line": "SL",
+  "title": "SL-2 段3 A2 全量 IS 过筛执行（预注册冻结 SL2-IS-FULL-01）",
+  "state": "check",
+  "created_at": "2027-01-01T02:29:13Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T02:29:13Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T02:29:28Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T02:29:28Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798770568.8712914
+  }
+}
