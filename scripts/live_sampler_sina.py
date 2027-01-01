@@ -21,16 +21,21 @@
   market_status（trading/closed/unknown，仅由行情时间戳+本地时钟推导）、quote_ts（行情自带时间戳）、
   query_time（恒为 null，新浪无平台打点字段，禁止冒充）、counted（selftest=false）
 
-交易日（续令② §三 判据 4）：
+交易日（续令② §三 判据 4；DS-DE-300 方案 A 口径）：
   **动态读 data/fusiontrader.db 的 trade_calendar**；不保留任何硬编码交易日白名单。
-  三态：is_open=1 → 采集；is_open=0 → 记 NOT_TRADING_DAY、exit 0 不产样本；
-        当日不在日历内（超出日历覆盖，如 2027-01-04 之后）→ CALENDAR_EXPIRED、exit 3（fail-closed）。
+  表口径：trade_calendar 只存交易日（日期存在=开市，现行全表 is_open=1）。
+  四态：表内 is_open=1 → open（采集）；
+        is_open=0 行，或日期落在 [min,max] 覆盖区间内但表内无行（覆盖内休市日/周末）→ closed
+        （记 NOT_TRADING_DAY、exit 0 不产样本）；
+        日期 > max（超出日历覆盖）→ beyond → CALENDAR_BEYOND、exit 3（fail-closed）；
+        库缺失/不可读/空表，或日期 < min → missing → CALENDAR_MISSING、exit 3（fail-closed）。
 
 用法：
   python scripts/live_sampler_sina.py             # 计划任务：按当前时刻判 AM/PM 窗口，每 120s 一轮，到点自退
   python scripts/live_sampler_sina.py --once      # 单轮（盘后 → OUT_OF_WINDOW，exit 0）
   python scripts/live_sampler_sina.py --selftest  # 3 只票各真实请求 1 次，写 data/dsde211/selftest_<ts>.json，counted=false
   python scripts/live_sampler_sina.py --force     # 非交易日强制采一轮（仍诚实标 market_status，仅诊断用）
+  python scripts/live_sampler_sina.py --date 2027-01-04  # 只读诊断：仅判日历并退出（open/closed→0，beyond/missing→3），不采样、不落盘
 """
 from __future__ import annotations
 
@@ -112,10 +117,17 @@ def log_line(msg: str, log_path: Path = None) -> None:
 
 
 # ----------------------------------------------------------------------
-# 交易日历（动态读库，三态）
+# 交易日历（动态读库，四态；DS-DE-300 方案 A 口径）
 # ----------------------------------------------------------------------
 def trading_calendar_state(today_str: str, db_path: Path = DB_PATH) -> str:
-    """返回 'open' / 'closed' / 'beyond' / 'missing'（fail-closed 由调用方处理）。"""
+    """返回 'open' / 'closed' / 'beyond' / 'missing'（fail-closed 由调用方处理）。
+
+    口径（DS-DE-300 方案 A）：trade_calendar 只存交易日（日期存在=开市，现行全表 is_open=1）。
+      * 日期在表内：is_open=1 → open；is_open=0 行 → closed（兼容旧口径行）
+      * 日期不在表内，但落在 [min,max] 覆盖区间内 → closed（覆盖内休市日/周末）
+      * 日期 > max → beyond（fail-closed，续期后重跑）
+      * 库缺失/不可读/空表，或日期 < min → missing（fail-closed，不得判 closed）
+    """
     if not Path(db_path).exists():
         return "missing"
     try:
@@ -128,9 +140,15 @@ def trading_calendar_state(today_str: str, db_path: Path = DB_PATH) -> str:
             con.close()
     except Exception:  # noqa: BLE001 — 库不可读按 missing（fail-closed，不猜）
         return "missing"
+    if not rows:
+        return "missing"
     if today_str in rows:
         return "open" if rows[today_str] else "closed"
-    return "beyond" if rows and today_str > max(rows) else "missing"
+    if today_str > max(rows):
+        return "beyond"
+    if today_str < min(rows):
+        return "missing"
+    return "closed"
 
 
 # ----------------------------------------------------------------------
@@ -422,6 +440,16 @@ def _window(hhmm: str):
     return None
 
 
+def _arg_value(argv: list, flag: str):
+    """取 `--flag VALUE` 或 `--flag=VALUE` 的值；未给返回 None（只读诊断参数解析）。"""
+    for i, a in enumerate(argv):
+        if a == flag and i + 1 < len(argv):
+            return argv[i + 1]
+        if a.startswith(flag + "="):
+            return a.split("=", 1)[1]
+    return None
+
+
 def main() -> int:
     global _CURRENT_LOG
     # [DE-275 磁盘层] 样本落盘前空间门槛（requests timeout=5 与专用 flock 已合规，不重复加锁）
@@ -429,6 +457,23 @@ def main() -> int:
     selftest = "--selftest" in sys.argv
     once = "--once" in sys.argv or selftest
     force = "--force" in sys.argv
+    date_arg = _arg_value(sys.argv, "--date")
+    db_arg = _arg_value(sys.argv, "--db")
+
+    if date_arg is not None:
+        # DS-DE-300 只读诊断入口：仅判日历并退出（不采样、不建锁、不落样本），默认行为不变
+        try:
+            datetime.strptime(date_arg, "%Y-%m-%d")
+        except ValueError:
+            log_line(f"BAD_DATE: --date 需 YYYY-MM-DD，收到 {date_arg!r}")
+            return 2
+        state = trading_calendar_state(date_arg, db_path=Path(db_arg) if db_arg else DB_PATH)
+        log_line(f"CALENDAR_STATE: {date_arg} {state}")
+        if state in ("open", "closed"):
+            return 0
+        log_line(f"CALENDAR_{state.upper()}: {date_arg} 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），"
+                 f"fail-closed 退出（续期后重跑）")
+        return 3
 
     today = datetime.now().strftime("%Y-%m-%d")
     tag = "selftest" if selftest else datetime.now().strftime("%H%M")
@@ -436,12 +481,12 @@ def main() -> int:
     log_line(f"启动 selftest={selftest} once={once} force={force}")
 
     if not selftest and not force:
-        state = trading_calendar_state(today)
+        state = trading_calendar_state(today, db_path=Path(db_arg) if db_arg else DB_PATH)
         if state == "closed":
-            log_line(f"NOT_TRADING_DAY: {today} 在 trade_calendar 中 is_open=0，正确退出、不产样本")
+            log_line(f"NOT_TRADING_DAY: {today} 不在 trade_calendar 交易日集合（覆盖内休市日），正确退出、不产样本")
             return 0
         if state in ("beyond", "missing"):
-            log_line(f"CALENDAR_{state.upper()}: {today} 无法由 trade_calendar 判定（库缺失/超出覆盖），"
+            log_line(f"CALENDAR_{state.upper()}: {today} 无法由 trade_calendar 判定（库缺失/早于覆盖/超出覆盖），"
                      f"fail-closed 退出（续期后重跑）")
             return 3
 
