@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "SL",
   "title": "SL-2 panel 检验管线组装（面板引擎/检验成本校正/PIT 池/全量过筛/Dashboard 文案清理）",
-  "state": "test-review",
+  "state": "done",
   "created_at": "2026-12-31T05:27:49Z",
   "history": [
     {
@@ -115,6 +115,14 @@
       "event": "sync_from_index[复核通过]",
       "to": "test-review",
       "at": "2027-01-01T02:22:15Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2027-01-01T02:22:41Z",
+      "who": "gk",
+      "reason": "SL-496 SL-DEV-069 结案评审通过：R11 SL-QA-168 PASS_WITH_CAVEAT（C1–C12 全过，B1–B3 闭合），close_release 硬闸 rc=0，12 代码文件+报告证据 deb0d0b6 入库",
+      "back_to": null
     }
   ],
   "last_check": {
