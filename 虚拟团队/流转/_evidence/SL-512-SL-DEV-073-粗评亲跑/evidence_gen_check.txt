@@ -1,0 +1,1 @@
+[evidence_gen] --check 通过：虚拟团队/流转/_queue/outbox/SL-DEV-073.1/交付-SL-DEV-073-SL4席位轴screen执行-开发.md 为生成器产物（标记/指纹/摘要格式一致）

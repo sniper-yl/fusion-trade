@@ -1,0 +1,160 @@
+{
+  "script": "scripts/sldev073_sl4_screen.py",
+  "task": "SL-DEV-073",
+  "batch": "SL2-SL4-01",
+  "caliber": "event_cohort",
+  "frozen_params": {
+    "m_cum": 729,
+    "combo_layer_cells": 0,
+    "m_batch": 2,
+    "m": 731,
+    "alpha_bonf": 6.839945280437756e-05,
+    "m_prime_ex84": 647,
+    "alpha_sensitivity_ex84": 7.727975270479135e-05,
+    "direction": "positive",
+    "flip_allowed": false,
+    "H": 5,
+    "IS_start": "2024-11-01",
+    "IS_end": "2026-11-20",
+    "DATA_START": "2024-05-01",
+    "min_events_per_factor": 60
+  },
+  "g4_fingerprints": [
+    {
+      "gid": "G-4-1",
+      "ok": true
+    },
+    {
+      "gid": "G-4-2",
+      "ok": true
+    },
+    {
+      "gid": "G-4-3",
+      "ok": true
+    },
+    {
+      "gid": "G-4-4",
+      "ok": true
+    },
+    {
+      "gid": "G-4-5",
+      "ok": true
+    },
+    {
+      "gid": "G-4-6",
+      "ok": true
+    },
+    {
+      "gid": "G-4-7",
+      "ok": true
+    }
+  ],
+  "n_events_total": 31831,
+  "n_returns": 30958,
+  "factor_results": [
+    {
+      "factor_id": "lhb_inst_net_ratio",
+      "n_events": 17930,
+      "n_ic_periods": 493,
+      "IC": 0.016285288511490463,
+      "RankIC": 0.020725422095692267,
+      "ICIR_ann": 0.7691481567834676,
+      "t_eff": 1.0800987386940493,
+      "p_value": 0.280098213490522,
+      "alpha_bonf": 6.839945280437756e-05,
+      "alpha_sensitivity_ex84": 7.727975270479135e-05,
+      "pass_bonf": false,
+      "pass_sensitivity_ex84": false,
+      "gross_ret": -0.01691548239374641,
+      "net_ret_slip10": -0.019935482393746408,
+      "net_ret_slip20": -0.02193548239374641,
+      "cost_bps_slip10": 30.2,
+      "cost_bps_slip20": 50.2,
+      "turnover": 1.0,
+      "mono_spread": 0.003631923680550476,
+      "quintile_returns": [
+        -0.013282296141036543,
+        -0.014353528070055669,
+        -0.018389233968359304,
+        -0.021638133967693502,
+        -0.01691421982158702
+      ],
+      "decay": 2.367570491255942,
+      "corr_max": 0.6073148616790804,
+      "corr_details": {
+        "zb_cnt_30d": 0.11174504771399135,
+        "dzjy_inst_net_30d": 0.6073148616790804
+      },
+      "G1": false,
+      "G2": true,
+      "G3": false,
+      "G4": true,
+      "G5": false,
+      "G6": true,
+      "G7": true,
+      "all_pass": false,
+      "reasons": [
+        "G1 否决（IC≥0.03 且 RankIC≥0.03，不取绝对值、不翻转）",
+        "G3 否决（|t_eff|<2）",
+        "G5 否决（货币净收益≤0）",
+        "Bonferroni 主判不显著（p=0.28 > α_Bonf=6.83995e-05）"
+      ],
+      "direction": "positive",
+      "flip_allowed": false
+    },
+    {
+      "factor_id": "lhb_hotseat_follow",
+      "n_events": 30231,
+      "n_ic_periods": 493,
+      "IC": -0.016152743709700455,
+      "RankIC": -0.03148681140400719,
+      "ICIR_ann": -0.9987363008342217,
+      "t_eff": -1.4025045881019915,
+      "p_value": 0.16076462138460756,
+      "alpha_bonf": 6.839945280437756e-05,
+      "alpha_sensitivity_ex84": 7.727975270479135e-05,
+      "pass_bonf": false,
+      "pass_sensitivity_ex84": false,
+      "gross_ret": -0.018202881078560364,
+      "net_ret_slip10": -0.021222881078560366,
+      "net_ret_slip20": -0.023222881078560364,
+      "cost_bps_slip10": 30.2,
+      "cost_bps_slip20": 50.2,
+      "turnover": 1.0,
+      "mono_spread": -0.009579492663544745,
+      "quintile_returns": [
+        -0.023842866987237844,
+        -0.02021496066591866,
+        -0.01564278338051501,
+        -0.017022231831424102,
+        -0.014292209347377259
+      ],
+      "decay": 5.848624937135184,
+      "corr_max": -0.2703903601596386,
+      "corr_details": {
+        "zb_cnt_30d": -0.17905729506237564,
+        "dzjy_inst_net_30d": -0.2703903601596386
+      },
+      "G1": false,
+      "G2": false,
+      "G3": false,
+      "G4": false,
+      "G5": false,
+      "G6": true,
+      "G7": true,
+      "all_pass": false,
+      "reasons": [
+        "G1 否决（IC≥0.03 且 RankIC≥0.03，不取绝对值、不翻转）",
+        "G2 否决（年化 ICIR<0.5）",
+        "G3 否决（|t_eff|<2）",
+        "G4 诊断（单调性诊断不通过）",
+        "G5 否决（货币净收益≤0）",
+        "Bonferroni 主判不显著（p=0.161 > α_Bonf=6.83995e-05）"
+      ],
+      "direction": "positive",
+      "flip_allowed": false
+    }
+  ],
+  "g7_corr_threshold": 0.8,
+  "timestamp": "2027-01-02T07:02:15.247372"
+}

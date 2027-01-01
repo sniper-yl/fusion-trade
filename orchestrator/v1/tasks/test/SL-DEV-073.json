@@ -1,0 +1,62 @@
+{
+  "task_id": "SL-DEV-073",
+  "index_row": 5111,
+  "role": "DEV",
+  "line": "SL",
+  "title": "",
+  "state": "test",
+  "created_at": "2027-01-01T21:59:16Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T21:59:16Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T21:59:17Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T23:10:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T23:31:49Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T23:32:02Z",
+      "who": "gk",
+      "reason": "粗评 PASS。亲跑验收命令（独立目录 _evidence/SL-512-SL-DEV-073-粗评亲跑/）：E1 calibrate rc=0（G-4 7/7、名册12/12、ledger 729、sl1-regression all_match）；E2 screen rc=0（181.2s，确定性仅timestamp不同）；E3 pytest 39/39；E4 JSON OK；E5 md5一致；evidence_gen --check PASS。形式补齐：decay/corr_max按JSON校正(0.5/—→2.367570·5.848625/0.607315·-0.270390)、补G4行(True/False)、补结论行。3条非阻断观察：(1)_collect_events未过PIT(n_events 17930/30231未过滤；probe PIT后10437/17318均≥60；两格FAIL不受影响)；(2)C-2来源stock_lhb_seat_history非stock_dzjy_detail(仅G7诊断,corr_max均≤0.8)；(3)decay默认0.5(lines522/524)样本不足时或掩盖G6(本批未触发)。如实负结果0/2格通过、不降门槛不翻向。",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-01T23:32:15Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T23:41:51Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798840757.8437667,
+    "test": 1798846335.2514248
+  },
+  "pm_step": null
+}

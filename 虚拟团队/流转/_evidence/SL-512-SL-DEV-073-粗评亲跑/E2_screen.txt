@@ -1,0 +1,130 @@
+[screen] SL-DEV-073 · SL-4 席位轴 event-based screen
+  batch=SL2-SL4-01  m=731  m_cum=729  m_batch=2
+  α_Bonf=6.8399452804377564e-05  α_sens_ex84=7.7279752704791348e-05
+  IS=2024-11-01~2026-11-20  DATA_START=2024-05-01  H=5
+
+[1/5] 冻结校验
+  G-4-1: OK
+  G-4-2: OK
+  G-4-3: OK
+  G-4-4: OK
+  G-4-5: OK
+  G-4-6: OK
+  G-4-7: OK
+  roster: OK
+  ledger: OK
+
+[2/5] 收集龙虎榜事件
+  IS 窗口事件数 (code, e) = 31831
+
+[3/5] 计算 SL-4 因子值
+  trading_days (2024-05-01~2026-11-20) = 620
+  预加载热席位索引...
+  热席位索引事件日数 = 499
+    ... 500/31831 events processed
+    ... 1000/31831 events processed
+    ... 1500/31831 events processed
+    ... 2000/31831 events processed
+    ... 2500/31831 events processed
+    ... 3000/31831 events processed
+    ... 3500/31831 events processed
+    ... 4000/31831 events processed
+    ... 4500/31831 events processed
+    ... 5000/31831 events processed
+    ... 5500/31831 events processed
+    ... 6000/31831 events processed
+    ... 6500/31831 events processed
+    ... 7000/31831 events processed
+    ... 7500/31831 events processed
+    ... 8000/31831 events processed
+    ... 8500/31831 events processed
+    ... 9000/31831 events processed
+    ... 9500/31831 events processed
+    ... 10000/31831 events processed
+    ... 10500/31831 events processed
+    ... 11000/31831 events processed
+    ... 11500/31831 events processed
+    ... 12000/31831 events processed
+    ... 12500/31831 events processed
+    ... 13000/31831 events processed
+    ... 13500/31831 events processed
+    ... 14000/31831 events processed
+    ... 14500/31831 events processed
+    ... 15000/31831 events processed
+    ... 15500/31831 events processed
+    ... 16000/31831 events processed
+    ... 16500/31831 events processed
+    ... 17000/31831 events processed
+    ... 17500/31831 events processed
+    ... 18000/31831 events processed
+    ... 18500/31831 events processed
+    ... 19000/31831 events processed
+    ... 19500/31831 events processed
+    ... 20000/31831 events processed
+    ... 20500/31831 events processed
+    ... 21000/31831 events processed
+    ... 21500/31831 events processed
+    ... 22000/31831 events processed
+    ... 22500/31831 events processed
+    ... 23000/31831 events processed
+    ... 23500/31831 events processed
+    ... 24000/31831 events processed
+    ... 24500/31831 events processed
+    ... 25000/31831 events processed
+    ... 25500/31831 events processed
+    ... 26000/31831 events processed
+    ... 26500/31831 events processed
+    ... 27000/31831 events processed
+    ... 27500/31831 events processed
+    ... 28000/31831 events processed
+    ... 28500/31831 events processed
+    ... 29000/31831 events processed
+    ... 29500/31831 events processed
+    ... 30000/31831 events processed
+    ... 30500/31831 events processed
+    ... 31000/31831 events processed
+    ... 31500/31831 events processed
+  lhb_inst_net_ratio: 18245 events with factor values (≥60 required)
+  lhb_hotseat_follow: 31073 events with factor values (≥60 required)
+
+[4/5] 计算前向收益 + C-1/C-2 参考值
+  有效收益事件数 = 30958
+  C-1 (zb_cnt_30d) 参考值数 = 31831
+  C-2 (dzjy_inst_net_30d) 参考值数 = 31831
+
+[5/5] G1–G7 + Bonferroni 评估
+
+  === lhb_inst_net_ratio ===
+    n_events=17930  n_ic_periods=493
+    IC=0.016285  RankIC=0.020725  ICIR_ann=0.769148
+    t_eff=1.080099  p=0.280098
+    gross_ret=-0.016915  net_ret_10=-0.019935  net_ret_20=-0.021935
+    decay=2.3676  corr_max=0.6073
+    G1=False  G2=True  G3=False  G4=True  G5=False  G6=True  G7=True
+    Bonferroni pass=False  (α=6.83995e-05)
+    all_pass=False
+    - G1 否决（IC≥0.03 且 RankIC≥0.03，不取绝对值、不翻转）
+    - G3 否决（|t_eff|<2）
+    - G5 否决（货币净收益≤0）
+    - Bonferroni 主判不显著（p=0.28 > α_Bonf=6.83995e-05）
+
+  === lhb_hotseat_follow ===
+    n_events=30231  n_ic_periods=493
+    IC=-0.016153  RankIC=-0.031487  ICIR_ann=-0.998736
+    t_eff=-1.402505  p=0.160765
+    gross_ret=-0.018203  net_ret_10=-0.021223  net_ret_20=-0.023223
+    decay=5.8486  corr_max=-0.2704
+    G1=False  G2=False  G3=False  G4=False  G5=False  G6=True  G7=True
+    Bonferroni pass=False  (α=6.83995e-05)
+    all_pass=False
+    - G1 否决（IC≥0.03 且 RankIC≥0.03，不取绝对值、不翻转）
+    - G2 否决（年化 ICIR<0.5）
+    - G3 否决（|t_eff|<2）
+    - G4 诊断（单调性诊断不通过）
+    - G5 否决（货币净收益≤0）
+    - Bonferroni 主判不显著（p=0.161 > α_Bonf=6.83995e-05）
+
+[screen] 结果写入 /home/super/workbuddy/fusion-trade/data/sldev073/screen_result.json
+[screen] determinism hash = b51bd84c5fc78ebe2577860caca9bce1
+[screen] rc=0
+rc=0

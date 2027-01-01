@@ -1,0 +1,40 @@
+[calibrate] SL-DEV-073 · SL-4 席位轴 screen 冻结校验
+  batch=SL2-SL4-01  m_cum=729  m_batch=2  m=731
+  α_Bonf=6.8399452804377564e-05  α_sens_ex84=7.7279752704791348e-05  m'_ex84=647
+
+[1/4] G-4 冻结指纹校验 (7 files)
+  G-4-1: OK  md5=f8e2c316a16ab4d4881376bcbee98987
+  G-4-2: OK  md5=566d9c56c7a208e0d32cf23b9715b2ea
+  G-4-3: OK  md5=26f508a122be1084b29c74d600fc5660
+  G-4-4: OK  md5=d0e973b8b8f1378ebcdbcbcbc225993a
+  G-4-5: OK  md5=2119abf89c126f1254103e3f14c4e8b2
+  G-4-6: OK  md5=ba68616698d05ccd3b886864289230a2
+  G-4-7: OK  md5=4d6e74df640f324244fd7d871e11a56e
+
+[2/4] 名册一致性校验
+  batch: OK
+  factor_cells: OK
+  combo_layer_cells: OK
+  m_batch: OK
+  m_cum: OK
+  m: OK
+  alpha_bonf: OK
+  alpha_sensitivity_ex84: OK
+  m_prime_ex84: OK
+  factor_ids: OK
+  direction: OK
+  flip_allowed: OK
+  all_ok=True
+
+[3/4] trials_ledger 校验
+  trial_cells=729  expected=729  ok=True
+
+[4/4] SL-2 sl1-regression 回归
+  rc=0  ok=True
+  |    "reason": "G1 RankIC 否决（异号且 <0.03）；G2/G3 过亦不得救活；翻转入口拒绝"
+  |   }
+  |  ],
+  |  "all_match": true
+  | }
+
+[calibrate] PASS

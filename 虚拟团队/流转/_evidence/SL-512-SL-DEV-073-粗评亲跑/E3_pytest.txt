@@ -1,0 +1,49 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/super/workbuddy/fusion-trade/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/super/workbuddy/fusion-trade
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 39 items
+
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_all_fingerprints_pass PASSED [  2%]
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_g4_1_frozen_doc PASSED [  5%]
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_g4_2_roster_json PASSED [  7%]
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_g4_3_trials_ledger PASSED [ 10%]
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_g4_4_de_delivery PASSED [ 12%]
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_g4_5_factor_source PASSED [ 15%]
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_g4_6_probe_script PASSED [ 17%]
+tests/test_sldev073_sl4.py::TestG4Fingerprints::test_g4_7_qa_report PASSED [ 20%]
+tests/test_sldev073_sl4.py::TestRosterLedger::test_roster_all_ok PASSED  [ 23%]
+tests/test_sldev073_sl4.py::TestRosterLedger::test_roster_batch PASSED   [ 25%]
+tests/test_sldev073_sl4.py::TestRosterLedger::test_roster_totals PASSED  [ 28%]
+tests/test_sldev073_sl4.py::TestRosterLedger::test_ledger_trial_cells PASSED [ 30%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_alpha_bonf_value PASSED [ 33%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_alpha_sensitivity_value PASSED [ 35%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_m_value PASSED     [ 38%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_m_cum_value PASSED [ 41%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_m_batch_value PASSED [ 43%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_m_prime_ex84 PASSED [ 46%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_direction_and_flip PASSED [ 48%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_h_value PASSED     [ 51%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_g7_threshold PASSED [ 53%]
+tests/test_sldev073_sl4.py::TestAlphaDisclosure::test_min_events PASSED  [ 56%]
+tests/test_sldev073_sl4.py::TestGates::test_g1_pass_with_positive_ic PASSED [ 58%]
+tests/test_sldev073_sl4.py::TestGates::test_g1_fail_with_zero_ic PASSED  [ 61%]
+tests/test_sldev073_sl4.py::TestGates::test_g5_pass_with_positive_return PASSED [ 64%]
+tests/test_sldev073_sl4.py::TestGates::test_g5_fail_with_negative_return PASSED [ 66%]
+tests/test_sldev073_sl4.py::TestGates::test_g7_pass_with_low_correlation PASSED [ 69%]
+tests/test_sldev073_sl4.py::TestGates::test_g7_fail_with_high_correlation PASSED [ 71%]
+tests/test_sldev073_sl4.py::TestGates::test_bonferroni_alpha_disclosed PASSED [ 74%]
+tests/test_sldev073_sl4.py::TestGates::test_empty_factor_values PASSED   [ 76%]
+tests/test_sldev073_sl4.py::TestGates::test_min_events_caliber PASSED    [ 79%]
+tests/test_sldev073_sl4.py::TestDeterminism::test_same_input_same_output PASSED [ 82%]
+tests/test_sldev073_sl4.py::TestDeterminism::test_frozen_params_deterministic PASSED [ 84%]
+tests/test_sldev073_sl4.py::TestScreenResult::test_frozen_params_in_output PASSED [ 87%]
+tests/test_sldev073_sl4.py::TestScreenResult::test_two_factor_results PASSED [ 89%]
+tests/test_sldev073_sl4.py::TestScreenResult::test_each_factor_has_gates PASSED [ 92%]
+tests/test_sldev073_sl4.py::TestScreenResult::test_min_events_per_factor PASSED [ 94%]
+tests/test_sldev073_sl4.py::TestScreenResult::test_g4_fingerprints_in_output PASSED [ 97%]
+tests/test_sldev073_sl4.py::TestScreenResult::test_caliber_is_event_cohort PASSED [100%]
+
+============================== 39 passed in 1.87s ==============================
