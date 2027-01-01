@@ -1,0 +1,88 @@
+{
+  "batch": "SL2-C2-01",
+  "mode": "probes",
+  "pass": true,
+  "rc": 0,
+  "subcommands": {
+    "adj-probe": {
+      "pass": true,
+      "rc": 0,
+      "rows": 22
+    },
+    "align-a4": {
+      "pass": true,
+      "rc": 0,
+      "rows": [
+        {
+          "normal": {
+            "entry_defer_days": 0,
+            "exec_available": true,
+            "exec_entry": "2026-12-11",
+            "exec_exit": "2026-12-18",
+            "exec_return": -0.015647226173541973,
+            "stat_anchor": "open(t+1)→open(t+1+H)",
+            "stat_entry": "2026-12-11",
+            "stat_equals_exec_dates": true,
+            "stat_exit": "2026-12-18",
+            "stat_label_return": -0.015647226173541973,
+            "stat_label_return_recomputed": -0.015647226173541973,
+            "stat_t_plus_1_anchor_ok": true
+          },
+          "signal_date": "2026-12-10",
+          "suspended_drop": {
+            "drop_reason": "入场日顺延 2 个交易日仍不可买入（逾期弃单）",
+            "dropped": true,
+            "entry_defer_days": 3,
+            "exec_available": false,
+            "exec_return": null
+          },
+          "suspended_entry_defer": {
+            "entry_defer_days": 1,
+            "entry_deferred": true,
+            "exec_available": true,
+            "exec_entry": "2026-12-14",
+            "exec_exit": "2026-12-18",
+            "exec_return": -0.034867503486750384
+          }
+        },
+        {
+          "normal": {
+            "entry_defer_days": 0,
+            "exec_available": true,
+            "exec_entry": "2026-12-16",
+            "exec_exit": "2026-12-23",
+            "exec_return": -0.09282700421940926,
+            "stat_anchor": "open(t+1)→open(t+1+H)",
+            "stat_entry": "2026-12-16",
+            "stat_equals_exec_dates": true,
+            "stat_exit": "2026-12-23",
+            "stat_label_return": -0.09282700421940926,
+            "stat_label_return_recomputed": -0.09282700421940926,
+            "stat_t_plus_1_anchor_ok": true
+          },
+          "signal_date": "2026-12-15",
+          "suspended_drop": {
+            "drop_reason": "入场日顺延 2 个交易日仍不可买入（逾期弃单）",
+            "dropped": true,
+            "entry_defer_days": 3,
+            "exec_available": false,
+            "exec_return": null
+          },
+          "suspended_entry_defer": {
+            "entry_defer_days": 1,
+            "entry_deferred": true,
+            "exec_available": true,
+            "exec_entry": "2026-12-17",
+            "exec_exit": "2026-12-23",
+            "exec_return": -0.08250355618776672
+          }
+        }
+      ]
+    },
+    "pit-probe": {
+      "pass": true,
+      "rc": 0,
+      "rows": null
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "task": "SL-DEV-072",
+  "stage": "check",
+  "role": "dev",
+  "at": "2027-01-01T17:10:04Z",
+  "receipt_archived": "state/receipts/DONE_SL-DEV-072.md",
+  "fm": {
+    "task_id": "SL-DEV-072",
+    "tid": "SL-DEV-072",
+    "role": "dev",
+    "stage": "check",
+    "status": "done",
+    "created_at": "2027-01-02T01:09:01+08:00",
+    "done_at": "2027-01-02T01:09:01+08:00",
+    "attempt": "2"
+  }
+}

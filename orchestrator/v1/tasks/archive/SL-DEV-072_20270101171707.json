@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-DEV-072",
+  "index_row": 5108,
+  "role": "DEV",
+  "line": "SL",
+  "title": "C-2 dzjy_inst_net_30d IS 检验执行（批次 SL2-C2-01）",
+  "state": "pm-review",
+  "created_at": "2027-01-01T16:11:59Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T16:11:59Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T16:13:48Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T17:10:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T17:16:47Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T17:15:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798820028.292778
+  },
+  "pm_step": "review"
+}

@@ -1,0 +1,186 @@
+{
+  "all_rules_ok": true,
+  "anchors": [
+    "2024-11-01",
+    "2024-12-03",
+    "2025-01-10",
+    "2025-03-28",
+    "2025-06-12",
+    "2025-08-20",
+    "2025-11-05",
+    "2026-01-15",
+    "2026-04-02",
+    "2026-06-16",
+    "2026-11-20"
+  ],
+  "anchors_count": 11,
+  "batch": "SL2-C2-01",
+  "boundary_anchor": "2024-12-03",
+  "date_max": "2026-12-25",
+  "date_min": "2010-01-04",
+  "details": [
+    {
+      "anchor": "2024-11-01",
+      "codes": 520,
+      "eligible": 86,
+      "kept": 86,
+      "rows": 1282,
+      "window": [
+        "2024-10-03",
+        "2024-11-01"
+      ]
+    },
+    {
+      "anchor": "2024-12-03",
+      "codes": 554,
+      "eligible": 158,
+      "kept": 158,
+      "rows": 1457,
+      "window": [
+        "2024-11-04",
+        "2024-12-03"
+      ]
+    },
+    {
+      "anchor": "2025-01-10",
+      "codes": 486,
+      "eligible": 90,
+      "kept": 90,
+      "rows": 1755,
+      "window": [
+        "2024-12-12",
+        "2025-01-10"
+      ]
+    },
+    {
+      "anchor": "2025-03-28",
+      "codes": 632,
+      "eligible": 147,
+      "kept": 147,
+      "rows": 1708,
+      "window": [
+        "2025-02-27",
+        "2025-03-28"
+      ]
+    },
+    {
+      "anchor": "2025-06-12",
+      "codes": 395,
+      "eligible": 89,
+      "kept": 89,
+      "rows": 1353,
+      "window": [
+        "2025-05-14",
+        "2025-06-12"
+      ]
+    },
+    {
+      "anchor": "2025-08-20",
+      "codes": 313,
+      "eligible": 93,
+      "kept": 93,
+      "rows": 1507,
+      "window": [
+        "2025-07-22",
+        "2025-08-20"
+      ]
+    },
+    {
+      "anchor": "2025-11-05",
+      "codes": 337,
+      "eligible": 72,
+      "kept": 72,
+      "rows": 1092,
+      "window": [
+        "2025-10-07",
+        "2025-11-05"
+      ]
+    },
+    {
+      "anchor": "2026-01-15",
+      "codes": 391,
+      "eligible": 92,
+      "kept": 92,
+      "rows": 1642,
+      "window": [
+        "2025-12-17",
+        "2026-01-15"
+      ]
+    },
+    {
+      "anchor": "2026-04-02",
+      "codes": 294,
+      "eligible": 65,
+      "kept": 65,
+      "rows": 959,
+      "window": [
+        "2026-03-04",
+        "2026-04-02"
+      ]
+    },
+    {
+      "anchor": "2026-06-16",
+      "codes": 333,
+      "eligible": 51,
+      "kept": 51,
+      "rows": 1349,
+      "window": [
+        "2026-05-18",
+        "2026-06-16"
+      ]
+    },
+    {
+      "anchor": "2026-11-20",
+      "codes": 472,
+      "eligible": 71,
+      "kept": 71,
+      "rows": 1225,
+      "window": [
+        "2026-10-22",
+        "2026-11-20"
+      ]
+    }
+  ],
+  "dzjy_rows": 221239,
+  "factor_id": "dzjy_inst_net_30d",
+  "min_n": 30,
+  "mismatches": 0,
+  "mode": "probe",
+  "pass": true,
+  "periods_inc_ge_50": 69,
+  "periods_total": 84,
+  "query_contains_unbounded_count": false,
+  "readonly_uri": "file:data/fusiontrader.db?mode=ro&immutable=1",
+  "rule_mismatches": {
+    "denominator": 0,
+    "direction": 0,
+    "empty_rule": 0,
+    "min_n": 0,
+    "self_offset": 0,
+    "side_match": 0,
+    "window": 0
+  },
+  "rules": {
+    "denominator": true,
+    "direction": true,
+    "empty_rule": true,
+    "min_n": true,
+    "self_offset": true,
+    "side_match": true,
+    "window": true
+  },
+  "sample_floor": {
+    "max_n_inc": 164,
+    "min_n_inc": 28,
+    "pass": true,
+    "periods_inc_ge_50": 69,
+    "periods_total": 84,
+    "rebalance_end": "2026-11-20",
+    "rebalance_start": "2020-01-23",
+    "sample_floor_pass": true,
+    "threshold": 60
+  },
+  "sample_floor_pass": true,
+  "window_days": 30,
+  "writes": 0
+}

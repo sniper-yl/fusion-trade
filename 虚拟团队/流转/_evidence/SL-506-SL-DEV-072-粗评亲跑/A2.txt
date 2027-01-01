@@ -1,0 +1,2 @@
+[screen] c2 cross sections periods=493 observations=39460 dropped_min_n=0
+[screen] batch=SL2-C2-01 n_cells=1 m=729 alpha_bonf=6.85871056241e-05 alpha_sensitivity_ex84=7.7519379845e-05 passed=False rejected=True

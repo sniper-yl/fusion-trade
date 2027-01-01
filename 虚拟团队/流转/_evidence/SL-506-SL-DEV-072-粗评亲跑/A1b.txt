@@ -1,0 +1,1 @@
+[calibrate] all_match=True window_ok=True side_match_ok=True self_offset_ok=True denominator_ok=True empty_rule_ok=True min_n_ok=True direction_ok=True sl1_regression_all_match=True

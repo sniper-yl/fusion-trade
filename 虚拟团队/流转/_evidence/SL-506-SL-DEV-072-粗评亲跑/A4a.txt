@@ -1,0 +1,1 @@
+[probes] pass=True subcommands={'pit-probe': True, 'adj-probe': True, 'align-a4': True}

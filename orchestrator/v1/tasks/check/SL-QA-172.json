@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-QA-172",
+  "index_row": 5109,
+  "role": "QA",
+  "line": "SL",
+  "title": "独立复核 SL-DEV-072（C-2 dzjy_inst_net_30d IS 检验执行）",
+  "state": "check",
+  "created_at": "2027-01-01T17:18:55Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T17:18:55Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T17:19:01Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T17:19:01Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798823942.0059152
+  }
+}

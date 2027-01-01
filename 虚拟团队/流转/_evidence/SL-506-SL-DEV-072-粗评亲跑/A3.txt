@@ -1,0 +1,1 @@
+[probe] writes=0 dzjy_rows=221239 date=2010-01-04~2026-12-25 mismatches=0 periods_inc_ge_50=69/84 sample_floor_pass=True

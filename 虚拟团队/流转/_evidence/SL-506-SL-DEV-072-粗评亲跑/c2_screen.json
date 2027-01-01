@@ -1,0 +1,426 @@
+{
+  "alpha_bonf": 6.858710562414266e-05,
+  "alpha_sensitivity_ex84": 7.751937984496124e-05,
+  "axis": "大宗机构专用席位轴（适配）",
+  "base_factor": 6.06129552879667,
+  "batch": "SL2-C2-01",
+  "bonferroni_pass": false,
+  "cell_id": "dzjy_inst_net_30d",
+  "combo_layer_cells": 0,
+  "data_start": "2024-05-01",
+  "decay_curve": {
+    "curve": [
+      {
+        "horizon": 1,
+        "mean_ic": 0.0002837723934406387,
+        "mean_rankic": -0.00241846924637836,
+        "periods": 493
+      },
+      {
+        "horizon": 3,
+        "mean_ic": 0.003760263833795731,
+        "mean_rankic": -0.0034755796536337967,
+        "periods": 493
+      },
+      {
+        "horizon": 5,
+        "mean_ic": 0.0047394972914358725,
+        "mean_rankic": -0.0034162704444739987,
+        "periods": 493
+      },
+      {
+        "horizon": 10,
+        "mean_ic": 0.006879728330886639,
+        "mean_rankic": -0.002498776020742066,
+        "periods": 488
+      },
+      {
+        "horizon": 20,
+        "mean_ic": 0.001279817451165426,
+        "mean_rankic": -0.0034258429654728264,
+        "periods": 478
+      }
+    ],
+    "horizons": [
+      1,
+      3,
+      5,
+      10,
+      20
+    ],
+    "oos_annotation": {
+      "consumed_r3_count": false,
+      "note": "同段 OOS 仅标注，不作新证据，不消耗 R3 计数"
+    },
+    "stat_label": "open(t+1) -> open(t+1+h)",
+    "validity_min_required": 186,
+    "validity_pending": false,
+    "validity_periods": 493
+  },
+  "direction": "positive",
+  "exec_stats": {
+    "dropped_untradable": 3785,
+    "executed_count": 1351389,
+    "logs_total": 201,
+    "stat_dates": 493
+  },
+  "factor_cells": 1,
+  "factor_id": "dzjy_inst_net_30d",
+  "flip_allowed": false,
+  "freeze": {
+    "alpha_bonf": 6.858710562414266e-05,
+    "alpha_sensitivity_ex84": 7.751937984496124e-05,
+    "batch": "SL2-C2-01",
+    "combo_layer_cells": 0,
+    "factor_cells": 1,
+    "frozen_doc": {
+      "md5": "fd60d7898c51428db8e54665a0d6abbd",
+      "path": "虚拟团队/流转/预注册-C2-dzjy_inst_net_30d冻结-守门人.md"
+    },
+    "ledger": {
+      "md5": "b9b277618a85bc894984f9e604cce0e3",
+      "path": "data/trials_ledger.json"
+    },
+    "m": 729,
+    "m_batch": 1,
+    "m_cum": 728,
+    "roster": {
+      "md5": "04052a731d72fd7bdc2da32709bc7522",
+      "path": "虚拟团队/流转/附件-C2-dzjy_inst_net_30d预注册名册-守门人.json"
+    }
+  },
+  "frozen_batch": "SL2-C2-01",
+  "gate_details": {
+    "G1": {
+      "pass": false,
+      "threshold": "IC>=0.03 且 RankIC>=0.03",
+      "value": {
+        "ic": 0.0047394972914358725,
+        "rankic": -0.0034162704444739987
+      }
+    },
+    "G2": {
+      "pass": false,
+      "threshold": "ICIR_ann>=0.5",
+      "value": 0.2858357529678891
+    },
+    "G3": {
+      "pass": false,
+      "threshold": "|t_eff|>=2",
+      "value": 0.4013931952270094
+    },
+    "G4": {
+      "threshold": "diagnostic only",
+      "value": -0.0034482758620689668
+    },
+    "G5": {
+      "pass": true,
+      "threshold": "net_ret_slip10>0",
+      "value": 0.0013479416941717236
+    },
+    "G6": {
+      "decay_curve": [
+        {
+          "horizon": 1,
+          "mean_ic": 0.0002837723934406387,
+          "mean_rankic": -0.00241846924637836,
+          "periods": 493
+        },
+        {
+          "horizon": 3,
+          "mean_ic": 0.003760263833795731,
+          "mean_rankic": -0.0034755796536337967,
+          "periods": 493
+        },
+        {
+          "horizon": 5,
+          "mean_ic": 0.0047394972914358725,
+          "mean_rankic": -0.0034162704444739987,
+          "periods": 493
+        },
+        {
+          "horizon": 10,
+          "mean_ic": 0.006879728330886639,
+          "mean_rankic": -0.002498776020742066,
+          "periods": 488
+        },
+        {
+          "horizon": 20,
+          "mean_ic": 0.001279817451165426,
+          "mean_rankic": -0.0034258429654728264,
+          "periods": 478
+        }
+      ],
+      "pass": false,
+      "threshold": "decay>=0.5 (windows 1/5/10/20, >=186 periods)",
+      "validity_min_required": 186,
+      "validity_pending": false,
+      "validity_periods": 493,
+      "value": 0.236159594354748
+    },
+    "G7": {
+      "diagnostics": null,
+      "pass": true,
+      "threshold": "diagnostic |corr|<=0.7 vs gtja191_171",
+      "value": 0.5015059791785346
+    }
+  },
+  "gates": {
+    "G1": false,
+    "G2": false,
+    "G3": false,
+    "G4": null,
+    "G5": true,
+    "G6": false,
+    "G7": true
+  },
+  "horizon": 5,
+  "is_end": "2026-11-20",
+  "is_start": "2024-11-01",
+  "lookback_days": 30,
+  "m": 729,
+  "m_batch": 1,
+  "m_cum": 728,
+  "metrics": {
+    "ic": 0.0047394972914358725,
+    "icir_ann": 0.2858357529678891,
+    "p_bonf": null,
+    "p_value": 0.6881306585785194,
+    "positive_equivalent_F": "dzjy_inst_net_30d",
+    "rankic": -0.0034162704444739987,
+    "raw_dzjy_inst_net_30d": "dzjy_inst_net_30d",
+    "t_eff": 0.4013931952270094
+  },
+  "mode": "screen",
+  "multiple_testing": {
+    "alpha_bonf": 6.858710562414266e-05,
+    "alpha_family": 0.05,
+    "combo_layer_cells": 0,
+    "factor_cells": 1,
+    "m": 729,
+    "m_batch": 1,
+    "m_cum": 728,
+    "note": "154 裁定两列并列披露；主判永远以 m=729 / alpha_Bonf 为准，对照列不替代主判；Holm/BH 仅诊断",
+    "sensitivity_disclosure_ex84": {
+      "alpha": 7.751937984496124e-05,
+      "combo_layer_cells_excluded": 84,
+      "m": 645,
+      "z_equiv": 3.9519424680651105
+    },
+    "z_equiv": 3.981134562568362
+  },
+  "multiple_testing_diagnostics": {
+    "bh": {
+      "alpha_family": null,
+      "failed": [
+        {
+          "factor_id": "dzjy_inst_net_30d",
+          "raw_p": 0.6881306585785194
+        }
+      ],
+      "m": null,
+      "passed": [],
+      "sorted": [],
+      "target_fdr": 0.05
+    },
+    "holm": {
+      "alpha_family": null,
+      "failed": [
+        {
+          "factor_id": "dzjy_inst_net_30d",
+          "raw_p": 0.6881306585785194
+        }
+      ],
+      "m": null,
+      "passed": [],
+      "sorted": []
+    },
+    "note": "Holm/BH 仅诊断，不替代 Bonferroni 主判"
+  },
+  "n_cells": 1,
+  "n_factors": 1,
+  "oos_annotation": {
+    "consumed_r3_count": false,
+    "note": "同段 OOS 仅标注，不作新证据，不消耗 R3 计数"
+  },
+  "passed": false,
+  "pit_rebalances": 32,
+  "positive_equivalent": "F = dzjy_inst_net_30d",
+  "reject_reason": "G1 否决（IC≥0.03 且 RankIC≥0.03，不取绝对值、不翻转）; G2 否决（年化 ICIR<0.5）; G3 否决（|t_eff|<2）; G6 否决（decay<0.5 或早期样本不足）; Bonferroni 主判不显著（p=0.688 > α_Bonf=6.85871e-05）",
+  "rejected": true,
+  "row": {
+    "alpha_bonf": 6.858710562414266e-05,
+    "alpha_sensitivity_254": 7.751937984496124e-05,
+    "alpha_sensitivity_ex84": 7.751937984496124e-05,
+    "cells": 1,
+    "computable": true,
+    "corr_max": 0.5015059791785346,
+    "cost_drag_slip10": 0.0002066304480077296,
+    "cost_drag_slip20": 0.0003434718043042393,
+    "decay": 0.236159594354748,
+    "decay_early_window": 126,
+    "decay_recent_window": 60,
+    "dedup_map": "none",
+    "direction": "positive",
+    "error": null,
+    "factor_id": "dzjy_inst_net_30d",
+    "flip_allowed": false,
+    "g5_ret_used": 0.0013479416941717236,
+    "gates": {
+      "G1": false,
+      "G2": false,
+      "G3": false,
+      "G4": null,
+      "G5": true,
+      "G6": false,
+      "G7": true
+    },
+    "gross_ret": 0.0015545721421794533,
+    "gross_ret_exec": 0.0015545721421794533,
+    "gross_ret_stat": 0.0017770175727371833,
+    "group": "c2_dzjy_inst",
+    "horizon": 5,
+    "ic": 0.0047394972914358725,
+    "icir_ann": 0.2858357529678891,
+    "icir_raw": 0.04042327984583144,
+    "library": "c2_frozen_single_cell",
+    "metrics": {
+      "ic": 0.0047394972914358725,
+      "icir_ann": 0.2858357529678891,
+      "p_bonf": null,
+      "p_value": 0.6881306585785194,
+      "positive_equivalent_F": "dzjy_inst_net_30d",
+      "rankic": -0.0034162704444739987,
+      "raw_dzjy_inst_net_30d": "dzjy_inst_net_30d",
+      "t_eff": 0.4013931952270094
+    },
+    "monotonicity": -0.0034482758620689668,
+    "net_ret_exec_slip10": 0.0013479416941717236,
+    "net_ret_exec_slip20": 0.001211100337875214,
+    "net_ret_slip10": 0.0013479416941717236,
+    "net_ret_slip20": 0.001211100337875214,
+    "net_ret_stat_slip10": 0.0015703871247294537,
+    "net_ret_stat_slip20": 0.001433545768432944,
+    "original_name": "dzjy_inst_net_30d",
+    "overlap_adjusted": true,
+    "p_bh": 0.6881306585785194,
+    "p_holm": 0.6881306585785194,
+    "p_value": 0.6881306585785194,
+    "pass_bh": false,
+    "pass_holm": false,
+    "pass_main": false,
+    "pass_sensitivity_254": false,
+    "passed": false,
+    "periods": 493,
+    "positive_equivalent": "F = dzjy_inst_net_30d",
+    "rankic": -0.0034162704444739987,
+    "raw_direction": "positive",
+    "raw_factor_id": "dzjy_inst_net_30d",
+    "raw_ic": 0.0047394972914358725,
+    "raw_icir_ann": 0.2858357529678891,
+    "raw_rankic": -0.0034162704444739987,
+    "raw_t_eff": 0.4013931952270094,
+    "reject_reason": "G1 否决（IC≥0.03 且 RankIC≥0.03，不取绝对值、不翻转）; G2 否决（年化 ICIR<0.5）; G3 否决（|t_eff|<2）; G6 否决（decay<0.5 或早期样本不足）; Bonferroni 主判不显著（p=0.688 > α_Bonf=6.85871e-05）",
+    "sample_in": 39422,
+    "sample_out_excluded": 1315752,
+    "sample_universe_member_periods": 1355174,
+    "sensitivity_downgrade": false,
+    "t_eff": 0.4013931952270094,
+    "t_raw": 0.8975424702334371,
+    "turnover": 0.06842067814825484
+  },
+  "rows": [
+    {
+      "alpha_bonf": 6.858710562414266e-05,
+      "alpha_sensitivity_254": 7.751937984496124e-05,
+      "alpha_sensitivity_ex84": 7.751937984496124e-05,
+      "cells": 1,
+      "computable": true,
+      "corr_max": 0.5015059791785346,
+      "cost_drag_slip10": 0.0002066304480077296,
+      "cost_drag_slip20": 0.0003434718043042393,
+      "decay": 0.236159594354748,
+      "decay_early_window": 126,
+      "decay_recent_window": 60,
+      "dedup_map": "none",
+      "direction": "positive",
+      "error": null,
+      "factor_id": "dzjy_inst_net_30d",
+      "flip_allowed": false,
+      "g5_ret_used": 0.0013479416941717236,
+      "gates": {
+        "G1": false,
+        "G2": false,
+        "G3": false,
+        "G4": null,
+        "G5": true,
+        "G6": false,
+        "G7": true
+      },
+      "gross_ret": 0.0015545721421794533,
+      "gross_ret_exec": 0.0015545721421794533,
+      "gross_ret_stat": 0.0017770175727371833,
+      "group": "c2_dzjy_inst",
+      "horizon": 5,
+      "ic": 0.0047394972914358725,
+      "icir_ann": 0.2858357529678891,
+      "icir_raw": 0.04042327984583144,
+      "library": "c2_frozen_single_cell",
+      "metrics": {
+        "ic": 0.0047394972914358725,
+        "icir_ann": 0.2858357529678891,
+        "p_bonf": null,
+        "p_value": 0.6881306585785194,
+        "positive_equivalent_F": "dzjy_inst_net_30d",
+        "rankic": -0.0034162704444739987,
+        "raw_dzjy_inst_net_30d": "dzjy_inst_net_30d",
+        "t_eff": 0.4013931952270094
+      },
+      "monotonicity": -0.0034482758620689668,
+      "net_ret_exec_slip10": 0.0013479416941717236,
+      "net_ret_exec_slip20": 0.001211100337875214,
+      "net_ret_slip10": 0.0013479416941717236,
+      "net_ret_slip20": 0.001211100337875214,
+      "net_ret_stat_slip10": 0.0015703871247294537,
+      "net_ret_stat_slip20": 0.001433545768432944,
+      "original_name": "dzjy_inst_net_30d",
+      "overlap_adjusted": true,
+      "p_bh": 0.6881306585785194,
+      "p_holm": 0.6881306585785194,
+      "p_value": 0.6881306585785194,
+      "pass_bh": false,
+      "pass_holm": false,
+      "pass_main": false,
+      "pass_sensitivity_254": false,
+      "passed": false,
+      "periods": 493,
+      "positive_equivalent": "F = dzjy_inst_net_30d",
+      "rankic": -0.0034162704444739987,
+      "raw_direction": "positive",
+      "raw_factor_id": "dzjy_inst_net_30d",
+      "raw_ic": 0.0047394972914358725,
+      "raw_icir_ann": 0.2858357529678891,
+      "raw_rankic": -0.0034162704444739987,
+      "raw_t_eff": 0.4013931952270094,
+      "reject_reason": "G1 否决（IC≥0.03 且 RankIC≥0.03，不取绝对值、不翻转）; G2 否决（年化 ICIR<0.5）; G3 否决（|t_eff|<2）; G6 否决（decay<0.5 或早期样本不足）; Bonferroni 主判不显著（p=0.688 > α_Bonf=6.85871e-05）",
+      "sample_in": 39422,
+      "sample_out_excluded": 1315752,
+      "sample_universe_member_periods": 1355174,
+      "sensitivity_downgrade": false,
+      "t_eff": 0.4013931952270094,
+      "t_raw": 0.8975424702334371,
+      "turnover": 0.06842067814825484
+    }
+  ],
+  "sample": {
+    "dates_dropped_min_n": 0,
+    "min_n": 30,
+    "no_inst_or_zero_denominator_excluded": 1315714,
+    "observations": 39460,
+    "periods": 493,
+    "signal_dates": 493,
+    "zero_event_excluded": 1315714
+  },
+  "sensitivity_downgrade": false,
+  "universe_rows_loaded": 3189586
+}

@@ -1,0 +1,19 @@
+{
+  "all_match": true,
+  "batch": "SL2-C2-01",
+  "denominator_ok": true,
+  "direction": "positive",
+  "direction_ok": true,
+  "empty_rule_ok": true,
+  "factor_id": "dzjy_inst_net_30d",
+  "flip_allowed": false,
+  "min_n": 30,
+  "min_n_ok": true,
+  "mode": "calibrate",
+  "positive_equivalent": "F = dzjy_inst_net_30d",
+  "self_offset_ok": true,
+  "side_match_ok": true,
+  "sl1_regression_all_match": true,
+  "window_days": 30,
+  "window_ok": true
+}
