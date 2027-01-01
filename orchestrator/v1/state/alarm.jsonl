@@ -8154,3 +8154,109 @@
 {"at": "2027-01-01T09:30:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
 {"at": "2027-01-01T09:31:23Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
 {"at": "2027-01-01T09:33:10Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:35:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:35:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:35:04Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:35:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:36:19Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:40:05Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:40:05Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:40:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:40:06Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:41:21Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:45:04Z", "task": "DS-DEV-746", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2027-01-01T09:45:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:45:05Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:45:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:45:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:46:22Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:50:03Z", "task": "DS-DEV-746", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2027-01-01T09:50:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:50:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:50:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:50:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:51:21Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T09:55:03Z", "task": "DS-DEV-746", "reasons": ["await_sign@pm-review/r11"]}
+{"at": "2027-01-01T09:55:03Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:55:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:55:04Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:55:04Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T09:56:19Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:00:03Z", "task": "DS-DEV-746", "reasons": ["三源不一致：索引级 待复核(3) ≠ 台账证据级 2（末判回合：回合 PM-1814 · 2027-01-01 · DS-DEV-746（#784）R11 FAIL 打回执行中；DS-QA-388（#78）"]}
+{"at": "2027-01-01T10:00:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:00:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:00:04Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:00:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:01:24Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:03:11Z", "task": "DS-QA-389", "reasons": ["读② 台账无该单任何结论回合，索引却标「已派发」（无依据）"]}
+{"at": "2027-01-01T10:05:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:05:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:05:04Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:05:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:06:22Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:10:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:10:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:10:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:10:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:11:19Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:15:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:15:05Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:15:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:15:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:16:21Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:20:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:20:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:20:04Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:20:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:21:22Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:25:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:25:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:25:04Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:25:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:26:18Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:30:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:30:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:30:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:30:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:31:31Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:35:04Z", "task": "DS-DE-300", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:35:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:35:05Z", "task": "DS-QA-387", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:35:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:36:22Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:40:04Z", "task": "DS-QA-386", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:40:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:40:26Z", "task": "DS-DE-300", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1811 · 2027-01-01 · DS-DE-300（#781）R11 PASS_WITH_CAVEAT 复核通过；DS-）"]}
+{"at": "2027-01-01T10:41:24Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:41:31Z", "task": "DS-QA-387", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1811 · 2027-01-01 · DS-DE-300（#781）R11 PASS_WITH_CAVEAT 复核通过；DS-）"]}
+{"at": "2027-01-01T10:41:58Z", "task": "DS-DE-300", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1811 · 2027-01-01 · DS-DE-300（#781）R11 PASS_WITH_CAVEAT 复核通过；DS-）"]}
+{"at": "2027-01-01T10:41:59Z", "task": "DS-QA-387", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1811 · 2027-01-01 · DS-DE-300（#781）R11 PASS_WITH_CAVEAT 复核通过；DS-）"]}
+{"at": "2027-01-01T10:42:43Z", "task": "DS-DE-300", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1811 · 2027-01-01 · DS-DE-300（#781）R11 PASS_WITH_CAVEAT 复核通过；DS-）"]}
+{"at": "2027-01-01T10:42:44Z", "task": "DS-QA-387", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 4（末判回合：回合 PM-1811 · 2027-01-01 · DS-DE-300（#781）R11 PASS_WITH_CAVEAT 复核通过；DS-）"]}
+{"at": "2027-01-01T10:45:04Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:46:21Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:50:03Z", "task": "DS-DEV-747", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2027-01-01T10:50:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:51:19Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:54:55Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:56:14Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:56:38Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:57:53Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T10:58:13Z", "task": "DS-DEV-747", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1816 · 2027-01-01 · DS-DEV-747（#787）派单已派发（常驻投递可行动性） · PM）"]}
+{"at": "2027-01-01T10:58:14Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T10:59:13Z", "task": "DS-DEV-747", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1816 · 2027-01-01 · DS-DEV-747（#787）派单已派发（常驻投递可行动性） · PM）"]}
+{"at": "2027-01-01T10:59:14Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T11:00:03Z", "task": "DS-DEV-747", "reasons": ["三源不一致：索引级 执行中(2) ≠ 台账证据级 1（末判回合：回合 PM-1816 · 2027-01-01 · DS-DEV-747（#787）派单已派发（常驻投递可行动性） · PM）"]}
+{"at": "2027-01-01T11:00:04Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T11:00:28Z", "task": "DS-DEV-061", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2027-01-01T11:01:21Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T11:01:40Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T11:05:05Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T11:06:25Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T11:10:04Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T11:11:22Z", "task": "DS-QA-345", "reasons": ["三源不一致：索引级 结案(5) ≠ 台账证据级 3（末判回合：回合 · PM-1608 · 2026-12-25 · 放行 · DS-QA-345（#707）待复核）", "读③ 索引「结案」但无 复核报告-*DS-QA-345*（未命中 05 §四 免复核口径 → 停单 hold）"]}
+{"at": "2027-01-01T11:13:49Z", "task": "SL-DEV-070", "reasons": ["三源不一致：索引级 复核通过(4) ≠ 台账证据级 3（末判回合：回合 SL-498 · 2027-01-01 · SL-DEV-070（#5103）粗评 PASS 待复核；SL-QA-169（#5104））"]}
+{"at": "2027-01-01T11:14:54Z", "task": "SL-DEV-070", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T11:15:03Z", "task": "DS-DEV-747", "reasons": ["await_sign@pm-review/accept"]}
+{"at": "2027-01-01T11:15:04Z", "task": "DS-QA-388", "reasons": ["await_sign@test-review/close"]}
+{"at": "2027-01-01T11:15:04Z", "task": "SL-DEV-070", "reasons": ["await_sign@test-review/close"]}

@@ -4,7 +4,7 @@
   "role": "DEV",
   "line": "SL",
   "title": "SL-2 段3 A2 全量 IS 过筛执行（预注册冻结 SL2-IS-FULL-01）",
-  "state": "test",
+  "state": "test-review",
   "created_at": "2027-01-01T02:29:13Z",
   "history": [
     {
@@ -45,16 +45,19 @@
       "who": "gk",
       "reason": "粗评 PASS，派 R11 独立复核（SL-QA-169/#5104，qa/check/P0/attempt=1）",
       "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2027-01-01T11:14:54Z"
     }
   ],
   "last_check": {
-    "at": "2027-01-01T09:30:04Z",
-    "ok": false,
-    "reasons": [
-      "三源不一致：索引级 待复核(3) ≠ 台账证据级 1（末判回合：回合 SL-497 · 2027-01-01 · 预注册冻结 SL2-IS-FULL-01（C-1/C-2 不并入，m=170+473=64）"
-    ],
+    "at": "2027-01-01T11:15:04Z",
+    "ok": true,
+    "reasons": [],
     "warnings": [],
-    "index_word": "待复核"
+    "index_word": "复核通过"
   },
   "pending_at": {
     "check": 1798770568.8712914,
