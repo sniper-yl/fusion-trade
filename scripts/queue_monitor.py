@@ -46,6 +46,7 @@ sys.path.insert(0, str(_HERE.parent / "orchestrator" / "v1"))  # safeio
 import safeio  # noqa: E402
 
 import queue_ticket as qt  # noqa: E402
+import approved_next_steps as ans  # noqa: E402
 
 # 角色超时（oneshot 通道的 `timeout` 上限；AR-077 A8 随用随建）
 # PM-1765 + DS-DEV-748：dev/qa/de 执行会话 7200s 与票租约 2h（LEASE_HOURS=2.0）对齐；
@@ -73,6 +74,9 @@ MSG_POLL = (
     "说明同单旧进程还活着、不得另起第二份；禁止后台启动后用 pgrep/ps "
     "轮询等待——等待命令自身命令行含目标串会自匹配死等（2027-01-01 "
     "实证卡死逾 1 小时）；确需等待已知进程只许 `wait <pid>`（纲领/05 §十六）。"
+    "进度自报（用户靠它看你在干什么）：领到票/换阶段/交付前各跑一次 "
+    "`.venv/bin/python scripts/progress.py --role {role} --tid <单号> "
+    "--phase \"当前阶段一句话\"`，会显示在实时状态板 _queue/LIVE.md。"
 )
 
 
@@ -442,20 +446,30 @@ def _save_wake_gate(q: qt.Queue, gate: dict) -> None:
 
 def check_wake_gate(q: qt.Queue, role: str, fingerprint: str,
                     now: datetime, cfg: dict, *,
-                    circuit_open: bool = False) -> tuple[bool, str, int]:
-    """指纹闸判定（只读）：(allow, reason, count)。同指纹冷却内/达上限 → 不唤醒。
+                    circuit_open: bool = False,
+                    actionable: bool = False,
+                    progress: bool = False) -> tuple[bool, str, int]:
+    """指纹闸判定（只读）：(allow, reason, count)。
 
-    熔断期（circuit_open）：绕过指纹闸冷却（模型已切兜底，立即重试），
-    累计上限保留但放宽到 5（防风暴，2027-01-01 模型熔断自动切换）。
+    开发环境项 8（唤醒冷却挡任务治本）：冷却只防空转，不挡可行动任务。
+      · 指纹变化 = 新条目 count=0，天然绕冷却立即唤醒；
+      · actionable（有可行动待办且无人 在跑）：绕冷却立即唤醒，
+        累计上限 max_wakes 保留防空转风暴（同指纹反复唤醒无进展达上限停+升级）；
+      · progress（上次唤醒后已有 claim 等实质进展）：绕冷却且不受上限挡，
+        record 时计数重置——干活中的长任务不被误判空转；
+      · 非可行动（旧口径）：同指纹冷却内不唤醒。
+    熔断期（circuit_open）：绕过冷却立即重试兜底模型，上限放宽到 5。
     """
     entry = _load_wake_gate(q).get(f"{role}|{fingerprint}") or {}
     count = int(entry.get("count") or 0)
+    if progress:
+        return True, "", 0
     max_wakes = int(cfg.get("max_wakes_per_fingerprint") or 3)
     if circuit_open:
         max_wakes = max(max_wakes, 5)
     if count >= max_wakes:
         return False, "max_wakes", count
-    if circuit_open:
+    if circuit_open or actionable:
         return True, "", count
     last = qt.parse_iso(entry.get("last_wake_at"))
     cooldown = int(cfg.get("cooldown_s") or 1800)
@@ -464,13 +478,26 @@ def check_wake_gate(q: qt.Queue, role: str, fingerprint: str,
     return True, "", count
 
 
+def _wake_progress(q: qt.Queue, role: str, fingerprint: str,
+                   claim_ts: datetime | None) -> bool:
+    """上次同指纹唤醒后该角色已有 claim（实质进展）→ True。"""
+    if claim_ts is None:
+        return False
+    entry = _load_wake_gate(q).get(f"{role}|{fingerprint}") or {}
+    last = qt.parse_iso(entry.get("last_wake_at"))
+    return last is None or claim_ts > last
+
+
 def record_wake_gate(q: qt.Queue, role: str, fingerprint: str,
-                     now: datetime, cfg: dict) -> int:
-    """成功唤醒后记账：同指纹 count+1。指纹变化 = 新条目（自动重置）。"""
+                     now: datetime, cfg: dict, *, reset: bool = False) -> int:
+    """成功唤醒后记账：同指纹 count+1。指纹变化 = 新条目（自动重置）；
+    reset=True（上次唤醒后有实质进展）计数从 1 重起，不累计误判空转。"""
     gate = _load_wake_gate(q)
     key = f"{role}|{fingerprint}"
     entry = gate.get(key) or {}
-    entry["count"] = int(entry.get("count") or 0) + 1
+    entry["count"] = 1 if reset else int(entry.get("count") or 0) + 1
+    if reset:
+        entry.pop("escalated", None)
     entry["last_wake_at"] = now.isoformat(timespec="seconds")
     gate[key] = entry
     # 剪枝：7 天未更新的旧指纹条目清掉，防无限膨胀
@@ -599,9 +626,14 @@ def _resident_todo_content(role: str, items: list[Path], repo_root: Path) -> str
         return (f"【常驻唤醒·{ROLE_LABEL.get(role, role)}】有待处理件：{listing}。"
                 "请逐件按五步推进（受理/粗评/派复核/打回/形式补齐）；"
                 f"test-review 结案评审卡五步齐即由你 sign close --who {who} 结案"
-                "（05 §十五.10，签字归 PM/守门人，不等用户）。无新件不要空转。")
+                "（05 §十五.10，签字归 PM/守门人，不等用户）。无新件不要空转。"
+                f"进度自报：动手前与每件处理完各跑 `.venv/bin/python "
+                f"scripts/progress.py --role {role} --phase \"当前在处理什么\"`，"
+                "显示在实时状态板 _queue/LIVE.md。")
     return (f"【常驻唤醒·{ROLE_LABEL.get(role, role)}】有待办指针：{listing}。"
-            "请读指针文件按其指令处理，处理结果落盘回报；无新件不要空转。")
+            "请读指针文件按其指令处理，处理结果落盘回报；无新件不要空转。"
+            f"进度自报：动手前跑 `.venv/bin/python scripts/progress.py "
+            f"--role {role} --phase \"当前在处理什么\"`，显示在 _queue/LIVE.md。")
 
 
 def resident_trigger_round(q: qt.Queue, repo_root: Path, *, dry_run: bool = False,
@@ -623,17 +655,28 @@ def resident_trigger_round(q: qt.Queue, repo_root: Path, *, dry_run: bool = Fals
         if _role_poll_head_type(role, repo_root) != "codebuddy_resident":
             continue
         items = _resident_todo_items(role, q, repo_root, dry_run=dry_run)
-        if not items:
-            continue  # 无待办不唤醒
-        # 指纹只认待办清单（文件名集合），不认 mtime：被唤醒会话自己改卡片
-        # mtime 会让指纹每轮都变、指纹闸失效（2027-01-01 pm 实测）。
-        fp = _fingerprint(p.name for p in items)
+        # 已批准下一步（2027-01-01 治本）：无待办≠没活——该线票盘空且
+        # 登记表有 pending 已批准下一步（前置已结案）→ 唤醒派单人派新单。
+        # C-1 结案后 C-2 无人派的根因即待办扫描只认已有卡片/指针。
+        next_steps = (ans.ready_steps(role, repo_root, q)
+                      if not items and role in ("pm", "guardian") else [])
+        if not items and not next_steps:
+            continue  # 无待办且无已批准下一步不唤醒
+        # 指纹认待办清单（阶段目录+文件名集合），不认 mtime：被唤醒会话
+        # 自己改卡片 mtime 会让指纹每轮都变、指纹闸失效（2027-01-01 pm 实测）；
+        # 但阶段流转（pm-review→test-review）是新可行动状态，必须变指纹绕冷却
+        # （旧版只认文件名，阶段变了指纹不变 → 冷却/max 挡住签字待办，项 8）。
+        fp = _fingerprint([f"{p.parent.name}/{p.name}" for p in items]
+                          + [f"next:{s.get('id')}" for s in next_steps])
         circuit = _model_circuit(role, repo_root, q,
                                  persist=not dry_run, now=now)
+        progress = _wake_progress(q, role, fp, _role_claim_ts(q, role))
         allow, reason, count = check_wake_gate(
             q, role, fp, now, cfg,
-            circuit_open=bool(circuit.get("circuit_open")))
-        rec = {"role": role, "items": [p.name for p in items], "fingerprint": fp,
+            circuit_open=bool(circuit.get("circuit_open")),
+            actionable=True, progress=progress)
+        rec = {"role": role, "items": [p.name for p in items],
+               "next_steps": [s.get("id") for s in next_steps], "fingerprint": fp,
                "gate_count": count,
                "circuit_open": bool(circuit.get("circuit_open"))}
         if not allow:
@@ -651,13 +694,15 @@ def resident_trigger_round(q: qt.Queue, repo_root: Path, *, dry_run: bool = Fals
             rec.update(ok=None, would_wake=True)
             out.append(rec)
             continue
-        info = _resident_spawn(role, _resident_todo_content(role, items, repo_root),
-                               q, repo_root, fingerprint=fp)
+        content = (_resident_todo_content(role, items, repo_root) if items
+                   else ans.wake_content(role, next_steps))
+        info = _resident_spawn(role, content, q, repo_root, fingerprint=fp)
         rec.update(ok=bool(info.get("ok")), channel=info.get("channel"),
                    detail=info.get("detail"),
                    skipped_duplicate=bool(info.get("skipped_duplicate")))
         if info.get("ok") and not info.get("skipped_duplicate"):
-            rec["gate_count"] = record_wake_gate(q, role, fp, now, cfg)
+            rec["gate_count"] = record_wake_gate(q, role, fp, now, cfg,
+                                                 reset=progress)
             # role_inbox 指针移 _done/（pm_inbox/review 卡片不动）
             inbox = _role_inbox_dir(repo_root, role)
             for p in items:
@@ -682,6 +727,26 @@ def resident_trigger_round(q: qt.Queue, repo_root: Path, *, dry_run: bool = Fals
                         detail=info.get("detail"))
         out.append(rec)
     return out
+
+
+def _dev_batch_content(tickets: list[dict]) -> str:
+    """SYS-11 × 单常驻冲突解法（项 4，用户子代理定义）：dev 并行票不逐票
+    唤醒（单常驻 pid 存活必 skipped_duplicate、指纹闸冷却还会挡第二票），
+    改为一次唤醒 dev 主进程并列明全部并行票：主进程逐票 claim 登记
+    （状态/骨架归主进程），再用 scripts/subagent_dispatch.py 自动启动
+    子代理并行执行（子代理只执行、不 claim/seal/提交），回收结果后
+    主进程统一逐票 seal。"""
+    listing = "；".join(
+        f"{t.get('tid')}.{t.get('attempt')}" for t in tickets)
+    tids = " ".join(f"--ticket {t.get('tid')}" for t in tickets)
+    return (
+        f"【常驻唤醒·dev 并行批】本批 {len(tickets)} 张可并行票：{listing}。"
+        "请先逐票 claim 登记 claimant（状态/骨架由你主进程负责），然后自动"
+        "启动子代理并行执行：优先用你会话内的 Agent 子代理工具（一票一子代理，"
+        "2027-01-01 实测支持并行）；原生子代理不可用时兜底跑 "
+        f"python3 scripts/subagent_dispatch.py {tids}。"
+        "子代理只执行、不 claim/seal/提交；回收各子代理结果、逐票核验后"
+        "由你统一 seal。单票时亦可直接执行。无新件不要空转。")
 
 
 def resident_heartbeat_round(repo_root: Path) -> list[str]:
@@ -968,16 +1033,14 @@ def plan_round(q: qt.Queue, ledger: dict, cooldown_s: int, now: datetime,
                         key_t = f"poll|{role}|{tid_t}|{t.get('attempt')}"
                         ts = qt.parse_iso(ledger.get(key_t))
                         if ts is not None and (now - ts).total_seconds() < cooldown_s:
-                            if _circuit_open(role):
-                                qt.log_line(q, "poll_cooldown_bypass", role=role,
-                                            tid=tid_t,
-                                            detail="模型熔断（已切兜底）→ 绕过同票冷却重试")
-                            else:
-                                cooldown_skipped.append(tid_t)
-                                qt.log_line(q, "poll_cooldown", role=role, tid=tid_t,
-                                            remain_s=int(cooldown_s - (now - ts).total_seconds()),
-                                            detail="同票冷却内 → 本轮不重复投")
-                                continue
+                            # 项 8：冷却只防空转。票仍在 inbox 且并行槽位有空
+                            # （cap>0、非在飞票）= 可行动，立即投，不等冷却；
+                            # 重复投由 claimed/单飞/冲突判定防，不靠冷却挡。
+                            qt.log_line(q, "poll_cooldown_bypass", role=role,
+                                        tid=tid_t,
+                                        detail=("模型熔断（已切兜底）→ 绕过同票冷却重试"
+                                                if _circuit_open(role) else
+                                                "可行动票且并行槽位有空 → 绕过同票冷却立即投"))
                         if len(selected) >= cap:
                             limit_skipped.append(tid_t)
                             continue
@@ -2526,11 +2589,36 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     would_poll: list[dict] = []
     # SYS-11：本轮已被任一候选投出的票（并行多票时，不能把同轮已投的票误记 starved）
     _selected_paths = {c["ticket"].get("_path") for c in candidates}
+    # 项 4：dev 并行候选合并为一次主进程唤醒（子代理并行执行、主进程统一
+    # seal）；逐票唤醒会被单常驻 singleflight + 指纹闸挡住第二票。
+    _dev_batch = [c for c in candidates
+                  if c["role"] == "dev" and c.get("parallel")]
+    _dev_batch_state: dict = {"done": False, "ok": False, "busy": False}
     if spawn:
         for c in candidates:
+            if (c["role"] == "dev" and c.get("parallel")
+                    and len(_dev_batch) > 1 and _dev_batch_state["done"]):
+                # 批内后续票：已随主进程一次唤醒投出，不再逐票 spawn/过闸
+                if _dev_batch_state["ok"] and not dry_run:
+                    ledger[c["key"]] = qt.now_iso()
+                polled.append({
+                    "role": c["role"], "tid": c["ticket"].get("tid"),
+                    "ok": bool(_dev_batch_state["ok"]),
+                    "inbox_count": c["inbox_count"],
+                    "channel": "codebuddy_resident",
+                    "dispatched_via": "dev_main_batch",
+                    **({"skipped": "dev_main_busy"}
+                       if _dev_batch_state["busy"] else {})})
+                qt.log_line(q, "poll_dev_batch", role="dev",
+                            tid=c["ticket"].get("tid"),
+                            batch=[x["ticket"].get("tid") for x in _dev_batch],
+                            ok=bool(_dev_batch_state["ok"]),
+                            detail="并行票随 dev 主进程一次唤醒投出，子代理并行执行")
+                continue
             _repo = repo_root or qt.REPO_ROOT
             _rcfg = load_resident_config(_repo)
             _fp = None
+            _progress = False
             if (_resident_active(c["role"], _repo, _rcfg)
                     and _role_poll_head_type(c["role"], _repo) == "codebuddy_resident"):
                 _fp = _fingerprint(
@@ -2538,9 +2626,12 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
                     for t in inbox_by_role[c["role"]])
                 _circuit = _model_circuit(c["role"], _repo, q,
                                           persist=not dry_run, now=now)
+                _progress = _wake_progress(
+                    q, c["role"], _fp, _role_claim_ts(q, c["role"]))
                 _allow, _reason, _cnt = check_wake_gate(
                     q, c["role"], _fp, now, _rcfg,
-                    circuit_open=bool(_circuit.get("circuit_open")))
+                    circuit_open=bool(_circuit.get("circuit_open")),
+                    actionable=True, progress=_progress)
                 if not _allow:
                     qt.log_line(q, "resident_wake_gate", role=c["role"],
                                 tid=c["ticket"].get("tid"), fingerprint=_fp,
@@ -2559,9 +2650,18 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
                                    "inbox_count": c["inbox_count"],
                                    "fingerprint": _fp})
                 continue
-            info = poll_role(c["role"], q, _repo,
+            _content = None
+            if c["role"] == "dev" and c.get("parallel"):
+                _content = _dev_batch_content(
+                    [x["ticket"] for x in _dev_batch] or [c["ticket"]])
+            info = poll_role(c["role"], q, _repo, content=_content,
                              tid=c["ticket"].get("tid"),
                              attempt=c["ticket"].get("attempt"))
+            if c["role"] == "dev" and c.get("parallel") and len(_dev_batch) > 1:
+                _dev_batch_state.update(
+                    done=True,
+                    ok=bool(info["ok"] and not info.get("skipped_duplicate")),
+                    busy=bool(info.get("skipped_duplicate")))
             if info["ok"]:
                 if info.get("skipped_duplicate"):
                     qt.log_line(q, "poll_claimed_busy", role=c["role"],
@@ -2570,7 +2670,8 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
                 if not info.get("skipped_duplicate"):
                     ledger[c["key"]] = qt.now_iso()
                 if _fp and not info.get("skipped_duplicate"):
-                    record_wake_gate(q, c["role"], _fp, now, _rcfg)
+                    record_wake_gate(q, c["role"], _fp, now, _rcfg,
+                                     reset=_progress)
                 if mh_enabled:
                     try:
                         mh.write_poll_marker(q.root, c["role"], log=info.get("log"),

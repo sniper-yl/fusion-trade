@@ -120,14 +120,15 @@ def _tids(cands: list[dict]) -> list[str]:
 # --------------------------------------------------------------------------- #
 def test_config_defaults_from_repo_yaml():
     cfg = qm.load_parallel_config()
-    assert cfg["enabled"] is False
-    assert cfg["gray_roles"] == ["qa"]
+    # 2026-12-31 用户指令开灰度 dev+qa（PM-1799），阈值临时 1
+    assert cfg["enabled"] is True
+    assert cfg["gray_roles"] == ["dev", "qa"]
     assert cfg["limits"]["de"] == 2 and cfg["limits"]["dev"] == 2
     assert cfg["limits"]["qa"] == 2 and cfg["limits"]["ar"] == 1
     assert cfg["limits"]["pm"] == 0
     assert cfg["limits"]["guardian"] == 0
     assert cfg["limits"]["supervisor"] == 0
-    assert cfg["inbox_multi_threshold"] == 2
+    assert cfg["inbox_multi_threshold"] == 1
 
 
 def test_config_missing_or_bad_yaml_fails_safe(tmp_path):
@@ -344,12 +345,13 @@ def test_cooldown_per_ticket(tmp_path):
     d2 = _dispatch(tmp_path / "d2.md", _ann(paths=["ws/a2/"]))
     _inbox_ticket(q, "DS-QA-901", "qa", d1)
     _inbox_ticket(q, "DS-QA-902", "qa", d2)
-    # 同票冷却内：T1 跳过、T2 仍可投
+    # 项 8（2027-01-01 用户批准）：冷却只防空转，可行动票绕同票冷却立即投；
+    # T1 冷却内仍可投，与 T2 并行（重复投由 claimed/单飞/冲突判定防）
     ledger = {"poll|qa|DS-QA-901|1": qt.now_iso()}
     now = qt.parse_iso(qt.now_iso())
     cands, _ = qm.plan_round(q, ledger, 1800, now, no_spawn=False, parallel_cfg=cfg)
-    assert _tids(cands) == ["DS-QA-902"]
-    assert _events(q, "poll_cooldown")
+    assert sorted(_tids(cands)) == ["DS-QA-901", "DS-QA-902"]
+    assert _events(q, "poll_cooldown_bypass")
 
 
 # --------------------------------------------------------------------------- #

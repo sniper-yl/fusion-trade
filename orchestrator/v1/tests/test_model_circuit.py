@@ -205,10 +205,11 @@ class TestCooldownBypass(CircuitRepo):
         now = datetime.now(TZ)
         ledger = {f"poll|qa|{tid}|1": now.isoformat(timespec="seconds")
                   for tid in ("DS-QA-387", "DS-QA-388")}
-        # 无失败日志：同票冷却内全跳过
+        # 项 8（2027-01-01）：冷却只防空转，可行动票无熔断也绕同票冷却立即投
         cands, _ = qm.plan_round(self.q, ledger, 1800, now, no_spawn=False,
                                  parallel_cfg=pcfg, repo_root=self.root)
-        self.assertEqual(cands, [])
+        self.assertEqual(sorted(c["ticket"]["tid"] for c in cands),
+                         ["DS-QA-387", "DS-QA-388"])
         # 合成 429 日志 → 熔断绕过冷却，两票都成候选
         log = self.write_poll_log("qa", LOG_429)
         self.seed_state(log=log)
