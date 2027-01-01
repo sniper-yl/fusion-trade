@@ -1,0 +1,1 @@
+A3 MANIFEST OK total=81 moved=81 verified=True entries_all_md5_match=True done_r11=81
