@@ -70,10 +70,23 @@
       "at": "2027-01-01T14:11:38Z",
       "who": "gk",
       "reason": "SL-503 R11 SL-QA-170 报告受理+粗评通过（FAIL 结论可信）；本卡即 R11 单，手工移卡 test→test-review 结案评审；因报告结论 FAIL，按先例与返工 attempt 2 的复核单同签结案"
+    },
+    {
+      "event": "close_rejected_verdict",
+      "to": "test",
+      "at": "2027-01-01T15:14:00Z",
+      "who": "gk",
+      "reason": "首轮FAIL保留；SL-QA-171二次复核已签结案，C12已消除",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2027-01-01T15:15:03Z"
     }
   ],
   "last_check": {
-    "at": "2027-01-01T14:55:03Z",
+    "at": "2027-01-01T15:15:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -83,5 +96,5 @@
     "check": 1798811212.7375085,
     "test": 1798812286.0536172
   },
-  "pm_step": "close"
+  "pm_step": null
 }

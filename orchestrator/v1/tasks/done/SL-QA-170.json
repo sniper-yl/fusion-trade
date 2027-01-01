@@ -1,0 +1,107 @@
+{
+  "task_id": "SL-QA-170",
+  "index_row": 5106,
+  "role": "QA",
+  "line": "SL",
+  "title": "R11独立复核SL-DEV-071-C1-zb_cnt_30d",
+  "state": "done",
+  "created_at": "2027-01-01T13:46:01Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T13:46:01Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T13:46:52Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T13:59:33Z"
+    },
+    {
+      "event": "pm_audit_revert",
+      "to": "pm-review",
+      "at": "2027-01-01T14:04:21Z",
+      "who": "gk",
+      "reason": "纯形式缺项误打回回滚：QA 报告结论原写「复核结论：FAIL」不被 sign_gate 行首正则识别，受理人按 05 §十二 补行首「结论：FAIL（…）」一行（结论文字与实质未改）；撤销 reject_back_to_dev 记录，卡 dev→pm-review；备份于 _evidence/SL-502-SL-QA-170结论行误打回审计/",
+      "removed": [
+        {
+          "event": "reject_back_to_dev",
+          "to": "dev",
+          "at": "2027-01-01T14:02:15Z",
+          "who": "gk",
+          "reason": "QA R11 复核报告受理通过：复核报告 17,594 B / MD5 2747ebf437e43e2027c688c7d5f87280（流转根同 MD5）；三必答字面齐全；Evidence Matrix 8 行（解释器+E0–E8）；DONE 由 seal 生成；独立 worktree 基线 clean cb3a4632+patch",
+          "back_to": null
+        }
+      ]
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T14:04:27Z",
+      "who": "gk",
+      "reason": "QA R11 复核报告受理通过：报告 17,693 B / MD5 dd8683312d198e9b74c77861baff5868（纯形式补正：原 17,594 B / 2747ebf4… 缺行首「结论：」，受理人按 05 §十二 补一行，结论文字与实质未改，原件备份于 _evidence/SL-502-SL-QA-170结论行误打回审计/）；三必答字面齐全；Evidence Matrix 8 行（解释器+E0–E8）；DONE 由 seal 生成",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-01T14:04:33Z",
+      "who": "gk",
+      "reason": "QA 报告审核通过（FAIL 结论可信）：守门人复核 C12 阻塞项属实——交付件 Evidence Matrix E3 行记 A1c.txt MD5 d2fa9fe56248a0f39e87f823968015ce 与实物不一致（现行 A1c.txt 191 B，pytest 8 passed，因粗评亲跑复写同名证据文件导致）；C1–C11 全 PASS 与派单/亲跑结论一致；按 R11 FAIL 回边打回 SL-DEV-071 返工 attempt 2",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2027-01-01T14:04:46Z",
+      "who": "gk",
+      "reason": "QA 报告即 R11 单；FAIL 结论成立，进入 FAIL 回边",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-01T14:11:38Z",
+      "who": "gk",
+      "reason": "SL-503 R11 SL-QA-170 报告受理+粗评通过（FAIL 结论可信）；本卡即 R11 单，手工移卡 test→test-review 结案评审；因报告结论 FAIL，按先例与返工 attempt 2 的复核单同签结案"
+    },
+    {
+      "event": "close_rejected_verdict",
+      "to": "test",
+      "at": "2027-01-01T15:14:00Z",
+      "who": "gk",
+      "reason": "首轮FAIL保留；SL-QA-171二次复核已签结案，C12已消除",
+      "back_to": null
+    },
+    {
+      "event": "sync_from_index[复核通过]",
+      "to": "test-review",
+      "at": "2027-01-01T15:15:03Z"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2027-01-01T15:16:39Z",
+      "who": "gk",
+      "reason": "SL-505 §十五.10 按PM-1823审计移卡（非CLI成功）：首次FAIL真实独立可复跑，C12由返工修复，SL-QA-171与SL-DEV-071均签结。原拒签记录保留。"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-01T15:17:35Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798811212.7375085,
+    "test": 1798812286.0536172
+  },
+  "pm_step": null
+}

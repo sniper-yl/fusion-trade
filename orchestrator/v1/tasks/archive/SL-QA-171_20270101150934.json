@@ -4,7 +4,7 @@
   "role": "QA",
   "line": "SL",
   "title": "R11二次复核SL-DEV-071-attempt2",
-  "state": "check",
+  "state": "pm-review",
   "created_at": "2027-01-01T14:58:53Z",
   "history": [
     {
@@ -16,10 +16,23 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2027-01-01T14:58:53Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-01T15:05:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-01T15:09:34Z",
+      "who": "gk",
+      "reason": "报告双落点与seal一致，结论行与三声明齐全，QA矩阵9项复算一致",
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-01T14:58:53Z",
+    "at": "2027-01-01T15:05:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -27,5 +40,6 @@
   },
   "pending_at": {
     "check": 1798815533.8081782
-  }
+  },
+  "pm_step": "review"
 }

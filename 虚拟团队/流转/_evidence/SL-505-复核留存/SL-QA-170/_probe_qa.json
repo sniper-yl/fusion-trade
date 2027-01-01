@@ -1,0 +1,166 @@
+{
+  "anchors_checked": 11,
+  "batch": "SL2-C1-01",
+  "boundary": {
+    "anchor": "2024-11-06",
+    "count_equals_ref": true,
+    "event_at_lo": true,
+    "event_at_rb": true,
+    "event_at_rb_minus_30": false,
+    "hi": "2024-11-06",
+    "lo": "2024-10-08"
+  },
+  "details": [
+    {
+      "anchor": "2024-11-01",
+      "codes_with_event": 1525,
+      "distinct_pairs": 1887,
+      "eligible_in_roster": 779,
+      "min_n_pass": true,
+      "window": [
+        "2024-10-03",
+        "2024-11-01"
+      ],
+      "zero_event_roster": 1608
+    },
+    {
+      "anchor": "2024-11-06",
+      "codes_with_event": 1585,
+      "distinct_pairs": 2041,
+      "eligible_in_roster": 804,
+      "min_n_pass": true,
+      "window": [
+        "2024-10-08",
+        "2024-11-06"
+      ],
+      "zero_event_roster": 1583
+    },
+    {
+      "anchor": "2025-01-10",
+      "codes_with_event": 468,
+      "distinct_pairs": 588,
+      "eligible_in_roster": 235,
+      "min_n_pass": true,
+      "window": [
+        "2024-12-12",
+        "2025-01-10"
+      ],
+      "zero_event_roster": 2272
+    },
+    {
+      "anchor": "2025-03-28",
+      "codes_with_event": 458,
+      "distinct_pairs": 547,
+      "eligible_in_roster": 214,
+      "min_n_pass": true,
+      "window": [
+        "2025-02-27",
+        "2025-03-28"
+      ],
+      "zero_event_roster": 2389
+    },
+    {
+      "anchor": "2025-06-12",
+      "codes_with_event": 423,
+      "distinct_pairs": 522,
+      "eligible_in_roster": 208,
+      "min_n_pass": true,
+      "window": [
+        "2025-05-14",
+        "2025-06-12"
+      ],
+      "zero_event_roster": 2474
+    },
+    {
+      "anchor": "2025-08-20",
+      "codes_with_event": 396,
+      "distinct_pairs": 482,
+      "eligible_in_roster": 210,
+      "min_n_pass": true,
+      "window": [
+        "2025-07-22",
+        "2025-08-20"
+      ],
+      "zero_event_roster": 2652
+    },
+    {
+      "anchor": "2025-11-05",
+      "codes_with_event": 377,
+      "distinct_pairs": 450,
+      "eligible_in_roster": 183,
+      "min_n_pass": true,
+      "window": [
+        "2025-10-07",
+        "2025-11-05"
+      ],
+      "zero_event_roster": 2718
+    },
+    {
+      "anchor": "2026-01-15",
+      "codes_with_event": 436,
+      "distinct_pairs": 539,
+      "eligible_in_roster": 242,
+      "min_n_pass": true,
+      "window": [
+        "2025-12-17",
+        "2026-01-15"
+      ],
+      "zero_event_roster": 2680
+    },
+    {
+      "anchor": "2026-04-02",
+      "codes_with_event": 341,
+      "distinct_pairs": 425,
+      "eligible_in_roster": 170,
+      "min_n_pass": true,
+      "window": [
+        "2026-03-04",
+        "2026-04-02"
+      ],
+      "zero_event_roster": 2729
+    },
+    {
+      "anchor": "2026-06-16",
+      "codes_with_event": 450,
+      "distinct_pairs": 543,
+      "eligible_in_roster": 237,
+      "min_n_pass": true,
+      "window": [
+        "2026-05-18",
+        "2026-06-16"
+      ],
+      "zero_event_roster": 2563
+    },
+    {
+      "anchor": "2026-11-20",
+      "codes_with_event": 390,
+      "distinct_pairs": 447,
+      "eligible_in_roster": 202,
+      "min_n_pass": true,
+      "window": [
+        "2026-10-22",
+        "2026-11-20"
+      ],
+      "zero_event_roster": 2469
+    }
+  ],
+  "factor_id": "zb_cnt_30d",
+  "mismatches": 0,
+  "mode": "probe",
+  "pass": true,
+  "rule_mismatches": {
+    "dedupe": 0,
+    "direction": 0,
+    "min_n": 0,
+    "no_event": 0,
+    "window": 0
+  },
+  "rules": {
+    "dedupe": true,
+    "direction": true,
+    "min_n": true,
+    "no_event": true,
+    "window": true
+  },
+  "source_table": "stock_zhaaban"
+}

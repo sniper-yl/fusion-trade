@@ -1,4 +1,4 @@
-# 复核报告：SL-DEV-071 · attempt 2（C-1 zb_cnt_30d IS 检验执行）独立复核（SL-QA-171）· 测试质量（R11）
+# 复核报告：SL-QA-171 · 独立复核 SL-DEV-071 · attempt 2（C-1 zb_cnt_30d IS 检验执行）独立复核（SL-QA-171）· 测试质量（R11）
 
 结论：PASS（阻塞项 0；C1–C12 全 PASS；前次 SL-QA-170 唯一阻塞 C12 已修复）
 
