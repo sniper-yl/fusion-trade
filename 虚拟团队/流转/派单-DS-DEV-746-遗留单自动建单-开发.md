@@ -137,3 +137,28 @@ PASS（阻塞判据 A1–A3 / R1–R3 全过）/ PASS_WITH_CAVEAT / FAIL（阻�
 - 开发只交付，不自行提交业务代码；PM 按双线结案流程逐文件点名提交（禁 `git add .`/`-A`）。
 
 *PM 派单 · 2027-01-01 · PM-1812 · DS-DEV-746*
+---
+
+## §十一 返工指令（R11 DS-QA-388 结论 FAIL · attempt 2 · PM-1814）
+
+> 触发：R11 DS-QA-388（#785）FAIL——阻塞 **R2**（期限非法未校验）+ 字面契约不符（C3/C4 stdout 格式）；其余 A1/A2/C5/C6/C8/C9/C10 已 PASS，**不动**。
+> 最小范围：仅改 `scripts/legacy_auto_issue.py` 与 `tests/test_legacy_auto_issue.py`（两路径锁不变）；不改接口参数、不改票面七要素、不改幂等键路径/逻辑；返工 `outbox/DS-DEV-746.2/`（attempt=2，票 `DS-DEV-746.2`）重新 seal。
+
+### 更正对照表（3 条）
+
+| # | 原实现/交付 | 应改为 | 依据 |
+|---|---|---|---|
+| 1 | `期限` 任意字符串接受并建票（如「下周五」→ `ISSUED`） | **严格校验 `YYYY-MM-DD` 且为真实日历日期**（不接受 `下周五`/`2027-2-3`/`2027-13-40`）；非法 → **不建票**，stdout `ALERT <文件名>: missing=期限`（或 `invalid=期限`，按派单 §五 原 ALERT 约定即可，须含 `期限` 且 `missing=` 字段列出现 `期限`；PM 验收命令按 `missing=期限` 断言），并追加报警 JSONL（含 `期限`） | 派单 §三-B R2「缺任一必填字段（抽样：缺 `承接角色` 或缺 `期限` 或期限非法非 `YYYY-MM-DD`）→ 不建票，stdout `ALERT` + 报警落盘」 |
+| 2 | stdout `ISSUED <票路径> legacy=<id>` | stdout **`ISSUED <遗留单号> -> <票路径>`**（严格字面，可后续附加其他字段） | 派单 §一 接口契约「成功 stdout 一行 `ISSUED <遗留单号> -> <票路径>`」 |
+| 3 | stdout `SKIP_DUPLICATE <登记路径> ticket=<票>` | stdout **`SKIP_DUPLICATE <遗留单号>`**（严格字面，可后续附加其他字段） | 派单 §一 接口契约「命中已建键 → stdout 一行 `SKIP_DUPLICATE <遗留单号>`」 |
+
+### 返工验收命令补充（R2b，与 §三-C R2 同判据）
+
+```bash
+U2=$(mktemp -d); mkdir -p "$U2/l" "$U2/q"; printf '%s\n' '# 遗留：DS-DEV-996 期限非法' '- 遗留单号：DS-DEV-996' '- 来源单：DS-DEV-100' '- 遗留项：期限非法' '- 验收命令：echo ok' '- 关闭条件：rc=0' '- 期限：下周五' '- 承接角色：开发' > "$U2/l/bad_date.md"; .venv/bin/python scripts/legacy_auto_issue.py --once --legacy-dir "$U2/l" --queue-root "$U2/q" --alerts-file "$U2/a.jsonl"; echo rc=$?; ls "$U2/q/inbox/" 2>/dev/null | wc -l; grep -c "期限" "$U2/a.jsonl"
+```
+
+**期望**：rc=0；stdout 含 `ALERT` 且 `missing=` 含 `期限`；inbox 计数 `0`；alerts 命中 `期限` ≥1。
+同时复跑 §三-C 全表（A1 断言 stdout 含 `ISSUED DS-DEV-999 -> `、A2 断言 `SKIP_DUPLICATE DS-DEV-999`；R1/R2/R3 期望不变），`pytest tests/test_legacy_auto_issue.py -q` 需新增/更新用例覆盖上述 3 条且全过；`form_precheck` 5/5 + `evidence_precheck` rc=0。
+
+*PM 返工指令 · 2027-01-01 · PM-1814 · DS-DEV-746 attempt 2*
