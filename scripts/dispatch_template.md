@@ -96,6 +96,7 @@
 ### §三-C 判据上限、验收命令清单、预算与澄清（2027-01-01 用户拍板 · 05 §十五）
 
 > **拆小单判据**：单票**阻塞判据 ≤6 条**（§三-B 反例计入阻塞数），超限必须拆单或按 §十六拆段，不许原样派出；一次只做一个功能、单功能串行（05 §十五.4）。
+> **机检硬拦（2027-01-01 落地）**：派单件写完、发出前必跑 `.venv/bin/python scripts/dispatch_criteria_check.py 虚拟团队/流转/派单-<单号>-*.md`，**rc=0 才准发**；`scripts/pre_dispatch_check.sh <单号>` 已接入同一机检，超 6 条/声明少报/模板格式未分级直接 rc=1 禁派。计数口径：§三-C 分级表 + `- **A1（阻塞）**` 定义行 + §三-A/B 条目取并集去重，**反例照计**（「并入正向不另计」不成立）、**返工补充新增判据照计**（原 6 条再增 A7 = 7 条，必须拆/降级非阻塞并写明理由）。
 
 **判据分级（每条必填，派单锁定，验收不得临时改级）**：
 
@@ -148,7 +149,7 @@
   - **`rc` 非 0 的证据无效**（命令失败不得当通过证据；需说明为何 rc≠0 仍可用并给出复跑证据）；
   - 提交方自检、粗评/复核**先查这一条**：缺实际运行输出或 rc 非 0 而无正当说明 → 证据无效，按实质不合格处理（与 05 §十二 形式缺项区分：形式缺项补齐，证据无效打回）。
   - **seal 前机检（治本第 2 件）**：`scripts/evidence_precheck.py` 已接入 `queue_ticket.py seal`——Evidence Matrix 逐项产物路径、size/MD5 与实物重算、命令+输出+rc 记录不齐即当场退回（exit 非 0 + 逐项清单），不进粗评；纯形式缺项按 05 §十二 只提示。交付前自跑：`.venv/bin/python scripts/evidence_precheck.py --outbox-dir 虚拟团队/流转/_queue/outbox/<单号>.<次数> --tid <单号> --role <角色>`，rc=0 才 seal。
-- 🧾 **证据矩阵生成器生成（2027-01-01 起，勿手写矩阵）**：Evidence Matrix 须由 `scripts/evidence_gen.py` 生成（命令/输出/rc/size/MD5 由脚本实跑实测填入），**禁止手写/手抄矩阵行**（手写行号、描述、指纹是形式返工主因）；交付前自检命令：`.venv/bin/python scripts/evidence_gen.py --check <交付件路径>`（生成器未落地前以 `scripts/evidence_precheck.py` 机检为准，并在交付件注明）。描述类形式错（行号/描述/字段说明）受理人可代改登记，数字/结论/指纹不代改（05 §十五.2）。
+- 🧾 **证据矩阵生成器生成（2027-01-01 强制落地，勿手写矩阵）**：Evidence Matrix 须由 `scripts/evidence_gen.py` 实跑验收命令生成（命令/输出/rc/size/MD5 由脚本实测填入，矩阵带 `evidence_gen:v1` 指纹标记），**禁止手写/手抄/手改矩阵行**（手写行号、描述、指纹是形式返工主因）。交付前一条命令：`.venv/bin/python scripts/delivery_selfcheck.py --commands <命令清单.json> --delivery <交付件> --outbox-dir <outbox/单号.次数> --artifact-dir <outbox/单号.次数/evidence> --write-matrix-into-delivery`（跑命令→生成矩阵拼入交付件→precheck 自检）；只验标记：`.venv/bin/python scripts/evidence_gen.py --check <交付件路径>`。**seal 前硬拦**：`queue_ticket.py seal` 调 `evidence_precheck.py` 硬验生成器标记/指纹、摘要格式（`[tag] rc=N，Xs，首行：…`）与产物留痕格式（`$ 命令`+`rc=N`+`--- stdout ---`），手写矩阵当场退回不进粗评；矩阵手改后须重跑生成器，禁沿用旧标记。描述类形式错（行号/描述/字段说明）受理人可代改登记，数字/结论/指纹不代改（05 §十五.2）。
 - 其余交付物与取证要求（交付件、patch、回执、证据目录）：
 
 ## §七 零越权边界
@@ -156,6 +157,8 @@
 
 ## §八 后续流程
 ...
+
+> **结案签字**：**结案签字归属（2027-01-01 用户裁定，废除歧义）**：结案签字归派单方——系统线归 PM（`sign close --who pm`）、策略线归守门人（`sign close --who gk`）；五步齐（派单→交付→粗评→独立复核→结案评审）即可 sign close，**不等用户**。用户只定方向与重大批准（方向/口径/红线/重大支出），不签单张结案。「结案签字等用户/不得自行结案签字」旧表述一律作废，任何文件/启动词/唤醒提示不得再写。
 
 ## §九 依据
 ...

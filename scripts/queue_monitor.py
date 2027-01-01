@@ -48,8 +48,9 @@ import safeio  # noqa: E402
 import queue_ticket as qt  # noqa: E402
 
 # 角色超时（oneshot 通道的 `timeout` 上限；AR-077 A8 随用随建）
-# PM-1765：dev/de 执行会话 7200s 与票租约 2h（LEASE_HOURS=2.0）对齐；qa/ar 保持 3600/1800。
-ROLE_TIMEOUT = {"dev": 7200, "qa": 3600, "de": 7200, "ar": 1800,
+# PM-1765 + DS-DEV-748：dev/qa/de 执行会话 7200s 与票租约 2h（LEASE_HOURS=2.0）对齐；
+# ar 1800；pm/guardian/supervisor 3600。
+ROLE_TIMEOUT = {"dev": 7200, "qa": 7200, "de": 7200, "ar": 1800,
                 "pm": 3600, "guardian": 3600, "supervisor": 3600}
 DEFAULT_COOLDOWN_S = 300  # 遗留值：--spawn-cooldown-s 已为 no-op，仅兼容旧引用
 POLL_COOLDOWN_DEFAULT = 1800  # 同角色轮询冷却下限 ≥30min（协议 v2 DS-DEV-361 T1）
@@ -67,9 +68,11 @@ MSG_POLL = (
     "交付物放 `虚拟团队/流转/_queue/outbox/<单号>.<次数>/` 后跑 `seal` 盖章，"
     "会话正文回报一行。没有票就什么都不做，不要向 PM 要活。"
     "claim 输出含 checkpoint resume 指针：resume>0 从 next_segment 续跑、"
-    "已封章段不重做、缺段不跳段；长任务（screen/回测/入库）启动前必须用 "
-    "`scripts/task_singleton.py run/acquire` 登记单例，被拒说明同单旧进程"
-    "还活着，不得另起第二份（纲领/05 §十六）。"
+    "已封章段不重做、缺段不跳段；长任务（screen/回测/入库）必须用 "
+    "`scripts/task_singleton.py run` 前台跑完（单例登记与等待一体），被拒"
+    "说明同单旧进程还活着、不得另起第二份；禁止后台启动后用 pgrep/ps "
+    "轮询等待——等待命令自身命令行含目标串会自匹配死等（2027-01-01 "
+    "实证卡死逾 1 小时）；确需等待已知进程只许 `wait <pid>`（纲领/05 §十六）。"
 )
 
 
@@ -497,19 +500,89 @@ def _role_inbox_dir(repo_root: Path, role: str) -> Path:
     return base / role
 
 
-def _resident_todo_items(role: str, q: qt.Queue, repo_root: Path) -> list[Path]:
-    """pm/guardian/supervisor 待办扫描（无待办 → 空 → 不唤醒）。"""
+_HOLD_DIR_REL = Path("orchestrator/v1/state/hold")
+
+
+def _card_meta(card: Path) -> dict:
+    """读待办卡 JSON；损坏/异常 → {}（不阻断扫描）。"""
+    try:
+        import json as _json
+
+        rec = _json.loads(card.read_text(encoding="utf-8"))
+        return rec if isinstance(rec, dict) else {}
+    except Exception:  # noqa: BLE001 卡片损坏按未知处理
+        return {}
+
+
+def _card_tid(card: Path) -> str:
+    """从待办卡取单号：优先 JSON 的 task_id，回退文件名干。"""
+    return str(_card_meta(card).get("task_id") or _card_meta(card).get("tid")
+               or "").strip() or card.stem
+
+
+def _hold_kind(repo_root: Path, tid: str) -> str | None:
+    """读 state/hold/<tid>.md 的「类型：X」；无 hold / 解析不出 → None。"""
+    if not tid:
+        return None
+    p = Path(repo_root) / _HOLD_DIR_REL / f"{tid}.md"
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    m = re.search(r"类型\s*[:：]\s*([A-Za-z_]+)", text)
+    return m.group(1) if m else "unknown"
+
+
+def _card_exclusion(repo_root: Path, stage: str, card: Path) -> str | None:
+    """按 §十三 唯一判据返回排除原因；None = 可行动。
+
+    - `user_pause` hold：任何卡均排除。
+    - 其余均可行动：含 `test-review` 结案评审卡（签字人 PM/守门人
+      按线别 sign close，05 §十五.10，不等用户）与 pm-review 卡
+      （即使有 await_sign hold）。
+    """
+    meta = _card_meta(card)
+    tid = str(meta.get("task_id") or meta.get("tid") or "").strip() or card.stem
+    if _hold_kind(repo_root, tid) == "user_pause":
+        return "user_pause"
+    return None
+
+
+def _resident_todo_items(role: str, q: qt.Queue, repo_root: Path, *,
+                         dry_run: bool = False) -> list[Path]:
+    """pm/guardian/supervisor 待办扫描（无待办 → 空 → 不唤醒）。
+
+    可行动性（05 §十五.10）：仅 `user_pause` hold 排除；结案评审卡
+    （test-review）是签字人可行动待办，按线别分流（pm 只扫 DS-*、
+    guardian 只扫 SL-*），五步齐由签字人 sign close，不等用户；
+    `pm_inbox` 顶层摘要不受影响。
+    """
     items: list[Path] = []
-    if role == "pm":
-        if q.pm_inbox.is_dir():
+    held = 0
+    if role in ("pm", "guardian"):
+        if role == "pm" and q.pm_inbox.is_dir():
             items += sorted(q.pm_inbox.glob("*.md"))  # 顶层未受理摘要（_accepted 不算）
+        line_prefix = "DS-" if role == "pm" else "SL-"
         for stage in ("pm-review", "test-review"):
             d = Path(repo_root) / "orchestrator/v1/tasks" / stage
             if d.is_dir():
-                items += sorted(d.glob("*.json"))
+                for card in sorted(d.glob("*.json")):
+                    reason = _card_exclusion(repo_root, stage, card)
+                    if reason is not None:
+                        held += 1
+                        if not dry_run:
+                            qt.log_line(q, "resident_wake_gate", role=role,
+                                        tid=_card_tid(card), ticket=_card_tid(card),
+                                        stage=stage, drop_reason=reason)
+                        continue
+                    if not _card_tid(card).startswith(line_prefix):
+                        continue
+                    items.append(card)
     inbox = _role_inbox_dir(repo_root, role)
     if inbox.is_dir():
         items += sorted(inbox.glob("*.md"))
+    if held and not items:
+        qt.log_line(q, "resident_wake_nothing", role=role, held_sign=held)
     return items
 
 
@@ -521,10 +594,12 @@ def _resident_todo_content(role: str, items: list[Path], repo_root: Path) -> str
         except ValueError:
             rel.append(str(p))
     listing = "；".join(rel)
-    if role == "pm":
-        return (f"【常驻唤醒·PM/守门人】有待粗评/受理件：{listing}。"
-                "请逐件粗评/受理并按五步流程推进（派复核/打回/受理补齐形式缺项）；"
-                "结案签字仍等用户，不得自行结案签字。无新件不要空转。")
+    if role in ("pm", "guardian"):
+        who = "pm" if role == "pm" else "gk"
+        return (f"【常驻唤醒·{ROLE_LABEL.get(role, role)}】有待处理件：{listing}。"
+                "请逐件按五步推进（受理/粗评/派复核/打回/形式补齐）；"
+                f"test-review 结案评审卡五步齐即由你 sign close --who {who} 结案"
+                "（05 §十五.10，签字归 PM/守门人，不等用户）。无新件不要空转。")
     return (f"【常驻唤醒·{ROLE_LABEL.get(role, role)}】有待办指针：{listing}。"
             "请读指针文件按其指令处理，处理结果落盘回报；无新件不要空转。")
 
@@ -547,7 +622,7 @@ def resident_trigger_round(q: qt.Queue, repo_root: Path, *, dry_run: bool = Fals
             continue
         if _role_poll_head_type(role, repo_root) != "codebuddy_resident":
             continue
-        items = _resident_todo_items(role, q, repo_root)
+        items = _resident_todo_items(role, q, repo_root, dry_run=dry_run)
         if not items:
             continue  # 无待办不唤醒
         # 指纹只认待办清单（文件名集合），不认 mtime：被唤醒会话自己改卡片
@@ -1402,6 +1477,78 @@ def lease_renew_round(q: qt.Queue, dry_run: bool = False,
 # --------------------------------------------------------------------------- #
 # 超时回盘
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# 卡死检测（2027-01-01 实证：dev 会话 pgrep -f 自匹配死等逾 1 小时，
+# reclaim 只查死 claimant、租约 2h 兜底太慢）：claimed 票领取已久且
+# outbox 交付目录长时间无文件更新 → 疑似活着但卡死，只报警升级
+# （stall_suspected + report_pm），不自动杀/回收，防误杀长任务；
+# 处置（核 claimant 进程、回收重投）归人/守门人。每进度纪元只报一次。
+# --------------------------------------------------------------------------- #
+STALL_THRESHOLD_S = 2700  # 45min：长于单次 screen 实测（约 21-45min）
+
+
+def stall_round(q: qt.Queue, now: datetime, dry_run: bool,
+                threshold_s: int = STALL_THRESHOLD_S) -> list[dict]:
+    """扫 claimed/ 探「活着但无进展」：claimed_at 与 outbox 最新 mtime
+    双判据均超阈值才报警；dry_run 只返回计划、不落日志不写状态。"""
+    out: list[dict] = []
+    state_path = q.state / "stall_reported.json"
+    reported: dict = {}
+    try:
+        reported = json.loads(state_path.read_text(encoding="utf-8"))
+        if not isinstance(reported, dict):
+            reported = {}
+    except Exception:  # noqa: BLE001 状态坏了按未报处理，不拖垮值班员
+        reported = {}
+    changed = False
+    for role in qt.ROLES:
+        for t in qt.iter_tickets(q.claimed_role(role)):
+            claimed_at = qt.parse_iso(t.get("claimed_at"))
+            if claimed_at is None:
+                continue
+            claimed_age_s = (now - claimed_at).total_seconds()
+            if claimed_age_s < threshold_s:
+                continue
+            tid, attempt = t.get("tid"), t.get("attempt")
+            last_progress = claimed_at.timestamp()
+            outdir = q.outbox / f"{tid}.{attempt}"
+            if outdir.is_dir():
+                for fp in outdir.rglob("*"):
+                    try:
+                        last_progress = max(last_progress, fp.stat().st_mtime)
+                    except OSError:
+                        continue
+            idle_s = now.timestamp() - last_progress
+            if idle_s < threshold_s:
+                continue
+            rec = {"tid": tid, "role": role, "attempt": attempt,
+                   "claimed_age_s": int(claimed_age_s), "idle_s": int(idle_s),
+                   "last_progress": datetime.fromtimestamp(
+                       last_progress, qt.TZ).isoformat()}
+            key = f"{tid}.{attempt}"
+            if reported.get(key) == int(last_progress):
+                rec["already_reported"] = True
+                out.append(rec)
+                continue
+            out.append(rec)
+            if dry_run:
+                continue
+            qt.log_line(q, "stall_suspected", tid=tid, role=role,
+                        attempt=attempt, idle_s=int(idle_s),
+                        detail="claimed 已久且 outbox 无更新，疑似会话卡死，"
+                               "请人工核 claimant 进程")
+            qt.log_line(q, "report_pm", tid=tid, role=role,
+                        reason=f"疑似卡死：{int(idle_s // 60)} 分钟无交付进展"
+                               "（只报警，未自动回收）")
+            reported[key] = int(last_progress)
+            changed = True
+    if changed and not dry_run:
+        q.state.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps(reported, ensure_ascii=False,
+                                         indent=2), encoding="utf-8")
+    return out
+
+
 def expire_round(q: qt.Queue, now: datetime, dry_run: bool) -> list[dict]:
     lease_renew_round(q, dry_run=dry_run, now=now)  # 心跳新鲜先续期，不误回收
     out = []
@@ -1471,7 +1618,7 @@ def _proc_root() -> Path:
 # --------------------------------------------------------------------------- #
 # C1（DS-DEV-733）：CodeBuddy oneshot 会话存活 = 心跳 + 租约（不再靠 cmdline 猜）
 # --------------------------------------------------------------------------- #
-HEARTBEAT_TTL_S = 3600  # 心跳新鲜度阈值：1h 内有心跳即视为在飞
+HEARTBEAT_TTL_S = 7200  # 心跳新鲜度阈值：2h 内有心跳即视为在飞（与票租约 7200s 对齐）
 SESSION_CLAIMANT_RE = re.compile(r"^(?:sid|codebuddy)-(.+)$")
 
 
@@ -2331,6 +2478,7 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
     isolated = _seal_fail_isolate_round(q, dry_run) if q.claimed.is_dir() else []
     # D-4：先扫 claimed/ 收回死 claimant（attempt 不变），再排本轮唤醒候选
     reclaimed = reclaim_dead_round(q, dry_run) if q.claimed.is_dir() else []
+    stalled = stall_round(q, now, dry_run) if q.claimed.is_dir() else []
     # C4：清理已结束会话（已 seal / 已回盘 / 孤儿 claimant / 无票退出）
     archived = cleanup_round(q, dry_run)
     candidates, inbox_by_role = plan_round(q, ledger, poll_cooldown_s, now,
@@ -2415,7 +2563,12 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
                              tid=c["ticket"].get("tid"),
                              attempt=c["ticket"].get("attempt"))
             if info["ok"]:
-                ledger[c["key"]] = qt.now_iso()
+                if info.get("skipped_duplicate"):
+                    qt.log_line(q, "poll_claimed_busy", role=c["role"],
+                                tid=c["ticket"].get("tid"),
+                                detail=info.get("detail") or "already_running")
+                if not info.get("skipped_duplicate"):
+                    ledger[c["key"]] = qt.now_iso()
                 if _fp and not info.get("skipped_duplicate"):
                     record_wake_gate(q, c["role"], _fp, now, _rcfg)
                 if mh_enabled:
@@ -2494,6 +2647,7 @@ def run_round(queue_root: Path, *, spawn: bool = True, dry_run: bool = False,
         "lease_renewed": lease_renewed,
         "routed": routed,
         "reclaimed": reclaimed,
+        "stalled": stalled,
         "seal_isolated": isolated,
         "archived": archived,
         "pm_pending": pm_pending,

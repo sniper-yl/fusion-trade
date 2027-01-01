@@ -10,12 +10,18 @@ seal 前对交付件 Evidence Matrix 逐项机检，不齐当场退回、不进�
     - 每行产物路径为空/占位/—、实物不存在或是目录
     - size / MD5 格式非法，或与实物重算不一致
     - 每行无 rc 记录（输出摘要与产物文本中均无 `rc=<数字>`）
+    - 矩阵非生成器产物（2027-01-01 强制）：无 `evidence_gen:v1` 指纹标记、
+      标记 rows/fp 与 E 行原文不一致、摘要非生成器格式
+      `[tag] rc=N，Xs，首行：…`、产物非生成器留痕格式
+      （`$ <命令>` + `rc=N` + `--- stdout ---`）——手写矩阵 seal 前硬拦
   提示不硬拦（05 §十二纯形式缺项，受理人补齐并台账登记）：
     - `## Evidence Matrix` 标题级别/后缀不精确、三必答字段缺失
       （复用 scripts/form_precheck.py 的判定，不重造）
     - mtime 与实物不一致但 size/MD5 一致（疑似拷贝触碰，受理人核）
     - 输出摘要明示 rc≠0（须受理人核说明/复跑证据，见派单模板 §六）
 
+证据矩阵必须由 scripts/evidence_gen.py 实跑生成（delivery_selfcheck 一条
+命令跑命令→拼矩阵→自检），手写/手改矩阵在 seal 前被本机检硬拦，不进粗评。
 另含源码引用内容机检（check_source_citations）：扫描交付正文 + 矩阵产物
 文本件（.md/.txt/.log，2MB 上限）中反引号 .py 引用行的行号/标识符/代码
 片段/数据文件/否定声称，对源码实物核验；默认 --citation-mode block 硬拦
@@ -55,6 +61,32 @@ COMMAND_TOKEN_RE = re.compile(
     r"orchestrator/\S|\.venv/\S)"
 )
 RC_SCAN_MAX_BYTES = 2_000_000
+# 生成器指纹标记：与 evidence_gen.py 同口径，改一处须同步另一处（单测覆盖）
+GEN_MARKER_RE = re.compile(r"<!--\s*evidence_gen:v1\s+rows=(\d+)\s+fp=([0-9a-f]{32})\s*-->")
+GEN_SUMMARY_RE = re.compile(r"^\[[^\]]+\] rc=-?\d+，\d+\.\d+s，首行：")
+GEN_ARTIFACT_RC_RE = re.compile(r"(?m)^rc=-?\d+$")
+
+
+def _matrix_fingerprint(rows: list[list[str]]) -> str:
+    canon = "\n".join("|".join(cells) for cells in rows)
+    return hashlib.md5(canon.encode("utf-8"), usedforsecurity=False).hexdigest()
+
+
+def _check_generator_marker(text: str, rows: list[list[str]]) -> list[str]:
+    """生成器产物硬验：标记在位且 rows/fp 与 E 行七列原文一致。"""
+    m = GEN_MARKER_RE.search(text)
+    if m is None:
+        return ["Evidence Matrix 无 evidence_gen 生成器指纹标记"
+                "（手写矩阵禁止 seal；须用 scripts/evidence_gen.py 实跑验收命令生成，"
+                "或 scripts/delivery_selfcheck.py 一条命令生成+自检）"]
+    problems = []
+    if int(m.group(1)) != len(rows):
+        problems.append(f"生成器标记 rows={m.group(1)} ≠ E 行数 {len(rows)}"
+                        "（矩阵被手改，须重跑 evidence_gen.py）")
+    if m.group(2) != _matrix_fingerprint(rows):
+        problems.append("生成器标记 fp 与 E 行原文指纹不一致"
+                        "（矩阵被手改，须重跑 evidence_gen.py，禁手改行后沿用旧标记）")
+    return problems
 
 
 def _split_row(line: str) -> list[str]:
@@ -876,6 +908,7 @@ def check_evidence(delivery: Path, repo_root: Path | None = None,
             hard.append(f"{tag} 行缺失（E1–E5 逐项须有产物路径）")
     for tag in sorted({t for t in tags if tags.count(t) > 1}):
         hard.append(f"{tag} 行重复出现 {tags.count(tag)} 次")
+    hard.extend(_check_generator_marker(text, rows))
 
     artifact_paths: list[Path] = []
     for tag, cmd, summary, path_raw, mtime_s, size_s, md5_s in rows:
@@ -887,6 +920,9 @@ def check_evidence(delivery: Path, repo_root: Path | None = None,
         # 输出摘要
         if not summary or PLACEHOLDER_RE.search(summary):
             hard.append(f"{tag} 输出摘要为空/占位：{summary!r}")
+        elif not GEN_SUMMARY_RE.match(summary):
+            hard.append(f"{tag} 输出摘要非生成器格式（须 `[tag] rc=N，Xs，首行：…`，"
+                        f"手写摘要禁止 seal）：{summary!r}")
         # 产物路径与实物重算
         artifact: Path | None = None
         if not path_raw or PLACEHOLDER_RE.search(path_raw.strip("` ")):
@@ -911,6 +947,15 @@ def check_evidence(delivery: Path, repo_root: Path | None = None,
                 real_md5 = _md5_of(artifact)
                 if real_md5 != md5_s:
                     hard.append(f"{tag} MD5 与实物不一致：矩阵 {md5_s} ≠ 实算 {real_md5}（{artifact}）")
+            try:
+                with artifact.open("rb") as _f:
+                    _head = _f.read(65536).decode("utf-8", errors="replace")
+            except OSError:
+                _head = ""
+            if not (_head.startswith("$ ") and GEN_ARTIFACT_RC_RE.search(_head)
+                    and "--- stdout ---" in _head):
+                hard.append(f"{tag} 产物非生成器留痕格式（须 `$ <命令>` + `rc=N` + "
+                            f"`--- stdout ---` 全文留痕，手写产物禁止 seal）：{artifact}")
             if re.fullmatch(r"\d+", mtime_s) and int(mtime_s) != int(artifact.stat().st_mtime):
                 hints.append(f"{tag} mtime 与实物不一致（矩阵 {mtime_s} ≠ 实物 "
                              f"{int(artifact.stat().st_mtime)}），size/MD5 以重算为准，受理人核是否拷贝触碰")

@@ -149,6 +149,23 @@ if [ "$CONFLICT_RC" -ne 0 ]; then
     exit 1
 fi
 
+# 拆小单判据上限（2027-01-01 用户拍板 · 05 §十五）：阻塞判据 ≤6 条硬拦
+# （§三-B 反例计入、返工新增计入、声明少报硬拦；机检 scripts/dispatch_criteria_check.py）
+echo ""
+echo "【判据上限】阻塞判据 ≤6 机检（派单文件已存在时）..."
+if [ -z "$DISPATCH_FILE" ]; then
+    echo "  SKIP：派单文件尚未生成（生成后须复跑本段）"
+else
+    set +e
+    python3 "$PROJECT_ROOT/scripts/dispatch_criteria_check.py" "$DISPATCH_FILE" 2>&1 | sed 's/^/  /'
+    CRITERIA_RC=${PIPESTATUS[0]}
+    set -e
+    if [ "$CRITERIA_RC" -ne 0 ]; then
+        echo "❌ 阻塞判据超 6 条/少报/未分级，禁止派单（拆单或按 §十六拆段后重试）" >&2
+        exit 1
+    fi
+fi
+
 # 白名单任务强制提醒
 if [ "$IS_WHITELIST" = true ]; then
     echo ""

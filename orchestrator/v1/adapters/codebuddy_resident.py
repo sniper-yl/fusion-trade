@@ -52,7 +52,7 @@ ROLE_FILES = {
     "de": "data-engineer.md", "ar": "architect.md",
     "guardian": "gatekeeper.md", "supervisor": "supervisor.md",
 }
-ROLE_TIMEOUT = {"pm": 3600, "dev": 7200, "qa": 3600, "de": 7200,
+ROLE_TIMEOUT = {"pm": 3600, "dev": 7200, "qa": 7200, "de": 7200,
                 "ar": 1800, "guardian": 3600, "supervisor": 3600}
 _KNOWN_BIN = "/home/super/.nvm/versions/node/v22.23.5/bin/codebuddy"
 _SID_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9_-]*\Z")
@@ -492,7 +492,7 @@ def bootstrap_prefix(role: str) -> str:
     return (f"你是 fusion-trade 的 {role} 常驻会话（固定会话，跨任务续聊）。"
             f"先读角色文件 `虚拟团队/agents/{ROLE_FILES.get(role, role + '.md')}` "
             f"与 `HANDOFF.md`（如存在），按角色职责与五步流程工作；"
-            f"结案签字仍等用户，不得自行结案签字。本次唤醒：")
+            f"结案签字归 PM（系统线）/守门人（策略线），五步齐即可 sign close，不等用户（05 §十五.10）。本次唤醒：")
 
 
 def _maybe_rotate(repo_root: Path, role: str, st: dict, cfg: dict,

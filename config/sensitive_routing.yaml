@@ -12,7 +12,7 @@ channels:
       label: Kaggle 本地模型
       aliases: [kaggle, kaggle-ollama, ollama-kaggle]
     - id: trusted-exec
-      label: magpie 可信组 trusted-exec（LongCat→商汤→词元所，7 角色常驻）
+      label: magpie 可信组 trusted-exec（LongCat/商汤/词元所，项目内容专用；魔搭额度耗尽暂未入组）
       aliases: [trusted-exec, "custom-local:trusted-exec", magpie-trusted-exec]
     - id: longcat
       label: LongCat 官方
@@ -54,7 +54,7 @@ channels:
       label: freecode-bridge 免费聚合
       aliases: [freecode-bridge, freecode]
     - id: never-stuck
-      label: magpie never-stuck 混合兜底（含中转赠额，不接项目内容）
+      label: magpie never-stuck 敏感路由入口（210 规则隔离：项目/拿不准->trusted-exec，通用->free-generic 免费轮转；分类器仍按不可信入口处理）
       aliases: [never-stuck, "custom-local:never-stuck", auto-other, short-term-free, 短期限免]
   # 名称含以下任一片段的渠道，未登记也按不可信处理
   untrusted_name_patterns:
