@@ -1,0 +1,145 @@
+# E8 C5 independent recompute (3 sampled cells from production DB, read-only)
+script: C5_recompute_script.py (copied)
+{
+ "gtja191_172": {
+  "factor_id": "gtja191_172",
+  "group": "gtja191",
+  "computable": true,
+  "periods_used": 0,
+  "insufficient": true,
+  "ref_computable": false,
+  "ref_error": "样本不足（有效截面 <20 期）",
+  "ref_periods": 0
+ },
+ "alpha158_rolling_20_wvma": {
+  "factor_id": "alpha158_rolling_20_wvma",
+  "group": "alpha158",
+  "computable": true,
+  "periods_used": 595,
+  "ic": -0.018756069627951382,
+  "rankic": -0.028050882175497952,
+  "icir_ann": -2.7062031681718355,
+  "t_eff": -4.174926909308401,
+  "p_value": 2.9808174147354587e-05,
+  "pass_main": true,
+  "gates": {
+   "G1": false,
+   "G2": false,
+   "G3": true,
+   "G5": false,
+   "G6": false
+  },
+  "compare_ref": {
+   "ic": {
+    "match": true,
+    "qa": -0.018756069627951382,
+    "de": -0.018756069627951382
+   },
+   "rankic": {
+    "match": true,
+    "qa": -0.028050882175497952,
+    "de": -0.028050882175497952
+   },
+   "icir_ann": {
+    "match": true,
+    "qa": -2.7062031681718355,
+    "de": -2.7062031681718355
+   },
+   "t_eff": {
+    "match": true,
+    "qa": -4.174926909308401,
+    "de": -4.174926909308401
+   },
+   "p_value": {
+    "match": true,
+    "qa": 2.9808174147354587e-05,
+    "de": 2.9808174147354587e-05
+   },
+   "pass_main": {
+    "match": true,
+    "qa": true,
+    "de": true
+   },
+   "periods": {
+    "match": true,
+    "qa": 595,
+    "de": 595
+   }
+  },
+  "ref_gates": {
+   "G1": false,
+   "G2": false,
+   "G3": true,
+   "G4": null,
+   "G5": false,
+   "G6": false,
+   "G7": true
+  }
+ },
+ "alpha101_001": {
+  "factor_id": "alpha101_001",
+  "group": "alpha101",
+  "computable": true,
+  "periods_used": 595,
+  "ic": -0.01287724919304931,
+  "rankic": -0.02578142025655977,
+  "icir_ann": -1.0184918830881626,
+  "t_eff": -1.571252749840458,
+  "p_value": 0.11612395171946102,
+  "pass_main": false,
+  "gates": {
+   "G1": false,
+   "G2": false,
+   "G3": false,
+   "G5": false,
+   "G6": true
+  },
+  "compare_ref": {
+   "ic": {
+    "match": true,
+    "qa": -0.01287724919304931,
+    "de": -0.012877249193049306
+   },
+   "rankic": {
+    "match": true,
+    "qa": -0.02578142025655977,
+    "de": -0.02578142025655977
+   },
+   "icir_ann": {
+    "match": true,
+    "qa": -1.0184918830881626,
+    "de": -1.0184918830881622
+   },
+   "t_eff": {
+    "match": true,
+    "qa": -1.571252749840458,
+    "de": -1.5712527498404574
+   },
+   "p_value": {
+    "match": true,
+    "qa": 0.11612395171946102,
+    "de": 0.11612395171946115
+   },
+   "pass_main": {
+    "match": true,
+    "qa": false,
+    "de": false
+   },
+   "periods": {
+    "match": true,
+    "qa": 595,
+    "de": 595
+   }
+  },
+  "ref_gates": {
+   "G1": false,
+   "G2": false,
+   "G3": false,
+   "G4": null,
+   "G5": false,
+   "G6": true,
+   "G7": true
+  }
+ }
+}
+rc=0

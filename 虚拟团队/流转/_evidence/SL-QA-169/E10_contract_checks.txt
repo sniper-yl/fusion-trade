@@ -1,0 +1,61 @@
+# E10 C7/C8/C9 contract numbers and static scope checks
+ledger r6_ledger.trial_cells = 170 | ledger md5 = d50a2b4f7584a39c0423cfbdc8dd45cc
+ledger file size/mtime = 1836 1798534106
+batch = SL2-IS-FULL-01
+n_factors = 473
+m_cum = 170
+m_batch = 473
+m = 643
+alpha_bonf = 7.776049766718508e-05
+alpha_sensitivity_254 = 6.87757909215956e-05
+passed_count = 0
+rejected_count = 473
+total_cells = 473
+computable = 466
+incomputable = 7
+seed = 20270101
+is_window = ['2024-11-01', '2026-11-20']
+lookback_days = 130
+horizon = 5
+base_factor = 6.06129552879667
+pit_rebalances = 32
+signal_dates = 614
+universe_rows_loaded = 3189586
+interpreter = /home/super/workbuddy/fusion-trade/.venv/bin/python
+entrypoint = scripts/sldev069_panel_screen.py screen
+arith m=170+473 = 643 == m 643
+arith alpha=0.05/643 = 7.776049766718508e-05 == alpha_bonf 7.776049766718508e-05
+arith sens m=254+473 = 727 alpha=0.05/727 = 6.87757909215956e-05 == alpha_sensitivity_254 6.87757909215956e-05
+passed_list = []
+rejected n = 473
+incomputable n = 7 [('gtja191_030', "KeyError: 'MKT'"), ('gtja191_075', "KeyError: 'index_close'"), ('gtja191_149', "KeyError: 'index_close'"), ('gtja191_172', '样本不足（有效截面 <20 期）'), ('gtja191_181', "KeyError: 'index_close'"), ('gtja191_182', "KeyError: 'index_close'"), ('gtja191_186', '样本不足（有效截面 <20 期）')]
+all rejected factors unique = 473
+keys = ['alpha_bonf', 'alpha_sensitivity_254', 'base_factor', 'batch', 'code_path', 'computable', 'entrypoint', 'exec_stats', 'freeze', 'frozen_doc_path', 'horizon', 'incomputable', 'interpreter', 'is_window', 'lookback_days', 'm', 'm_batch', 'm_cum', 'mode', 'multiple_testing_diagnostics', 'n_factors', 'passed_count', 'passed_list', 'pit_rebalances', 'rejected_count', 'rejected_list', 'roster_path', 'seed', 'signal_dates', 'total_cells', 'universe_rows_loaded']
+rc=0
+## static greps (worktree patched files)
+-- engine write SQL (expect none):
+grep_rc=1
+-- script write SQL hits (docstring+regex only):
+16:- 只读 URI（file:...?mode=ro&immutable=1）；本脚本无任何 INSERT/UPDATE/DELETE/REPLACE；
+245:        r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO"
+-- cumprod occurrences (diagnostic only):
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/src/factors/sl2_screen_engine.py:10:  禁 cumprod / 第三套复权；
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:383:        mult = np.cumprod(adj_arr)
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:394:            "old_cumprod_first_hfq": float(old_vals[0]),
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:395:            "old_cumprod_last_hfq": float(old_vals[-1]),
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:396:            "old_cumprod_max_rel_diff_vs_apply_hfq": float(
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:666:    mult = np.cumprod(adj)
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:677:        "hfq_cumprod_old": float(ov),
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:690:                      "old_cumprod": series[0]["hfq_cumprod_old"],
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:695:                     "old_cumprod": series[-1]["hfq_cumprod_old"],
+-- store_str_minute hits:
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/src/factors/sl2_screen_engine.py:0
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:0
+-- oos hits:
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/src/factors/sl2_screen_engine.py:0
+/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/scripts/sldev069_panel_screen.py:0
+-- read-only conn:
+def _ro_conn() -> sqlite3.Connection:
+    return sqlite3.connect(f"file:{DB}?mode=ro&immutable=1", uri=True)
+
+rc=0

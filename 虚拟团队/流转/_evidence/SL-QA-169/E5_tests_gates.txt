@@ -1,0 +1,16 @@
+# E5 pytest and screen CLI fail-closed gates
+## pytest tests/test_sl2_full_screen.py
+..........                                                               [100%]
+10 passed in 1.49s
+rc=0
+## pytest tests/test_sl2_copy_gate.py tests/test_sl2_pipeline.py
+....................                                                     [100%]
+20 passed in 2.36s
+rc=0
+## screen CLI gates
+[screen] 拒绝起跑：守门人预注册未冻结 m_batch（SL-1 §四 / 派单 §三）。
+rc=2
+[screen] 拒绝起跑：--frozen-m-batch=454 != 冻结 473（R6）。
+rc=2
+[screen] 拒绝起跑：--frozen-m-batch=474 != 冻结 473（R6）。
+rc=2

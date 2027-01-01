@@ -1,0 +1,4 @@
+# E0 interpreter
+Python 3.14.10
+/home/super/workbuddy/fusion-trade/.venv/bin/python
+rc=0

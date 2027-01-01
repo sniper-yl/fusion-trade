@@ -1,0 +1,24 @@
+# E2 clean worktree + patch apply
+## worktree HEAD
+4290a2a788bf4b094903fb4f29d45c7dd5400f35
+## patch file list
+3
+diff --git a/scripts/sldev069_panel_screen.py
+diff --git a/src/factors/sl2_screen_engine.py
+diff --git a/tests/test_sl2_full_screen.py
+## reverse check (patch applied in worktree)
+rc=0
+## worktree status
+ M scripts/sldev069_panel_screen.py
+?? data
+?? src/factors/sl2_screen_engine.py
+?? tests/test_sl2_full_screen.py
+## md5 worktree patched files
+0b06b122966550613a006fee1c443460  .worktrees/SL-QA-169/scripts/sldev069_panel_screen.py
+3741b35b66c6d655d19520cbd7284e67  .worktrees/SL-QA-169/src/factors/sl2_screen_engine.py
+f4ecd3bf5f48998434e6b1c59f201d75  .worktrees/SL-QA-169/tests/test_sl2_full_screen.py
+## md5 main repo files
+0b06b122966550613a006fee1c443460  scripts/sldev069_panel_screen.py
+3741b35b66c6d655d19520cbd7284e67  src/factors/sl2_screen_engine.py
+f4ecd3bf5f48998434e6b1c59f201d75  tests/test_sl2_full_screen.py
+rc=0

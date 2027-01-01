@@ -1,0 +1,15 @@
+# E1 G-4 fingerprints (12 files from dispatch §二)
+OK   虚拟团队/流转/派单-SL-DEV-070-SL2段3全量过筛执行-开发.md size=17826 mtime=1798770538 md5=9cd716011c8784394520fba47df12ded
+OK   虚拟团队/流转/交付-SL-DEV-070-SL2段3全量过筛执行-开发.md size=14120 mtime=1798792926 md5=e87d87098da3c50af04ad4c88df3ea21
+OK   虚拟团队/流转/_queue/outbox/SL-DEV-070.1/交付-SL-DEV-070-SL2段3全量过筛执行-开发.md size=14120 mtime=1798792926 md5=e87d87098da3c50af04ad4c88df3ea21
+OK   虚拟团队/流转/patch-SL-DEV-070-SL2段3全量过筛执行.patch size=76258 mtime=1798787679 md5=703460e2c672e73983a1dafe0716648a
+OK   虚拟团队/流转/_queue/outbox/SL-DEV-070.1/patch-SL-DEV-070-SL2段3全量过筛执行.patch size=76258 mtime=1798787679 md5=703460e2c672e73983a1dafe0716648a
+OK   虚拟团队/流转/_queue/outbox/SL-DEV-070.1/DONE_SL-DEV-070.md size=255 mtime=1798792941 md5=04e9ce5a2b3b55e2f0bdfb592b88ab84
+OK   虚拟团队/流转/粗评-SL-DEV-070-SL2段3全量过筛执行-守门人.md size=12288 mtime=1798795799 md5=02411463959fa14ba80fe0c1eada7d1a
+OK   虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md size=11432 mtime=1798770496 md5=148870790940531266e8f62a6faa498f
+OK   虚拟团队/流转/附件-SL2全量过筛预注册名册-守门人.json size=76679 mtime=1798770470 md5=62f5dbc4b17e569aa514b5a71d716f16
+OK   data/sl2/screen_20270101_154840.json size=979988 mtime=1798789720 md5=d742bba671d793d444db879d0199de36
+OK   data/sl2/screen_20270101_154840.md size=122690 mtime=1798789720 md5=24543fad3f6945c9314851f8e8586ee6
+OK   data/sl2/screen_20270101_154906.json size=979988 mtime=1798789746 md5=d742bba671d793d444db879d0199de36
+matched= 12 / 12
+rc=0

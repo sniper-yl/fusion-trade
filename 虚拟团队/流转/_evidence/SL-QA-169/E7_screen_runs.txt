@@ -1,0 +1,44 @@
+# E7 independent full screen runs (QA worktree twice) + comparison with DE artifact
+## rc
+cat: /tmp/qa169/screen_run1.rc: 没有那个文件或目录
+cat: /tmp/qa169/screen_run2.rc: 没有那个文件或目录
+run1_rc= run2_rc=
+rc=0
+## summary lines
+[screen] m=643 alpha_bonf=7.77605e-05 cells=473 passed=0 rejected=473 artifacts={'json': '/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/data/sl2/screen_20270101_181751.json', 'markdown': '/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/data/sl2/screen_20270101_181751.md'}
+[screen] m=643 alpha_bonf=7.77605e-05 cells=473 passed=0 rejected=473 artifacts={'json': '/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/data/sl2/screen_20270101_185526.json', 'markdown': '/home/super/workbuddy/fusion-trade/.worktrees/SL-QA-169/data/sl2/screen_20270101_185526.md'}
+## artifacts
+1798798671 data/sl2/screen_20270101_181751.json 980051
+1798798671 data/sl2/screen_20270101_181751.md 122690
+1798800926 data/sl2/screen_20270101_185526.json 980051
+1798800926 data/sl2/screen_20270101_185526.md 122690
+69acaaafc04979b1228ed4644d85a2ce  data/sl2/screen_20270101_181751.json
+24543fad3f6945c9314851f8e8586ee6  data/sl2/screen_20270101_181751.md
+69acaaafc04979b1228ed4644d85a2ce  data/sl2/screen_20270101_185526.json
+24543fad3f6945c9314851f8e8586ee6  data/sl2/screen_20270101_185526.md
+## QA run1 vs run2 identical: json/stdout
+json_cmp_rc=0
+md_cmp_rc=0
+## QA run1 vs DE artifact (data/sl2/screen_20270101_154840.json md5 d742bba6...)
+md_vs_de_cmp_rc=0
+DE json md5 = d742bba671d793d444db879d0199de36
+QA json md5 = 69acaaafc04979b1228ed4644d85a2ce
+top-level differing keys = ['frozen_doc_path', 'roster_path', 'freeze', 'code_path']
+freeze diffs = {'roster': ({'size': 76679, 'mtime': 1798796056, 'md5': '62f5dbc4b17e569aa514b5a71d716f16'}, {'size': 76679, 'mtime': 1798770470, 'md5': '62f5dbc4b17e569aa514b5a71d716f16'}), 'frozen_doc': ({'size': 11432, 'mtime': 1798796056, 'md5': '148870790940531266e8f62a6faa498f'}, {'size': 11432, 'mtime': 1798770496, 'md5': '148870790940531266e8f62a6faa498f'})}
+rejected_list len = 473 473
+rejected_list idx diffs (NaN!=NaN only) = []
+idx [] 
+byte-equal after restoring path+mtime (4 metadata fields): True
+m QA= 643 DE= 643
+m_cum QA= 170 DE= 170
+m_batch QA= 473 DE= 473
+alpha_bonf QA= 7.776049766718508e-05 DE= 7.776049766718508e-05
+alpha_sensitivity_254 QA= 6.87757909215956e-05 DE= 6.87757909215956e-05
+passed_count QA= 0 DE= 0
+rejected_count QA= 473 DE= 473
+total_cells QA= 473 DE= 473
+computable QA= 466 DE= 466
+incomputable QA= 7 DE= 7
+seed QA= 20270101 DE= 20270101
+n_factors QA= 473 DE= 473
+rc=0

@@ -1,0 +1,13 @@
+# E11 DE deliverable form checks (C12)
+deliverable size/md5 = 14120 e87d87098da3c50af04ad4c88df3ea21
+数据口径声明 present= True
+指标来源声明 present= True
+未成交·未执行记录声明 present= True
+Evidence Matrix title lines: ['## Evidence Matrix']
+matrix rows: 13 matched: 13 bad: []
+interpreter row: | 解释器 | `.venv/bin/python -c "import sys;print(sys.version)"` | Python 3.14.10（.venv/bin/python 实测） | 虚拟团队/流转/_queue/outbox/SL-DEV-070.1/_evidence/E0_interprete
+passed=0? True rejected=473? True cells=473? True
+rc=0
+## patch file count
+3
+rc=0

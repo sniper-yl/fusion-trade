@@ -237,6 +237,7 @@ def counter():
         "src/factors/deflated_sharpe.py",
         "src/factors/cost_model.py",
         "scripts/sldev069_panel_screen.py",
+        "src/factors/sl2_screen_engine.py",
         "src/data/pit_snapshot.py",
         "src/data/adjust.py",
     ]
@@ -731,14 +732,27 @@ def m_correction(m_batch=None, frozen_m_batch=None):
 
 
 def screen(args):
-    """A2：全量过筛。预注册未冻结 m_batch → 拒绝起跑（rc=2）。"""
+    """A2：全量过筛。预注册未冻结 m_batch → fail-closed rc=2；冻结值不符 → rc=2。"""
     if not args.frozen_m_batch:
         print("[screen] 拒绝起跑：守门人预注册未冻结 m_batch（SL-1 §四 / 派单 §三）。")
         return 2
+    if args.frozen_m_batch != 473:
+        print(f"[screen] 拒绝起跑：--frozen-m-batch={args.frozen_m_batch} != 冻结 473（R6）。")
+        return 2
+    if args.m_batch is not None and args.m_batch != args.frozen_m_batch:
+        print(f"[screen] 拒绝起跑：--m-batch={args.m_batch} != --frozen-m-batch={args.frozen_m_batch}（R6）。")
+        return 2
     m = testing.resolve_m(args.m_batch or args.frozen_m_batch,
                           ledger_path=LEDGER, frozen_m_batch=args.frozen_m_batch)
-    print(f"[screen] m={m['m']} alpha_bonf={m['alpha_bonf']:.6g}（全量过筛清单未实现，见派单段3）")
-    return 3
+    if m["m"] != 643 or abs(m["alpha_bonf"] - 0.05 / 643) > 1e-12:
+        print(f"[screen] 拒绝起跑：分母漂移 m={m['m']} α={m['alpha_bonf']:.6g}（冻结 643）。")
+        return 2
+    from src.factors.sl2_screen_engine import run_screen
+    out = run_screen()
+    print(f"[screen] m={m['m']} alpha_bonf={m['alpha_bonf']:.6g} "
+          f"cells={out['total_cells']} passed={out['passed_count']} "
+          f"rejected={out['rejected_count']} artifacts={out['artifacts']}")
+    return 0
 
 
 def main(argv=None):

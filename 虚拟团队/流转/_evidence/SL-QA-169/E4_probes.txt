@@ -1,0 +1,16 @@
+# E4 probes (worktree, independent rerun)
+## m-correction
+{"mode": "m-correction", "pass": true, "cases": {"no_prereg": {"raised": true, "error": "m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。"}, "missing_ledger": {"raised": true, "error": "试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/tmp/no_such_ledger_sl2.json'"}, "over_frozen": {"raised": true, "error": "m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。"}, "ok_m_batch_6": {"raised": false, "result": {"m_cum": 170, "m_batch": 6, "frozen_m_batch": 6, "m": 176, "alpha": 0.05, "alpha_bonf": 0.00028409090909090913}}}}
+rc=0
+## counter
+{"mode": "counter", "results": {"R1": {"selector_future_rejected": true, "selector_result": {"available": false, "as_of": "2000-01-01", "snapshot_date": null}, "pipeline_asof": "2026-11-12", "pipeline_snapshot_dates": {"2026-11-11": 39}, "pipeline_future_rows": [], "pipeline_available": 39, "pipeline_missing": 1, "load_universe_eq_pit_universe": true, "load_universe_n": 2671, "pit_universe_stats": {"reb": "2026-11-20", "total": 2731, "snapshot_included": 2731, "not_in_snapshot": 0, "not_tradable_at_t": 3, "north": 0, "st": 0, "zero_volume": 0, "suspended": 0, "limit_buy": 18, "limit_sell": 39, "no_tradability": 0, "kept": 2671, "source": "universe_snapshot_pit∩universe_tradable_pit", "caveats": []}, "nonpit_universe_snapshot_n": 2731, "nonpit_differs_from_pit": true, "pass": true}, "R2": {"flip_allowed": false, "rejected": true}, "R3": {"missing_ledger": "raised: 试验次数台账不可读（/tmp/no_such_ledger_sl2.json）：[Errno 2] No such file or directory: '/t", "no_prereg": "raised: m_batch 未预注册（预注册冻结格数缺失）→ 拒绝起跑。", "over_frozen": "raised: m_batch=999 超过预注册冻结格数 10 → 拒绝起跑（R3）。", "ok_case": {"m_cum": 170, "m_batch": 6, "m": 176, "alpha_bonf": 0.00028409090909090913}}, "R4": {"files_scanned": 11, "per_
+rc=0
+## pit-probe
+{"mode": "pit-probe", "pass": true, "kept": 2671}
+rc=0
+## adj-probe
+{"mode": "adj-probe", "pass": true, "rows": 22, "max_rel_diff_new_vs_apply_hfq": 0.0, "max_rel_diff_old_vs_apply_hfq": 1.0, "semantics": "hfq = close * adj_factor / base_factor"}
+rc=0
+## align-a4
+{"mode": "align-a4", "pass": true, "rows": [{"signal_date": "2026-12-10", "normal": {"stat_entry": "2026-12-11", "stat_exit": "2026-12-18", "exec_entry": "2026-12-11", "exec_exit": "2026-12-18", "stat_anchor": "open(t+1)→open(t+1+H)", "entry_defer_days": 0, "exec_available": true, "stat_label_return": -0.015647226173541973, "stat_label_return_recomputed": -0.015647226173541973, "stat_t_plus_1_anchor_ok": true, "exec_return": -0.015647226173541973, "stat_equals_exec_dates": true}, "suspended_entry_defer": {"exec_entry": "2026-12-14", "exec_exit": "2026-12-18", "entry_defer_days": 1, "entry_deferred": true, "exec_available": true, "exec_return": -0.034867503486750384}, "suspended_drop": {"dropped": true, "drop_reason": "入场日顺延 2 个交易日仍不可买入（逾期弃单）", "entry_defer_days": 3, "exec_available": false, "exec_return": null}}, {"signal_date": "2026-12-15", "normal": {"stat_entry": "2026-12-16", "stat_exit": "2026-12-23", "exec_entry": "2026-12-16", "exec_exit": "2026-12-23", "stat_anchor": "open(t+1)→open(t+1+H)", "entry_defer_days": 0, "exec_available": true, "stat_label_return": -0.09282700421940926, "stat_label_return_recomputed": -0.09282700421940926, "stat_t_plus_1_anchor_ok": true, "exec_r
+rc=0

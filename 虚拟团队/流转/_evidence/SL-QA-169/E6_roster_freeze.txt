@@ -1,0 +1,15 @@
+# E6 roster freeze boundary (C3)
+batch= SL2-IS-FULL-01 frozen_at= 2027-01-01 frozen_by= 策略线守门人（SL-497）
+totals= {"library_factors": 450, "builtin_indicators": 23, "total_factors": 473, "cells_per_factor": 1, "m_batch": 473, "m_cum": 170, "m": 643, "alpha_bonf": 7.776049766718508e-05}
+groups= [{"group": "alpha101", "count": 101, "cells": 101}, {"group": "alpha158", "count": 158, "cells": 158}, {"group": "gtja191", "count": 191, "cells": 191}, {"group": "builtin_indicator", "count": 23, "cells": 23}]
+excluded_count= 4
+n= 473 unique= 473 dups= 0
+by_group= {'alpha101': 101, 'alpha158': 158, 'gtja191': 191, 'builtin_indicator': 23}
+direction= {'as_defined': 473}
+cells= {1: 473}
+horizon= {5: 473}
+C1_in= False C2_in= False
+academic_in= []
+gtja191_171= [{'factor_id': 'gtja191_171', 'group': 'gtja191', 'library': 'GTJA191', 'cells': 1, 'horizon': 5, 'direction': 'as_defined'}]
+excluded_ids= ['academic_lowvol', 'academic_reversal', 'academic_size', 'academic_turnover']
+rc=0

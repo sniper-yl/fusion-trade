@@ -1,0 +1,27 @@
+# E12 production zero-write, scope unchanged, cleanup
+## production DB size mtime (before=after)
+baseline: 9380708352 1798725917
+after:    9380708352 1798725917
+## trials_ledger (before=after)
+baseline: 1836 1798534106
+after:    1836 1798534106 md5=d50a2b4f7584a39c0423cfbdc8dd45cc
+## main repo patch files unchanged
+0b06b122966550613a006fee1c443460  scripts/sldev069_panel_screen.py
+3741b35b66c6d655d19520cbd7284e67  src/factors/sl2_screen_engine.py
+f4ecd3bf5f48998434e6b1c59f201d75  tests/test_sl2_full_screen.py
+## worktree status (patch applied + data symlink only)
+ M scripts/sldev069_panel_screen.py
+?? data
+?? src/factors/sl2_screen_engine.py
+?? tests/test_sl2_full_screen.py
+## worktree temp cleanup (pycache/pytest_cache removed)
+0
+## data/sl2 files added by this QA (2 run pairs only)
+screen_20270101_181751.json
+screen_20270101_181751.md
+screen_20270101_185526.json
+screen_20270101_185526.md
+## inbox untouched
+2
+## claimed ticket
+rc=0
