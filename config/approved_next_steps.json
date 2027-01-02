@@ -79,13 +79,29 @@
    "line_prefix": "SL-",
    "title": "候选清单结案后：预注册冻结一小批（≤8 格）过筛派单",
    "instruction": "SL-AR-044 候选清单结案后：守门人按清单 Top 建议预注册冻结一小批（≤8 格）过筛（预注册冻结件 + 名册，判据≤6、验收命令清单必填、证据 evidence_gen 生成、五步不跳）；m/alpha 按 data/trials_ledger.json 现值 731 起算（m_cum 731 + 本批格数 = m，alpha_Bonf=0.05/m，154 披露 m'=m-84），写明组合层口径；不降门槛、不翻向；候选与淘汰结果都报（含未过门槛如实报告）。",
-   "status": "pending",
+   "status": "dispatched",
    "prerequisite_done_tids": [
     "SL-AR-044"
    ],
    "approved_by": "用户（2027-01-02微信交办：借鉴业界方案尽快找因子、按顾问意见推进）",
    "approved_at": "2027-01-02",
-   "updated_at": "2027-01-02T15:20"
+   "updated_at": "2027-01-02T18:14:34+08:00",
+   "dispatched_tid": "SL-DE-157"
+  },
+  {
+   "id": "DS-NEXT-BACKUP-OPT",
+   "role": "pm",
+   "line_prefix": "DS-",
+   "title": "备份方案优化防爆盘派单（日/周/月分档保留+告警+爆盘预测+超期清最旧）",
+   "instruction": "用户2027-01-02微信交办（DS-NEXT-SELFHEAL 链尾，两单结案后登记）：备份方案优化防爆盘——日/周/月分档保留、超 80% 告警停非必要备份、每日爆盘日期预测、超期自动清最旧；约 52G 未分类旧备份未经用户确认不删（DS-DEV-752 盘点为判据源，处置须用户确认）；单功能串行小单：判据≤6、五步不跳、conflict路径不相交、证据evidence_gen生成、验收亲跑；设计单（先方案后实施，实施另派）",
+   "status": "pending",
+   "prerequisite_done_tids": [
+    "DS-DEV-753",
+    "DS-DEV-754"
+   ],
+   "approved_by": "用户（2027-01-02微信交办：完善自流转、双线继续推进、角色不闲置）",
+   "approved_at": "2027-01-02",
+   "updated_at": "2027-01-02T18:14"
   }
  ]
 }
