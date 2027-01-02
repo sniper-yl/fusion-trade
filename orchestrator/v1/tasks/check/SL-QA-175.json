@@ -1,0 +1,31 @@
+{
+  "task_id": "SL-QA-175",
+  "index_row": 5115,
+  "role": "QA",
+  "line": "SL",
+  "title": "独立复核 SL-AR-044 业界因子候选清单与去重排序（R11）",
+  "state": "check",
+  "created_at": "2027-01-02T07:58:34Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T07:58:34Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T07:58:35Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T07:58:35Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798876715.4658282
+  }
+}
