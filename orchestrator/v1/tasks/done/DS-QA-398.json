@@ -1,0 +1,68 @@
+{
+  "task_id": "DS-QA-398",
+  "index_row": 804,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11独立复核-DS-DEV-753-自流转自愈-死claimant回收",
+  "state": "done",
+  "created_at": "2027-01-02T07:53:21Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T07:53:21Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T07:53:27Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T08:25:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T08:28:13Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-QA-398.1 seal 件齐，manifest 一致，precheck 放行，粗评 PASS 阻塞 0",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-02T08:28:13Z",
+      "who": "pm",
+      "reason": "粗评 PASS（PM 亲跑：指纹 6/6、hunk 分离口径复核一致、证据留档 20 件；caveat 见粗评文件）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2027-01-02T08:28:14Z",
+      "who": "pm",
+      "reason": "QA 单即 R11 单，不派第二张票（05 §十五.10）；R11 复核本身 PASS，转结案评审",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "sync_from_index[结案]",
+      "to": "done",
+      "at": "2027-01-02T08:29:25Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T08:35:17Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "结案"
+  },
+  "pending_at": {
+    "check": 1798876407.949643,
+    "test": 1798878494.0677938
+  },
+  "pm_step": null
+}

@@ -64,13 +64,14 @@
    "line_prefix": "DS-",
    "title": "自流转自愈 2/2：advance 读台账 UnicodeDecodeError 容错派单",
    "instruction": "用户2027-01-02微信交办（DS-NEXT-SELFHEAL 第二单，前置第一单 DS-DEV-753 结案后派）：修 advance 三次 UnicodeDecodeError 崩溃（2027-01-02 01:31/02:01/06:01，疑读台账遇并发截断），加容错与测试；单功能串行小单：判据≤6、五步不跳、conflict路径不相交、证据evidence_gen生成、验收亲跑；只准改 advance 读台账/相关读写路径（不碰 queue_monitor.py——第一单范围）",
-   "status": "pending",
+   "status": "dispatched",
    "prerequisite_done_tids": [
     "DS-DEV-753"
    ],
    "approved_by": "用户（2027-01-02微信交办：完善自流转、双线继续推进、角色不闲置）",
    "approved_at": "2027-01-02",
-   "updated_at": "2027-01-02T15:18"
+   "updated_at": "2027-01-02T16:33:28+08:00",
+   "dispatched_tid": "DS-DEV-754"
   },
   {
    "id": "SL-NEXT-PREREG-SMALLBATCH",
