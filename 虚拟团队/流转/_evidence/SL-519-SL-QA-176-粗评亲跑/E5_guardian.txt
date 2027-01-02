@@ -1,0 +1,24 @@
+main_window {'start': '2020-01-01', 'end': '2026-11-20', 'periods': 84} floor {'C-SB1': True, 'C-SB2': True, 'C-SB3': True, 'C-SB4': True, 'C-SB5': True, 'C-SB6': True, 'C-SB7': True, 'C-SB8': True}
+OK C-SB1 valid=84/84 n_valid_total=26728 min=0.1840 max=1.0000 mean=0.7234 deliv_match=True
+OK C-SB2 valid=84/84 n_valid_total=187268 min=-0.1292 max=0.0655 mean=0.0000 deliv_match=True
+OK C-SB3 valid=84/84 n_valid_total=187268 min=0.0000 max=0.4000 mean=0.0038 deliv_match=True
+OK C-SB4 valid=84/84 n_valid_total=50328 min=0.0000 max=1.0000 mean=0.2719 deliv_match=True
+OK C-SB5 valid=84/84 n_valid_total=187268 min=0.0000 max=0.3333 mean=0.0039 deliv_match=True
+OK C-SB6 valid=84/84 n_valid_total=21579 min=0.0000 max=1.0000 mean=0.2072 deliv_match=True
+OK C-SB7 valid=84/84 n_valid_total=21126 min=0.0096 max=1.0000 mean=0.5279 deliv_match=True
+OK C-SB8 valid=84/84 n_valid_total=187268 min=0.0000 max=0.2000 mean=0.0038 deliv_match=True
+OK C-SB7_events=21126 >=60
+bounded scale_check (123838, -0.760445682451, 0.375, 0.760445682451) scale_mismatch True
+C-SB4 overlap 0
+OK MIN_VALID_CODES=50
+OK MIN_VALID_PERIODS=60
+OK MIN_EVENTS_CSB7=60
+OK probe n_valid>=MIN_VALID_CODES
+OK probe pass_floor>=MIN_VALID_PERIODS
+OK probe C-SB7 events>=MIN_EVENTS_CSB7
+OK probe fail-closed return 2
+OK C-SB4 overlap fail-closed None
+OK C-SB7 literal /100.0
+OK test intersection fail-closed
+OK test literal formula no scale fix
+FAILS []

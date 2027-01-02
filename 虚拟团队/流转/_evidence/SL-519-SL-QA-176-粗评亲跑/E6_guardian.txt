@@ -1,0 +1,23 @@
+cell sqlite3.connect count: 0
+cell write SQL hits: []
+ro URI: True
+query_only: True
+probe write statements: 21 in :memory: fixture lines [71..109] all_within_calibrate_fixture True
+forbidden hm_map in cell/probe: []
+forbidden seat_label_dict in cell/probe: []
+forbidden seat_alias in cell/probe: []
+forbidden store_str_minute_history in cell/probe: []
+forbidden new_tdx in cell/probe: []
+test_hm_map_not_used: True
+ledger_md5 a54e73e851c27a8443de14319318d3f8 unchanged True
+OK R1 bounded stock_lhb_seat_history got=(2561462, '2005-01-19', '2026-12-25') want=(2561462, '2005-01-19', '2026-12-25')
+OK R1 bounded stock_dzjy_detail got=(221239, '2010-01-04', '2026-12-25') want=(221239, '2010-01-04', '2026-12-25')
+OK R1 bounded stock_tradability got=(15075959, '2010-01-04', '2026-12-25') want=(15075959, '2010-01-04', '2026-12-25')
+OK R1 bounded stock_zhaaban got=(74645, '2010-01-05', '2026-12-25') want=(74645, '2010-01-05', '2026-12-25')
+R2 patch apply --check rc: 0
+R2 patch apply rc: 0
+OK R2 src/factors/sl2sb01_cells.py patch=12595 ws=12594 diff1 newline=True
+OK R2 scripts/slde157_sb01_probe.py patch=16816 ws=16815 diff1 newline=True
+OK R2 tests/test_slde157_sb01.py patch=11538 ws=11537 diff1 newline=True
+R3 scale fact + no silent formula change + exit: True
+FAILS []

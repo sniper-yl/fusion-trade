@@ -1,0 +1,46 @@
+=== pit-check (guardian rerun) ===
+[pit-check] checked=500 as_of_mismatch=0 pit_pass=True
+[pit-check] → /home/super/workbuddy/fusion-trade/虚拟团队/流转/_evidence/SL-519-SL-QA-176-粗评亲跑/pit_check.json
+pit_check_rc=0
+=== probe ===
+[probe] 主判日历: 84 期 (2020-01-23~2026-11-20)
+[probe] 全史日历: 204 期 (2010-01-29~2026-11-20)
+[probe] 只读预加载完成 46.9s
+[probe] C-SB4 两表交集行数=0
+[probe] C-SB7 premium_rate 尺度: rows=123838 min=-0.760445682451 max=0.375 maxabs=0.760445682451 scale_mismatch=True
+[probe] 主判 84 期画像 ...
+  [MAIN84] 2020-01-23: 1/84 期
+  [MAIN84] 2021-09-30: 21/84 期
+  [MAIN84] 2023-05-31: 41/84 期
+  [MAIN84] 2025-01-27: 61/84 期
+  [MAIN84] 2026-09-30: 81/84 期
+[probe] 全史 204 期并列敏感性 ...
+  [FULL204] 2010-01-29: 1/204 期
+  [FULL204] 2011-09-30: 21/204 期
+  [FULL204] 2013-05-31: 41/204 期
+  [FULL204] 2015-01-30: 61/204 期
+  [FULL204] 2016-09-30: 81/204 期
+  [FULL204] 2018-05-31: 101/204 期
+  [FULL204] 2020-01-23: 121/204 期
+  [FULL204] 2021-09-30: 141/204 期
+  [FULL204] 2023-05-31: 161/204 期
+  [FULL204] 2025-01-27: 181/204 期
+  [FULL204] 2026-09-30: 201/204 期
+[probe] C-SB1: 主判有效期 84/84 (PASS)
+[probe] C-SB2: 主判有效期 84/84 (PASS)
+[probe] C-SB3: 主判有效期 84/84 (PASS)
+[probe] C-SB4: 主判有效期 84/84 (PASS)
+[probe] C-SB5: 主判有效期 84/84 (PASS)
+[probe] C-SB6: 主判有效期 84/84 (PASS)
+[probe] C-SB7: 主判有效期 84/84 (PASS) | C-SB7事件=21126
+[probe] C-SB8: 主判有效期 84/84 (PASS)
+[probe] 确定性二次实跑: PASS md5=609179656929da2372a742b6cd7c8212
+[probe] → /home/super/workbuddy/fusion-trade/虚拟团队/流转/_evidence/SL-519-SL-QA-176-粗评亲跑/probe_profile.json
+probe_rc=0
+=== md5 compare ===
+f9cc582f4e6b3c42db2c06156c5ed922  虚拟团队/流转/_evidence/SL-519-SL-QA-176-粗评亲跑/pit_check.json
+f9cc582f4e6b3c42db2c06156c5ed922  data/slqa176/pit_check.json
+f9cc582f4e6b3c42db2c06156c5ed922  data/slde157/pit_check.json
+5b73206ec95c75fa860455a5b695ab4c  虚拟团队/流转/_evidence/SL-519-SL-QA-176-粗评亲跑/probe_profile.json
+5b73206ec95c75fa860455a5b695ab4c  data/slqa176/probe_profile.json
+5b73206ec95c75fa860455a5b695ab4c  data/slde157/probe_profile.json

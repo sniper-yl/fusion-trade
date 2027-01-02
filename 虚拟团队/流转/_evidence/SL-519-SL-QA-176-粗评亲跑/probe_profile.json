@@ -1,0 +1,198 @@
+{
+  "batch": "SL2-SB01",
+  "data_start": "2019-09-01",
+  "main_window": {
+    "start": "2020-01-01",
+    "end": "2026-11-20",
+    "periods": 84
+  },
+  "full_window": {
+    "periods": 204,
+    "sensitivity_only": true
+  },
+  "sample_floor": {
+    "min_valid_periods": 60,
+    "min_valid_codes": 50,
+    "min_events_csb7": 60,
+    "results": {
+      "C-SB1": true,
+      "C-SB2": true,
+      "C-SB3": true,
+      "C-SB4": true,
+      "C-SB5": true,
+      "C-SB6": true,
+      "C-SB7": true,
+      "C-SB8": true
+    }
+  },
+  "main_profile": {
+    "C-SB1": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 26728,
+      "min_f": 0.1840270238370947,
+      "max_f": 1.0,
+      "mean_f": 0.7234463758814764
+    },
+    "C-SB2": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 187268,
+      "min_f": -0.1291732327712469,
+      "max_f": 0.065532276347036,
+      "mean_f": 2.1950101303062244e-05
+    },
+    "C-SB3": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 187268,
+      "min_f": 0.0,
+      "max_f": 0.4,
+      "mean_f": 0.0038370143324006237
+    },
+    "C-SB4": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 50328,
+      "min_f": 0.0,
+      "max_f": 1.0,
+      "mean_f": 0.27190037167696907
+    },
+    "C-SB5": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 187268,
+      "min_f": 0.0,
+      "max_f": 0.3333333333333333,
+      "mean_f": 0.003925746345700636
+    },
+    "C-SB6": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 21579,
+      "min_f": 0.0,
+      "max_f": 1.0,
+      "mean_f": 0.2072010535160802
+    },
+    "C-SB7": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 21126,
+      "min_f": 0.009606377211431202,
+      "max_f": 0.99998496240602,
+      "mean_f": 0.5279425982020727
+    },
+    "C-SB8": {
+      "valid_periods": 84,
+      "periods": 84,
+      "pass_floor": true,
+      "n_valid_total": 187268,
+      "min_f": 0.0,
+      "max_f": 0.2,
+      "mean_f": 0.003769731080590384
+    },
+    "_csb7_valid_events": 21126
+  },
+  "full_profile": {
+    "C-SB1": {
+      "valid_periods": 88,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 27561,
+      "min_f": 0.1840270238370947,
+      "max_f": 1.0,
+      "mean_f": 0.7225134938415868
+    },
+    "C-SB2": {
+      "valid_periods": 203,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 316150,
+      "min_f": -0.1291732327712469,
+      "max_f": 0.065532276347036,
+      "mean_f": 1.3291828770670107e-05
+    },
+    "C-SB3": {
+      "valid_periods": 203,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 316150,
+      "min_f": 0.0,
+      "max_f": 0.4,
+      "mean_f": 0.0022999630976856976
+    },
+    "C-SB4": {
+      "valid_periods": 88,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 51573,
+      "min_f": 0.0,
+      "max_f": 1.0,
+      "mean_f": 0.2723054619615144
+    },
+    "C-SB5": {
+      "valid_periods": 203,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 316150,
+      "min_f": 0.0,
+      "max_f": 0.3333333333333333,
+      "mean_f": 0.0023488850229321525
+    },
+    "C-SB6": {
+      "valid_periods": 88,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 22579,
+      "min_f": 0.0,
+      "max_f": 1.0,
+      "mean_f": 0.20425119694245972
+    },
+    "C-SB7": {
+      "valid_periods": 88,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 22113,
+      "min_f": 0.009606377211431202,
+      "max_f": 0.99998496240602,
+      "mean_f": 0.5274841504774301
+    },
+    "C-SB8": {
+      "valid_periods": 203,
+      "periods": 204,
+      "pass_floor": true,
+      "n_valid_total": 316150,
+      "min_f": 0.0,
+      "max_f": 0.2,
+      "mean_f": 0.0022547841214613316
+    },
+    "_csb7_valid_events": 22113
+  },
+  "csb4_intersection_rows": 0,
+  "csb7_scale_check": {
+    "rows": 123838,
+    "min": -0.760445682451,
+    "max": 0.375,
+    "maxabs": 0.760445682451,
+    "scale_mismatch": true,
+    "note": "库内 premium_rate 为小数（|x|<=1）；冻结公式 /100 假设百分数口径；禁静默换公式"
+  },
+  "determinism": {
+    "pass": true,
+    "md5": "609179656929da2372a742b6cd7c8212",
+    "sample_dates": [
+      "2020-01-23",
+      "2021-06-30",
+      "2022-11-30",
+      "2024-04-30",
+      "2025-09-30"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+OK A5 首行 # 交付：
+OK A5 行首 结论：
+OK A5 数据口径声明
+OK A5 指标来源声明
+OK A5 未成交·未执行记录声明
+OK A5 ## Evidence Matrix
+OK A5 解释器行仅3.14.10
+A5 DONE file in outbox: True (seal 自写)
+A5 tracked src/factors/sl2sb01_cells.py False (结案点名 add)
+A5 tracked scripts/slde157_sb01_probe.py False (结案点名 add)
+A5 tracked tests/test_slde157_sb01.py False (结案点名 add)
+OK C1 结论行
+OK C2 只读URI
+OK C3 无 git add ./-A
+OK C4 m_cum731/m739/α
+OK C5 不翻向/不改门槛
+OK C6 seat_uid/禁hm_map
+OK C7 无评分/买卖指令
+OK C8 样本底fail-closed
+OK C9 无补零
+OK C10 分钟线库零访问
+OK C11 事件锚PIT
+OK C12 证据矩阵MD5
+semantic_rows 8
+OK row C-SB1 factor=lhb_broker_conc_30d dir=negative win=30 impl=csb1_lhb_broker_conc_30d
+OK row C-SB2 factor=lhb_northbound_net_30d dir=positive win=30 impl=csb2_lhb_northbound_net_30d
+OK row C-SB3 factor=lhb_inst_persist_60d dir=positive win=60 impl=csb3_lhb_inst_persist_60d
+OK row C-SB4 factor=zhaaban_fail_share_30d dir=negative win=30 impl=csb4_zhaaban_fail_share_30d
+OK row C-SB5 factor=limit_down_stress_30d dir=negative win=30 impl=csb5_limit_down_stress_30d
+OK row C-SB6 factor=dzjy_inst_buy_share_30d dir=positive win=30 impl=csb6_dzjy_inst_buy_share_30d
+OK row C-SB7 factor=dzjy_factor_divergence_30d dir=negative win=30 impl=csb7_dzjy_factor_divergence_30d
+OK row C-SB8 factor=limit_down_open_20d dir=negative win=20 impl=csb8_limit_down_open_20d
+baseline_files 22 changed []
+FAILS []

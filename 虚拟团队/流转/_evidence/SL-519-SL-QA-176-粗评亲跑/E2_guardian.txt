@@ -1,0 +1,45 @@
+=== calibrate ===
+  [PASS] C-SB1 冻结口径一致
+  [PASS] C-SB1 方向=negative
+  [PASS] C-SB1 窗=30
+  [PASS] C-SB2 冻结口径一致
+  [PASS] C-SB2 方向=positive
+  [PASS] C-SB2 窗=30
+  [PASS] C-SB3 冻结口径一致
+  [PASS] C-SB3 方向=positive
+  [PASS] C-SB3 窗=60
+  [PASS] C-SB4 冻结口径一致
+  [PASS] C-SB4 方向=negative
+  [PASS] C-SB4 窗=30
+  [PASS] C-SB5 冻结口径一致
+  [PASS] C-SB5 方向=negative
+  [PASS] C-SB5 窗=30
+  [PASS] C-SB6 冻结口径一致
+  [PASS] C-SB6 方向=positive
+  [PASS] C-SB6 窗=30
+  [PASS] C-SB7 冻结口径一致
+  [PASS] C-SB7 方向=negative
+  [PASS] C-SB7 窗=30
+  [PASS] C-SB8 冻结口径一致
+  [PASS] C-SB8 方向=negative
+  [PASS] C-SB8 窗=20
+  [PASS] C-SB1 端点/排除/top3: F=0.8571428571428571
+  [PASS] C-SB2 北向净买: F=0.1
+  [PASS] C-SB3 机构频次/60: F=0.016666666666666666
+  [PASS] C-SB4 触板失败率: F=0.3333333333333333
+  [PASS] C-SB5 跌停/30: F=0.03333333333333333
+  [PASS] C-SB6 字面匹配机构专用: F=0.25
+  [PASS] C-SB7 冻结公式不静默换尺度: F=0.501
+  [PASS] C-SB8 次日打开/20: F=0.05
+  [PASS] C-SB1 无事件→None
+  [PASS] C-SB2 无事件→None
+  [PASS] C-SB4 无事件→None
+  [PASS] C-SB6 无事件→None
+  [PASS] C-SB7 无事件→None
+
+[calibrate] 37/37 PASS, 0 FAIL
+calibrate_rc=0
+=== pytest ===
+..................                                                       [100%]
+18 passed in 0.08s
+pytest_rc=0
