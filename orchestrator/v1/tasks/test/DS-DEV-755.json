@@ -1,0 +1,62 @@
+{
+  "task_id": "DS-DEV-755",
+  "index_row": 807,
+  "role": "DEV",
+  "line": "DS",
+  "title": "备份方案优化防爆盘（设计单·先方案后实施）",
+  "state": "test",
+  "created_at": "2027-01-02T10:27:04Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T10:27:04Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T10:27:22Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T10:35:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T10:40:01Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-DEV-755.1 attempt 1；manifest 2/2 对齐（交付 11,097 B/3d735aad…、patch 27,293 B/3768d2e0…）；交付件行首结论行、三必答齐；方案文档 26,248 B/723d0648… 已导出流转根且与 patch 内容一致；evidence_precheck 放行；无形式缺项",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-02T10:42:14Z",
+      "who": "pm",
+      "reason": "粗评 PASS（阻塞 0，6 caveat）：A1–A3 全过、R1–R3 无违反；PM 亲跑 df/du/backup_guard dry-run/零执行自证/方案要点/发现均成立；patch 仅新增方案文档、干净 HEAD apply rc=0；流转根方案文档与 patch 产物 MD5 一致；caveat 记入粗评件",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-02T10:45:00Z",
+      "who": "pm",
+      "reason": "派 R11 DS-QA-400（#808）独立复核设计单方案（分档保留/80%停机/爆盘预测/超期清最旧/52.4G 仅候选）；G-4 7 行指纹 PASS",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T10:51:43Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798885642.3501413,
+    "test": 1798886700.458081
+  },
+  "pm_step": null
+}
