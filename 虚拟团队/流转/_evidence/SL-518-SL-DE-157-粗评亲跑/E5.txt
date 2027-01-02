@@ -1,0 +1,2 @@
+[pit-check] checked=500 as_of_mismatch=0 pit_pass=True
+[pit-check] → /home/super/workbuddy/fusion-trade/data/slde157/pit_check.json

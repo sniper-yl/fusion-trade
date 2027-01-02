@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "SL",
   "title": "SL2-SB01 小批 8 格构造（预注册冻结 SL2-SB01，只构造+画像）",
-  "state": "check",
+  "state": "pm-review",
   "created_at": "2027-01-02T10:15:09Z",
   "history": [
     {
@@ -16,10 +16,23 @@
       "event": "sync_from_index[已派发]",
       "to": "check",
       "at": "2027-01-02T10:18:35Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T10:35:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T11:04:20Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-02T10:20:03Z",
+    "at": "2027-01-02T11:05:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
@@ -27,5 +40,6 @@
   },
   "pending_at": {
     "check": 1798885115.6428533
-  }
+  },
+  "pm_step": "review"
 }

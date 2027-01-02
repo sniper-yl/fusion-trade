@@ -1,0 +1,1 @@
+main {'start': '2020-01-01', 'end': '2026-11-20', 'periods': 84} floor {'C-SB1': True, 'C-SB2': True, 'C-SB3': True, 'C-SB4': True, 'C-SB5': True, 'C-SB6': True, 'C-SB7': True, 'C-SB8': True} csb7_events 21126 overlap 0 scale_mismatch True deterministic True
