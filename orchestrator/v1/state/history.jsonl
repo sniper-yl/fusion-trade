@@ -37495,3 +37495,34 @@
 {"at": "2027-01-02T12:23:26Z", "task": "SL-DE-157", "event": "writeback_state[结案]", "index_row": 5116, "who": "gk", "round_label": "state-writeback/gk@2027-01-02T12:23:26Z", "note": ""}
 {"at": "2027-01-02T12:23:28Z", "task": "SL-QA-176", "event": "close_review_passed", "to": "done", "who": "gk", "reason": null, "back_to": null}
 {"at": "2027-01-02T12:23:28Z", "task": "SL-QA-176", "event": "writeback_state[结案]", "index_row": 5118, "who": "gk", "round_label": "state-writeback/gk@2027-01-02T12:23:28Z", "note": ""}
+{"at": "2027-01-02T12:25:01Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-02T12:25:02Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:25:02Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:25:03Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:26:32Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-02T12:29:21Z", "task": "DS-DEV-756", "event": "create", "index_row": 809}
+{"at": "2027-01-02T12:29:25Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-02T12:29:26Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:29:26Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:29:26Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:29:27Z", "task": "DS-DEV-756", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-02T12:29:27Z", "task": "DS-DEV-756", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-02T12:29:27Z", "task": "DS-DEV-756", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-02T12:30:42Z", "task": "DS-QA-386", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2027-01-02T12:30:45Z", "task": "DS-QA-399", "event": "hold", "kind": "drift", "reasons": ["读② 台账无该单任何结论回合，索引却标「结案」（无依据）"]}
+{"at": "2027-01-02T12:30:49Z", "task": "SL-DEV-074", "event": "create", "index_row": 5117}
+{"at": "2027-01-02T12:30:58Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-02T12:30:58Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-02T12:30:59Z", "task": "DS-DEV-736", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:30:59Z", "task": "DS-DEV-742", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:30:59Z", "task": "DS-DEV-743", "event": "hold_protected_keep", "kind": "user_pause"}
+{"at": "2027-01-02T12:31:00Z", "task": "SL-DEV-074", "event": "sync_from_index[已派发]", "to": "check"}
+{"at": "2027-01-02T12:31:00Z", "task": "SL-DEV-074", "event": "pending_feed", "stage": "check"}
+{"at": "2027-01-02T12:31:00Z", "task": "SL-DEV-074", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": true, "attempt": 1, "status": "issued", "reason": "可出票"}
+{"at": "2027-01-02T12:31:00Z", "task": "DS-DEV-756", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-02T12:32:14Z", "task": "DS-QA-386", "event": "hold_resolved"}
+{"at": "2027-01-02T12:32:18Z", "task": "DS-QA-399", "event": "hold_resolved"}
+{"at": "2027-01-02T12:32:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-02T12:32:30Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}
+{"at": "2027-01-02T12:32:31Z", "task": "SL-DEV-074", "event": "ticket_bridge", "stage": "check", "role": "dev", "issued": false, "attempt": 1, "status": "exists", "reason": "可出票"}
+{"at": "2027-01-02T12:32:31Z", "task": "DS-DEV-358", "event": "scan_error", "error": "Expecting value: line 1 column 1 (char 0)"}

@@ -110,12 +110,14 @@
    "line_prefix": "SL-",
    "title": "小批8格正式过筛SL-DEV-074派发",
    "instruction": "用户2027-01-02微信交办链（候选清单→预注册小批过筛）：SL-DE-157构造与SL-QA-176复核已结案（SL-519），C-SB7已裁定选项A按冻结公式字面执行、fail-closed不计入通过格。守门人派发暂缓中的SL-DEV-074跑8格screen（判据≤6、五步不跳、证据evidence_gen生成、验收亲跑）；m=731+8=739、alpha按冻结件口径，不降门槛不翻向，8格逐格结果都报（含未过门槛如实报告），结案时trials_ledger写回739。结案后登记再下一步pending：按结果决定下一批候选（过线格进组合层检验/全灭则下一批候选预注册）。派单后mark回写dispatched+单号。",
-   "status": "pending",
+   "status": "dispatched",
    "prerequisite_done_tids": [
     "SL-DE-157"
    ],
    "approved_by": "用户（2027-01-02微信交办：借鉴业界方案尽快找因子、按顾问意见推进、角色不闲置）",
-   "approved_at": "2027-01-02"
+   "approved_at": "2027-01-02",
+   "dispatched_tid": "SL-DEV-074",
+   "updated_at": "2027-01-02T20:32:52+08:00"
   },
   {
    "id": "DS-NEXT-BACKUP-IMPL",
@@ -145,6 +147,19 @@
    "approved_by": "用户（2027-01-02微信交办：备份方案优化别让磁盘再爆、角色不闲置）",
    "approved_at": "2027-01-02",
    "updated_at": "2027-01-02T20:30"
+  },
+  {
+   "id": "SL-NEXT-SB02",
+   "role": "guardian",
+   "line_prefix": "SL-",
+   "title": "SL-DEV-074 结案后按结果决定下一批候选派发",
+   "instruction": "用户2027-01-02微信交办链（SL-NEXT-SCREEN-074 批准指令内明确「结案后登记再下一步pending」）：SL-DEV-074（SL2-SB01 8 格 screen）结案后按结果由守门人决定下一步——若有过线格（G1–G7+Bonferroni 通过）→ 预注册冻结过线格进组合层检验（单功能串行、判据≤6、不翻向不降门槛、m/α 按 trials_ledger 现值 739 起算并重算组合层口径）；若 0/8 全灭 → 按 SL-AR-044 候选清单顺位预注册冻结下一小批（≤8 格），8 格逐格结果全报（含未过门槛如实报告）；未裁定前不得自行发明候选或调参。派单后 mark 回写 dispatched+单号，并登记链条再下一步 pending。",
+   "status": "pending",
+   "prerequisite_done_tids": [
+    "SL-DEV-074"
+   ],
+   "approved_by": "用户（2027-01-02微信交办：借鉴业界方案尽快找因子、按顾问意见推进、角色不闲置）",
+   "approved_at": "2027-01-02"
   }
  ]
 }
