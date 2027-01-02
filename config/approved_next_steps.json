@@ -31,6 +31,44 @@
    "approved_at": "2027-01-01",
    "dispatched_tid": "SL-DE-156",
    "updated_at": "2027-01-02T04:14:06+08:00"
+  },
+  {
+   "id": "DS-NEXT-SELFHEAL",
+   "role": "pm",
+   "line_prefix": "DS-",
+   "title": "自流转自愈两项修复派单（死claimant回收+advance容错）",
+   "instruction": "用户2027-01-02微信交办：完善自流转、角色不闲置、优先烧快过期免费额度。PM按单功能串行拆小单派单（判据≤6、五步不跳、conflict路径不相交、证据evidence_gen生成、验收亲跑）：第一单修死claimant回收——claimant命名dev-resident-*不被queue_monitor.probe_claimant识别（只认sid-/codebuddy-/pid-/hand@），会话死亡不回收只能等租约；修判活识别或命名并加回归测试，判据含模拟死会话被回收。第二单（前置第一单结案后登记pending）修advance三次UnicodeDecodeError崩溃（2027-01-02 01:31/02:01/06:01，疑读台账遇并发截断），加容错与测试。两单结案后登记再下一步pending：备份方案优化防爆盘（日/周/月分档保留、超80%告警停非必要备份、每日爆盘日期预测、超期自动清最旧；约52G未分类旧备份未经用户确认不删）。派单后用scripts/approved_next_steps.py mark回写本条dispatched+单号。",
+   "status": "dispatched",
+   "prerequisite_done_tids": [],
+   "approved_by": "用户（2027-01-02微信交办：完善自流转、双线继续推进、角色不闲置）",
+   "approved_at": "2027-01-02",
+   "dispatched_tid": "DS-DEV-753",
+   "updated_at": "2027-01-02T15:18"
+  },
+  {
+   "id": "SL-NEXT-FACTOR-CANDIDATES",
+   "role": "guardian",
+   "line_prefix": "SL-",
+   "title": "业界因子候选清单与去重排序派单",
+   "instruction": "用户2027-01-02微信交办：借鉴业界成熟因子通用方案、不拘一格尽快找到可用因子，剩下按顾问意见。守门人先派ar（或pm）做候选清单单（判据≤6、五步不跳）：梳理业界成熟因子家族（量价/资金流/龙虎榜席位/连板梯队/涨跌停微观结构/大宗/融资融券/北向/业绩预告等），与已试m=731（段3全量473格+C-1+C-2+SL-4两格）逐项去重，按本项目数据可得性（自攒龙虎榜席位史、连板、资金流、涨跌停优先）与构造难度排序，输出候选清单含每项数据依赖、预期信号逻辑、过拟合风险。清单结案后登记再下一步pending：预注册冻结一小批（≤8格）过筛，m/alpha按trials_ledger现值731起算写明组合层口径，不降门槛不翻向，候选与淘汰结果都报。派单后用scripts/approved_next_steps.py mark回写本条dispatched+单号。",
+   "status": "pending",
+   "prerequisite_done_tids": [],
+   "approved_by": "用户（2027-01-02微信交办：借鉴业界方案尽快找因子、按顾问意见推进）",
+   "approved_at": "2027-01-02"
+  },
+  {
+   "id": "DS-NEXT-SELFHEAL-2",
+   "role": "pm",
+   "line_prefix": "DS-",
+   "title": "自流转自愈 2/2：advance 读台账 UnicodeDecodeError 容错派单",
+   "instruction": "用户2027-01-02微信交办（DS-NEXT-SELFHEAL 第二单，前置第一单 DS-DEV-753 结案后派）：修 advance 三次 UnicodeDecodeError 崩溃（2027-01-02 01:31/02:01/06:01，疑读台账遇并发截断），加容错与测试；单功能串行小单：判据≤6、五步不跳、conflict路径不相交、证据evidence_gen生成、验收亲跑；只准改 advance 读台账/相关读写路径（不碰 queue_monitor.py——第一单范围）",
+   "status": "pending",
+   "prerequisite_done_tids": [
+    "DS-DEV-753"
+   ],
+   "approved_by": "用户（2027-01-02微信交办：完善自流转、双线继续推进、角色不闲置）",
+   "approved_at": "2027-01-02",
+   "updated_at": "2027-01-02T15:18"
   }
  ]
 }
