@@ -103,6 +103,48 @@
    "approved_at": "2027-01-02",
    "updated_at": "2027-01-02T18:27:11+08:00",
    "dispatched_tid": "DS-DEV-755"
+  },
+  {
+   "id": "SL-NEXT-SCREEN-074",
+   "role": "guardian",
+   "line_prefix": "SL-",
+   "title": "小批8格正式过筛SL-DEV-074派发",
+   "instruction": "用户2027-01-02微信交办链（候选清单→预注册小批过筛）：SL-DE-157构造与SL-QA-176复核已结案（SL-519），C-SB7已裁定选项A按冻结公式字面执行、fail-closed不计入通过格。守门人派发暂缓中的SL-DEV-074跑8格screen（判据≤6、五步不跳、证据evidence_gen生成、验收亲跑）；m=731+8=739、alpha按冻结件口径，不降门槛不翻向，8格逐格结果都报（含未过门槛如实报告），结案时trials_ledger写回739。结案后登记再下一步pending：按结果决定下一批候选（过线格进组合层检验/全灭则下一批候选预注册）。派单后mark回写dispatched+单号。",
+   "status": "pending",
+   "prerequisite_done_tids": [
+    "SL-DE-157"
+   ],
+   "approved_by": "用户（2027-01-02微信交办：借鉴业界方案尽快找因子、按顾问意见推进、角色不闲置）",
+   "approved_at": "2027-01-02"
+  },
+  {
+   "id": "DS-NEXT-BACKUP-IMPL",
+   "role": "pm",
+   "line_prefix": "DS-",
+   "title": "备份防爆盘实施单派发（设计单DS-DEV-755已结案）",
+   "instruction": "用户2027-01-02微信交办备份方案优化：设计单DS-DEV-755已结案（PM-1851），按方案拆4实施单+1条件单单功能串行逐单派（判据≤6、五步不跳、conflict路径不相交、证据evidence_gen生成、验收亲跑）：日/周/月分档保留、超80%告警停非必要备份、每日爆盘日期预测、超期自动清最旧。红线：约52.4G未分类旧备份未经用户确认绝不删，处置单只做清单请批不执行删除；红线三库永不清理。派单后mark回写dispatched+单号，后续实施单逐单登记pending。",
+   "status": "dispatched",
+   "prerequisite_done_tids": [
+    "DS-DEV-755"
+   ],
+   "approved_by": "用户（2027-01-02微信交办：备份方案优化别让磁盘再爆、角色不闲置）",
+   "approved_at": "2027-01-02",
+   "dispatched_tid": "DS-DEV-756",
+   "updated_at": "2027-01-02T20:29:00+08:00"
+  },
+  {
+   "id": "DS-NEXT-BACKUP-IMPL-2",
+   "role": "pm",
+   "line_prefix": "DS-",
+   "title": "备份防爆盘实施单 2/4：80% 停机与告警联动派单",
+   "instruction": "用户2027-01-02微信交办（DS-NEXT-BACKUP-IMPL 链尾续单；前置 DS-DEV-756 结案后按方案§四逐单派）：按方案-DS-DEV-755-备份方案优化防爆盘-开发.md §3.1 实现 80% 停机与告警联动——1−avail/total 口径、PAUSE_80/WARN_85/CRIT_90 阈值与 75% 连续2轮恢复迟滞、停机清单（06:17 cleanup/整库backup/slde147周快照/weekly --apply）与绝不停清单（advance/queue_monitor/心跳/live_status/disk_watch 告警出口）、disk_watch_alert.json 增字段、NOTIFY_CMD 通道复用；单功能串行小单：判据≤6、五步不跳、conflict路径不相交、证据evidence_gen生成、验收亲跑；禁跑 --apply、禁删任何文件、禁改 crontab；52.4G 未分类旧备份未经用户确认绝不删、红线三库永不清理。",
+   "status": "pending",
+   "prerequisite_done_tids": [
+    "DS-DEV-756"
+   ],
+   "approved_by": "用户（2027-01-02微信交办：备份方案优化别让磁盘再爆、角色不闲置）",
+   "approved_at": "2027-01-02",
+   "updated_at": "2027-01-02T20:30"
   }
  ]
 }
