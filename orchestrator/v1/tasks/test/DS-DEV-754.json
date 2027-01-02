@@ -1,0 +1,62 @@
+{
+  "task_id": "DS-DEV-754",
+  "index_row": 805,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自流转自愈2/2-advance读台账UnicodeDecodeError容错",
+  "state": "test",
+  "created_at": "2027-01-02T08:33:22Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T08:33:22Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T08:33:38Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T09:45:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T09:47:29Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-DEV-754.1 seal 件齐，manifest 2/2，precheck 放行，粗评 PASS 阻塞 0（形式代改：流转交付/patch 副本+patch 指针行）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-02T09:47:29Z",
+      "who": "pm",
+      "reason": "粗评 PASS（PM 亲跑：新测 6 passed、既有 61 passed、台账 MD5 未变、patch 干净基线 rc=0；caveat 见粗评文件）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-02T09:47:30Z",
+      "who": "pm",
+      "reason": "派 R11（R11 必派：代码改动单；复核单号按实测最大号取）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T09:50:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798878819.0647805,
+    "test": 1798883250.3753152
+  },
+  "pm_step": null
+}
