@@ -1,0 +1,62 @@
+{
+  "task_id": "DS-DEV-753",
+  "index_row": 803,
+  "role": "DEV",
+  "line": "DS",
+  "title": "自流转自愈1/2-死claimant回收-queue_monitor判活识别",
+  "state": "test",
+  "created_at": "2027-01-02T07:15:29Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T07:15:29Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T07:16:49Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T07:50:02Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T07:52:05Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-DEV-753.1 seal 件齐，manifest 2/2，precheck 放行，粗评 PASS 阻塞 0（形式代改：patch 指针行）",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-02T07:52:06Z",
+      "who": "pm",
+      "reason": "粗评 PASS（PM 亲跑：新测 15 passed、既有 26 passed、沙箱死回收/活保留复现、patch 干净基线可应用；caveat 见粗评文件）",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_dispatched",
+      "to": "test",
+      "at": "2027-01-02T07:52:06Z",
+      "who": "pm",
+      "reason": "派 R11（复核单号按实测最大号取，R11 必派：代码改动单）",
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T07:55:16Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "待复核"
+  },
+  "pending_at": {
+    "check": 1798874209.8081415,
+    "test": 1798876326.602696
+  },
+  "pm_step": null
+}
