@@ -1505,10 +1505,7 @@ def lease_renew_round(q: qt.Queue, dry_run: bool = False,
     now = now or datetime.now(qt.TZ)
     for role in qt.ROLES:
         for t in qt.iter_tickets(q.claimed_role(role)):
-            sid = _session_id_of(t.get("claimant"))
-            if not sid:
-                continue
-            hb = _parse_heartbeat(sid)
+            hb = _claimant_heartbeat_ts(t.get("claimant"))
             if hb is None or (time.time() - hb) > HEARTBEAT_TTL_S:
                 continue
             lease = qt.parse_iso(t.get("lease_until"))
@@ -1683,6 +1680,12 @@ def _proc_root() -> Path:
 # --------------------------------------------------------------------------- #
 HEARTBEAT_TTL_S = 7200  # 心跳新鲜度阈值：2h 内有心跳即视为在飞（与票租约 7200s 对齐）
 SESSION_CLAIMANT_RE = re.compile(r"^(?:sid|codebuddy)-(.+)$")
+# DS-DEV-753：常驻会话主进程 claim 时自拟的 claimant 形态（dev-resident-1516 /
+# de-main-20270102）。它不带 sid-/codebuddy- 前缀，旧逻辑落入「其它 claimant」分支
+# 且无同名心跳文件 → 返回 None（不可判→保留租约）→ 死会话不回收，只能干等 2h 租约。
+# 下面按「角色常驻会话心跳 + 租约」识别，语义与 sid-*/codebuddy-* 一致。
+RESIDENT_CLAIMANT_RE = re.compile(
+    r"^(pm|dev|qa|de|ar|guardian|supervisor)-(?:resident|main)-")
 
 
 def _oneshot_state_dir() -> Path:
@@ -1765,6 +1768,44 @@ def _session_id_of(claimant: str | None) -> str | None:
     return m.group(1) if m else None
 
 
+def _resident_claimant_role(claimant: str | None) -> str | None:
+    """常驻会话自拟 claimant（dev-resident-* / de-main-*）→ 角色名；否则 None。"""
+    m = RESIDENT_CLAIMANT_RE.match((claimant or "").strip())
+    return m.group(1) if m else None
+
+
+def _resident_role_heartbeat(role: str) -> float | None:
+    """该 role 常驻会话的最新心跳 ts（扫 ft-<role>-resident-*.heartbeat 取最大）。
+
+    心跳文件由 resident_heartbeat_round 在 pid 存活期间每轮刷新（_write_heartbeat(sid)，
+    sid = state.session_id 形如 ft-<role>-resident-<ts>）。无心跳文件 → None。
+    """
+    best: float | None = None
+    try:
+        paths = list(_oneshot_state_dir().glob(f"ft-{role}-resident-*.heartbeat"))
+    except OSError:
+        return None
+    for p in paths:
+        try:
+            v = float(p.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            continue
+        if best is None or v > best:
+            best = v
+    return best
+
+
+def _claimant_heartbeat_ts(claimant: str | None) -> float | None:
+    """claimant 的会话心跳 ts：sid-*/codebuddy-* 按 sid；常驻自拟形态按 role。"""
+    sid = _session_id_of(claimant)
+    if sid:
+        return _parse_heartbeat(sid)
+    role = _resident_claimant_role(claimant)
+    if role:
+        return _resident_role_heartbeat(role)
+    return None
+
+
 def probe_claimant(claimant: str | None, lease_until: str | None = None) -> bool | None:
     """探测 claimant 会话存活（C1）。三态，调用方只对 False 动手。
 
@@ -1773,6 +1814,9 @@ def probe_claimant(claimant: str | None, lease_until: str | None = None) -> bool
         `lease_until` 已过期 → False；
         心跳新鲜（≤ HEARTBEAT_TTL_S）→ True；
         心跳缺失/过期 → False（心跳文件是会话在飞的唯一权威信号，不再看 cmdline）；
+    - 常驻会话自拟名 claimant（`<role>-resident-*` / `<role>-main-*`，如 `dev-resident-1516`）
+      → 与 `sid-*` 同语义「心跳 + 租约」：心跳取该 role 的常驻会话心跳
+        （`ft-<role>-resident-*.heartbeat` 最新一枚）；心跳缺失/过期 → False；
     - `pid-*` → 旧 zcode 判据（`/proc/<pid>/cmdline` 含 `zcode`），保留不回退；
     - 其它 claimant → 若存在同名心跳文件则按心跳判，否则 None（不可判→保留）。
     """
@@ -1796,6 +1840,15 @@ def probe_claimant(claimant: str | None, lease_until: str | None = None) -> bool
         if _lease_expired(lease_until):
             return False
         hb = _parse_heartbeat(sid)
+        if hb is None:
+            return False
+        return (time.time() - hb) <= HEARTBEAT_TTL_S
+    rrole = _resident_claimant_role(s)
+    if rrole:
+        # DS-DEV-753：常驻会话自拟 claimant（dev-resident-* / de-main-*）——与 sid-* 同语义
+        if _lease_expired(lease_until):
+            return False
+        hb = _resident_role_heartbeat(rrole)
         if hb is None:
             return False
         return (time.time() - hb) <= HEARTBEAT_TTL_S
