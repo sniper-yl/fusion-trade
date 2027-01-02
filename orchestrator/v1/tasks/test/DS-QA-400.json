@@ -1,0 +1,63 @@
+{
+  "task_id": "DS-QA-400",
+  "index_row": 808,
+  "role": "QA",
+  "line": "DS",
+  "title": "R11 独立复核 DS-DEV-755 备份方案优化防爆盘设计单",
+  "state": "test",
+  "created_at": "2027-01-02T10:44:59Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T10:44:59Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T10:45:02Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T11:15:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T11:19:17Z",
+      "who": "pm",
+      "reason": "受理：outbox DS-QA-400.1 attempt 1；manifest 1/1 对齐（复核报告 9,368 B/a6c572b4…）；流转根副本同 MD5；行首结论行与三必答齐；evidence_gen --check rc=0、evidence_precheck 放行；无形式缺项",
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-02T11:19:43Z",
+      "who": "pm",
+      "reason": "粗评 PASS（阻塞 0，无新增 caveat）：C1–C7 全 PASS、R1–R3 无违反；PM 复算 7 件证据产物 size/MD5 全一致、evidence_gen --check rc=0、evidence_precheck 放行；生产 guard_alerts.log 零触碰",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2027-01-02T11:21:37Z",
+      "who": "pm",
+      "reason": "QA 单即 R11 单，不派第二张票（05 §十五.10）；R11 复核 PASS（阻塞 0），转结案评审",
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T11:20:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798886702.6460447,
+    "test": 1798888897.8988867
+  },
+  "pm_step": null
+}
