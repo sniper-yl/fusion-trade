@@ -1,0 +1,31 @@
+{
+  "task_id": "DS-DEV-755",
+  "index_row": 807,
+  "role": "DEV",
+  "line": "DS",
+  "title": "备份方案优化防爆盘（设计单·先方案后实施）",
+  "state": "check",
+  "created_at": "2027-01-02T10:27:04Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T10:27:04Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T10:27:22Z"
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T10:27:22Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798885642.3501413
+  }
+}

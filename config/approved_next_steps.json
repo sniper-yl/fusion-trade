@@ -94,14 +94,15 @@
    "line_prefix": "DS-",
    "title": "备份方案优化防爆盘派单（日/周/月分档保留+告警+爆盘预测+超期清最旧）",
    "instruction": "用户2027-01-02微信交办（DS-NEXT-SELFHEAL 链尾，两单结案后登记）：备份方案优化防爆盘——日/周/月分档保留、超 80% 告警停非必要备份、每日爆盘日期预测、超期自动清最旧；约 52G 未分类旧备份未经用户确认不删（DS-DEV-752 盘点为判据源，处置须用户确认）；单功能串行小单：判据≤6、五步不跳、conflict路径不相交、证据evidence_gen生成、验收亲跑；设计单（先方案后实施，实施另派）",
-   "status": "pending",
+   "status": "dispatched",
    "prerequisite_done_tids": [
     "DS-DEV-753",
     "DS-DEV-754"
    ],
    "approved_by": "用户（2027-01-02微信交办：完善自流转、双线继续推进、角色不闲置）",
    "approved_at": "2027-01-02",
-   "updated_at": "2027-01-02T18:14"
+   "updated_at": "2027-01-02T18:27:11+08:00",
+   "dispatched_tid": "DS-DEV-755"
   }
  ]
 }
