@@ -4,7 +4,7 @@
   "role": "DE",
   "line": "SL",
   "title": "SL2-SB01 小批 8 格构造（预注册冻结 SL2-SB01，只构造+画像）",
-  "state": "test",
+  "state": "done",
   "created_at": "2027-01-02T10:15:09Z",
   "history": [
     {
@@ -45,10 +45,26 @@
       "who": "gk",
       "reason": null,
       "back_to": null
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-02T12:23:24Z",
+      "who": "gk",
+      "reason": "SL-519 五步链齐、R11 SL-QA-176 PASS_WITH_CAVEAT 阻塞0、结案评审 PASS_WITH_CAVEAT、close_release 全通过；守门人 sign close --who gk",
+      "back_to": "test"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2027-01-02T12:23:26Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
     }
   ],
   "last_check": {
-    "at": "2027-01-02T11:30:03Z",
+    "at": "2027-01-02T12:20:03Z",
     "ok": true,
     "reasons": [],
     "warnings": [],
