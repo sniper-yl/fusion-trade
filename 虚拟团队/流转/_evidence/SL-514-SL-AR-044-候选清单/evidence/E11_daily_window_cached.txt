@@ -1,0 +1,5 @@
+$ cat 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/daily_window_samples.txt
+rc=0
+--- stdout ---
+daily_20d all>=50 204 inc>=50 203 2020+all 84 2020+inc 84 med_all 3356 med_inc 1504
+--- stderr ---

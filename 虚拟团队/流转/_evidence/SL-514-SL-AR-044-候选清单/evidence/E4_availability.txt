@@ -1,0 +1,197 @@
+$ .venv/bin/python -u 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/probe_availability.py
+rc=0
+--- stdout ---
+db=file:data/fusiontrader.db?mode=ro&immutable=1 query_only=ON
+
+[stock_daily] rows=14694282 code_distinct=5861
+  cols=code,trade_date,open,high,low,close,volume,amount,vendor,source,filled,filled_span,adj_factor,level_tag
+  dates=trade_date:[2010-01-04..2026-12-31] distinct=4128
+
+[stock_tradability] rows=15075959 code_distinct=5861
+  cols=code,trade_date,is_suspended,suspend_basis,prev_close,limit_pct,limit_up_price,limit_down_price,is_limit_up,is_limit_down,tradable_buy,tradable_sell,first_day,st_known,spec_version,source_tag
+  dates=trade_date:[2010-01-04..2026-12-25] distinct=4124
+
+[universe_snapshot_pit] rows=756951 code_distinct=5561
+  cols=rebalance_date,code,included,exclude_reason,circulating_mv_at_screen,rule_version,n_cross_section,level_tag
+  dates=rebalance_date:[2010-01-29..2026-11-20] distinct=204
+
+[universe_tradable_pit] rows=1208700 code_distinct=5925
+  cols=rebalance_date,code,exchange,ipo_date,out_date,listed_at_t,delisted_before_t,traded_at_t,tradable,reason,source_tag
+  dates=rebalance_date:[2010-01-29..2026-11-20] distinct=204
+
+[trade_calendar] rows=9040
+  cols=trade_date,is_open
+  dates=trade_date:[1990-12-19..2027-12-31] distinct=9040
+
+[board_history] rows=231083 code_distinct=5357
+  cols=code,trade_date,board,lianban,prev_lianban,prev_trade_date,is_continuation,max_lianban_history,source_tag,caliber_note,ingested_at
+  dates=trade_date:[2010-01-05..2026-12-09] distinct=4110
+
+[board_calendar] rows=8736
+  cols=trade_date,board,in_trade_calendar,n_stocks,n_first_board,n_second_plus,n_continuation,max_lianban,source_tag,caliber_note,ingested_at
+  dates=trade_date:[2010-01-05..2026-12-09] distinct=4110
+
+[stock_limit_up] rows=231684 code_distinct=5359
+  cols=code,trade_date,board,is_st,pct_chg,limit_pct,prev_close,close,lianban
+  dates=trade_date:[2010-01-05..2026-12-25] distinct=4122
+
+[stock_lianban] rows=231684 code_distinct=5359
+  cols=code,trade_date,board,lianban
+  dates=trade_date:[2010-01-05..2026-12-25] distinct=4122
+
+[stock_zhaaban] rows=74645 code_distinct=5000
+  cols=code,trade_date,board,pct_chg,limit_pct
+  dates=trade_date:[2010-01-05..2026-12-25] distinct=4110
+
+[stock_lhb_seat_history] rows=2561462 code_distinct=5490
+  cols=code,trade_date,reason,direction,rank,seat_name,operate_dept_code,seat_uid,seat_type,buy_amt,sell_amt,net_amt,buy_ratio,sell_ratio,as_of,vendor,source,source_tag,level_tag
+  dates=trade_date:[2005-01-19..2026-12-25] distinct=5155 | as_of:[2005-01-24..2026-12-28] distinct=5155
+
+[stock_lhb_hm_map] rows=127
+  cols=hm_name,seat_name,seat_uid,hm_tag,source,source_ver,valid_from,valid_to,confidence,as_of,note,level_tag
+  dates=as_of:[2026-11-19..2026-11-19] distinct=1 | valid_from:[2026-11-11..2026-11-11] distinct=1
+
+[stock_lhb_seat_label_dict] rows=318
+  cols=seat_name,seat_label,label_type,source_tag,confidence,valid_from,valid_to,evidence,as_of,note,level_tag,disclaimer
+  dates=as_of:[2026-11-19..2026-11-19] distinct=1 | valid_from:[2026-11-11..2026-11-11] distinct=1
+
+[stock_lhb_seat_alias] rows=27749
+  cols=seat_uid,alias_name,canonical_name,valid_from,valid_to,alias_type,evidence,confidence,note,level_tag
+  dates=valid_from:[2005-01-19..2026-12-25] distinct=5017
+
+[stock_lhb_detail] rows=259432 code_distinct=5490
+  cols=code,trade_date,reason,name,close,pct_chg,net_buy_amt,buy_amt,sell_amt,lhb_amt,market_amt,net_buy_ratio,lhb_amt_ratio,turnover_rate,float_mktcap,as_of,source_tag,vendor,source,level_tag
+  dates=trade_date:[2005-01-19..2026-12-25] distinct=5155 | as_of:[2005-01-20..2026-12-28] distinct=5155
+
+[stock_lhb_seat] rows=9418 code_distinct=431
+  cols=code,trade_date,reason,direction,rank,seat_name,seat_type,buy_amt,sell_amt,net_amt,buy_ratio,sell_ratio,vendor_seq,as_of,source,source_tag,level_tag
+  dates=trade_date:[2026-11-11..2026-12-01] distinct=15 | as_of:[2026-11-12..2026-12-02] distinct=15
+
+[stock_lhb_inst_portrait_daily] rows=38 code_distinct=38
+  cols=code,trade_date,inst_buy_rows,inst_sell_rows,inst_net_amt,inst_buy_amt,inst_sell_amt,board_seat_cnt,inst_seat_ratio,as_of,source_tag,level_tag,disclaimer
+  dates=trade_date:[2026-11-11..2026-11-11] distinct=1 | as_of:[2026-11-19..2026-11-19] distinct=1
+
+[stock_dzjy_detail] rows=221239 code_distinct=4834
+  cols=code,name,trade_date,pct_chg,close,deal_price,premium_rate,deal_volume,deal_amount,amount_to_mv,buyer_dept,seller_dept
+  dates=trade_date:[2010-01-04..2026-12-25] distinct=4121
+
+[stock_dzjy_factor] rows=219576 code_distinct=4795
+  cols=code,name,trade_date,premium_rate_raw,factor_value,as_of,source
+  dates=trade_date:[2010-01-04..2026-12-04] distinct=4106 | as_of:[2010-01-05..2026-12-07] distinct=4106
+
+[stock_l4_fund_flow_eastmoney] rows=340325 code_distinct=5305
+  cols=code,trade_date,close,pct_chg,main_net_inflow,main_net_inflow_pct,super_large_net_inflow,super_large_net_inflow_pct,large_net_inflow,large_net_inflow_pct,medium_net_inflow,medium_net_inflow_pct,small_net_inflow,small_net_inflow_pct,source,vendor,as_of,ingested_at
+  dates=trade_date:[2026-05-11..2026-12-30] distinct=161 | as_of:[2026-11-23T14:11:08..2026-12-30T22:00:16] distinct=3338
+
+[moneyflow_sector] rows=4234 sector_code_distinct=32
+  cols=trade_date,sector_code,sector_name,main_net_inflow,super_large_net_inflow,large_net_inflow,medium_net_inflow,small_net_inflow,n_members,n_members_total,flow_rank,is_unclassified,source_tag,caliber_note,ingested_at
+  dates=trade_date:[2026-05-11..2026-12-09] distinct=146
+
+[sector_heat_calendar] rows=131543 sector_code_distinct=32
+  cols=trade_date,sector_code,sector_name,total_mv,n_members,heat_rank,is_unclassified,source_tag,caliber_note,ingested_at
+  dates=trade_date:[2010-01-04..2026-12-09] distinct=4112
+
+[concept_membership] rows=265337 code_distinct=5659
+  cols=code,block_code,vendor,source_tag,snapshot_date
+  dates=snapshot_date:[2026-11-11..2026-12-29] distinct=4
+
+[concept_block] rows=800 block_code_distinct=800
+  cols=block_code,block_name,source_tag,snapshot_date
+  dates=snapshot_date:[2026-11-11..2026-12-02] distinct=2
+
+[stock_industry] rows=16841 code_distinct=5674
+  cols=code,tdx_industry_code,sw_industry_code,tdx_l1,tdx_l2,tdx_l3,sw_l1,sw_l2,sw_l3,source_tag,snapshot_date
+  dates=snapshot_date:[2026-11-11..2026-12-29] distinct=4
+
+[industry_tree] rows=568 code_distinct=568
+  cols=taxonomy,level,code,name,source_tag
+
+
+[stock_gdhq_change] rows=71472 code_distinct=2014
+  cols=code,name,person_name,position,shares_before,change_shares,avg_price,shares_after,change_reason,change_date,filing_date
+  dates=filing_date:[2006-12-13..2026-12-04] distinct=4693 | change_date:[2005-05-15..2026-12-04] distinct=4594
+
+[stock_gdhq_factor] rows=71212 code_distinct=2014
+  cols=code,name,person_name,position,change_date,filing_date,change_reason,direction,strength_ratio,strength_amount,factor_value,as_of,source
+  dates=as_of:[2006-12-13..2026-12-04] distinct=4692 | filing_date:[2006-12-13..2026-12-04] distinct=4692
+
+[stock_yjyg_report] rows=105263 code_distinct=5655
+  cols=code,name,report_period,announce_date,forecast_indicator,change_desc,forecast_value,change_pct,change_reason,forecast_type,last_year_value,vendor,source_tag,as_of,level_tag
+  dates=as_of:[2026-11-19 12:01:12..2026-12-23T22:09:31] distinct=9 | announce_date:[2007-10-30..2026-12-24] distinct=4334
+
+[stock_yjkb_report] rows=34916 code_distinct=4515
+  cols=code,name,report_period,announce_date,eps,revenue,revenue_ly,revenue_yoy,net_profit,net_profit_ly,net_profit_yoy,bps,roe,industry
+  dates=announce_date:[2010-04-07..2026-11-06] distinct=2828 | report_period:[20100331..20260930] distinct=67
+
+[stock_pead_factor] rows=140165 code_distinct=5654
+  cols=code,name,report_period,announce_date,stage,sue_value,eps_actual,eps_expected,delta_eps,sigma_delta,forecast_type,change_pct,chain_flag,as_of,source
+  dates=as_of:[2007-10-30..2026-11-18] distinct=4497 | announce_date:[2007-10-30..2026-11-18] distinct=4497
+
+[stock_consensus_eps] rows=120 code_distinct=40
+  cols=code,raw_code,year,institution_cnt,eps_min,eps_mean,eps_max,eps_industry_avg,source,as_of,fetch_date
+  dates=as_of:[current_snapshot..current_snapshot] distinct=1
+
+[announcement_raw] rows=15 stock_code_distinct=14
+  cols=id,announcement_id,stock_code,stock_name,announcement_title,announcement_url,report_period,published_date,category,source_tag,pdf_path,pdf_sha256,pdf_bytes,fetch_ts,fetch_query
+  dates=report_period:[20251231..20251231] distinct=1
+
+[stock_disclosure_schedule] rows=242124 code_distinct=5222
+  cols=code,name,report_period,first_scheduled_date,change_1_date,change_2_date,change_3_date,actual_disclosure_date,source,source_tag,as_of,change_count
+  dates=as_of:[2026-11-19 12:11:43..2026-12-25 16:00:02] distinct=7 | first_scheduled_date:[2008-04-08..2026-10-31] distinct=2401
+
+[daily_market_cap] rows=14337576 code_distinct=5498
+  cols=code,trade_date,circulating_mv,source_tag
+  dates=trade_date:[2010-01-04..2026-12-25] distinct=4124
+
+[share_capital] rows=205775 code_distinct=5498
+  cols=code,change_date,total_shares,circulating_shares,change_reason,source_tag
+  dates=change_date:[1988-09-16..2026-12-04] distinct=6043
+
+[stock_st_history] rows=2504862 code_distinct=5275
+  cols=code,trade_date,is_st,source_tag
+  dates=trade_date:[2024-11-04..2026-12-25] distinct=523
+
+[stock_st_period] rows=1359 code_distinct=818
+  cols=code,start_date,end_date,status,basis,source_tag,ann_date,note
+  dates=end_date:[2010-06-07..2026-11-10] distinct=697 | start_date:[2006-05-09..2026-11-04] distinct=587
+
+[stock_suspend] rows=575 code_distinct=470
+  cols=code,suspend_date,resume_date,suspend_reason,suspend_type,source_tag,level_tag,validation,ingest_ts
+
+
+[stock_unlock] rows=2013 code_distinct=1328
+  cols=code,trade_date,unlock_type,volume,unlock_ratio,source_tag,level_tag,validation,ingest_ts
+  dates=trade_date:[2025-12-04..2027-06-04] distinct=358
+
+[stock_xdxr_event] rows=51405 code_distinct=5408
+  cols=code,name,report_period,event_type,bonus_total_ratio,bonus_ratio,convert_ratio,cash_dividend_ratio,dividend_yield,plan_announce_date,record_date,ex_date,plan_status,latest_announce_date
+  dates=report_period:[20050630..20260930] distinct=71
+
+[stock_meta] rows=5563 code_distinct=5563
+  cols=code,name,exchange,ipo_date,out_date,status,is_st,listing_days,source_tag,st_snapshot_note
+
+
+[zs_index] rows=604 block_code_distinct=604
+  cols=block_code,block_name,source_tag,snapshot_date
+  dates=snapshot_date:[2026-12-06..2026-12-06] distinct=1
+
+[custom_factor_registry] rows=1
+  cols=name,expr,ts,holding_period
+
+
+[factor_validation_results] rows=1944 code_distinct=5
+  cols=id,ts,code,factor,ic,rankic,icir,t_value,ic_win_rate,monotonicity,ic_decay,corr_ok,passed,gates,source,is_latest,evaluation_method,turnover_value,net,ic_recent,ic_6m,decay_note,n_samples,cross_section_periods,min_period_n,level_tag,holding_period,window_end,decision_date
+
+
+[macro_indicator] rows=5148
+  cols=indicator,period,value,as_of,source_tag
+  dates=as_of:[2008-02-15..2026-12-25] distinct=4331
+
+[market_snapshot] rows=8
+  cols=trade_date,session,up_cnt,down_cnt,flat_cnt,limit_up,limit_down,bomb_rate,max_board,amount,created_at
+  dates=trade_date:[2026-12-23..2026-12-25] distinct=3
+
+[market_judgement] rows=27
+  cols=trade_date,stage,basis,risk,position_advice,allow_action,forbid_action,created_at,source
+  dates=trade_date:[2026-11-16..2026-12-25] distinct=27
+--- stderr ---

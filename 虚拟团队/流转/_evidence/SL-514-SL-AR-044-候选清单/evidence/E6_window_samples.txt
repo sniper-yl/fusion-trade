@@ -1,0 +1,23 @@
+$ .venv/bin/python -u 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/probe_window_samples.py
+rc=0
+--- stdout ---
+PIT dates=204 [2010-01-29..2026-11-20] 2020+=84
+[lhb_seat_all(as_of)] all>=30:204/204 >=50:204/204 inc>=30:203 inc>=50:201 | 2020+ >=50:84/84 inc>=50:84/84 | median all=447 inc=179
+[lhb_seat_inst(as_of)] all>=30:204/204 >=50:204/204 inc>=30:201 inc>=50:177 | 2020+ >=50:84/84 inc>=50:84/84 | median all=244 inc=103
+[lhb_seat_brokerage(as_of)] all>=30:204/204 >=50:204/204 inc>=30:203 inc>=50:201 | 2020+ >=50:84/84 inc>=50:84/84 | median all=446 inc=179
+[lhb_seat_northbound(as_of)] all>=30:109/204 >=50:105/204 inc>=30:104 inc>=50:82 | 2020+ >=50:84/84 inc>=50:71/84 | median all=62 inc=32
+[lhb_detail(as_of)] all>=30:204/204 >=50:204/204 inc>=30:203 inc>=50:201 | 2020+ >=50:84/84 inc>=50:84/84 | median all=447 inc=179
+[board_history_all(trade_date)] all>=30:204/204 >=50:204/204 inc>=30:200 inc>=50:193 | 2020+ >=50:84/84 inc>=50:84/84 | median all=552 inc=227
+[board_history_lianban>=2] all>=30:181/204 >=50:166/204 inc>=30:120 inc>=50:89 | 2020+ >=50:84/84 inc>=50:68/84 | median all=117 inc=40
+[board_history_lianban>=3] all>=30:148/204 >=50:100/204 inc>=30:52 inc>=50:16 | 2020+ >=50:55/84 inc>=50:8/84 | median all=49 inc=14
+[zhaaban(trade_date)] all>=30:204/204 >=50:203/204 inc>=30:190 inc>=50:162 | 2020+ >=50:84/84 inc>=50:84/84 | median all=285 inc=113
+[dzjy_all(trade_date)] all>=30:204/204 >=50:200/204 inc>=30:191 inc>=50:175 | 2020+ >=50:84/84 inc>=50:84/84 | median all=369 inc=170
+[dzjy_inst_any_dept] all>=30:159/204 >=50:146/204 inc>=30:138 inc>=50:100 | 2020+ >=50:84/84 inc>=50:69/84 | median all=113 inc=49
+[gdhq_change(filing_date)] all>=30:145/204 >=50:110/204 inc>=30:99 inc>=50:67 | 2020+ >=50:81/84 inc>=50:64/84 | median all=61 inc=28
+[yjyg(announce_date)] all>=30:150/204 >=50:126/204 inc>=30:110 inc>=50:101 | 2020+ >=50:50/84 inc>=50:38/84 | median all=149 inc=45
+[yjkb(announce_date)] all>=30:86/204 >=50:79/204 inc>=30:70 inc>=50:49 | 2020+ >=50:36/84 inc>=50:21/84 | median all=21 inc=8
+[xdxr(ex_date)] all>=30:121/204 >=50:111/204 inc>=30:100 inc>=50:86 | 2020+ >=50:56/84 inc>=50:46/84 | median all=65 inc=27
+[unlock(trade_date)] all>=30:13/204 >=50:13/204 inc>=30:13 inc>=50:10 | 2020+ >=50:13/84 inc>=50:10/84 | median all=0 inc=0
+[l4_fund_flow(trade_date)] all>=30:8/204 >=50:8/204 inc>=30:8 inc>=50:8 | 2020+ >=50:8/84 inc>=50:8/84 | median all=0 inc=0
+[st_period(ann_date)] all>=30:12/204 >=50:6/204 inc>=30:0 inc>=50:0 | 2020+ >=50:5/84 inc>=50:0/84 | median all=2 inc=0
+--- stderr ---

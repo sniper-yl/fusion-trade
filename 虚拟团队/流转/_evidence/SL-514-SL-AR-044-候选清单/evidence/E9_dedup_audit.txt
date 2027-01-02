@@ -1,0 +1,34 @@
+$ .venv/bin/python 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/dedup_audit.py
+rc=0
+--- stdout ---
+baseline tried factor_ids=489 (473 roster + 39 named)
+library formulas=450 (alpha101=101, alpha158=158, gtja191=191)
+candidates=24 families=8
+OK F1-1  lhb_broker_conc_30d              dedup=近亲 exact_tried=[] kw=['buy_amt', 'rank', 'sum'] library_hits=0 sample=[] feasible=可行（all+inc）
+OK F1-2  lhb_northbound_net_30d           dedup=新  exact_tried=[] kw=['net_amt', 'amount'] library_hits=0 sample=[] feasible=可行（all+inc，inc 边缘）
+OK F1-3  lhb_inst_persist_60d             dedup=近亲 exact_tried=[] kw=['net_amt', 'count'] library_hits=0 sample=[] feasible=可行（all+inc）
+OK F2-1  board_lianban2_flow_30d          dedup=近亲 exact_tried=[] kw=['lianban', 'count'] library_hits=0 sample=[] feasible=可行（all+inc，inc 边缘）
+OK F2-2  zhaaban_fail_share_30d           dedup=近亲 exact_tried=[] kw=['ts_max', 'returns'] library_hits=0 sample=[] feasible=可行（all+inc）
+OK F2-3  limit_down_stress_30d            dedup=新  exact_tried=[] kw=['limit_down', 'count'] library_hits=0 sample=[] feasible=可行（all+inc）
+OK F3-1  dzjy_inst_buy_share_30d          dedup=近亲 exact_tried=[] kw=['deal_amount', 'sum'] library_hits=0 sample=[] feasible=可行（all+inc）
+OK F3-2  dzjy_disc_persist_60d            dedup=近亲 exact_tried=[] kw=['premium', 'ts_mean'] library_hits=0 sample=[] feasible=可行（all+inc；去重风险高）
+OK F3-3  dzjy_factor_divergence_30d       dedup=新  exact_tried=[] kw=['factor_value', 'as_of'] library_hits=0 sample=[] feasible=可行（all+inc）
+OK F4-1  l4_main_pct_5d                   dedup=新  exact_tried=[] kw=['main_net_inflow_pct'] library_hits=0 sample=[] feasible=不可行·fail-closed（需补历史）
+OK F4-2  l4_super_small_spread_5d         dedup=新  exact_tried=[] kw=['super_large', 'small'] library_hits=0 sample=[] feasible=不可行·fail-closed（需补历史）
+OK F4-3  sector_heat_turn_5d              dedup=新  exact_tried=[] kw=['heat_rank', 'rank'] library_hits=0 sample=[] feasible=不可行·fail-closed（需补 PIT 行业映射）
+OK F5-1  yjyg_sign_consist_ann            dedup=近亲 exact_tried=[] kw=['change_pct', 'forecast'] library_hits=0 sample=[] feasible=不可行·fail-closed（2020+ <60 且 PEAD 重叠）
+OK F5-2  yjkb_rev_profit_div_ann          dedup=新  exact_tried=[] kw=['revenue_yoy', 'net_profit_yoy'] library_hits=0 sample=[] feasible=不可行·fail-closed（2020+ <60）
+OK F5-3  disclosure_change_cnt_ann        dedup=新  exact_tried=[] kw=['change_count', 'scheduled'] library_hits=0 sample=[] feasible=不可行·fail-closed（PIT 缺史）
+OK F6-1  gdhq_incentive_net_30d           dedup=近亲 exact_tried=[] kw=['change_shares', 'sign'] library_hits=0 sample=[] feasible=不可行·fail-closed（子集 <60）
+OK F6-2  xdxr_div_yield_60d               dedup=新  exact_tried=[] kw=['dividend_yield'] library_hits=0 sample=[] feasible=边缘·fail-closed（2020+ <60，须换 PIT 锚复算）
+OK F6-3  share_dilution_90d               dedup=新  exact_tried=[] kw=['total_shares', 'delta'] library_hits=0 sample=[] feasible=可行（截面足；事件子集待复算）
+OK F7-1  overnight_gap_rev_5d             dedup=近亲 exact_tried=[] kw=[['open', 'close'], ['open', 'returns']] library_hits=41 sample=['alpha101_002', 'alpha101_005', 'alpha101_008', 'alpha101_014'] feasible=可行（all+inc；近亲风险高）
+OK F7-2  max_ret_20d_exlimit              dedup=近亲 exact_tried=[] kw=[['ts_max', 'returns'], ['max', 'returns']] library_hits=1 sample=['alpha101_001'] feasible=可行（all+inc）
+OK F7-3  ivol_resid_20d                   dedup=近亲 exact_tried=[] kw=[['stddev', 'returns'], ['std', 'returns']] library_hits=2 sample=['alpha101_001', 'alpha101_034'] feasible=可行（all+inc；近亲风险高）
+OK F8-1  limit_down_open_20d              dedup=新  exact_tried=[] kw=['limit_down', 'open'] library_hits=0 sample=[] feasible=可行（all+inc）
+OK F8-2  st_new_tag_60d                   dedup=新  exact_tried=[] kw=['is_st', 'status'] library_hits=0 sample=[] feasible=不可行·fail-closed（需补历史）
+OK F8-3  unlock_ratio_30d                 dedup=新  exact_tried=[] kw=['unlock_ratio'] library_hits=0 sample=[] feasible=不可行·fail-closed（需补历史）
+
+RESULT: retained=24/24 bad=[]
+QA recompute: .venv/bin/python 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/dedup_audit.py
+--- stderr ---

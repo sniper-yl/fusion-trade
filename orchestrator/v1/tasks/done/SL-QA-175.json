@@ -1,0 +1,79 @@
+{
+  "task_id": "SL-QA-175",
+  "index_row": 5115,
+  "role": "QA",
+  "line": "SL",
+  "title": "独立复核 SL-AR-044 业界因子候选清单与去重排序（R11）",
+  "state": "done",
+  "created_at": "2027-01-02T07:58:34Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-02T07:58:34Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-02T07:58:35Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T10:00:04Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T10:02:45Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    },
+    {
+      "event": "pm_reviewed",
+      "to": "pm-review",
+      "at": "2027-01-02T10:02:45Z",
+      "who": "gk",
+      "reason": "粗评 PASS：E3/E5/E9 亲跑复跑逐字节一致 ALL_OK、evidence_gen --check PASS、G-4 5/5、trials_ledger md5 不变、三必答/结论行/矩阵齐；4 条非阻断观察采信",
+      "back_to": null
+    },
+    {
+      "event": "pm_r11_qa_card_wait",
+      "to": "test",
+      "at": "2027-01-02T10:02:46Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null,
+      "wait": "QA 报告（test 段 DONE，不派票）"
+    },
+    {
+      "event": "pm_close_gate_manual",
+      "to": "test-review",
+      "at": "2027-01-02T10:03:12Z",
+      "who": "gk",
+      "reason": "R11 报告受理+粗评 PASS；父单 SL-AR-044 已结案；随案结案",
+      "back_to": "test"
+    },
+    {
+      "event": "close_review_passed",
+      "to": "done",
+      "at": "2027-01-02T10:03:14Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T10:00:04Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798876715.4658282,
+    "test": 1798884166.2423031
+  },
+  "pm_step": null
+}

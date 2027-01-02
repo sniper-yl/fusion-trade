@@ -1,0 +1,618 @@
+[
+  {
+    "query": "Maxing out Stocks as lotteries and the cross-section of expected returns Bali Cakici Whitelaw",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.3386/w14804",
+        "title": "Maxing Out: Stocks as Lotteries and the Cross-Section of Expected Returns",
+        "author": [
+          "Bali Turan",
+          "Cakici Nusret",
+          "Whitelaw Robert"
+        ],
+        "container": "",
+        "year": 2009,
+        "type": "report",
+        "score": 121.661514
+      },
+      {
+        "DOI": "10.2139/ssrn.1262416",
+        "title": "Maxing Out: Stocks as Lotteries and the Cross-Section of Expected Returns",
+        "author": [
+          "Bali Turan G.",
+          "Cakici Nusret",
+          "Whitelaw Robert F."
+        ],
+        "container": "",
+        "year": 2008,
+        "type": "posted-content",
+        "score": 115.307365
+      }
+    ]
+  },
+  {
+    "query": "All that glitters The effect of attention and news on the buying behavior of individual and institutional investors Barber Odean",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2139/ssrn.460660",
+        "title": "All that Glitters: The Effect of Attention and News on the Buying Behavior of Individual and Institutional Investors",
+        "author": [
+          "Barber Brad M.",
+          "Odean Terrance"
+        ],
+        "container": "",
+        "year": 2005,
+        "type": "posted-content",
+        "score": 102.44751
+      },
+      {
+        "DOI": "10.1002/9781118467411.ch7",
+        "title": "All that glitters: The effect of attention and news on the buying behavior of individual and institutional investors",
+        "author": [
+          "Barber Brad M.",
+          "Odean Terrance"
+        ],
+        "container": "The Handbook of News Analytics in Finance",
+        "year": 2011,
+        "type": "other",
+        "score": 90.57251
+      }
+    ]
+  },
+  {
+    "query": "The cross-section of volatility and expected returns Ang Hodrick Xing Zhang",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.3386/w10852",
+        "title": "The Cross-Section of Volatility and Expected Returns",
+        "author": [
+          "Ang Andrew",
+          "Hodrick Robert",
+          "Xing Yuhang",
+          "Zhang Xiaoyan"
+        ],
+        "container": "",
+        "year": 2004,
+        "type": "report",
+        "score": 86.09131
+      },
+      {
+        "DOI": "10.1111/j.1540-6261.2006.00836.x",
+        "title": "The Cross‐Section of Volatility and Expected Returns",
+        "author": [
+          "ANG ANDREW",
+          "HODRICK ROBERT J.",
+          "XING YUHANG",
+          "ZHANG XIAOYAN"
+        ],
+        "container": "The Journal of Finance",
+        "year": 2006,
+        "type": "journal-article",
+        "score": 66.15283
+      }
+    ]
+  },
+  {
+    "query": "Illiquidity and stock returns cross-section and time-series effects Amihud",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2139/ssrn.3139180",
+        "title": "Illiquidity and Stock Returns   II: Cross-Section and Time-Series Effects",
+        "author": [
+          "Amihud Yakov",
+          "Noh Joonki"
+        ],
+        "container": "SSRN Electronic Journal",
+        "year": 2018,
+        "type": "journal-article",
+        "score": 74.25969
+      },
+      {
+        "DOI": "10.1016/s1386-4181(01)00024-6",
+        "title": "Illiquidity and stock returns: cross-section and time-series effects",
+        "author": [
+          "Amihud Yakov"
+        ],
+        "container": "Journal of Financial Markets",
+        "year": 2002,
+        "type": "journal-article",
+        "score": 69.0537
+      }
+    ]
+  },
+  {
+    "query": "Evidence of predictable behavior of security returns Jegadeesh",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.1111/j.1540-6261.1990.tb05110.x",
+        "title": "Evidence of Predictable Behavior of Security Returns",
+        "author": [
+          "JEGADEESH NARASIMHAN"
+        ],
+        "container": "The Journal of Finance",
+        "year": 1990,
+        "type": "journal-article",
+        "score": 49.696083
+      },
+      {
+        "DOI": "10.2139/ssrn.3341922",
+        "title": "The Predictable Behavior of Security Returns: A Comparative Study Between US and China Markets",
+        "author": [
+          "Luo Yue"
+        ],
+        "container": "SSRN Electronic Journal",
+        "year": 2017,
+        "type": "journal-article",
+        "score": 31.95522
+      }
+    ]
+  },
+  {
+    "query": "Digesting anomalies An investment approach Hou Xue Zhang",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.3386/w18435",
+        "title": "Digesting Anomalies: An Investment Approach",
+        "author": [
+          "Hou Kewei",
+          "Xue Chen",
+          "Zhang Lu"
+        ],
+        "container": "",
+        "year": 2012,
+        "type": "report",
+        "score": 63.95305
+      },
+      {
+        "DOI": "10.2139/ssrn.2152674",
+        "title": "Digesting Anomalies: An Investment Approach",
+        "author": [
+          "Hou Kewei",
+          "Xue Chen",
+          "Zhang Lu"
+        ],
+        "container": "",
+        "year": 2012,
+        "type": "posted-content",
+        "score": 63.103992
+      }
+    ]
+  },
+  {
+    "query": "Time series momentum Moskowitz Ooi Pedersen",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2139/ssrn.2089463",
+        "title": "Time Series Momentum",
+        "author": [
+          "Moskowitz Tobias",
+          "Ooi Yao Hua",
+          "Pedersen Lasse Heje"
+        ],
+        "container": "SSRN Electronic Journal",
+        "year": 2011,
+        "type": "journal-article",
+        "score": 53.130962
+      },
+      {
+        "DOI": "10.1016/j.jfineco.2011.11.003",
+        "title": "Time series momentum",
+        "author": [
+          "Moskowitz Tobias J.",
+          "Ooi Yao Hua",
+          "Pedersen Lasse Heje"
+        ],
+        "container": "Journal of Financial Economics",
+        "year": 2012,
+        "type": "journal-article",
+        "score": 46.872437
+      }
+    ]
+  },
+  {
+    "query": "Predictable behavior profits and attention Seasholes Wu",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2139/ssrn.686193",
+        "title": "Predictable Behavior, Profits, and Attention",
+        "author": [
+          "Seasholes Mark S.",
+          "Wu Guojun"
+        ],
+        "container": "",
+        "year": 2005,
+        "type": "posted-content",
+        "score": 65.932556
+      },
+      {
+        "DOI": "10.1016/j.jempfin.2007.03.002",
+        "title": "Predictable behavior, profits, and attention",
+        "author": [
+          "Seasholes Mark S.",
+          "Wu Guojun"
+        ],
+        "container": "Journal of Empirical Finance",
+        "year": 2007,
+        "type": "journal-article",
+        "score": 54.284657
+      }
+    ]
+  },
+  {
+    "query": "Daily price limits and destructive market behavior Chen Gao He Jiang Xiong",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.3386/w24014",
+        "title": "Daily Price Limits and Destructive Market Behavior",
+        "author": [
+          "Chen Ting",
+          "Gao Zhenyu",
+          "He Jibao",
+          "Jiang Wenxi"
+        ],
+        "container": "",
+        "year": 2017,
+        "type": "report",
+        "score": 80.29469
+      },
+      {
+        "DOI": "10.1016/j.jeconom.2018.09.014",
+        "title": "Daily price limits and destructive market behavior",
+        "author": [
+          "Chen Ting",
+          "Gao Zhenyu",
+          "He Jibao",
+          "Jiang Wenxi"
+        ],
+        "container": "Journal of Econometrics",
+        "year": 2019,
+        "type": "journal-article",
+        "score": 67.005585
+      }
+    ]
+  },
+  {
+    "query": "Investor attention aggregate limit-hits and stock returns China",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.1016/j.irfa.2022.102265",
+        "title": "Investor attention, aggregate limit-hits, and stock returns",
+        "author": [
+          "Cai Haidong",
+          "Jiang Ying",
+          "Liu Xiaoquan"
+        ],
+        "container": "International Review of Financial Analysis",
+        "year": 2022,
+        "type": "journal-article",
+        "score": 58.21507
+      },
+      {
+        "DOI": "10.2139/ssrn.4312543",
+        "title": "ESG Rating, Investor Attention, and Stock Returns in China",
+        "author": [
+          "Qin Kaiyue"
+        ],
+        "container": "SSRN Electronic Journal",
+        "year": 2022,
+        "type": "journal-article",
+        "score": 42.96226
+      }
+    ]
+  },
+  {
+    "query": "Could increasing price limits reduce up limit herding Evidence from Chinas capital market reform",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.1016/j.frl.2020.101909",
+        "title": "Could increasing price limits reduce up limit herding? Evidence from China's capital market reform",
+        "author": [
+          "Ma Yu",
+          "Qian Wenyu",
+          "Luan Zhiqian"
+        ],
+        "container": "Finance Research Letters",
+        "year": 2021,
+        "type": "journal-article",
+        "score": 86.54517
+      },
+      {
+        "DOI": "10.2139/ssrn.6734978",
+        "title": "Limits to Arbitrage and Institutional Adversarial Games: Evidence from China’s Limit-Up Market",
+        "author": [
+          "cheng zheng"
+        ],
+        "container": "",
+        "year": 2026,
+        "type": "posted-content",
+        "score": 42.395317
+      }
+    ]
+  },
+  {
+    "query": "The MAX effect Lottery stocks with price limits and limits to arbitrage",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.1016/j.finmar.2018.07.003",
+        "title": "The MAX effect: Lottery stocks with price limits and limits to arbitrage",
+        "author": [
+          "Hung Weifeng",
+          "Yang J. Jimmy"
+        ],
+        "container": "Journal of Financial Markets",
+        "year": 2018,
+        "type": "journal-article",
+        "score": 67.44337
+      },
+      {
+        "DOI": "10.2139/ssrn.2782260",
+        "title": "Limits to Arbitrage and the MAX Effect in Advanced Emerging Markets",
+        "author": [
+          "Seif Mostafa",
+          "Docherty Paul",
+          "Shamsuddin Abul"
+        ],
+        "container": "",
+        "year": 2019,
+        "type": "posted-content",
+        "score": 43.379543
+      }
+    ]
+  },
+  {
+    "query": "Post-earnings-announcement drift Bernard Thomas",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2307/2491062",
+        "title": "Post-Earnings-Announcement Drift: Delayed Price Response or Risk Premium?",
+        "author": [
+          "Bernard Victor L.",
+          "Thomas Jacob K."
+        ],
+        "container": "Journal of Accounting Research",
+        "year": 1989,
+        "type": "journal-article",
+        "score": 45.112133
+      },
+      {
+        "DOI": "10.2139/ssrn.913258",
+        "title": "Analysts' Activities after Earnings Announcement and Post-Earnings-Announcement Drift",
+        "author": [
+          "Fung Simon",
+          "Su Lixin (Nancy)"
+        ],
+        "container": "",
+        "year": 2006,
+        "type": "posted-content",
+        "score": 44.143917
+      }
+    ]
+  },
+  {
+    "query": "The relation between earnings changes and stock returns Ball Brown",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2308/tar-9312211785",
+        "title": "Economic Determinants of the Relation Between Earnings Changes and Stock Returns.",
+        "author": [
+          "Ball Ray",
+          "Kothari S. P.",
+          "Watts Ross L."
+        ],
+        "container": "The Accounting Review",
+        "year": 1993,
+        "type": "journal-article",
+        "score": 47.572243
+      },
+      {
+        "DOI": "10.2139/ssrn.872272",
+        "title": "Testing the Relation between Price-to-Earnings Ratio and Stock Returns in the Athens Stock Exchange",
+        "author": [
+          "Stefanis Lambros"
+        ],
+        "container": "",
+        "year": 2005,
+        "type": "posted-content",
+        "score": 43.27098
+      }
+    ]
+  },
+  {
+    "query": "Short-term reversal Chinese stock market growth-anchored Jiang Lao",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.1080/13504851.2022.2115445",
+        "title": "Identifying inconsistency in short-term reversal: evidence from the Chinese stock market",
+        "author": [
+          "Jiang Lu",
+          "Lao Lanjun"
+        ],
+        "container": "Applied Economics Letters",
+        "year": 2022,
+        "type": "journal-article",
+        "score": 51.916084
+      },
+      {
+        "DOI": "10.2139/ssrn.2919772",
+        "title": "Preventing Crashes: Enhanced Reversal Strategy in Chinese Stock Market",
+        "author": [
+          "Jiang Fuwei",
+          "Wang Geng",
+          "Xue Shuyu"
+        ],
+        "container": "",
+        "year": 2017,
+        "type": "posted-content",
+        "score": 38.935562
+      }
+    ]
+  },
+  {
+    "query": "Stock Price Limit and Its Predictability in the Chinese Stock Market Liang Hu",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.1002/for.3197",
+        "title": "Stock Price Limit and Its Predictability in the Chinese Stock Market",
+        "author": [
+          "Liang Haohui",
+          "Hu Yujia"
+        ],
+        "container": "Journal of Forecasting",
+        "year": 2024,
+        "type": "journal-article",
+        "score": 69.76417
+      },
+      {
+        "DOI": "10.2139/ssrn.5076567",
+        "title": "Prospect Theory and Return Predictability: Evidence from the Chinese Stock Market",
+        "author": [
+          "Hu Chunlong"
+        ],
+        "container": "",
+        "year": 2024,
+        "type": "posted-content",
+        "score": 50.471806
+      }
+    ]
+  },
+  {
+    "query": "Overnight return reversal in the Chinese stock market Zhang Zhang Xue",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.1080/00036846.2024.2387365",
+        "title": "Overnight return reversal in the Chinese stock market",
+        "author": [
+          "Zhang Bing",
+          "Zhang Ruiqi",
+          "Xue Bing"
+        ],
+        "container": "Applied Economics",
+        "year": 2024,
+        "type": "journal-article",
+        "score": 63.61191
+      },
+      {
+        "DOI": "10.58837/chula.the.2025.665",
+        "title": "Overnight–daytime return reversals and future return: evidence from the Thai stock market",
+        "author": [
+          "Suwansatid Naphat"
+        ],
+        "container": "",
+        "year": null,
+        "type": "dissertation",
+        "score": 41.671593
+      }
+    ]
+  },
+  {
+    "query": "Changes in institutional ownership and stock returns China block trades",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2139/ssrn.410560",
+        "title": "Institutional Ownership and Long-Term Stock Returns",
+        "author": [
+          "Ovtcharova Galina"
+        ],
+        "container": "",
+        "year": 2003,
+        "type": "posted-content",
+        "score": 41.12133
+      },
+      {
+        "DOI": "10.58837/chula.is.2023.333",
+        "title": "Relationship between institutional ownership and stock returns: evidence from Thailand",
+        "author": [
+          "",
+          "Chitpaiboon Warit"
+        ],
+        "container": "",
+        "year": null,
+        "type": "dissertation",
+        "score": 40.353382
+      }
+    ]
+  },
+  {
+    "query": "Do institutions trade on information from block trades Bian Chan Shi",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2139/ssrn.5256653",
+        "title": "Information Acquisition in Dealer Markets: Evidence from Chinese Block Trades",
+        "author": [
+          "Shi Donghui",
+          "Titman Sheridan",
+          "Wei Chishen",
+          "Zhao Bin"
+        ],
+        "container": "",
+        "year": 2025,
+        "type": "posted-content",
+        "score": 34.9042
+      },
+      {
+        "DOI": "10.1016/j.intfin.2023.101755",
+        "title": "Cross-border equity flows and information transmission: Evidence from Chinese stock markets",
+        "author": [
+          "Bian Jiangze",
+          "Chan Kalok",
+          "Han Bing",
+          "Shi Donghui"
+        ],
+        "container": "Journal of International Financial Markets, Institutions and Money",
+        "year": 2023,
+        "type": "journal-article",
+        "score": 32.589287
+      }
+    ]
+  },
+  {
+    "query": "Limited attention and the earnings announcement effect Hirshleifer Lim Teoh",
+    "http": 200,
+    "items": [
+      {
+        "DOI": "10.2139/ssrn.687461",
+        "title": "Limited Investor Attention and Earnings-Related Under- and Over-Reactions",
+        "author": [
+          "Hirshleifer David",
+          "Teoh Siew Hong"
+        ],
+        "container": "",
+        "year": 2005,
+        "type": "posted-content",
+        "score": 55.816345
+      },
+      {
+        "DOI": "10.2139/ssrn.604142",
+        "title": "Disclosure to an Audience with Limited Attention",
+        "author": [
+          "Hirshleifer David",
+          "Lim Sonya S.",
+          "Teoh Siew Hong"
+        ],
+        "container": "",
+        "year": 2004,
+        "type": "posted-content",
+        "score": 53.01227
+      }
+    ]
+  }
+]

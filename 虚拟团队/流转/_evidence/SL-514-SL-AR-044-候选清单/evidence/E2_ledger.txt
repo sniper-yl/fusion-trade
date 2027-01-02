@@ -1,0 +1,5 @@
+$ md5sum data/trials_ledger.json
+rc=0
+--- stdout ---
+a54e73e851c27a8443de14319318d3f8  data/trials_ledger.json
+--- stderr ---

@@ -1,0 +1,25 @@
+spot_candidates=17 top8=8 failclosed_in_spot=['F4-1', 'F8-3', 'F5-1', 'F6-2']
+tried_ids_total=489 library_formulas=450
+----------------------------------------------------------------------------------------------------
+OK F1-1 name=lhb_broker_conc_30d dedup=近亲/近亲 exact=0 hits=0/0 anchors=['lhb_hotseat_follow'] diflen=93 feasible=可行（all+inc）
+OK F1-3 name=lhb_inst_persist_60d dedup=近亲/近亲 exact=0 hits=0/0 anchors=['lhb_inst_net_ratio'] diflen=62 feasible=可行（all+inc）
+OK F2-2 name=zhaaban_fail_share_30d dedup=近亲/近亲 exact=0 hits=0/0 anchors=['zb_cnt_30d'] diflen=91 feasible=可行（all+inc）
+OK F2-3 name=limit_down_stress_30d dedup=新/新 exact=0 hits=0/0 anchors=[] diflen=86 feasible=可行（all+inc）
+OK F3-3 name=dzjy_factor_divergence_30d dedup=新/新 exact=0 hits=0/0 anchors=[] diflen=84 feasible=可行（all+inc）
+OK F3-1 name=dzjy_inst_buy_share_30d dedup=近亲/近亲 exact=0 hits=0/0 anchors=['dzjy_inst_net_30d'] diflen=83 feasible=可行（all+inc）
+OK F1-2 name=lhb_northbound_net_30d dedup=新/新 exact=0 hits=0/0 anchors=[] diflen=108 feasible=可行（all+inc，inc 边缘）
+OK F8-1 name=limit_down_open_20d dedup=新/新 exact=0 hits=0/0 anchors=[] diflen=76 feasible=可行（all+inc）
+OK F4-1 name=l4_main_pct_5d dedup=新/新 exact=0 hits=0/0 anchors=[] diflen=82 feasible=不可行·fail-closed（需补历史）
+OK F8-3 name=unlock_ratio_30d dedup=新/新 exact=0 hits=0/0 anchors=[] diflen=65 feasible=不可行·fail-closed（需补历史）
+OK F5-1 name=yjyg_sign_consist_ann dedup=近亲/近亲 exact=0 hits=0/0 anchors=['PEAD P-1~P-4'] diflen=88 feasible=不可行·fail-closed（2020+ <60 且 PEAD 重叠）
+OK F3-2 name=dzjy_disc_persist_60d dedup=近亲/近亲 exact=0 hits=0/0 anchors=['dzjy_disc_30d'] diflen=85 feasible=可行（all+inc；去重风险高）
+OK F7-3 name=ivol_resid_20d dedup=近亲/近亲 exact=0 hits=2/2 anchors=['450 库波动率类 (Ang,Hodrick,Xing&Zhang 2006 IVOL 适配)'] diflen=66 feasible=可行（all+inc；近亲风险高）
+OK F7-1 name=overnight_gap_rev_5d dedup=近亲/近亲 exact=0 hits=41/41 anchors=['450 库 open/close 跳空类 (Zhang,Zhang&Xue 2024 窗口错配)'] diflen=79 feasible=可行（all+inc；近亲风险高）
+OK F7-2 name=max_ret_20d_exlimit dedup=近亲/近亲 exact=0 hits=1/1 anchors=['450 库 ts_max 极值类 (Bali,Cakici&Whitelaw 2011 MAX 适配)'] diflen=74 feasible=可行（all+inc）
+OK F6-2 name=xdxr_div_yield_60d dedup=新/新 exact=0 hits=0/0 anchors=[] diflen=87 feasible=边缘·fail-closed（2020+ <60，须换 PIT 锚复算）
+OK F2-1 name=board_lianban2_flow_30d dedup=近亲/近亲 exact=0 hits=0/0 anchors=['zt_height_30d'] diflen=119 feasible=可行（all+inc，inc 边缘）
+----------------------------------------------------------------------------------------------------
+tried_kept_in_candidates=[] (must be [])
+dedup_label_counts: 新=13 近亲=11 空=0
+E9_rows_parsed=24 (expect 24)
+fails=0 ALL_OK=True

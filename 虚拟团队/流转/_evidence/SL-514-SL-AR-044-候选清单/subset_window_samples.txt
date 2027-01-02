@@ -1,0 +1,4 @@
+limit_down_30d all>=50 172 inc>=50 126 2020+all 83 2020+inc 74 med_all 171 med_inc 66
+dzjy_factor_asof_30d all>=50 201 inc>=50 176 2020+all 84 2020+inc 84 med_all 371 med_inc 172
+gdhq_incentive_30d all>=50 8 inc>=50 0 2020+all 8 2020+inc 0 med_all 6 med_inc 3
+yjyg_preinc_30d all>=50 113 inc>=50 94 2020+all 42 2020+inc 34 med_all 81 med_inc 33

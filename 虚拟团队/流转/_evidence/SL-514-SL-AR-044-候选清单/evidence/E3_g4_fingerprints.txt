@@ -1,0 +1,12 @@
+$ sha256sum 虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md 虚拟团队/流转/预注册-C2-dzjy_inst_net_30d冻结-守门人.md 虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md data/trials_ledger.json && stat -c '%s %Y %n' 虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md 虚拟团队/流转/预注册-C2-dzjy_inst_net_30d冻结-守门人.md 虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md data/trials_ledger.json
+rc=0
+--- stdout ---
+3ddf184b20746ff9d5a8208aeb38d36a0ae7a849fc3d3641e682d758ca45cbac  虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md
+f96ffaf352f7bd55f86b22047e0671029ae92767d0c68beb24ed0c427aae2d5a  虚拟团队/流转/预注册-C2-dzjy_inst_net_30d冻结-守门人.md
+cb08d080e309a0009f85df79f5d6f116f63054b924ac0f2b3902ea41cdd9b9b6  虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md
+88ba48acb4d52cf864e67f0679f261ebebfc284c3250dbb0411a793af1c2bee1  data/trials_ledger.json
+11432 1798770496 虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md
+11248 1798819599 虚拟团队/流转/预注册-C2-dzjy_inst_net_30d冻结-守门人.md
+10471 1798834098 虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md
+4420 1798850546 data/trials_ledger.json
+--- stderr ---

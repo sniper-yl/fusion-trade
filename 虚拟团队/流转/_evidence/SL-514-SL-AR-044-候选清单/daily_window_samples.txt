@@ -1,0 +1,1 @@
+daily_20d all>=50 204 inc>=50 203 2020+all 84 2020+inc 84 med_all 3356 med_inc 1504

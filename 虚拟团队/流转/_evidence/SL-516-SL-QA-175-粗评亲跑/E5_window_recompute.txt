@@ -1,0 +1,47 @@
+PIT dates=204 [2010-01-29..2026-11-20] 2020+=84
+== A4.1 independent window recompute ==
+OK   F1-1 lhb_seat_brokerage(as_of) {'all50': 204, 'inc50': 201, 'a50_20': 84, 'i50_20': 84, 'med_all': 446, 'med_inc': 179}: got={'all50': 204, 'inc50': 201, 'a50_20': 84, 'i50_20': 84, 'med_all': 446, 'med_inc': 179} want={'all50': 204, 'inc50': 201, 'a50_20': 84, 'i50_20': 84, 'med_all': 446, 'med_inc': 179}
+OK   F1-2 lhb_seat_northbound(as_of) {'all50': 105, 'inc50': 82, 'a50_20': 84, 'i50_20': 71, 'med_all': 62, 'med_inc': 32}: got={'all50': 105, 'inc50': 82, 'a50_20': 84, 'i50_20': 71, 'med_all': 62, 'med_inc': 32} want={'all50': 105, 'inc50': 82, 'a50_20': 84, 'i50_20': 71, 'med_all': 62, 'med_inc': 32}
+OK   F1-3 lhb_seat_inst(as_of) {'all50': 204, 'inc50': 177, 'a50_20': 84, 'i50_20': 84, 'med_all': 244, 'med_inc': 103}: got={'all50': 204, 'inc50': 177, 'a50_20': 84, 'i50_20': 84, 'med_all': 244, 'med_inc': 103} want={'all50': 204, 'inc50': 177, 'a50_20': 84, 'i50_20': 84, 'med_all': 244, 'med_inc': 103}
+OK   F2-1 board_history_lianban>=2 {'all50': 166, 'inc50': 89, 'a50_20': 84, 'i50_20': 68, 'med_all': 117, 'med_inc': 40}: got={'all50': 166, 'inc50': 89, 'a50_20': 84, 'i50_20': 68, 'med_all': 117, 'med_inc': 40} want={'all50': 166, 'inc50': 89, 'a50_20': 84, 'i50_20': 68, 'med_all': 117, 'med_inc': 40}
+OK   F2-3/F8-1 limit_down(trade_date) {'all50': 172, 'inc50': 126, 'a50_20': 83, 'i50_20': 74, 'med_all': 171, 'med_inc': 66}: got={'all50': 172, 'inc50': 126, 'a50_20': 83, 'i50_20': 74, 'med_all': 171, 'med_inc': 66} want={'all50': 172, 'inc50': 126, 'a50_20': 83, 'i50_20': 74, 'med_all': 171, 'med_inc': 66}
+OK   F3-1 dzjy_all(trade_date) {'all50': 200, 'inc50': 175, 'a50_20': 84, 'i50_20': 84, 'med_all': 369, 'med_inc': 170}: got={'all50': 200, 'inc50': 175, 'a50_20': 84, 'i50_20': 84, 'med_all': 369, 'med_inc': 170} want={'all50': 200, 'inc50': 175, 'a50_20': 84, 'i50_20': 84, 'med_all': 369, 'med_inc': 170}
+OK   F3-3 dzjy_factor(as_of) {'all50': 201, 'inc50': 176, 'a50_20': 84, 'i50_20': 84, 'med_all': 371, 'med_inc': 172}: got={'all50': 201, 'inc50': 176, 'a50_20': 84, 'i50_20': 84, 'med_all': 371, 'med_inc': 172} want={'all50': 201, 'inc50': 176, 'a50_20': 84, 'i50_20': 84, 'med_all': 371, 'med_inc': 172}
+OK   F4-1 l4_fund_flow(trade_date) {'all50': 8, 'inc50': 8, 'a50_20': 8, 'i50_20': 8, 'med_all': 0, 'med_inc': 0}: got={'all50': 8, 'inc50': 8, 'a50_20': 8, 'i50_20': 8, 'med_all': 0, 'med_inc': 0} want={'all50': 8, 'inc50': 8, 'a50_20': 8, 'i50_20': 8, 'med_all': 0, 'med_inc': 0}
+OK   F5-1 yjyg(announce_date) {'all50': 126, 'inc50': 101, 'a50_20': 50, 'i50_20': 38, 'med_all': 149, 'med_inc': 45}: got={'all50': 126, 'inc50': 101, 'a50_20': 50, 'i50_20': 38, 'med_all': 149, 'med_inc': 45} want={'all50': 126, 'inc50': 101, 'a50_20': 50, 'i50_20': 38, 'med_all': 149, 'med_inc': 45}
+OK   F5-2 yjkb(announce_date) {'all50': 79, 'inc50': 49, 'a50_20': 36, 'i50_20': 21, 'med_all': 21, 'med_inc': 8}: got={'all50': 79, 'inc50': 49, 'a50_20': 36, 'i50_20': 21, 'med_all': 21, 'med_inc': 8} want={'all50': 79, 'inc50': 49, 'a50_20': 36, 'i50_20': 21, 'med_all': 21, 'med_inc': 8}
+OK   F6-1 gdhq incentive(filing_date) {'all50': 8, 'inc50': 0, 'a50_20': 8, 'i50_20': 0, 'med_all': 6, 'med_inc': 3}: got={'all50': 8, 'inc50': 0, 'a50_20': 8, 'i50_20': 0, 'med_all': 6, 'med_inc': 3} want={'all50': 8, 'inc50': 0, 'a50_20': 8, 'i50_20': 0, 'med_all': 6, 'med_inc': 3}
+OK   F6-2 xdxr(ex_date) {'all50': 111, 'inc50': 86, 'a50_20': 56, 'i50_20': 46, 'med_all': 65, 'med_inc': 27}: got={'all50': 111, 'inc50': 86, 'a50_20': 56, 'i50_20': 46, 'med_all': 65, 'med_inc': 27} want={'all50': 111, 'inc50': 86, 'a50_20': 56, 'i50_20': 46, 'med_all': 65, 'med_inc': 27}
+OK   F8-2 st_period(ann_date) {'all50': 6, 'inc50': 0, 'a50_20': 5, 'i50_20': 0, 'med_all': 2, 'med_inc': 0}: got={'all50': 6, 'inc50': 0, 'a50_20': 5, 'i50_20': 0, 'med_all': 2, 'med_inc': 0} want={'all50': 6, 'inc50': 0, 'a50_20': 5, 'i50_20': 0, 'med_all': 2, 'med_inc': 0}
+OK   F8-3 unlock(trade_date) {'all50': 13, 'inc50': 10, 'a50_20': 13, 'i50_20': 10, 'med_all': 0, 'med_inc': 0}: got={'all50': 13, 'inc50': 10, 'a50_20': 13, 'i50_20': 10, 'med_all': 0, 'med_inc': 0} want={'all50': 13, 'inc50': 10, 'a50_20': 13, 'i50_20': 10, 'med_all': 0, 'med_inc': 0}
+== A4.2 fail-closed verdict not masked by all-only caliber ==
+OK   F4-1 l4_fund_flow(trade_date) 2020+ inc<60 (fail-closed not masked): got=True want=True
+OK   F4-1 l4_fund_flow(trade_date) 2020+ inc value: got=8 want=8
+OK   F5-1 yjyg(announce_date) 2020+ inc<60 (fail-closed not masked): got=True want=True
+OK   F5-1 yjyg(announce_date) 2020+ inc value: got=38 want=38
+OK   F5-2 yjkb(announce_date) 2020+ inc<60 (fail-closed not masked): got=True want=True
+OK   F5-2 yjkb(announce_date) 2020+ inc value: got=21 want=21
+OK   F6-1 gdhq incentive(filing_date) 2020+ inc<60 (fail-closed not masked): got=True want=True
+OK   F6-1 gdhq incentive(filing_date) 2020+ inc value: got=0 want=0
+OK   F6-2 xdxr(ex_date) 2020+ inc<60 (fail-closed not masked): got=True want=True
+OK   F6-2 xdxr(ex_date) 2020+ inc value: got=46 want=46
+OK   F8-2 st_period(ann_date) 2020+ inc<60 (fail-closed not masked): got=True want=True
+OK   F8-2 st_period(ann_date) 2020+ inc value: got=0 want=0
+OK   F8-3 unlock(trade_date) 2020+ inc<60 (fail-closed not masked): got=True want=True
+OK   F8-3 unlock(trade_date) 2020+ inc value: got=10 want=10
+  (F6-2 is 边缘·fail-closed: 2020+ inc 46<60 -> still fail-closed)
+== A4.3 PIT-alignment fail-closed checks (F4-1 l4, F5-3 disclosure, F4-3 sector) ==
+OK   F4-1 l4 PIT-aligned dates: got=8 want=8
+OK   F5-3 disclosure as_of snapshots/range: got=(7, '2026-11-19 12:11:43', '2026-12-25 16:00:02') want=(7, '2026-11-19 12:11:43', '2026-12-25 16:00:02')
+OK   F4-3 sector_heat PIT-aligned dates: got=204 want=204
+OK   F4-3 stock_industry snapshot_date distinct: got=4 want=4
+== A4.4 2020+ inc counts for all candidates (context) ==
+  F1-1 lhb_seat_brokerage(as_of): 2020+ all=84/84 inc=84/84
+  F1-2 lhb_seat_northbound(as_of): 2020+ all=84/84 inc=71/84
+  F1-3 lhb_seat_inst(as_of): 2020+ all=84/84 inc=84/84
+  F2-1 board_history_lianban>=2: 2020+ all=84/84 inc=68/84
+  F2-3/F8-1 limit_down(trade_date): 2020+ all=83/84 inc=74/84
+  F3-1 dzjy_all(trade_date): 2020+ all=84/84 inc=84/84
+  F3-3 dzjy_factor(as_of): 2020+ all=84/84 inc=84/84
+------------------------------------------------------------------------------------------
+fails=0 ALL_OK=True

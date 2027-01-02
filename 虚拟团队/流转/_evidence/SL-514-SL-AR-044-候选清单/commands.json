@@ -1,0 +1,13 @@
+[
+  {"tag": "E1_python", "command": ".venv/bin/python -V", "timeout": 30},
+  {"tag": "E2_ledger", "command": "md5sum data/trials_ledger.json", "timeout": 30},
+  {"tag": "E3_g4_fingerprints", "command": "sha256sum 虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md 虚拟团队/流转/预注册-C2-dzjy_inst_net_30d冻结-守门人.md 虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md data/trials_ledger.json && stat -c '%s %Y %n' 虚拟团队/流转/预注册-SL2全量过筛冻结-守门人.md 虚拟团队/流转/预注册-C2-dzjy_inst_net_30d冻结-守门人.md 虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md data/trials_ledger.json", "timeout": 30},
+  {"tag": "E4_availability", "command": ".venv/bin/python -u 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/probe_availability.py", "timeout": 600},
+  {"tag": "E5_feasibility", "command": ".venv/bin/python -u 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/probe_feasibility.py", "timeout": 300},
+  {"tag": "E6_window_samples", "command": ".venv/bin/python -u 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/probe_window_samples.py", "timeout": 300},
+  {"tag": "E7_extra_probes", "command": ".venv/bin/python -u 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/probe_extra.py", "timeout": 300},
+  {"tag": "E8_subset_windows", "command": ".venv/bin/python -u 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/probe_subsets.py", "timeout": 300},
+  {"tag": "E9_dedup_audit", "command": ".venv/bin/python 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/dedup_audit.py", "timeout": 120},
+  {"tag": "E10_literature", "command": "cat 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/literature_crossref.txt", "timeout": 30},
+  {"tag": "E11_daily_window_cached", "command": "cat 虚拟团队/流转/_evidence/SL-514-SL-AR-044-候选清单/daily_window_samples.txt", "timeout": 30}
+]

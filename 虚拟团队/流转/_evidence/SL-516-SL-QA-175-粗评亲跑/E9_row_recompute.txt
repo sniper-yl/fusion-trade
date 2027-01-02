@@ -1,0 +1,157 @@
+rows picked=14 (>=8 required)
+OK   F1-1 name `lhb_broker_conc_30d`
+OK   F1-1 dedup label 近亲 **近亲**（锚 C-3b `lhb_hotseat_follow`）：C-3b
+OK   F1-1 near_anchor identifiable missing=[]
+OK   F1-1 difference paraphrase ratio=0.63 tokens=3/4
+OK   F1-1 availability 已有 已有 · 低
+OK   F1-1 difficulty 低 已有 · 低
+OK   F1-1 direction 负 **负**：少数营业部集中买盘=游资注意力买压，
+OK   F1-1 mechanism paraphrase>=0.45 0.76
+OK   F1-1 risk level 中 中：与 C-3b 共享 seat_uid
+OK   F1-1 risk_reason paraphrase ratio=0.75 tokens=2/2
+OK   F1-1 feasible class 可行 IS 268,167 行；30日窗 all 204/204、inc 20
+OK   F1-1 dep cell quotes >=1 measured number 10/11
+OK   F1-3 name `lhb_inst_persist_60d`
+OK   F1-3 dedup label 近亲 **近亲**（锚 C-3a `lhb_inst_net_ratio`）：C-3a
+OK   F1-3 near_anchor identifiable missing=[]
+OK   F1-3 difference paraphrase ratio=0.55 tokens=1/1
+OK   F1-3 availability 已有 已有 · 低
+OK   F1-3 difficulty 低 已有 · 低
+OK   F1-3 direction 正 **正**：机构反复净买上榜=持续建仓而非单日冲
+OK   F1-3 mechanism paraphrase>=0.45 0.89
+OK   F1-3 risk level 中 中：与 C-3a 同 seat_type
+OK   F1-3 risk_reason paraphrase ratio=0.86 tokens=3/3
+OK   F1-3 feasible class 可行 IS 70,950 行；30日 institution 窗 all 20
+OK   F1-3 dep cell quotes >=1 measured number 2/4
+OK   F2-2 name `zhaaban_fail_share_30d`
+OK   F2-2 dedup label 近亲 **近亲**（锚 C-1 `zb_cnt_30d`）：C-1 炸板绝对次数；本条
+OK   F2-2 near_anchor identifiable missing=[]
+OK   F2-2 difference paraphrase ratio=0.67 tokens=1/2
+OK   F2-2 availability 已有 已有 · 低
+OK   F2-2 difficulty 低 已有 · 低
+OK   F2-2 direction 负 **负**：触板失败率越高=封板承接越弱（东方证
+OK   F2-2 mechanism paraphrase>=0.45 0.84
+OK   F2-2 risk level 中 中：与 C-1 共享事件源须 G7；两表
+OK   F2-2 risk_reason paraphrase ratio=0.89 tokens=2/4
+OK   F2-2 feasible class 可行 IS 12,122+38,501 事件；zhaaban 窗 all 20
+OK   F2-2 dep cell quotes >=1 measured number 7/9
+OK   F2-3 name `limit_down_stress_30d`
+OK   F2-3 dedup label 新 **新**：已试族集中涨停/炸板买侧；本条首用 `is_limit_down` 
+OK   F2-3 availability 已有 已有 · 低
+OK   F2-3 difficulty 低 已有 · 低
+OK   F2-3 direction 负 **负**：跌停阻滞止损出清，后续补跌与流动性折
+OK   F2-3 mechanism paraphrase>=0.45 0.83
+OK   F2-3 risk level 低 低：与 450 库及已试涨停族数据源/事
+OK   F2-3 risk_reason paraphrase ratio=0.47 tokens=0/2
+OK   F2-3 feasible class 可行 IS 17,341 跌停日；30日窗 all 192/204、inc 1
+OK   F2-3 dep cell quotes >=1 measured number 10/11
+OK   F3-3 name `dzjy_factor_divergence_30d`
+OK   F3-3 dedup label 新 **新**：首用 `stock_dzjy_factor.as_of` 供应商因子
+OK   F3-3 availability 已有 已有 · 中
+OK   F3-3 difficulty 中 已有 · 中
+OK   F3-3 direction 负 **负**：供应商调整口径与原始折价背离指示异常
+OK   F3-3 mechanism paraphrase>=0.45 0.88
+OK   F3-3 risk level 中 中：factor_value 供应商黑盒
+OK   F3-3 risk_reason paraphrase ratio=0.93 tokens=4/4
+OK   F3-3 feasible class 可行 IS 33,129 行；dzjy_factor as_of 窗 all 
+OK   F3-3 dep cell quotes >=1 measured number 8/8
+OK   F3-1 name `dzjy_inst_buy_share_30d`
+OK   F3-1 dedup label 近亲 **近亲**（锚 C-2 `dzjy_inst_net_30d`）：C-2 机构
+OK   F3-1 near_anchor identifiable missing=[]
+OK   F3-1 difference paraphrase ratio=0.42 tokens=2/2
+OK   F3-1 availability 已有 已有 · 低
+OK   F3-1 difficulty 低 已有 · 低
+OK   F3-1 direction 正 **正**：机构专用单边折价接货=信息优势与低位
+OK   F3-1 mechanism paraphrase>=0.45 0.81
+OK   F3-1 risk level 中 中：与 C-2 同表同字面匹配且 C-2
+OK   F3-1 risk_reason paraphrase ratio=0.80 tokens=0/0
+OK   F3-1 feasible class 可行 IS 12,201 机构买方行；大宗全量窗 all 200/204、in
+OK   F3-1 dep cell quotes >=1 measured number 9/10
+OK   F1-2 name `lhb_northbound_net_30d`
+OK   F1-2 dedup label 新 **新**：C-3a 仅 institution(S0)、C-3b 仅 brok
+OK   F1-2 availability 已有 已有 · 低
+OK   F1-2 difficulty 低 已有 · 低
+OK   F1-2 direction 正 **正**：陆股通席位信息优势与配置买压短期延续
+OK   F1-2 mechanism paraphrase>=0.45 0.89
+OK   F1-2 risk level 中 中：仅 2 个 uid 集中度高、披露规
+OK   F1-2 risk_reason paraphrase ratio=0.81 tokens=1/3
+OK   F1-2 feasible class 可行 IS 29,620 行；2020+ all 84/84、inc 71/8
+OK   F1-2 dep cell quotes >=1 measured number 2/9
+OK   F8-1 name `limit_down_open_20d`
+OK   F8-1 dedup label 新 **新**：跌停次日打开事件（is_limit_down=1 且次交易日=0）2
+OK   F8-1 availability 已有 已有 · 中
+OK   F8-1 difficulty 中 已有 · 中
+OK   F8-1 direction 负 **负**：跌停打开=卖压未出清/承接不足，短期
+OK   F8-1 mechanism paraphrase>=0.45 0.89
+OK   F8-1 risk level 低 低：事件集与 450 库及涨停族互斥；须
+OK   F8-1 risk_reason paraphrase ratio=0.71 tokens=2/2
+OK   F8-1 feasible class 可行 IS 13,678 事件；limit_down 窗 all 192/20
+OK   F8-1 dep cell quotes >=1 measured number 3/7
+OK   F4-1 name `l4_main_pct_5d`
+OK   F4-1 dedup label 新 **新**：450 库仅用 OHLCV 代理 `flow_proxy`；本条首用
+OK   F4-1 availability 需补 需补 · 中
+OK   F4-1 difficulty 中 需补 · 中
+OK   F4-1 direction 正 **正**：主力净流入占比高=大单买压延续
+OK   F4-1 mechanism paraphrase>=0.45 0.86
+OK   F4-1 risk level 中 中：供应商分档口径不透明、as_of 时
+OK   F4-1 risk_reason paraphrase ratio=0.87 tokens=1/1
+OK   F4-1 feasible class fail-closed PIT 对齐仅 **8/204**（2020+ 8/84）→ **不可行
+OK   F4-1 dep cell quotes >=1 measured number 6/6
+OK   F8-3 name `unlock_ratio_30d`
+OK   F8-3 dedup label 新 **新**：首用 `stock_unlock.unlock_ratio` 30 
+OK   F8-3 availability 需补 需补 · 低
+OK   F8-3 difficulty 低 需补 · 低
+OK   F8-3 direction 负 **负**：限售解禁增加流通供给与减持预期
+OK   F8-3 mechanism paraphrase>=0.45 0.80
+OK   F8-3 risk level 中 中：trade_date 为解禁日非提前
+OK   F8-3 risk_reason paraphrase ratio=0.86 tokens=1/5
+OK   F8-3 feasible class fail-closed 30日窗 all 13/204、inc 10/204，2020+ 13/
+OK   F8-3 dep cell quotes >=1 measured number 6/6
+OK   F6-2 name `xdxr_div_yield_60d`
+OK   F6-2 dedup label 新 **新**：首用 `dividend_yield` 60 日累计现金分红收益率，
+OK   F6-2 availability 已有 已有 · 中
+OK   F6-2 difficulty 中 已有 · 中
+OK   F6-2 direction 正 **正**：稳定分红收益率=现金流质量与防御溢价
+OK   F6-2 mechanism paraphrase>=0.45 0.82
+OK   F6-2 risk level 中 中：plan_announce_date
+OK   F6-2 risk_reason paraphrase ratio=0.92 tokens=1/2
+OK   F6-2 feasible class fail-closed IS 9,910 除权行；ex_date 30日窗 all 111/20
+OK   F6-2 dep cell quotes >=1 measured number 4/4
+OK   F7-1 name `overnight_gap_rev_5d`
+OK   F7-1 dedup label 近亲 **近亲**（锚 450 库 open/close 跳空类、Zhang et a
+OK   F7-1 near_anchor identifiable missing=[]
+OK   F7-1 difference paraphrase ratio=0.36 tokens=2/2
+OK   F7-1 availability 已有 已有 · 低
+OK   F7-1 difficulty 低 已有 · 低
+OK   F7-1 direction 负 **负**：隔夜高开=过度关注与隔夜溢价，开盘后
+OK   F7-1 mechanism paraphrase>=0.45 0.89
+OK   F7-1 risk level 高 高：E9 命中 41 条库公式，须 G7
+OK   F7-1 risk_reason paraphrase ratio=0.35 tokens=1/8
+OK   F7-1 feasible class 可行 20日窗 all 204/204、inc 203/204，2020+ 8
+OK   F7-1 dep cell quotes >=1 measured number 6/7
+OK   F5-1 name `yjyg_sign_consist_ann`
+OK   F5-1 dedup label 近亲 **近亲**（锚 PEAD P-1~P-4）：已试 SUE/预告链；本条 `fo
+OK   F5-1 near_anchor identifiable missing=[]
+OK   F5-1 difference paraphrase ratio=0.73 tokens=3/4
+OK   F5-1 availability 已有 已有 · 低
+OK   F5-1 difficulty 低 已有 · 低
+OK   F5-1 direction 正 **正**：预告方向确认一致降低不确定性，PEA
+OK   F5-1 mechanism paraphrase>=0.45 0.91
+OK   F5-1 risk level 高 高：PEAD 线全灭且结构重叠；2020
+OK   F5-1 risk_reason paraphrase ratio=0.78 tokens=4/7
+OK   F5-1 feasible class fail-closed IS 10,453 事件；all 126/204、inc 101/204
+OK   F5-1 dep cell quotes >=1 measured number 6/11
+OK   F2-1 name `board_lianban2_flow_30d`
+OK   F2-1 dedup label 近亲 **近亲**（锚 `zt_height_30d`）：已试用 `stock_lim
+OK   F2-1 near_anchor identifiable missing=[]
+OK   F2-1 difference paraphrase ratio=0.90 tokens=4/4
+OK   F2-1 availability 已有 已有 · 低
+OK   F2-1 difficulty 低 已有 · 低
+OK   F2-1 direction 负 **负**：高位接力频繁=情绪拥挤，2–5 日兑
+OK   F2-1 mechanism paraphrase>=0.45 1.00
+OK   F2-1 risk level 高 高：`board_history` 为 
+OK   F2-1 risk_reason paraphrase ratio=0.73 tokens=3/4
+OK   F2-1 feasible class 可行 IS 8,655 接力行；lianban≥2 窗 all 166/204
+OK   F2-1 dep cell quotes >=1 measured number 7/9
+--------------------------------------------------------------------------------
+rows=14 fails=0 ALL_OK=True
