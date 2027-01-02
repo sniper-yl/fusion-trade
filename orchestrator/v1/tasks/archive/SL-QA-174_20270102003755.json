@@ -1,0 +1,45 @@
+{
+  "task_id": "SL-QA-174",
+  "index_row": 5113,
+  "role": "QA",
+  "line": "SL",
+  "title": "R11 独立复核 SL-DEV-073（SL-4 席位轴 screen 执行）",
+  "state": "pm-review",
+  "created_at": "2027-01-01T23:37:31Z",
+  "history": [
+    {
+      "event": "create",
+      "to": "inbox",
+      "at": "2027-01-01T23:37:31Z"
+    },
+    {
+      "event": "sync_from_index[已派发]",
+      "to": "check",
+      "at": "2027-01-01T23:41:50Z"
+    },
+    {
+      "event": "stage_done[check]",
+      "to": "pm-review",
+      "at": "2027-01-02T00:35:03Z"
+    },
+    {
+      "event": "pm_accept",
+      "to": "pm-review",
+      "at": "2027-01-02T00:37:55Z",
+      "who": "gk",
+      "reason": null,
+      "back_to": null
+    }
+  ],
+  "last_check": {
+    "at": "2027-01-02T00:35:03Z",
+    "ok": true,
+    "reasons": [],
+    "warnings": [],
+    "index_word": "已派发"
+  },
+  "pending_at": {
+    "check": 1798846910.5326698
+  },
+  "pm_step": "review"
+}

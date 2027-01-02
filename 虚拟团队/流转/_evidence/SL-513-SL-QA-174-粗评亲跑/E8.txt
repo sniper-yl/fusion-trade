@@ -1,0 +1,184 @@
+{
+ "g4": [
+  {
+   "path": "虚拟团队/流转/预注册-SL4-lhb席位轴冻结-守门人.md",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "虚拟团队/流转/附件-SL4-lhb席位轴预注册名册-守门人.json",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "data/trials_ledger.json",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "虚拟团队/流转/交付-SL-DE-156-SL4席位轴构造-数据工程.md",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "src/factors/sl4_lhb_seat.py",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "scripts/slde156_lhb_seat_probe.py",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "虚拟团队/流转/复核报告-SL-QA-173-独立复核-SL-DE-156-SL4席位轴构造-测试质量.md",
+   "md5_ok": true,
+   "size_ok": true
+  }
+ ],
+ "g4_all_ok": true,
+ "parent": [
+  {
+   "path": "scripts/sldev073_sl4_screen.py",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "tests/test_sldev073_sl4.py",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "data/sldev073/screen_result.json",
+   "md5_ok": true,
+   "size_ok": true
+  },
+  {
+   "path": "虚拟团队/流转/交付-SL-DEV-073-SL4席位轴screen执行-开发.md",
+   "md5_ok": null,
+   "size_ok": true
+  }
+ ],
+ "C1_delivery_conclusion_line": true,
+ "C2_ro_uri": true,
+ "C2_write_lines_in_screen": [
+  279,
+  285
+ ],
+ "C2_writes_only_temp": true,
+ "C2_writes_detail": [
+  "con.executemany(\"INSERT INTO _tmp_needed VALUES (?, ?)\", list(needed))",
+  "con.execute(\"DROP TABLE _tmp_needed\")"
+ ],
+ "C2_factor_write_hits": [],
+ "C2_probe_write_hits": [
+  121,
+  124,
+  126,
+  129,
+  150,
+  154,
+  157,
+  163,
+  165,
+  168,
+  173,
+  176,
+  181,
+  184,
+  189,
+  192,
+  197,
+  200,
+  205,
+  208,
+  213,
+  216,
+  221,
+  224,
+  229,
+  233,
+  236,
+  242,
+  243
+ ],
+ "C2_probe_writes_all_in_memory_fixture": true,
+ "C3_status_parent_files": [
+  "?? scripts/sldev073_sl4_screen.py",
+  "?? tests/test_sldev073_sl4.py"
+ ],
+ "C3_staged": [],
+ "C4_frozen_params": {
+  "m_cum": 729,
+  "m_batch": 2,
+  "m": 731,
+  "alpha_bonf": 6.839945280437756e-05,
+  "m_prime_ex84": 647,
+  "alpha_sensitivity_ex84": 7.727975270479135e-05,
+  "min_events_per_factor": 60,
+  "direction": "positive",
+  "flip_allowed": false
+ },
+ "C4_alpha_exact": true,
+ "C4_ledger_md5": "26f508a122be1084b29c74d600fc5660",
+ "C4_ledger_cells": 729,
+ "C5_json_direction": true,
+ "C5_factor_flip_false": true,
+ "C5_all_pass_false": true,
+ "C6_uid_mismatch": 0,
+ "C6_null_rows": 8484,
+ "C6_inst_not_S0": 0,
+ "C7_hm_map_hits_screen": 0,
+ "C7_hm_map_hits_factor": 0,
+ "C7_main_source": true,
+ "C8_min_events_const": "60",
+ "C8_min_events_json": 60,
+ "C8_fail_closed_code": true,
+ "C9_return_none_count": 5,
+ "C9_zero_fill_false": true,
+ "C10_seat_name_hits": 0,
+ "C10_hashlib_uses": [
+  "import argparse",
+  "",
+  "def _md5(path: str) -> str:",
+  "st = os.stat(path)",
+  "# determinism hash"
+ ],
+ "C11_trailing_window_ok": true,
+ "C11_preload_uses_trailing_window": true,
+ "C11_sample_window_violations": 0,
+ "C12_rows": [
+  {
+   "tag": "解释器",
+   "path": "data/sldev073/evidence/E_interpreter.txt",
+   "md5_match": true
+  },
+  {
+   "tag": "E1",
+   "path": "data/sldev073/evidence/E1_calibrate.txt",
+   "md5_match": true
+  },
+  {
+   "tag": "E2",
+   "path": "data/sldev073/evidence/E2_screen.txt",
+   "md5_match": true
+  },
+  {
+   "tag": "E3",
+   "path": "data/sldev073/evidence/E3_pytest.txt",
+   "md5_match": true
+  },
+  {
+   "tag": "E4",
+   "path": "data/sldev073/evidence/E4_json_check.txt",
+   "md5_match": true
+  },
+  {
+   "tag": "E5",
+   "path": "data/sldev073/evidence/E5_md5.txt",
+   "md5_match": true
+  }
+ ],
+ "C12_all_match": true
+}
+ALL_OK=True
