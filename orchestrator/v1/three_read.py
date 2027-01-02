@@ -34,6 +34,7 @@ import hashlib
 import json
 import re
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -106,29 +107,78 @@ def now_iso() -> str:
 
 # ---------- 读① 索引 ----------
 
+# ---------- DS-DEV-754：并发追加截断容错（短间隔有限重试 → 降级读取 + WARN 留痕） ----------
+_DECODE_RETRIES = 3
+_DECODE_RETRY_DELAY_S = 0.05
+_DECODE_FALLBACK = "replace"
+_REPLACEMENT_CHAR = "\ufffd"
+_SIGN_LINE_RE = re.compile(r"^\*[^*]+·\s*\d{4}-\d{2}-\d{2}\s*·")
+
+
+def _read_tolerant(src: Path, parse, label: str) -> tuple[object, list[str]]:
+    """逐行流式读 src 交给 parse(lines)；UTF-8 解码失败时短间隔有限次重试，
+    仍失败则降级 errors='replace' 读取并返回 WARN 列表（不吞错、不炸穿整轮）。
+    """
+    warnings: list[str] = []
+    for attempt in range(_DECODE_RETRIES + 1):
+        try:
+            with src.open(encoding="utf-8") as fh:
+                return parse(fh), warnings
+        except UnicodeDecodeError as exc:
+            if attempt < _DECODE_RETRIES:
+                time.sleep(_DECODE_RETRY_DELAY_S * (attempt + 1))
+                continue
+            warnings.append(
+                f"读② {label} UTF-8 解码失败（{exc.reason}，缓冲 byte {exc.start}-{exc.end}）："
+                f"短间隔重试 {_DECODE_RETRIES} 次仍失败 → 降级 errors='replace' 读取，"
+                "坏字节以 U+FFFD 留痕（请核查并发追加/文件完整性）")
+            with src.open(encoding="utf-8", errors=_DECODE_FALLBACK) as fh:
+                return parse(fh), warnings
+    return None, warnings  # pragma: no cover
+
+
+def _is_critical_corruption(line: str) -> bool:
+    """坏字节是否落在判据关键区（回合头/签署行）；半截标题、半截署名亦从严判关键。"""
+    if line.startswith("##"):
+        return True
+    if _SIGN_LINE_RE.search(line):
+        return True
+    if line.startswith("*") and ("·" in line or re.search(r"\d{4}-\d{2}", line)):
+        return True
+    return False
+
+
 def read_index(index_row: int, tid: str, override: str | Path | None = None) -> dict:
     path = Path(override) if override else AUTHORITY["index"]
     section = "DS"  # 覆盖样例默认系统线区
     hit_cells: list[str] | None = None
     hit_line = ""
+    hit_degraded = False
+    hit_section = section
+
+    def parse(lines) -> None:
+        nonlocal section, hit_cells, hit_line, hit_degraded, hit_section
+        for line in lines:
+            s = line.strip()
+            if s.startswith("## "):
+                if "策略线" in s:
+                    section = "SL"
+                elif "系统线" in s:
+                    section = "DS"
+            m = re.match(r"^\|\s*\*{0,2}(\d+)\*{0,2}\s*\|", s)
+            if m and int(m.group(1)) == int(index_row):
+                hit_line = s
+                hit_cells = [c.strip() for c in s.strip("|").split("|")]
+                hit_section = section
+                hit_degraded = _REPLACEMENT_CHAR in line
+
     try:
-        with path.open(encoding="utf-8") as fh:
-            for line in fh:
-                s = line.strip()
-                if s.startswith("## "):
-                    if "策略线" in s:
-                        section = "SL"
-                    elif "系统线" in s:
-                        section = "DS"
-                m = re.match(r"^\|\s*\*{0,2}(\d+)\*{0,2}\s*\|", s)
-                if m and int(m.group(1)) == int(index_row):
-                    hit_line = s
-                    hit_cells = [c.strip() for c in s.strip("|").split("|")]
-                    hit_section = section
+        _, decode_warnings = _read_tolerant(path, parse, "索引")
     except FileNotFoundError:
         return {"found": False, "reason": f"索引文件不存在：{path}"}
     if hit_cells is None:
-        return {"found": False, "reason": f"任务表无行号 #{index_row}"}
+        return {"found": False, "reason": f"任务表无行号 #{index_row}",
+                "decode_warnings": decode_warnings}
     raw = hit_cells[2] if len(hit_cells) > 2 else ""
     word = raw.strip().strip("*").strip()
     valid = word in sm.WORD_LEVEL
@@ -143,6 +193,8 @@ def read_index(index_row: int, tid: str, override: str | Path | None = None) -> 
         "row_head": hit_cells[1][:60] if len(hit_cells) > 1 else "",
         "remark": hit_cells[3] if len(hit_cells) > 3 else "",  # DS-DEV-077 ①：免复核关键词命中区
         "source": str(path),
+        "decode_warnings": decode_warnings,
+        "row_corrupted": hit_degraded,
     }
 
 
@@ -356,54 +408,71 @@ def _is_genuine_rollback(block: dict, tid: str) -> bool:
 
 def read_ledger(tid: str, override: str | Path | None = None) -> dict:
     pat = _tid_pat(tid)
-    levels: list[tuple[str, int]] = []
-    owned: list[tuple[str, int]] = []
-    cur: dict | None = None
-    rounds_local: list = []
-
-    def close(block: dict | None) -> None:
-        if block is None:
-            return
-        best = None
-        best_owned = None
-        rid = _round_id(block["header"])
-        for line, kind in ((expand_shorthand(block["header"]), "标题"),
-                           (expand_shorthand(block["sign"] or ""), "署名")):
-            if line and pat.search(line):
-                for lv, pp in LEVEL_PATTERNS:
-                    if pp.search(line):
-                        best = lv if best is None else max(best, lv)
-                        break
-            lv_own = subject_level(line, tid, rid)
-            if lv_own is not None:
-                best_owned = lv_own if best_owned is None else max(best_owned, lv_own)
-        if block["mentions"]:
-            rounds_local.append(None)
-        title = block["header"].lstrip("# ").strip()[:70]
-        if best is not None:
-            levels.append((title, best))
-        if best_owned is not None:
-            _rb = _is_genuine_rollback(block, tid)
-            owned.append((title, best_owned, _rb))
-
     src = Path(override) if override else AUTHORITY["ledger"]
-    with src.open(encoding="utf-8") as fh:
-        for line in fh:
+
+    def parse(lines) -> tuple[list, list, list, list[str]]:
+        levels: list[tuple[str, int]] = []
+        owned: list[tuple[str, int]] = []
+        cur: dict | None = None
+        cur_degraded = False
+        rounds_local: list = []
+        rounds_bad: list[str] = []
+
+        def close(block: dict | None, degraded: bool) -> None:
+            if block is None:
+                return
+            title = block["header"].lstrip("# ").strip()[:70]
+            if degraded:
+                rounds_bad.append(title)
+                return
+            best = None
+            best_owned = None
+            rid = _round_id(block["header"])
+            for line, kind in ((expand_shorthand(block["header"]), "标题"),
+                               (expand_shorthand(block["sign"] or ""), "署名")):
+                if line and pat.search(line):
+                    for lv, pp in LEVEL_PATTERNS:
+                        if pp.search(line):
+                            best = lv if best is None else max(best, lv)
+                            break
+                lv_own = subject_level(line, tid, rid)
+                if lv_own is not None:
+                    best_owned = lv_own if best_owned is None else max(best_owned, lv_own)
+            if block["mentions"]:
+                rounds_local.append(None)
+            if best is not None:
+                levels.append((title, best))
+            if best_owned is not None:
+                _rb = _is_genuine_rollback(block, tid)
+                owned.append((title, best_owned, _rb))
+
+        for line in lines:
+            degraded = _REPLACEMENT_CHAR in line
             if line.startswith("## 回合 "):
-                close(cur)
+                close(cur, cur_degraded)
                 cur = {"header": line.rstrip(), "sign": None,
                        "mentions": bool(pat.search(line)),
                        "rollback_lines": []}
+                cur_degraded = degraded
                 continue
             if cur is None:
                 continue
+            if degraded and _is_critical_corruption(line):
+                cur_degraded = True
             if pat.search(line):
                 cur["mentions"] = True
             if ROLLBACK_RE.search(line):
                 cur["rollback_lines"].append(line.rstrip())
-            if cur["sign"] is None and re.match(r"^\*[^*]+·\s*\d{4}-\d{2}-\d{2}\s*·", line):
+            if cur["sign"] is None and _SIGN_LINE_RE.match(line):
                 cur["sign"] = line.rstrip()
-    close(cur)
+        close(cur, cur_degraded)
+        return levels, owned, rounds_local, rounds_bad
+
+    (levels, owned, rounds_local, rounds_bad), decode_warnings = _read_tolerant(src, parse, "台账")
+    for title in rounds_bad:
+        decode_warnings.append(
+            f"读② 台账回合「{title}」关键区（回合头/签署行）含坏字节，该回合证据不可判 → "
+            "已排除判级并按 fail-safe hold（不得据此放行在办单）")
     # DS-DEV-077 ②：证据级取可判级回合中 level **最高**者，同 level 取最晚一条。
     # 旧口径 levels[-1]（最后一条提及）会被后续单顺带提及污染：
     # DS-AR-070 结案(PM-1101,5) 被 DEV-068 交付(2) 覆盖 → 误判「台账证据级 2」。
@@ -430,6 +499,9 @@ def read_ledger(tid: str, override: str | Path | None = None) -> dict:
         "peak_level": max((lv for _, lv in levels), default=None),
         "last_judged_round": best_round[0] if best_round else None,
         "source": str(src),
+        "decode_warnings": decode_warnings,
+        "decode_critical": bool(rounds_bad),
+        "unjudgeable_rounds": rounds_bad,
     }
 
 
@@ -666,6 +738,12 @@ def check(task: dict) -> dict:
     led = read_ledger(tid, task.get("ledger_override"))
     fo = task.get("flow_override")
     art = read_artifacts(tid, (Path(__file__).resolve().parent / fo) if fo else None)
+    warnings.extend(idx.get("decode_warnings", []))
+    warnings.extend(led.get("decode_warnings", []))
+    if idx.get("row_corrupted"):
+        reasons.append(f"读① 索引行 #{task['index_row']} 含坏字节，状态不可判 → fail-safe hold")
+    if led.get("decode_critical"):
+        reasons.append("读② 台账回合头/签署行含坏字节，相关回合证据不可判 → fail-safe hold")
 
     if not idx["found"]:
         reasons.append(f"读① {idx['reason']}")
